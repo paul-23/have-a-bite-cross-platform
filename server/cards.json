@@ -638,6 +638,326 @@
     {
       "text": "Mi plan de ahorro se fue al garete por culpa de ________.",
       "category": "cotidiano"
+    },
+    {
+      "text": "¿Qué puso la funeraria en «Otros» para justificar 1.800 euros?",
+      "category": "negro"
+    },
+    {
+      "text": "Lo primero que hizo mi abuela al resucitar fue reclamar ________.",
+      "category": "negro"
+    },
+    {
+      "text": "Mi abuelo fingió no oír durante treinta años. En el velatorio confesamos que era por ________.",
+      "category": "negro"
+    },
+    {
+      "text": "En la necrológica me describieron como «un referente en ________».",
+      "category": "negro"
+    },
+    {
+      "text": "Mi última voluntad se leyó entre la publicidad y ________.",
+      "category": "negro"
+    },
+    {
+      "text": "El tanatorio nos pidió que dejáramos una propina por ________.",
+      "category": "negro"
+    },
+    {
+      "text": "¿Qué hizo que mi familia aplaudiera cuando bajaron el ataúd?",
+      "category": "negro"
+    },
+    {
+      "text": "Puse «entrega sin contacto» en el entierro y me trajeron ________.",
+      "category": "negro"
+    },
+    {
+      "text": "¿Qué encontró Hacienda al hacerle una inspección al cielo?",
+      "category": "negro"
+    },
+    {
+      "text": "En el cielo me devolvieron a recepción por no declarar ________.",
+      "category": "negro"
+    },
+    {
+      "text": "Mi fantasma se quedó en este mundo por una reclamación pendiente sobre ________.",
+      "category": "negro"
+    },
+    {
+      "text": "El purgatorio era igual que una sala de espera, salvo por ________.",
+      "category": "negro"
+    },
+    {
+      "text": "¿Qué hicieron para que echara de menos el purgatorio?",
+      "category": "negro"
+    },
+    {
+      "text": "El diablo me enseñó la letra pequeña y solo pedí negociar ________.",
+      "category": "negro"
+    },
+    {
+      "text": "¿Qué hay en la sala de descanso de los jinetes del Apocalipsis?",
+      "category": "negro"
+    },
+    {
+      "text": "Antes del impacto, la Tierra solo pidió cinco minutos para terminar ________.",
+      "category": "negro"
+    },
+    {
+      "text": "El último superviviente se negó a salir en el documental por ________.",
+      "category": "negro"
+    },
+    {
+      "text": "Al pisar tierra firme, lo primero que reclamó el náufrago fue ________.",
+      "category": "negro"
+    },
+    {
+      "text": "¿Qué pasaba en la cabina del Titanic mientras todos miraban el iceberg?",
+      "category": "negro"
+    },
+    {
+      "text": "¿Qué vendía el quiosco a la salida del apocalipsis?",
+      "category": "negro"
+    },
+    {
+      "text": "El búnker parecía de lujo hasta que descubrimos que compartíamos ________.",
+      "category": "negro"
+    },
+    {
+      "text": "El fin del mundo será el jueves y se ruega traer ________.",
+      "category": "negro"
+    },
+    {
+      "text": "¿Qué dejó de funcionar justo al entrar en modo crisis?",
+      "category": "negro"
+    },
+    {
+      "text": "El manual de evacuación reservaba una página entera a ________.",
+      "category": "negro"
+    },
+    {
+      "text": "Antes de autorizar el rescate, la aseguradora pidió una foto de ________.",
+      "category": "negro"
+    },
+    {
+      "text": "En el refugio, lo único que conservaba fecha de caducidad era ________.",
+      "category": "negro"
+    },
+    {
+      "text": "¿Qué se subastó primero cuando cerró el último hospital?",
+      "category": "negro"
+    },
+    {
+      "text": "El triaje ha añadido un color para los casos de ________.",
+      "category": "negro"
+    },
+    {
+      "text": "Me dieron el alta cuando mi compañero de habitación descubrió ________.",
+      "category": "negro"
+    },
+    {
+      "text": "El hospital ha puesto mi nombre a una sala por mi contribución a ________.",
+      "category": "negro"
+    },
+    {
+      "text": "¿Qué te devuelve las ganas de vivir justo al llegar tu turno en urgencias?",
+      "category": "negro"
+    },
+    {
+      "text": "En mi radiografía salían cuatro costillas, una moneda y ________.",
+      "category": "negro"
+    },
+    {
+      "text": "El cirujano me preguntó si quería conservar ________.",
+      "category": "negro"
+    },
+    {
+      "text": "¿Qué se oye a las tres de la mañana en una morgue automatizada?",
+      "category": "negro"
+    },
+    {
+      "text": "El informe forense tenía tres páginas. La última solo decía ________.",
+      "category": "negro"
+    },
+    {
+      "text": "Lo único que sobrevivió al accidente sin un rasguño fue ________.",
+      "category": "negro"
+    },
+    {
+      "text": "¿Qué le pidió el inspector de riesgos a la pitonisa?",
+      "category": "negro"
+    },
+    {
+      "text": "La aseguradora dice que debo demostrar que mi muerte fue anterior a ________.",
+      "category": "negro"
+    },
+    {
+      "text": "Mi seguro de vida me llamó para felicitarme por ________.",
+      "category": "negro"
+    },
+    {
+      "text": "¿Qué incluye el seguro de viaje que viene gratis con la tarjeta?",
+      "category": "negro"
+    },
+    {
+      "text": "Hacienda ha declarado de interés histórico ________.",
+      "category": "negro"
+    },
+    {
+      "text": "El ayuntamiento propone recortar ________ para que nos salgan las cuentas.",
+      "category": "negro"
+    },
+    {
+      "text": "¿Qué han puesto al lado del desfibrilador en la nueva oficina?",
+      "category": "negro"
+    },
+    {
+      "text": "En el homenaje a mi jefe, el momento más emotivo fue ________.",
+      "category": "negro"
+    },
+    {
+      "text": "La universidad me dio el doctorado a título póstumo por ________.",
+      "category": "negro"
+    },
+    {
+      "text": "¿Qué le han puesto al muñeco de prácticas para que parezca más real?",
+      "category": "negro"
+    },
+    {
+      "text": "El premio a la investigación que nadie quería financiar se lo llevó ________.",
+      "category": "negro"
+    },
+    {
+      "text": "¿Qué encontraron al abrir la cápsula del tiempo que enterró mi clase?",
+      "category": "negro"
+    },
+    {
+      "text": "En el museo han colocado mis restos entre «Uso doméstico» y ________.",
+      "category": "negro"
+    },
+    {
+      "text": "Se ruega a los visitantes del yacimiento que dejen de traer ________.",
+      "category": "negro"
+    },
+    {
+      "text": "Los arqueólogos creyeron que nuestro dios principal era ________.",
+      "category": "negro"
+    },
+    {
+      "text": "En el expediente figura que fui la primera persona en morir de ________.",
+      "category": "negro"
+    },
+    {
+      "text": "Mi abogado me pidió que me declarase culpable y que, por favor, escondiera ________.",
+      "category": "negro"
+    },
+    {
+      "text": "¿Qué se llevó el jurado a casa como recuerdo?",
+      "category": "negro"
+    },
+    {
+      "text": "En el careo, el retrato robot se parecía demasiado a ________.",
+      "category": "negro"
+    },
+    {
+      "text": "La rueda de reconocimiento terminó cuando el número tres sacó ________.",
+      "category": "negro"
+    },
+    {
+      "text": "El fiscal pidió cadena perpetua y el público se conformó con ________.",
+      "category": "negro"
+    },
+    {
+      "text": "Tras dieciocho años en prisión, solo me apetecía ________.",
+      "category": "negro"
+    },
+    {
+      "text": "La policía me dejó ir al comprobar que del maletero solo salía ________.",
+      "category": "negro"
+    },
+    {
+      "text": "El programa de protección de testigos solo tenía presupuesto para ________.",
+      "category": "negro"
+    },
+    {
+      "text": "Nadie quiso salir de la habitación del pánico hasta que dejaron de oír ________.",
+      "category": "negro"
+    },
+    {
+      "text": "¿Qué vendían en la tienda de recuerdos de la escena del crimen?",
+      "category": "negro"
+    },
+    {
+      "text": "Al desheredarme, mi padre tuvo el detalle de dejarme ________.",
+      "category": "negro"
+    },
+    {
+      "text": "¿Qué vio mi familia en el álbum de fotos para llamar a un abogado?",
+      "category": "negro"
+    },
+    {
+      "text": "En mi cumpleaños, la persona que sopló las velas en mi lugar exigió ________.",
+      "category": "negro"
+    },
+    {
+      "text": "¿Qué sacó mi madre del armario al decir «hay que ir pensando en el futuro»?",
+      "category": "negro"
+    },
+    {
+      "text": "En la cena de Navidad asignaron la silla vacía a ________.",
+      "category": "negro"
+    },
+    {
+      "text": "Recuperé la custodia del perro gracias a ________.",
+      "category": "negro"
+    },
+    {
+      "text": "¿Qué encontró mi hermano debajo de la alfombra el día que decidimos vender la casa?",
+      "category": "negro"
+    },
+    {
+      "text": "El nepotismo no explica mi ascenso. Lo explica ________.",
+      "category": "negro"
+    },
+    {
+      "text": "La responsable de recursos humanos nos tranquilizó enseñándonos ________.",
+      "category": "negro"
+    },
+    {
+      "text": "¿Qué dice el folleto de la visita guiada a las mazmorras municipales?",
+      "category": "negro"
+    },
+    {
+      "text": "Nuestra especie dejó de evolucionar el día que patentó ________.",
+      "category": "negro"
+    },
+    {
+      "text": "¿Qué ofrecía la versión gratuita de la máquina del tiempo?",
+      "category": "negro"
+    },
+    {
+      "text": "El último deseo del robot antes de ir al desguace era ________.",
+      "category": "negro"
+    },
+    {
+      "text": "El médico me ofreció vivir para siempre con una pequeña condición relacionada con ________.",
+      "category": "negro"
+    },
+    {
+      "text": "¿Qué cortaron del documental del accidente para poder emitirlo un domingo por la tarde?",
+      "category": "negro"
+    },
+    {
+      "text": "En el capítulo dedicado a los daños colaterales salía ________.",
+      "category": "negro"
+    },
+    {
+      "text": "La rueda de prensa acabó cuando un periodista preguntó por ________.",
+      "category": "negro"
+    },
+    {
+      "text": "A mi doble le fue mejor que a mí en todo, salvo en ________.",
+      "category": "negro"
     }
   ],
   "white": [
@@ -2428,6 +2748,646 @@
     {
       "text": "Fingir que entiendes una explicación técnica larga.",
       "category": "cotidiano"
+    },
+    {
+      "text": "La palabra «prácticamente» en boca de un cirujano.",
+      "category": "negro"
+    },
+    {
+      "text": "Una esquela redactada en primera persona para ahorrar intermediarios.",
+      "category": "negro"
+    },
+    {
+      "text": "Un ataúd con un adhesivo que dice «Si vuelvo, no abrir».",
+      "category": "negro"
+    },
+    {
+      "text": "El pasante de la notaría preguntando si el difunto tenía LinkedIn.",
+      "category": "negro"
+    },
+    {
+      "text": "Un minuto de silencio que se podía saltar a los cinco segundos.",
+      "category": "negro"
+    },
+    {
+      "text": "Un nicho interior anunciado como «ideal para hacer vida fuera».",
+      "category": "negro"
+    },
+    {
+      "text": "Un aplauso justo cuando alguien dice «ha dejado de sufrir».",
+      "category": "negro"
+    },
+    {
+      "text": "El gesto del camarero que se lleva la última croqueta del velatorio.",
+      "category": "negro"
+    },
+    {
+      "text": "Un pésame con «responder a todos» y un Excel adjunto.",
+      "category": "negro"
+    },
+    {
+      "text": "Un coche fúnebre anunciado en BlaBlaCar con una plaza libre.",
+      "category": "negro"
+    },
+    {
+      "text": "Una alfombra de bienvenida en la puerta de la morgue.",
+      "category": "negro"
+    },
+    {
+      "text": "Una morgue con un cartel de «Vuelvo en cinco minutos».",
+      "category": "negro"
+    },
+    {
+      "text": "Los portadores del ataúd apostando a que cabe en el ascensor.",
+      "category": "negro"
+    },
+    {
+      "text": "El único familiar que se vistió de negro por casualidad.",
+      "category": "negro"
+    },
+    {
+      "text": "Una lápida que dice «Por fin hablamos en persona».",
+      "category": "negro"
+    },
+    {
+      "text": "Una urna que el robot aspirador reconoce como incidente.",
+      "category": "negro"
+    },
+    {
+      "text": "Una carta de pésame con un enlace para darse de baja del duelo.",
+      "category": "negro"
+    },
+    {
+      "text": "Un capellán que acepta Bizum y perdona por tramos.",
+      "category": "negro"
+    },
+    {
+      "text": "El médico de guardia aclarando que el «nos quedan cinco minutos» iba en plural de cortesía.",
+      "category": "negro"
+    },
+    {
+      "text": "Una radiografía con la marca de agua de una demo.",
+      "category": "negro"
+    },
+    {
+      "text": "Un anestesista diciendo «si te acuerdas, te lo descuento».",
+      "category": "negro"
+    },
+    {
+      "text": "Un historial médico donde «restaurar de fábrica» ya sale deshabilitado.",
+      "category": "negro"
+    },
+    {
+      "text": "Un justificante médico que termina en «que descanse».",
+      "category": "negro"
+    },
+    {
+      "text": "Un botiquín de empresa con una tirita y la política de privacidad.",
+      "category": "negro"
+    },
+    {
+      "text": "Un corazón donado con 89.000 kilómetros y libro de revisiones.",
+      "category": "negro"
+    },
+    {
+      "text": "Un médico explicando que «estable» también describe a una mesa.",
+      "category": "negro"
+    },
+    {
+      "text": "Un donante de órganos que había marcado «regalar a domicilio».",
+      "category": "negro"
+    },
+    {
+      "text": "La llamada del dentista que empieza con «hemos encontrado la muela».",
+      "category": "negro"
+    },
+    {
+      "text": "La opción «sedación ligera con anuncios».",
+      "category": "negro"
+    },
+    {
+      "text": "Una morgue que en Google Maps figura como «muy tranquila».",
+      "category": "negro"
+    },
+    {
+      "text": "Una carpeta médica titulada «No abrir si estás sentado».",
+      "category": "negro"
+    },
+    {
+      "text": "Un desfibrilador con una pegatina de «Fuera de garantía».",
+      "category": "negro"
+    },
+    {
+      "text": "Un bufé libre que acepta recetas médicas.",
+      "category": "negro"
+    },
+    {
+      "text": "Un maniquí de reanimación que ha pedido el traslado.",
+      "category": "negro"
+    },
+    {
+      "text": "El eco de un «¿eso debería sonar así?» en quirófano.",
+      "category": "negro"
+    },
+    {
+      "text": "Un terapeuta preguntando si mi trauma admite pago fraccionado.",
+      "category": "negro"
+    },
+    {
+      "text": "La app de meditación que manda «llevas tres días sin respirar».",
+      "category": "negro"
+    },
+    {
+      "text": "Un fonendoscopio con la funda de una flauta dulce.",
+      "category": "negro"
+    },
+    {
+      "text": "La onda plana de mi última entrevista de trabajo.",
+      "category": "negro"
+    },
+    {
+      "text": "Un historial clínico con créditos finales.",
+      "category": "negro"
+    },
+    {
+      "text": "Un hospital que cobra suplemento por abrir los dos ojos.",
+      "category": "negro"
+    },
+    {
+      "text": "Un informe de autopsia con la frase «se veía venir».",
+      "category": "negro"
+    },
+    {
+      "text": "La mutua ofreciendo reincorporación a título póstumo.",
+      "category": "negro"
+    },
+    {
+      "text": "Un santo que intercede según el orden de llegada.",
+      "category": "negro"
+    },
+    {
+      "text": "La eternidad en una silla de plástico que cojea.",
+      "category": "negro"
+    },
+    {
+      "text": "El folio de reclamaciones del Día del Juicio.",
+      "category": "negro"
+    },
+    {
+      "text": "Un demonio pidiendo que valore mi experiencia del uno al diez.",
+      "category": "negro"
+    },
+    {
+      "text": "El infierno cerrando por inventario con todos dentro.",
+      "category": "negro"
+    },
+    {
+      "text": "La vecina del tercero dando referencias al diablo.",
+      "category": "negro"
+    },
+    {
+      "text": "Un alma en pena y su variante sin publicidad.",
+      "category": "negro"
+    },
+    {
+      "text": "El limbo con una máquina de turnos que empieza por la letra Z.",
+      "category": "negro"
+    },
+    {
+      "text": "Un fantasma que solo sabe girar el microondas a cero.",
+      "category": "negro"
+    },
+    {
+      "text": "Mi yo póstumo bloqueando a los vivos.",
+      "category": "negro"
+    },
+    {
+      "text": "El revendedor de pulseras para el Juicio Final.",
+      "category": "negro"
+    },
+    {
+      "text": "Un milagro que pide que no cierres la pestaña.",
+      "category": "negro"
+    },
+    {
+      "text": "Un médium sacando el móvil para comprobar si está en silencio.",
+      "category": "negro"
+    },
+    {
+      "text": "La dimisión del demonio interior por falta de promoción.",
+      "category": "negro"
+    },
+    {
+      "text": "Un zombi que se come primero al de recursos humanos por orden de antigüedad.",
+      "category": "negro"
+    },
+    {
+      "text": "Un vampiro que pide el grupo sanguíneo «en versión sin alcohol».",
+      "category": "negro"
+    },
+    {
+      "text": "Un monstruo que espera a que se vayan los familiares para abrir la nevera.",
+      "category": "negro"
+    },
+    {
+      "text": "La opción de reencarnar en alguien con un convenio mejor.",
+      "category": "negro"
+    },
+    {
+      "text": "Un búnker con barbacoa en la salida de emergencias.",
+      "category": "negro"
+    },
+    {
+      "text": "Un meteorito con fecha estimada de llegada de «hoy antes de las 22 h».",
+      "category": "negro"
+    },
+    {
+      "text": "Un chaleco salvavidas que venía con el cambio justo para pagar a Caronte.",
+      "category": "negro"
+    },
+    {
+      "text": "Un helicóptero de rescate con el mensaje «Ahora no se pueden aceptar pasajeros».",
+      "category": "negro"
+    },
+    {
+      "text": "El único asiento del Arca de Noé que daba al baño.",
+      "category": "negro"
+    },
+    {
+      "text": "Un equipo de supervivencia que trae una vela de cumpleaños.",
+      "category": "negro"
+    },
+    {
+      "text": "La radio de emergencias interrumpiendo el aviso para anunciar un crucero.",
+      "category": "negro"
+    },
+    {
+      "text": "Un responsable de catástrofes que lo tenía todo apuntado en una pizarra borrable.",
+      "category": "negro"
+    },
+    {
+      "text": "La última estación de servicio de la Tierra cobrando por inflar las ruedas.",
+      "category": "negro"
+    },
+    {
+      "text": "Un mapa de evacuación con un «Suerte» en el centro.",
+      "category": "negro"
+    },
+    {
+      "text": "El cartel de «Aquí no ha pasado nada» en medio de un cráter.",
+      "category": "negro"
+    },
+    {
+      "text": "Una llamada del fin del mundo que entra como «Posible spam».",
+      "category": "negro"
+    },
+    {
+      "text": "El último minuto de la humanidad y una actualización obligatoria.",
+      "category": "negro"
+    },
+    {
+      "text": "Una alarma de incendio en modo «sonido de lluvia».",
+      "category": "negro"
+    },
+    {
+      "text": "El meteorólogo diciendo «sensación térmica de fin de ciclo».",
+      "category": "negro"
+    },
+    {
+      "text": "La abuela poniendo «se alquila» en la puerta del búnker.",
+      "category": "negro"
+    },
+    {
+      "text": "El fiscal marcando su propia declaración como «leída».",
+      "category": "negro"
+    },
+    {
+      "text": "Un inspector de policía que le pregunta al cadáver si puede dejarle un WhatsApp.",
+      "category": "negro"
+    },
+    {
+      "text": "Un testigo protegido vendiendo saludos de cumpleaños con su nombre falso.",
+      "category": "negro"
+    },
+    {
+      "text": "La foto del calabozo que me pidió Instagram para verificar mi identidad.",
+      "category": "negro"
+    },
+    {
+      "text": "Un abogado que en la visita a prisión solo trajo la hoja de tarifas.",
+      "category": "negro"
+    },
+    {
+      "text": "La lista del súper leída como prueba A.",
+      "category": "negro"
+    },
+    {
+      "text": "Un jurado que pide cuarenta minutos más porque hay merienda.",
+      "category": "negro"
+    },
+    {
+      "text": "El pasamontañas de ganchillo que me hizo mi tía.",
+      "category": "negro"
+    },
+    {
+      "text": "Una llamada anónima desde el teléfono fijo de mi madre.",
+      "category": "negro"
+    },
+    {
+      "text": "El informe policial con «se recomienda llamar antes de acudir».",
+      "category": "negro"
+    },
+    {
+      "text": "El fiscal citando literalmente mi descripción en Wallapop.",
+      "category": "negro"
+    },
+    {
+      "text": "El juez pidiéndole al alguacil que ponga el audio a 1,5x.",
+      "category": "negro"
+    },
+    {
+      "text": "Un perro policía desobedeciendo por un trozo de fuet.",
+      "category": "negro"
+    },
+    {
+      "text": "Una celda de aislamiento anunciada como retiro digital.",
+      "category": "negro"
+    },
+    {
+      "text": "La cámara de seguridad que reconoció a mi madre como administradora.",
+      "category": "negro"
+    },
+    {
+      "text": "El culpable ofreciendo cambiar la reseña si le quitan la multa.",
+      "category": "negro"
+    },
+    {
+      "text": "La parte de mi herencia que lleva localizador.",
+      "category": "negro"
+    },
+    {
+      "text": "Mi tío trayendo una calculadora al brindis de despedida.",
+      "category": "negro"
+    },
+    {
+      "text": "El contable de la familia guardando sitio para dos albaceas.",
+      "category": "negro"
+    },
+    {
+      "text": "Un álbum de familia con las páginas incómodas vendidas como NFT.",
+      "category": "negro"
+    },
+    {
+      "text": "La única felicitación de cumpleaños que me mandó un acreedor.",
+      "category": "negro"
+    },
+    {
+      "text": "Una postal de mi padre desde el otro lado con «no me guardéis sitio».",
+      "category": "negro"
+    },
+    {
+      "text": "Un pariente de Schrödinger que solo está muerto si abres el testamento.",
+      "category": "negro"
+    },
+    {
+      "text": "El buffet de Navidad dividido entre acreedores y usufructuarios.",
+      "category": "negro"
+    },
+    {
+      "text": "Una botella de cava abierta al minuto de leer la lista de herederos.",
+      "category": "negro"
+    },
+    {
+      "text": "Un árbol genealógico con hipotecas en las ramas.",
+      "category": "negro"
+    },
+    {
+      "text": "Un tupper de lentejas identificado como legado sentimental.",
+      "category": "negro"
+    },
+    {
+      "text": "El único familiar que preguntó cuánto pesaba la urna en facturación.",
+      "category": "negro"
+    },
+    {
+      "text": "Una joya familiar que la familia conocía como «la fianza».",
+      "category": "negro"
+    },
+    {
+      "text": "La tía que nos tiene a todos silenciados y a la notaría en favoritos.",
+      "category": "negro"
+    },
+    {
+      "text": "La sobremesa en la que nos enteramos de que el albacea era el camarero.",
+      "category": "negro"
+    },
+    {
+      "text": "La carcajada del broker al oír la expresión «a largo plazo».",
+      "category": "negro"
+    },
+    {
+      "text": "Alargar mi esperanza de vida para pagar una cuota más.",
+      "category": "negro"
+    },
+    {
+      "text": "Un atraco con encuesta de satisfacción.",
+      "category": "negro"
+    },
+    {
+      "text": "La subida salarial que me concedieron a título póstumo.",
+      "category": "negro"
+    },
+    {
+      "text": "Una cláusula que hereda la deuda antes que tú.",
+      "category": "negro"
+    },
+    {
+      "text": "El cajero diciendo «hasta la próxima» con demasiada confianza.",
+      "category": "negro"
+    },
+    {
+      "text": "Un despido comunicado por la cuenta corporativa del difunto.",
+      "category": "negro"
+    },
+    {
+      "text": "La devolución de Hacienda a nombre de «quien resida en esta urna».",
+      "category": "negro"
+    },
+    {
+      "text": "Un cobrador del frac en pijama de dinosaurios.",
+      "category": "negro"
+    },
+    {
+      "text": "Una consultoría para decidir si el oxígeno es un beneficio extra.",
+      "category": "negro"
+    },
+    {
+      "text": "Un fondo de inversión especializado en segundas oportunidades póstumas.",
+      "category": "negro"
+    },
+    {
+      "text": "Mi sustituto en la oficina reenviándome correos al más allá.",
+      "category": "negro"
+    },
+    {
+      "text": "Un salario inmaterial abonado puntualmente.",
+      "category": "negro"
+    },
+    {
+      "text": "Un alquiler con opción de compra en el otro mundo.",
+      "category": "negro"
+    },
+    {
+      "text": "El plus de peligrosidad pagado en vales para la tienda del hospital.",
+      "category": "negro"
+    },
+    {
+      "text": "Un patrocinador para la última bocanada de aire.",
+      "category": "negro"
+    },
+    {
+      "text": "Una hipoteca a tipo variable ligada a mi esperanza de vida.",
+      "category": "negro"
+    },
+    {
+      "text": "Un currículo que marca «disponibilidad inmediata» en la esquela.",
+      "category": "negro"
+    },
+    {
+      "text": "Una oferta laboral con mortalidad competitiva.",
+      "category": "negro"
+    },
+    {
+      "text": "El asesor financiero preguntando si el hijo viene con reembolso.",
+      "category": "negro"
+    },
+    {
+      "text": "Un contrato indefinido con una fecha de defunción ya reservada.",
+      "category": "negro"
+    },
+    {
+      "text": "Una escuela de negocios que cobra la visita al cementerio como prácticas.",
+      "category": "negro"
+    },
+    {
+      "text": "El recibo que demuestra que mi última palabra fue «con tarjeta».",
+      "category": "negro"
+    },
+    {
+      "text": "La bandeja de entrada vacía a cambio de la extinción.",
+      "category": "negro"
+    },
+    {
+      "text": "Un robot encargado de cerrar mis pestañas después de morir.",
+      "category": "negro"
+    },
+    {
+      "text": "Una extensión que cambia «Borrar historial» por «Respetar su última voluntad».",
+      "category": "negro"
+    },
+    {
+      "text": "El icono de escribiendo en el móvil del difunto.",
+      "category": "negro"
+    },
+    {
+      "text": "Que mi cuenta premium sobreviva a mi prestigio.",
+      "category": "negro"
+    },
+    {
+      "text": "El antivirus haciendo una copia de seguridad de mi alma.",
+      "category": "negro"
+    },
+    {
+      "text": "Un asistente de voz que llama a mi ex si digo «estoy bien».",
+      "category": "negro"
+    },
+    {
+      "text": "Una impresora que me sobrevive por puro rencor.",
+      "category": "negro"
+    },
+    {
+      "text": "La cara de un arqueólogo al desenterrar un tique con «Aquí empieza mi nueva vida».",
+      "category": "negro"
+    },
+    {
+      "text": "Una cápsula del tiempo vacía con gastos de gestión.",
+      "category": "negro"
+    },
+    {
+      "text": "Un museo del futuro exhibiendo mi DNI como amuleto contra la identidad.",
+      "category": "negro"
+    },
+    {
+      "text": "Un documental que rebobina justo cuando dije «mira esto».",
+      "category": "negro"
+    },
+    {
+      "text": "Una rueda de prensa con un atril vacío y un cartel de «todo bajo control».",
+      "category": "negro"
+    },
+    {
+      "text": "El presentador del telediario pronunciando bien mi nombre por primera vez.",
+      "category": "negro"
+    },
+    {
+      "text": "Una estatua ecuestre del inventor de la letra pequeña.",
+      "category": "negro"
+    },
+    {
+      "text": "Un rumor que cobra derechos de autor en mi funeral.",
+      "category": "negro"
+    },
+    {
+      "text": "Un emoticono de pulgar arriba en mi certificado de defunción.",
+      "category": "negro"
+    },
+    {
+      "text": "Un intento de resucitarme con un cargador universal.",
+      "category": "negro"
+    },
+    {
+      "text": "El tímido sonido de una alarma de coche debajo del agua.",
+      "category": "negro"
+    },
+    {
+      "text": "Un manual de instrucciones encontrado por fin en la sala de autopsias.",
+      "category": "negro"
+    },
+    {
+      "text": "Un diploma de supervivencia entregado a mis padres.",
+      "category": "negro"
+    },
+    {
+      "text": "La paciencia de un buitre esperando a que acabe la reunión.",
+      "category": "negro"
+    },
+    {
+      "text": "Un diván con opción de reclinar hasta posición de ataúd.",
+      "category": "negro"
+    },
+    {
+      "text": "El médico diciendo «sobrevivió al diagnóstico».",
+      "category": "negro"
+    },
+    {
+      "text": "Un fantasma que da un pequeño rodeo para evitar a su ex.",
+      "category": "negro"
+    },
+    {
+      "text": "Un plano de seguridad cuyo punto de encuentro es la cafetería.",
+      "category": "negro"
+    },
+    {
+      "text": "El dueño de la inmobiliaria diciendo «mucha luz al final del túnel».",
+      "category": "negro"
+    },
+    {
+      "text": "Una oferta de trabajo para personas con experiencia en volver del más allá.",
+      "category": "negro"
+    },
+    {
+      "text": "El Día del Juicio aplazado por un error al marcar mi correo como spam.",
+      "category": "negro"
     }
   ]
 }
