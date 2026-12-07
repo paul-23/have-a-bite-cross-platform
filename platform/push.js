@@ -123,13 +123,14 @@ export function createPush(store, env = process.env) {
       expired = kind === 'web' && [404, 410].includes(error.statusCode);
       if (!expired) console.warn('Entrega push fallida (' + kind + ').');
     }
-    if (expired) store.unsubscribe(kind, endpoint, notice.profile);
+    if (expired) await store.unsubscribe(kind, endpoint, notice.profile);
   }
 
   return {
     config,
-    deliver(notice) {
-      for (const subscription of store.subscriptions(notice.profile)) {
+    async deliver(notice) {
+      if (!config.android && !config.ios && !config.web) return;
+      for (const subscription of await store.subscriptions(notice.profile)) {
         void send(subscription, notice).catch(() => console.warn('No se pudo actualizar la suscripción push.'));
       }
     }

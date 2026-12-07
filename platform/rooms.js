@@ -5,25 +5,43 @@ const endings = new Set(['finished', 'won', 'lost']);
 const openingEvents = new Set(['start', 'startGame', 'blind']);
 const codePattern = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
 
-export function mountRooms(io, store, notify, { retentionMs = 48 * 3_600_000, seatGraceMs = 90_000, tournamentsEnabled = false } = {}) {
+export async function mountRooms(io, store, notify, {
+  retentionMs = 48 * 3_600_000, seatGraceMs = 90_000, tournamentsEnabled = false, onStorageFailure = () => {}
+} = {}) {
   const games = createGames();
-  const sockets = new Map();
+  const sockets = new Map(), profiles = new Map(), queues = new Map();
+  let failed = false, stopping = false;
 
-  function save(gameId, room, options) {
+  function fail(error) {
+    if (failed) return;
+    failed = true;
+    onStorageFailure(error);
+  }
+
+  // Game actions, disconnects and timeouts must see the previous committed state.
+  function enqueue(gameId, action) {
+    const next = (queues.get(gameId) ?? Promise.resolve()).then(action);
+    queues.set(gameId, next.catch(fail));
+    return next;
+  }
+
+  async function save(gameId, room, options) {
     try {
-      return store.commitRoom(gameId, room, options);
+      return await store.commitRoom(gameId, room, options);
     } catch (error) {
-      // Reload the last committed version on restart if the disk fails mid-action.
-      queueMicrotask(() => { throw error; });
-      throw Error('No se pudo guardar la partida.');
+      // The write may have reached the database. Reload the persisted rooms before accepting another action.
+      fail(error);
+      throw Error('No se pudo confirmar el guardado de la partida. Vuelve a conectarte.');
     }
   }
 
-  for (const [gameId, room] of store.loadRooms()) {
+  await store.claimRoomWriter();
+  const expired = [];
+  for (const [gameId, room] of await store.loadRooms()) {
     const game = games[gameId];
     if (!game) continue;
     if (Date.now() - room.activity >= retentionMs) {
-      save(gameId, room, { deleted: true });
+      expired.push([gameId, room.code]);
       continue;
     }
     game.rooms.set(room.code, room);
@@ -32,19 +50,29 @@ export function mountRooms(io, store, notify, { retentionMs = 48 * 3_600_000, se
       player.online = false;
       player.offlineAt ||= Date.now();
     }
-    if (gameId === 'stop' && room.deadline) room.pausedAt ||= Math.min(Date.now(), room.deadline);
-    save(gameId, room);
+    if (gameId === 'stop' && room.deadline) {
+      room.pausedAt ||= Math.min(room.activity ?? Date.now(), room.deadline);
+    }
+  }
+  for (let offset = 0; offset < expired.length; offset += 100) {
+    await store.deleteRooms(expired.slice(offset, offset + 100));
+  }
+
+  async function loadProfiles(room) {
+    const missing = [...new Set(room.players.map(p => p.profile).filter(id => id && !profiles.has(id)))];
+    if (!missing.length) return;
+    const accounts = await store.profiles(missing).catch(() => []);
+    for (const profile of accounts) profiles.set(profile.id, profile);
   }
 
   function emitState(gameId, room) {
     const roster = new Map(room.players.map(p => [p.id, p]));
-    const profiles = new Map(room.players.filter(p => p.profile).map(p => [p.id, store.profile(p.profile)]));
     for (const player of room.players) {
       const peer = sockets.get(player.id);
       if (!peer?.connected) continue;
       const state = games[gameId].state(room, player);
       for (const publicPlayer of state.players) {
-        const profile = profiles.get(publicPlayer.id);
+        const profile = profiles.get(roster.get(publicPlayer.id)?.profile);
         if (profile) {
           publicPlayer.profile = profile;
           if (!['initials', 'person'].includes(profile.avatar)) publicPlayer.avatar = profile.avatar;
@@ -57,15 +85,18 @@ export function mountRooms(io, store, notify, { retentionMs = 48 * 3_600_000, se
     }
   }
 
-  function transition(gameId, room, event, previousPhase, player, previousTurn) {
+  async function transition(gameId, room, event, previousPhase, player, previousTurn) {
     const notices = [];
     let finish;
     const add = (profile, key, type, text) => notices.push({ profile, key, type, text, game: gameId, room: room.code });
     if (openingEvents.has(event) || gameId === 'dobble' && event === 'restart') {
+      const eligible = room.tournament && tournamentsEnabled
+        ? (await Promise.all(room.players.map(async p => await store.activeMember(p.profile, room.tournament) ? p.profile : null))).filter(Boolean)
+        : [];
       room.match = {
         id: randomUUID(),
         participants: Object.fromEntries(room.players.filter(p => p.profile).map(p => [p.id, p.profile])),
-        eligible: room.players.filter(p => store.activeMember(p.profile, room.tournament)).map(p => p.profile)
+        eligible
       };
       for (const other of room.players) {
         if (other.profile && other.profile !== player?.profile) {
@@ -95,8 +126,8 @@ export function mountRooms(io, store, notify, { retentionMs = 48 * 3_600_000, se
     return { finish, notices };
   }
 
-  function publish(gameId, room, options) {
-    const notices = save(gameId, room, options);
+  async function publish(gameId, room, options) {
+    const notices = await save(gameId, room, options);
     if (!options?.deleted) emitState(gameId, room);
     notices.forEach(notify);
   }
@@ -107,10 +138,10 @@ export function mountRooms(io, store, notify, { retentionMs = 48 * 3_600_000, se
     delete socket.data.player;
   }
 
-  function expire(gameId, room) {
+  async function expire(gameId, room) {
     const game = games[gameId];
+    await save(gameId, room, { deleted: true });
     game.rooms.delete(room.code);
-    save(gameId, room, { deleted: true });
     for (const player of room.players) {
       const peer = sockets.get(player.id);
       if (peer) closePeer(game, peer, 'Sala caducada por inactividad.');
@@ -120,8 +151,14 @@ export function mountRooms(io, store, notify, { retentionMs = 48 * 3_600_000, se
 
   for (const [gameId, game] of Object.entries(games)) {
     const namespace = io.of('/' + gameId);
+    namespace.use((socket, next) => {
+      Promise.resolve(store.authenticate(socket.handshake.auth.profileToken)).then(profile => {
+        socket.data.profile = profile;
+        next();
+      }, () => next(Error('No se pudo consultar el perfil. Inténtalo de nuevo.')));
+    });
     namespace.on('connection', socket => {
-      const profile = store.authenticate(socket.handshake.auth.profileToken);
+      const profile = socket.data.profile;
       const selected = tournamentsEnabled ? socket.handshake.auth.tournament : null;
       const tournament = typeof selected === 'string' && codePattern.test(selected) ? selected : null;
       let windowStart = Date.now(), count = 0;
@@ -129,156 +166,200 @@ export function mountRooms(io, store, notify, { retentionMs = 48 * 3_600_000, se
       const events = [game.create, game.join, game.resume, game.leave, 'inviteFriend', 'releaseSeat', ...Object.keys(game.actions)];
       for (const event of events) socket.on(event, (payload, ack) => {
         if (typeof ack !== 'function') return;
-        try {
-          if (Date.now() - windowStart >= 10_000) {
-            windowStart = Date.now();
-            count = 0;
-          }
-          if (++count > maxActions) throw Error('Demasiadas acciones. Inténtalo en unos segundos.');
-          const data = payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {};
-          const code = typeof data.code === 'string' ? data.code.trim().toUpperCase() : '';
-          let { room, player } = socket.data;
-          if ([game.create, game.join, game.resume].includes(event)) {
-            const authorized = p => (typeof data.token === 'string' && p.token === data.token)
-            || (data.byProfile === true && profile && p.profile === profile.id);
-          if (player && event === game.resume && room.code === code && authorized(player)) {
-              ack({ ok: true, code, token: player.token });
+        if (Date.now() - windowStart >= 10_000) {
+          windowStart = Date.now();
+          count = 0;
+        }
+        if (++count > maxActions) {
+          ack({ ok: false, error: 'Demasiadas acciones. Inténtalo en unos segundos.' });
+          return;
+        }
+        void enqueue(gameId, async () => {
+          if (!socket.connected || stopping) return;
+          try {
+            if (failed) throw Error('Vuelve a conectarte para recuperar la partida.');
+            const data = payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {};
+            const code = typeof data.code === 'string' ? data.code.trim().toUpperCase() : '';
+            let { room, player } = socket.data;
+            if ([game.create, game.join, game.resume].includes(event)) {
+              const authorized = p => (typeof data.token === 'string' && p.token === data.token)
+              || (data.byProfile === true && profile && p.profile === profile.id);
+              if (player && event === game.resume && room.code === code && authorized(player)) {
+                ack({ ok: true, code, token: player.token });
+                emitState(gameId, room);
+                return;
+              }
+              if (player) throw Error('Sal primero de la sala.');
+              if (event === game.create && game.rooms.size >= 1000) throw Error('Servidor ocupado.');
+              if (event !== game.create) {
+                room = game.rooms.get(code);
+                if (!room || Date.now() - room.activity >= retentionMs) throw Error('Sala no disponible.');
+              }
+              if (event === game.resume) {
+                player = room.players.find(authorized);
+                if (!player) throw Error('Sesión caducada.');
+              } else {
+                if (profile && room?.players.some(p => p.profile === profile.id)) {
+                  throw Error('Tu perfil ya está en esta sala. Vuelve a abrir la sesión original.');
+                }
+                if (event === game.create && tournament
+                  && !await store.activeMember(profile?.id, tournament)) {
+                  throw Error('El torneo seleccionado ya no está disponible. Cámbialo en el lobby.');
+                }
+                const result = event === game.create ? game.newRoom(data) : game.joinRoom(room, data);
+                room = result.r;
+                player = result.p;
+                if (profile) player.profile = profile.id;
+                if (event === game.create && tournament) {
+                  room.tournament = tournament;
+                }
+              }
+              if (room.pausedAt && room.deadline) {
+                room.deadline += Date.now() - room.pausedAt;
+                delete room.pausedAt;
+              }
+              const previous = sockets.get(player.id);
+              player.online = true;
+              delete player.offlineAt;
+              room.activity = Date.now();
+              await save(gameId, room);
+              if (profile?.id === player.profile && profile && !profiles.has(profile.id)) profiles.set(profile.id, profile);
+              await loadProfiles(room);
+              if (previous && previous !== socket) closePeer(game, previous, 'Sesión abierta en otro dispositivo.');
+              sockets.set(player.id, socket);
+              Object.assign(socket.data, { room, player });
+              ack({ ok: true, code: room.code, token: player.token });
               emitState(gameId, room);
               return;
             }
-            if (player) throw Error('Sal primero de la sala.');
-            if (event === game.create && game.rooms.size >= 1000) throw Error('Servidor ocupado.');
-            if (event !== game.create) {
-              room = game.rooms.get(code);
-              if (!room || Date.now() - room.activity >= retentionMs) throw Error('Sala no disponible.');
+
+            if (!player || sockets.get(player.id) !== socket) throw Error('No estás en una sala.');
+            if (event === 'inviteFriend') {
+              if (room.phase !== 'lobby') throw Error('Envía invitaciones antes de empezar la partida.');
+              if (!profile || player.profile !== profile.id || typeof data.friend !== 'string'
+                || !await store.areFriends(profile.id, data.friend)) throw Error('Elige un amigo de tu lista.');
+              const currentProfile = profiles.get(profile.id) ?? profile;
+              const notice = await store.saveNotice({
+                profile: data.friend, key: 'invite:' + gameId + ':' + room.code + ':' + profile.id,
+                type: 'invite', text: currentProfile.name + ' te invita a ' + titles[gameId] + '.',
+                game: gameId, room: room.code
+              });
+              if (notice) notify(notice);
+              ack({ ok: true });
+              return;
             }
-            if (event === game.resume) {
-              player = room.players.find(authorized);
-              if (!player) throw Error('Sesión caducada.');
+
+            let previousPhase = room.phase;
+            const previousTurn = gameId === 'virus' ? room.players[room.turn]?.id : null;
+            if (event === game.leave) {
+              game.remove(room, player);
+            } else if (event === 'releaseSeat') {
+              const target = room.players.find(p => p.id === data.player);
+              if (!target || target.online || Date.now() - target.offlineAt < seatGraceMs) {
+                throw Error('Esa plaza todavía está reservada.');
+              }
+              const host = room.players.find(p => p.id === (room.host ?? room.hostId));
+              const actingHost = host?.online || Date.now() - host?.offlineAt < seatGraceMs
+                ? host : room.players.find(p => p.online);
+              if (actingHost !== player) throw Error('Solo el anfitrión puede liberar una plaza.');
+              game.remove(room, target);
             } else {
-              if (profile && room?.players.some(p => p.profile === profile.id)) {
-                throw Error('Tu perfil ya está en esta sala. Vuelve a abrir la sesión original.');
+              if (game.tick?.(room)) {
+                await publish(gameId, room, await transition(gameId, room, 'tick', previousPhase));
+                previousPhase = room.phase;
               }
-              if (event === game.create && tournament
-                && !store.activeMember(profile?.id, tournament)) {
-                throw Error('El torneo seleccionado ya no está disponible. Cámbialo en el lobby.');
-              }
-              const result = event === game.create ? game.newRoom(data) : game.joinRoom(room, data);
-              room = result.r;
-              player = result.p;
-              if (profile) player.profile = profile.id;
-              if (event === game.create && tournament) {
-                room.tournament = tournament;
-              }
+              game.actions[event](room, player, data);
             }
-            if (room.pausedAt && room.deadline) {
-              room.deadline += Date.now() - room.pausedAt;
-              delete room.pausedAt;
-            }
-            const previous = sockets.get(player.id);
-            player.online = true;
-            delete player.offlineAt;
             room.activity = Date.now();
-            save(gameId, room);
-            if (previous && previous !== socket) closePeer(game, previous, 'Sesión abierta en otro dispositivo.');
-            sockets.set(player.id, socket);
-            Object.assign(socket.data, { room, player });
-            ack({ ok: true, code: room.code, token: player.token });
-            emitState(gameId, room);
-            return;
-          }
-
-          if (!player || sockets.get(player.id) !== socket) throw Error('No estás en una sala.');
-          if (event === 'inviteFriend') {
-            if (room.phase !== 'lobby') throw Error('Envía invitaciones antes de empezar la partida.');
-            if (!profile || player.profile !== profile.id || typeof data.friend !== 'string'
-              || !store.areFriends(profile.id, data.friend)) throw Error('Elige un amigo de tu lista.');
-            const currentProfile = store.profile(profile.id);
-            const notice = store.saveNotice({
-              profile: data.friend, key: 'invite:' + gameId + ':' + room.code + ':' + profile.id,
-              type: 'invite', text: currentProfile.name + ' te invita a ' + titles[gameId] + '.',
-              game: gameId, room: room.code
+            const options = await transition(gameId, room, event, previousPhase, player, previousTurn).catch(error => {
+              fail(error);
+              throw error;
             });
-            if (notice) notify(notice);
+            options.deleted = !game.rooms.has(room.code);
+            const notices = await save(gameId, room, options);
+            if (event === game.leave) {
+              sockets.delete(player.id);
+              delete socket.data.room;
+              delete socket.data.player;
+            }
             ack({ ok: true });
-            return;
+            if (!options.deleted) emitState(gameId, room);
+            notices.forEach(notify);
+          } catch (error) {
+            ack({ ok: false, error: error.message });
           }
-
-          let previousPhase = room.phase;
-          const previousTurn = gameId === 'virus' ? room.players[room.turn]?.id : null;
-          if (event === game.leave) {
-            game.remove(room, player);
-          } else if (event === 'releaseSeat') {
-            const target = room.players.find(p => p.id === data.player);
-            if (!target || target.online || Date.now() - target.offlineAt < seatGraceMs) {
-              throw Error('Esa plaza todavía está reservada.');
-            }
-            const host = room.players.find(p => p.id === (room.host ?? room.hostId));
-            const actingHost = host?.online || Date.now() - host?.offlineAt < seatGraceMs
-              ? host : room.players.find(p => p.online);
-            if (actingHost !== player) throw Error('Solo el anfitrión puede liberar una plaza.');
-            game.remove(room, target);
-          } else {
-            if (game.tick?.(room)) {
-              publish(gameId, room, transition(gameId, room, 'tick', previousPhase));
-              previousPhase = room.phase;
-            }
-            game.actions[event](room, player, data);
-          }
-          room.activity = Date.now();
-          const options = transition(gameId, room, event, previousPhase, player, previousTurn);
-          options.deleted = !game.rooms.has(room.code);
-          const notices = save(gameId, room, options);
-          if (event === game.leave) {
-            sockets.delete(player.id);
-            delete socket.data.room;
-            delete socket.data.player;
-          }
-          ack({ ok: true });
-          if (!options.deleted) emitState(gameId, room);
-          notices.forEach(notify);
-        } catch (error) {
-          ack({ ok: false, error: error.message });
-        }
+        }).catch(fail);
       });
 
       socket.on('disconnect', () => {
-        const { room, player } = socket.data;
-        if (!player || sockets.get(player.id) !== socket) return;
-        sockets.delete(player.id);
-        player.online = false;
-        player.offlineAt = Date.now();
-        game.disconnect?.(room, player);
-        room.activity = Date.now();
-        if (gameId === 'stop' && room.deadline && room.players.every(p => !p.online)) {
-          room.pausedAt = Math.min(room.activity, room.deadline);
-        }
-        publish(gameId, room);
+        void enqueue(gameId, async () => {
+          if (failed || stopping) return;
+          const { room, player } = socket.data;
+          if (!player || sockets.get(player.id) !== socket) return;
+          sockets.delete(player.id);
+          player.online = false;
+          player.offlineAt = Date.now();
+          game.disconnect?.(room, player);
+          room.activity = Date.now();
+          if (gameId === 'stop' && room.deadline && room.players.every(p => !p.online)) {
+            room.pausedAt = Math.min(room.activity, room.deadline);
+          }
+          await publish(gameId, room);
+        }).catch(fail);
       });
     });
   }
 
+  let ticking = false;
   const clock = setInterval(() => {
-    for (const room of games.stop.rooms.values()) {
-      const previousPhase = room.phase;
-      if (games.stop.tick(room)) {
-        room.activity = Date.now();
-        publish('stop', room, transition('stop', room, 'tick', previousPhase));
-      }
-    }
-  }, 250).unref();
-  const cleanup = setInterval(() => {
     const now = Date.now();
-    for (const [gameId, game] of Object.entries(games)) {
-      for (const room of game.rooms.values()) {
-        if (now - room.activity >= retentionMs) expire(gameId, room);
+    if (failed || ticking || ![...games.stop.rooms.values()].some(room =>
+      room.deadline && room.deadline <= now && !room.pausedAt && room.players.some(player => player.online))) return;
+    ticking = true;
+    void enqueue('stop', async () => {
+      if (failed) return;
+      for (const room of games.stop.rooms.values()) {
+        const previousPhase = room.phase;
+        if (games.stop.tick(room)) {
+          room.activity = Date.now();
+          await publish('stop', room, await transition('stop', room, 'tick', previousPhase));
+        }
       }
-    }
-    store.prune(now);
+    }).catch(fail).finally(() => { ticking = false; });
+  }, 250).unref();
+
+  let maintenance;
+  const cleanup = setInterval(() => {
+    if (failed || maintenance) return;
+    const now = Date.now();
+    const tasks = Object.entries(games).map(([gameId, game]) => enqueue(gameId, async () => {
+      if (failed) return;
+      for (const room of game.rooms.values()) {
+        if (now - room.activity >= retentionMs) await expire(gameId, room);
+      }
+    }));
+    maintenance = Promise.allSettled(tasks).then(async () => {
+      const present = new Set();
+      for (const game of Object.values(games)) {
+        for (const room of game.rooms.values()) for (const player of room.players) present.add(player.profile);
+      }
+      for (const id of profiles.keys()) if (!present.has(id)) profiles.delete(id);
+      if (!failed) await store.prune(now);
+    }).catch(() => console.warn('Se aplazó la limpieza de la base de datos.')).finally(() => { maintenance = null; });
   }, 60_000).unref();
 
   return {
-    activeRooms(id) {
+    get healthy() { return !failed; },
+    updateProfile(profile) {
+      // Only cache public fields. A freshly created profile response also contains a device token.
+      if (profiles.has(profile.id)) {
+        const { id, name, avatar, photo } = profile;
+        profiles.set(id, { id, name, avatar, photo });
+      }
+    },
+    drain: () => Promise.all([...queues.values(), maintenance]),
+    async activeRooms(id) {
+      await Promise.all(queues.values());
       return Object.entries(games).flatMap(([gameId, game]) => [...game.rooms.values()].flatMap(room => {
         if (Date.now() - room.activity >= retentionMs) return [];
         const player = codePattern.test(room.code) && room.players.find(p => p.profile === id);
@@ -286,6 +367,7 @@ export function mountRooms(io, store, notify, { retentionMs = 48 * 3_600_000, se
       })).sort((a, b) => b.activity - a.activity);
     },
     stop() {
+      stopping = true;
       clearInterval(clock);
       clearInterval(cleanup);
     }
