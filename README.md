@@ -36,7 +36,17 @@ En Render u otro proveedor ejecuta un servicio Node con la raíz de este reposit
 | Origen público | `HAB_PUBLIC_ORIGIN=https://tu-dominio` durante la compilación, incluidos los builds móviles |
 | Proxy HTTP | `HAB_TRUST_PROXY=1` cuando el proveedor coloca un único proxy de confianza delante de Node |
 
-Usa una sola instancia de Node con el volumen de SQLite montado de forma persistente. Los clientes móviles apuntan por defecto a `https://have-a-bite.onrender.com`. Los navegadores usan el origen desde el que se sirve la página.
+Usa una sola instancia de Node. En local puedes seguir usando SQLite y en Render Free puedes usar Turso para conservar los datos. Los clientes móviles apuntan por defecto a `https://have-a-bite.onrender.com`. Los navegadores usan el origen desde el que se sirve la página.
+
+### Render Free con Turso
+
+1. Crea una base de datos **libSQL** en [Turso Cloud](https://app.turso.tech/). La aplicación crea las tablas al arrancar. Si usas la CLI, `turso db create have-a-bite` crea una base libSQL. Copia la URL con `turso db show have-a-bite --url`.
+2. Genera un token de lectura y escritura para esa base, por ejemplo con `turso db tokens create have-a-bite`.
+3. Sube el código al repositorio que usa el servidor web de Render. En su página **Environment**, configura `TURSO_DATABASE_URL` con la URL de la base y `TURSO_AUTH_TOKEN` con el token. Guárdalos como valores del servidor. El frontend y los builds móviles siguen usando su URL pública de Have a Bite.
+4. Selecciona **Save, rebuild, and deploy**. Conserva los comandos de la tabla y mantén una instancia. Con las dos variables de Turso, el servidor usa la base remota. Sin ellas usa SQLite en la ruta de `HAB_DB` o en `data/have-a-bite.sqlite`.
+5. Abre `/health` en la URL de tu aplicación. Comprueba que devuelve `"ok": true` y `"storage": "turso"`. Crea un perfil y una sala, reinicia el servicio y comprueba que puedes recuperar ambos desde el mismo dispositivo.
+
+Una base vacía empezará con cuentas y salas nuevas. Si tienes una copia válida del archivo SQLite y quieres conservar esos datos, [impórtala en Turso](https://docs.turso.tech/cloud/migrate-to-turso) antes de configurar su URL en Render. En Render Free, el sistema de archivos local se pierde al reiniciar, desplegar o suspender el servicio.
 
 Para migrar, valida primero un despliegue de prueba y usa ese origen en un build móvil de prueba. En producción, actualiza el lobby y publica los nuevos clientes cuando el servidor central esté disponible. Conserva los servicios anteriores durante el plazo que necesiten las partidas y los clientes que aún utilicen las URL antiguas. Los servidores antiguos mantienen sus salas en memoria, de modo que las partidas que ya estén en curso deben terminar en su servidor de origen. Se conservan las entradas independientes en `server/` y `servers/` para ese periodo.
 
