@@ -7,6 +7,12 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { once } from 'node:events';
 import { io as connect } from 'socket.io-client';
 import { createPlatform } from '../platform/server.js';
+import { openStore } from '../platform/store.js';
+
+const remoteTestUrl = process.env.HAB_TEST_LIBSQL_HTTP;
+if (remoteTestUrl && !/^http:\/\/127\.0\.0\.1:\d+\/?$/.test(remoteTestUrl)) {
+  throw Error('Usa un servidor libSQL de pruebas en localhost.');
+}
 
 async function fixture(t, options) {
   const dir = await mkdtemp(join(tmpdir(), 'hab-platform-'));
@@ -15,7 +21,9 @@ async function fixture(t, options) {
   let server, url;
 
   async function launch() {
-    server = createPlatform({ filename, ...options });
+    server = await createPlatform({
+      filename, databaseUrl: remoteTestUrl ?? '', databaseToken: remoteTestUrl ? 'local-test' : '', ...options
+    });
     server.server.listen(0, '127.0.0.1');
     await once(server.server, 'listening');
     url = 'http://127.0.0.1:' + server.server.address().port;
@@ -54,7 +62,7 @@ async function fixture(t, options) {
     return socket;
   }
 
-  return { api, peer, async restart() { await stop(); await launch(); } };
+  return { api, peer, health: async () => (await fetch(url + '/health')).json(), async restart() { await stop(); await launch(); } };
 }
 
 async function action(socket, event, data = {}, ok = true) {
@@ -73,6 +81,7 @@ const profile = (f, name, avatar = '🍋') => f.api('/profile', 'POST', { name, 
 
 test('un servidor conserva salas y datos privados de los cinco juegos tras reiniciar', async t => {
   const f = await fixture(t);
+  assert.equal((await f.health()).storage, remoteTestUrl ? 'turso' : 'sqlite');
   const a = await profile(f, 'Ana', '🌙');
   const games = {
     hdp: { events: ['createRoom', 'joinRoom', 'startGame', 'resumeRoom'], phase: 'submit', count: 3 },
@@ -212,12 +221,13 @@ test('un perfil vinculado recupera su propia plaza y puede cederla al anfitrión
 
 test('el perfil con correo puede iniciar sesión, guardar foto y revocar un solo dispositivo', async t => {
   const f = await fixture(t);
+  const email = 'ana-' + Date.now() + '@example.test';
   const a = await f.api('/profile', 'POST', {
-    name: 'Ana Martín', email: '  Ana@example.test ', password: 'passphrase de prueba'
+    name: 'Ana Martín', email: '  ' + email.toUpperCase() + ' ', password: 'passphrase de prueba'
   });
   assert.equal(a.avatar, 'initials');
-  await f.api('/profile/login', 'POST', { email: 'ana@example.test', password: 'incorrecta' }, undefined, 401);
-  const login = await f.api('/profile/login', 'POST', { email: 'ANA@example.test', password: 'passphrase de prueba' });
+  await f.api('/profile/login', 'POST', { email, password: 'incorrecta' }, undefined, 401);
+  const login = await f.api('/profile/login', 'POST', { email: email.toUpperCase(), password: 'passphrase de prueba' });
   assert.equal(login.id, a.id);
   assert.notEqual(login.token, a.token);
   const sharp = (await import('sharp')).default;
@@ -230,4 +240,33 @@ test('el perfil con correo puede iniciar sesión, guardar foto y revocar un solo
   await f.api('/profile', 'GET', undefined, login.token, 401);
   await f.api('/profile', 'GET', undefined, a.token);
   await f.api('/tournaments', 'GET', undefined, a.token, 404);
+});
+
+test('un despliegue nuevo impide que el proceso anterior sobrescriba partidas', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'hab-writer-'));
+  const filename = join(dir, 'database.sqlite');
+  const options = remoteTestUrl ? { databaseUrl: remoteTestUrl, databaseToken: 'local-test' } : {};
+  const first = await openStore(filename, options);
+  const second = await openStore(filename, options);
+  const game = 'writer-test', code = 'TEST23';
+  t.after(async () => {
+    try { await second.deleteRooms([[game, code]]); } finally {
+      first.close();
+      second.close();
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  await first.claimRoomWriter();
+  await first.commitRoom(game, { code, seq: 1 });
+  await second.claimRoomWriter();
+  await second.commitRoom(game, { code, seq: 2 });
+  await assert.rejects(first.commitRoom(game, { code, seq: 3 }), /base de datos/i);
+  const saved = (await second.loadRooms()).find(([id]) => id === game);
+  assert.equal(saved[1].seq, 2);
+});
+
+test('la URL y el token de Turso deben configurarse juntos', async () => {
+  await assert.rejects(openStore(':memory:', { databaseUrl: 'libsql://example.turso.io' }), /juntos/);
+  await assert.rejects(openStore(':memory:', { databaseToken: 'solo-para-prueba' }), /juntos/);
 });
