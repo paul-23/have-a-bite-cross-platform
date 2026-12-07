@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#101016" />
+    <title>Have a bite — Juegos entre amigos</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="mobile.css" />
+    <script src="config.js" defer></script>
+    <script src="bridge.js" defer></script>
+    <script src="app.js" defer></script>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg"></head>
+  <body data-screen="lobby">
+    <header>
+      <a class="logo" href="./" aria-label="Have a Bite, inicio"
+        ><span class="logo-icon">△</span> have a bite<span class="dot">.</span></a
+      >
+      <nav id="platform" class="lobby-tools" aria-label="Tu cuenta" hidden>
+        <button id="open-profile" type="button" aria-label="Perfil" title="Perfil"></button>
+        <button id="open-settings" type="button" aria-label="Ajustes" title="Ajustes">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 3-.8 2.4-2 .9-2.2-1.1L2 9l2 1.6v2.8L2 15l2.5 3.8 2.2-1.1 2 .9.8 2.4h5l.8-2.4 2-.9 2.2 1.1L22 15l-2-1.6v-2.8L22 9l-2.5-3.8-2.2 1.1-2-.9-.8-2.4z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span id="notice-count" class="notice-dot" hidden></span>
+        </button>
+      </nav>
+    </header>
+    <main>
+      <section class="hero" aria-labelledby="welcome-title">
+        <p class="eyebrow"><span aria-hidden="true"></span> TU GRUPO. TUS REGLAS. TU MESA.</p>
+        <h1 id="welcome-title">Hoy se <em>juega.</em></h1>
+        <p class="hero-intro">Reúne a tus amigos, elige vuestro juego y que empiece el caos. La mejor parte de la noche está aquí.</p>
+      </section>
+      <p id="platform-live" class="platform-live" role="status" hidden></p>
+      <section id="recovery" class="platform-recovery" hidden aria-labelledby="recovery-title">
+        <h2 id="recovery-title">Reanudar partida</h2>
+        <div id="recovery-list" class="hab-actions"></div>
+      </section>
+      <section aria-labelledby="games-title">
+        <div class="section-head">
+          <h2 id="games-title">Elige tu juego</h2>
+        </div>
+        <div class="games">
+          <article class="game hdp">
+            <div class="art" aria-hidden="true">
+              <div class="mini-card white back">
+                Toma 2 tazas.<small>HDP.</small>
+              </div>
+              <div class="mini-card black front">
+                Piedra, papel o ________.<small>HDP.</small>
+              </div>
+              <span class="decor d1">*</span><span class="decor d2">✦</span>
+            </div>
+            <div class="content">
+              <div class="tags">
+                <span>3–12 jugadores</span><span>+18</span>
+              </div>
+              <h3>HDP<span>.</span></h3>
+              <p>
+                Completa las frases con las respuestas más absurdas. Que gane
+                quien tenga menos vergüenza.
+              </p>
+              <a class="play" data-game="hdp" href="#"
+                >Jugar ahora <span>↗</span></a
+              >
+            </div>
+          </article>
+          <article class="game virus">
+            <div class="art" aria-hidden="true">
+              <div class="organ-card organ-a">
+                <svg class="lobby-organ" viewBox="0 0 64 64"><use href="virus/organs.svg#red"></use></svg><small>ÓRGANO</small>
+              </div>
+              <div class="organ-card organ-b">
+                <svg class="lobby-organ" viewBox="0 0 64 64"><use href="virus/organs.svg#virus"></use></svg><small>VIRUS</small>
+              </div>
+              <div class="organ-card organ-c">
+                <svg class="lobby-organ" viewBox="0 0 64 64"><use href="virus/organs.svg#medicine"></use></svg><small>MEDICINA</small>
+              </div>
+              <span class="decor d1">+</span><span class="decor d2">*</span>
+            </div>
+            <div class="content">
+              <div class="tags">
+                <span>2–6 jugadores</span><span>Estrategia</span>
+              </div>
+              <h3>Virus<span>!</span></h3>
+              <p>
+                Protege tus órganos, infecta a tus rivales y sobrevive a los
+                tratamientos más inesperados.
+              </p>
+              <a class="play" data-game="virus" href="#"
+                >Jugar ahora <span>↗</span></a
+              >
+            </div>
+          </article>
+          <article class="game dobble">
+            <div class="art" aria-hidden="true">
+              <div class="disc disc-a">
+                <b>🌵</b><b>⚡</b><b>🍉</b><b>🎈</b><b>⭐</b><b>👻</b><b>🍀</b
+                ><b>🎸</b>
+              </div>
+              <div class="disc disc-b">
+                <b>🔥</b><b>🐙</b><b>⭐</b><b>🍄</b><b>🦋</b><b>🍋</b><b>🚀</b
+                ><b>🎯</b>
+              </div>
+              <span class="decor d1">✦</span><span class="decor d2">✧</span>
+            </div>
+            <div class="content">
+              <div class="tags">
+                <span>2–8 jugadores</span><span>Velocidad</span>
+              </div>
+              <h3>Dobble<span>.</span></h3>
+              <p>
+                Encuentra el símbolo que coincide antes que nadie. Tus reflejos
+                tienen la última palabra.
+              </p>
+              <a class="play" data-game="dobble" href="#"
+                >Jugar ahora <span>↗</span></a
+              >
+            </div>
+          </article>
+          <article class="game mind">
+            <div class="art" aria-hidden="true">
+              <div class="mind-card mind-a"><small>THE MIND</small><b>27</b><small>✦</small></div>
+              <div class="mind-card mind-b"><small>THE MIND</small><b>68</b><small>✦</small></div>
+              <span class="decor d1">✧</span><span class="decor d2">✦</span>
+            </div>
+            <div class="content">
+              <div class="tags">
+                <span>2–4 jugadores</span><span>Cooperativo</span>
+              </div>
+              <h3>The Mind<span>.</span></h3>
+              <p>
+                Conecta con tus amigos y jugad las cartas en orden ascendente.
+                Sin hablar, sin turnos. Solo intuición.
+              </p>
+              <a class="play" data-game="mind" href="#"
+                >Jugar ahora <span>↗</span></a
+              >
+            </div>
+          </article>
+          <article class="game stop">
+            <div class="art" aria-hidden="true">
+              <div class="stop-paper stop-back"><b>M</b><small>LETRA DE LA RONDA</small></div>
+              <div class="stop-paper stop-front"><small>ALTO EL LÁPIZ!</small><span>Nombre <b>Mario</b></span><span>Ciudad <b>Madrid</b></span><span>Animal <b>Mono</b></span><strong>¡STOP!</strong></div>
+              <div class="stop-pencil"></div>
+              <span class="decor d1">✦</span><span class="decor d2">✎</span>
+            </div>
+            <div class="content">
+              <div class="tags">
+                <span>2–12 jugadores</span><span>Palabras</span>
+              </div>
+              <h3>Alto el Lápiz<span>!</span></h3>
+              <p>
+                Una letra, varias categorías y mucho ingenio. Completa todas
+                las palabras antes que tus amigos.
+              </p>
+              <a class="play" data-game="stop" href="#"
+                >Jugar ahora <span>↗</span></a
+              >
+            </div>
+          </article>
+        </div>
+      </section>
+      
+    </main>
+    
+    <dialog id="platform-dialog" class="hab-platform-dialog" aria-labelledby="platform-title">
+      <div class="platform-dialog-head">
+        <h2 id="platform-title"></h2>
+        <button id="platform-close" type="button">Cerrar</button>
+      </div>
+      <nav id="platform-tabs" aria-label="Secciones"></nav>
+      <p id="platform-status" role="status" hidden></p>
+      <div id="platform-content"></div>
+    </dialog>
+  </body>
+</html>

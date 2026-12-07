@@ -1,0 +1,255 @@
+const $ = id => document.getElementById(id);
+const socket = window.mobile.connect();
+const names = {
+  organ: 'Órgano', virus: 'Virus', medicine: 'Medicina', transplant: 'Trasplante',
+  thief: 'Ladrón de órganos', contagion: 'Contagio', glove: 'Guante de látex', error: 'Error médico'
+};
+const organs = { red: 'Corazón', green: 'Estómago', blue: 'Cerebro', yellow: 'Hueso', wild: 'Multicolor' };
+const colors = { red: 'rojo', green: 'verde', blue: 'azul', yellow: 'amarillo', wild: 'multicolor' };
+const svgNS = 'http://www.w3.org/2000/svg';
+let state, pending = false, session = window.mobile.savedRoom(), recent = new Set();
+const selected = new Set(), handCards = new Map(), tableCards = new Map();
+
+const invite = new URL(location.href).searchParams.get('room');
+if (invite) {
+  $('code').value = invite.toUpperCase();
+  $('create').hidden = true;
+  $('code').readOnly = true;
+}
+
+function toast(text) {
+  $('toast').textContent = text;
+  $('toast').style.display = 'block';
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { $('toast').style.display = 'none'; }, 3500);
+}
+function request(event, data = {}, done) {
+  if (pending) return;
+  if (!socket.connected) return toast('Reconectando…');
+  pending = true;
+  socket.timeout(7000).emit(event, data, (error, result) => {
+    pending = false;
+    if (error || !result?.ok) return toast(result?.error || 'Sin respuesta del servidor.');
+    done?.(result);
+  });
+}
+function enter(result) {
+  session = { code: result.code, token: result.token };
+  window.mobile.saveRoom(session);
+  $('room').textContent = session.code;
+  $('home').hidden = true;
+  $('game').hidden = false;
+  $('leave').hidden = false;
+}
+function reset() {
+  session = null;
+  state = null;
+  selected.clear();
+  recent.clear();
+  window.mobile.saveRoom(null);
+  window.mobile.clearRoomQuery();
+  $('create').hidden = false;
+  $('code').readOnly = false;
+  $('game').hidden = true;
+  $('home').hidden = false;
+  $('leave').hidden = true;
+}
+window.mobile.bindResume(socket, 'resume', enter, reset, toast);
+socket.on('disconnect', reason => { pending = false; if (reason !== 'io client disconnect') toast('Reconectando…'); });
+socket.on('closed', message => { reset(); toast(message); });
+$('form').onsubmit = event => {
+  event.preventDefault();
+  request('join', { name: $('name').value, code: $('code').value }, enter);
+};
+$('create').onclick = () => request('create', { name: $('name').value }, enter);
+$('leave').onclick = async () => { if (await window.mobile.confirmExit(false)) request('leave', {}, reset); };
+$('start').onclick = () => request('start');
+$('share').onclick = () => window.mobile.shareRoom(state?.code);
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function organIcon(color, action = false) {
+  const svg = document.createElementNS(svgNS, 'svg');
+  const use = document.createElementNS(svgNS, 'use');
+  svg.setAttribute('class', action ? 'organ-icon action-icon' : 'organ-icon');
+  svg.setAttribute('viewBox', '0 0 64 64');
+  svg.setAttribute('aria-hidden', 'true');
+  use.setAttribute('href', 'organs.svg#' + color);
+  svg.append(use);
+  return svg;
+}
+function card(data, button = false) {
+  const node = el(button ? 'button' : 'div', 'card ' + data.color);
+  if (button) node.type = 'button';
+  const type = data.type === 'organ' ? organs[data.color] : names[data.type];
+  const color = colors[data.color];
+  const description = ['virus', 'medicine'].includes(data.type) && color
+    ? type + ' ' + (data.type === 'medicine' && color.endsWith('o') ? color.slice(0, -1) + 'a' : color)
+    : type;
+  const category = { organ: 'Órgano', virus: 'Ataque', medicine: 'Medicina' }[data.type] || 'Tratamiento';
+  node.append(el('small', '', category),
+    data.type === 'organ' ? organIcon(data.color) : organIcon(data.type, true),
+    el('b', '', description));
+  if (button) node.setAttribute('aria-label', description);
+  if (data.layers?.length) {
+    const layer = data.layers[0], infected = layer.type === 'virus';
+    const immune = data.layers.length === 2;
+    const label = infected ? 'Infectado' : immune ? 'Inmune' : 'Vacunado';
+    node.classList.add(infected ? 'infected' : immune ? 'immune' : 'vaccinated');
+    const badge = el('span', 'layer ' + layer.color, (infected ? '✳ ' : '✚ ') + label);
+    badge.title = names[layer.type] + ' ' + colors[layer.color];
+    node.append(badge);
+  }
+  return node;
+}
+function playerName(player) {
+  return (player.avatar ? player.avatar + ' ' : '') + player.name;
+}
+function reference(ref) {
+  const player = state.players.find(p => p.id === ref.player);
+  const organ = player?.body.find(item => item.id === ref.organ);
+  if (!organ) return el('span', '', player?.name || 'Jugador');
+  const badge = el('span', 'target-organ ' + organ.color);
+  badge.append(organIcon(organ.color), el('span', '', playerName(player) + ' · ' + organs[organ.color]));
+  return badge;
+}
+function markTargets(ids = []) {
+  const marked = new Set(ids);
+  for (const [id, node] of tableCards) node.classList.toggle('is-target', marked.has(id));
+}
+function targetButton(type, option, index, cardId) {
+  const button = el('button', 'target-button');
+  const refs = [];
+  if (option.moves) {
+    for (const move of option.moves) {
+      const row = el('span', 'target-row');
+      row.append(reference({ player: state.me, organ: move.from }), el('span', '', '→'), reference(move.to));
+      button.append(row);
+      refs.push(move.from, move.to.organ);
+    }
+    button.prepend(el('strong', '', 'Transferir infección'));
+  } else if (option.a) {
+    const row = el('span', 'target-row');
+    row.append(reference(option.a));
+    refs.push(option.a.organ);
+    if (option.b) {
+      row.append(el('span', '', '↔'), reference(option.b));
+      refs.push(option.b.organ);
+    }
+    const action = { virus: 'Aplicar virus', medicine: 'Aplicar medicina', transplant: 'Intercambiar órganos', thief: 'Robar órgano' }[type];
+    button.append(el('strong', '', action), row);
+  } else if (type === 'error') {
+    const from = state.players.find(p => p.id === state.me);
+    const to = state.players.find(p => p.id === option.player);
+    button.append(el('strong', '', 'Intercambiar cuerpos completos'));
+    const row = el('span', 'target-row');
+    for (const [index, player] of [from, to].entries()) {
+      if (index) row.append(el('span', '', '↔'));
+      const group = el('span', 'target-team');
+      group.append(el('span', '', playerName(player)));
+      for (const organ of player.body) {
+        group.append(reference({ player: player.id, organ: organ.id }));
+        refs.push(organ.id);
+      }
+      row.append(group);
+    }
+    button.append(row);
+  } else {
+    button.textContent = option.label;
+  }
+  button.addEventListener('focus', () => markTargets(refs));
+  button.addEventListener('blur', () => markTargets());
+  button.addEventListener('pointerenter', () => markTargets(refs));
+  button.addEventListener('pointerleave', () => { if (document.activeElement !== button) markTargets(); });
+  button.onclick = () => request('play', { id: cardId, index });
+  return button;
+}
+function renderSelection() {
+  const active = state.phase === 'play' && state.turn === state.me;
+  $('choices').replaceChildren();
+  markTargets();
+  for (const [id, node] of handCards) {
+    node.classList.toggle('selected', selected.has(id));
+    node.setAttribute('aria-pressed', String(selected.has(id)));
+  }
+  $('discard').disabled = !active || !selected.size;
+  if (!active || selected.size !== 1) return;
+  const [id] = selected;
+  const options = state.options[id] || [];
+  const type = state.hand.find(item => item.id === id)?.type;
+  if (!options.length) $('choices').append(el('p', '', 'No hay objetivos válidos. Puedes descartar esta carta.'));
+  options.forEach((option, index) => $('choices').append(targetButton(type, option, index, id)));
+}
+function render() {
+  $('room').textContent = state.code;
+  const turn = state.players.find(p => p.id === state.turn);
+  const active = state.phase === 'play' && state.turn === state.me;
+  const log = state.log?.replace(/ha jugado (\w+)/u, (text, type) =>
+    names[type] ? 'ha jugado ' + names[type].toLowerCase() : text);
+  $('status').textContent = state.phase === 'lobby'
+    ? 'Esperando jugadores · ' + state.players.length + '/6'
+    : state.phase === 'finished'
+      ? '🏆 ' + state.players.filter(p => state.winners.includes(p.id)).map(playerName).join(' y ') + ' gana la partida'
+      : (active ? '¡Tu turno!' : 'Turno de ' + turn?.name) + ' · ' + log + ' · Mazo: ' + state.deck;
+  $('start').hidden = state.host !== state.me || state.phase === 'play';
+  $('start').disabled = state.players.length < 2;
+  $('start').textContent = state.phase === 'finished' ? 'Volver a jugar' : 'Empezar partida';
+  const table = document.createDocumentFragment();
+  tableCards.clear();
+  for (const player of state.players) {
+    const node = el('article', 'player' + (player.id === state.turn && state.phase === 'play' ? ' active' : ''));
+    const header = el('div', 'playerhead');
+    const heading = el('h3', 'virus-player-name');
+    if (player.profile) heading.append(window.mobile.avatar(player.profile));
+    heading.append(document.createTextNode(player.name + (player.id === state.me ? ' (tú)' : '')));
+    header.append(heading,
+      el('span', '', player.online ? player.healthy + '/4 sanos · ' + player.count + ' cartas' : 'Desconectado'));
+    const body = el('div', 'body');
+    for (const organ of player.body) {
+      const organCard = card(organ);
+      organCard.classList.toggle('recent-move', recent.has(organ.id));
+      tableCards.set(organ.id, organCard);
+      body.append(organCard);
+    }
+    if (!player.body.length) body.append(el('small', '', 'Sin órganos'));
+    node.append(header, body);
+    table.append(node);
+  }
+  $('table').replaceChildren(table);
+  $('handpanel').hidden = state.phase !== 'play';
+  $('hand').replaceChildren();
+  handCards.clear();
+  for (const item of state.hand) {
+    const node = card(item, true);
+    node.disabled = !active;
+    node.onclick = () => {
+      if (selected.has(item.id)) selected.delete(item.id);
+      else selected.add(item.id);
+      renderSelection();
+    };
+    handCards.set(item.id, node);
+    $('hand').append(node);
+  }
+  renderSelection();
+}
+$('discard').onclick = () => request('discard', { ids: [...selected] });
+socket.on('state', next => {
+  if (!state || next.seq !== state.seq || next.turn !== state.turn || next.phase !== state.phase) selected.clear();
+  if (state && next.seq > state.seq && next.actor !== undefined) {
+    const before = new Map(state.players.flatMap(player => player.body.map(organ =>
+      [organ.id, [player.id, organ.layers.map(layer => layer.id).join(',')]])));
+    recent = new Set(next.players.flatMap(player => player.body.filter(organ => {
+      const prior = before.get(organ.id);
+      return prior && (prior[0] !== player.id || prior[1] !== organ.layers.map(layer => layer.id).join(','));
+    }).map(organ => organ.id)));
+  } else if (!state || next.match !== state.match) recent.clear();
+  state = next;
+  render();
+});
+
+window.returnToLobby = () => window.mobile.leaveToLobby(socket, session, 'leave', () => window.mobile.saveRoom(null));
+window.mobile.bindGame(socket, window.returnToLobby);

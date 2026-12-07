@@ -1,0 +1,7 @@
+const { randomInt, randomUUID } = require('node:crypto');
+function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=randomInt(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+function deck(){const a=[];for(let m=0;m<7;m++)for(let b=0;b<7;b++)a.push([...Array.from({length:7},(_,x)=>x*7+(m*x+b)%7),49+m]);for(let x=0;x<7;x++)a.push([...Array.from({length:7},(_,y)=>x*7+y),56]);a.push(Array.from({length:8},(_,i)=>49+i));return shuffle(a).slice(0,55).map((symbols,id)=>({id,symbols:shuffle(symbols).map((symbol,i)=>({symbol,x:i===0?50:50+32*Math.cos((i-1)*2*Math.PI/7),y:i===0?50:50+32*Math.sin((i-1)*2*Math.PI/7),size:randomInt(15,24),angle:randomInt(-160,161)}))}))}
+function start(r){const cards=deck();r.central=cards.pop();r.players.forEach(p=>{p.cards=[];p.score=0;p.lock=0});cards.forEach((c,i)=>r.players[i%r.players.length].cards.push(c));r.phase='play';r.rev++;r.last=null;r.winner=null}
+function hit(r,p,d,now=Date.now()){if(r.phase!=='play'||r.rev!==d.rev||p.cards[0]?.id!==d.card)throw Error('La carta ha cambiado.');if(now<p.lock)throw Error('Espera un instante.');if(!Number.isInteger(d.symbol)||!p.cards[0].symbols.some(s=>s.symbol===d.symbol)||!r.central.symbols.some(s=>s.symbol===d.symbol)){p.lock=now+650;throw Error('¡No coincide!')};r.central=p.cards.shift();p.score++;r.rev++;r.last={name:p.name,symbol:d.symbol};if(!p.cards.length){r.phase='finished';r.winner=p.id}}
+function player(name){return {id:randomUUID(),token:randomUUID(),name,online:true,cards:[],score:0,lock:0}}
+module.exports={deck,start,hit,player,shuffle};

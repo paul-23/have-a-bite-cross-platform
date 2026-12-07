@@ -1,0 +1,31 @@
+{
+  "appId": "com.haveabite.games",
+  "appName": "Have a Bite",
+  "webDir": "www",
+  "server": {
+    "hostname": "localhost",
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#101016"
+  },
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": ["sound", "banner", "list"]
+    },
+    "SplashScreen": {
+      "launchAutoHide": true,
+      "launchShowDuration": 2400,
+      "launchFadeOutDuration": 120,
+      "backgroundColor": "#101016",
+      "showSpinner": false
+    }
+  },
+  "ios": {
+    "scrollEnabled": false,
+    "contentInset": "never",
+    "backgroundColor": "#101016",
+    "zoomEnabled": false
+  }
+}

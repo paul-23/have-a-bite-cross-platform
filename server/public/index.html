@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111111">
+  <title>HDP — La partida empieza aquí</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">HDP<span>ONLINE</span></a>
+    <div class="top-right"><span class="live-dot"></span> PARTIDAS EN DIRECTO</div>
+  </header>
+
+  <main class="shell">
+    <section id="home" class="view">
+      <div class="hero">
+        <div class="eyebrow">EL JUEGO DE CARTAS · MODO ONLINE</div>
+        <h1>NO TIENES<br>VERGÜENZA.<br><span>Y SE NOTA.</span></h1>
+        <p class="intro">Completa la frase. Deja a tus amigos en evidencia. Vota la respuesta más miserable.</p>
+      </div>
+      <div class="home-grid">
+        <form id="create-form" class="panel">
+          <div class="panel-kicker">01 / NUEVA PARTIDA</div>
+          <h2>Crea una sala</h2>
+          <label for="create-name">Tu nombre</label>
+          <input id="create-name" maxlength="18" placeholder="Ej. El Elegido" required>
+          <label for="target-score">Puntos para ganar</label>
+          <div class="stepper"><button type="button" data-step="-1" data-target="target-score" aria-label="Restar punto">−</button><input id="target-score" type="number" min="1" max="20" value="5" required aria-label="Puntos para ganar"><button type="button" data-step="1" data-target="target-score" aria-label="Sumar punto">+</button></div>
+          <div class="category-heading">Categorías de la partida</div><div id="create-categories" class="categories"></div><button class="btn btn-black" type="submit">CREAR SALA <span>↗</span></button>
+        </form>
+        <form id="join-form" class="panel panel-light">
+          <div class="panel-kicker">02 / YA TIENES CÓDIGO</div>
+          <h2>Entra a jugar</h2>
+          <label for="join-name">Tu nombre</label>
+          <input id="join-name" maxlength="18" placeholder="¿Cómo te llamamos?" required>
+          <div id="join-code-field"><label for="room-code">Código de sala</label>
+          <input id="room-code" class="code-input" maxlength="6" placeholder="ABC123" required></div><p id="invite-info" class="invite-info hidden"></p>
+          <button class="btn btn-outline" type="submit">UNIRME A LA SALA <span>↗</span></button>
+        </form>
+      </div>
+      <p class="fineprint">+18 · Humor negro, respuestas cuestionables y amistades en peligro.</p>
+    </section>
+
+    <section id="game" class="view hidden">
+      <div class="game-head">
+        <div><div class="eyebrow">SALA PRIVADA</div><div class="room-code-line">CÓDIGO <strong id="room-code-display">------</strong><button id="copy-code" class="copy-btn" type="button">COPIAR</button></div></div>
+        <div class="room-actions"><div class="round-pill" id="round-label">ESPERANDO</div><button id="share-room" class="room-btn" type="button">COMPARTIR ENLACE ↗</button><button id="leave-room" class="room-btn leave-btn" type="button">SALIR ↪</button></div>
+      </div>
+      <div id="lobby" class="panel lobby-panel">
+        <div class="panel-kicker">LA MESA ESTÁ ABIERTA</div>
+        <h2>Que empiece el desastre.</h2>
+        <p class="muted">Comparte el código con tus amigos. Se necesitan al menos 3 jugadores para empezar a votar.</p>
+        <div id="lobby-players" class="player-list"></div>
+        <p id="deck-info" class="muted"></p>
+        <div id="settings" class="hidden settings"><form id="settings-form" class="config-box"><div class="panel-kicker">01 / REGLAS</div><h3>Configura tu partida</h3><label for="lobby-target">Puntos para ganar</label><div class="stepper"><button type="button" data-step="-1" data-target="lobby-target" aria-label="Restar punto">−</button><input id="lobby-target" type="number" min="1" max="20" value="5" required aria-label="Puntos para ganar"><button type="button" data-step="1" data-target="lobby-target" aria-label="Sumar punto">+</button></div><div class="category-heading">Categorías activas</div><div id="categories" class="categories"></div><div id="settings-status" class="settings-status" role="status">✓ Cambios automáticos</div></form><div class="config-box custom-box"><div class="panel-kicker">02 / TU PROPIO MAZO</div><h3>Añade cartas</h3><form id="custom-form"><label for="custom-kind">Añadir carta personalizada</label><select id="custom-kind"><option value="white">Blanca</option><option value="black">Negra</option></select><label for="custom-category">Categoría</label><select id="custom-category" required></select><label for="custom-text">Texto</label><textarea id="custom-text" maxlength="180" minlength="5" required rows="3" placeholder="Escribe tu carta"></textarea><div class="char-meta"><span>Entre 5 y 180 caracteres</span><output id="char-count" for="custom-text">0 / 180</output></div><div id="custom-preview" class="custom-preview" aria-live="polite"><div class="preview-label">VISTA PREVIA</div><div id="custom-preview-text"></div></div><p id="custom-hint" class="custom-hint"></p><button class="btn btn-outline" type="submit">AÑADIR CARTA <span>+</span></button></form><div id="custom-list"></div></div></div>
+        <button id="start-game" class="btn btn-black" type="button">EMPEZAR PARTIDA <span>↗</span></button>
+        <p id="host-note" class="fineprint">Solo el creador de la sala puede iniciar la partida.</p>
+      </div>
+
+      <div id="round-area" class="hidden">
+        <div class="score-strip" id="score-strip"></div>
+        <section class="black-card">
+          <div class="card-top"><div class="card-label">CARTA DE CONSIGNA</div><span id="black-category" class="cat-badge"></span></div>
+          <div id="black-text" class="black-text"></div>
+          <div class="card-foot">LEE. PIENSA. NO TE ARREPIENTAS.</div>
+        </section>
+
+        <section id="submit-area" class="panel action-panel hidden">
+          <div class="section-heading"><div><div class="panel-kicker">TU TURNO</div><h2>Elige tu remate.</h2></div><div class="counter" id="submit-counter">0 / 0</div></div>
+          <p class="muted">Selecciona una carta blanca. Tu respuesta permanecerá oculta hasta que todos hayan enviado la suya.</p>
+          <div id="hand" class="hand"></div>
+          <div id="submit-status" class="status-line"></div>
+        </section>
+
+        <section id="waiting-area" class="panel action-panel hidden">
+          <div class="waiting-icon">✳</div><h2>Respuesta enviada.</h2>
+          <p class="muted">Tu carta está a salvo. Esperando al resto de la mesa…</p>
+          <div id="waiting-count" class="waiting-count"></div>
+        </section>
+
+        <section id="vote-area" class="panel action-panel hidden">
+          <div class="section-heading"><div><div class="panel-kicker">EL PUEBLO DECIDE</div><h2>Vota la mejor.</h2></div><div class="counter" id="vote-counter">0 / 0</div></div>
+          <p class="muted">Todas las respuestas son anónimas. No puedes votar la tuya.</p>
+          <div id="entries" class="entries"></div>
+          <div id="vote-status" class="status-line"></div>
+        </section>
+
+        <section id="results-area" class="panel action-panel hidden">
+          <div class="panel-kicker">VEREDICTO</div><h2 id="result-title">La democracia ha hablado.</h2>
+          <div id="result-entries" class="entries result-entries"></div>
+          <div id="winner-line" class="winner-line"></div>
+          <button id="next-round" class="btn btn-black hidden" type="button">SIGUIENTE RONDA <span>↗</span></button>
+          <p id="next-note" class="fineprint"></p>
+        </section>
+
+        <section id="finished-area" class="panel action-panel hidden">
+          <div class="panel-kicker">FIN DE LA PARTIDA</div>
+          <h2>Se acabó. Alguien tiene demasiado talento para esto.</h2>
+          <p id="final-message"></p><div id="final-scores" class="final-scores"></div><button id="restart-game" class="btn btn-black hidden" type="button">REVANCHA</button>
+          <button class="btn btn-outline" type="button" id="back-home">VOLVER AL INICIO</button>
+        </section>
+      </div>
+    </section>
+    <div id="toast" class="toast hidden" role="status"></div>
+  </main>
+  <footer><span>HDP ONLINE</span><span>HECHO PARA JUGAR ENTRE AMIGOS · +18</span></footer>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/card-format.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+node_modules/
+www/
+android/.gradle/
+android/local.properties
+android/app/build/
+ios/App/Pods/
+*.jks
+*.keystore
+
+data/
+link-site/.well-known/
+android/app/google-services.json
