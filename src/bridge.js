@@ -102,12 +102,22 @@ async function animateTo(x,duration){
 async function settle(){await animateTo(0,170);if(!navigating)clearMotion();}
 function navigate(url,back=false){
  if(navigating)return;navigating=true;stopFrame();
- if(native)sessionStorage.setItem('hab-started','1');
- const target=new URL(url,location.href);const finish=()=>location.replace(target.href);
+ const target=new URL(url,location.href);
+ if(!native){
+  if(!back){location.assign(target.href);return;}
+  const referrer=document.referrer ? new URL(document.referrer) : null;
+  const fromLobby=game&&referrer?.origin===target.origin&&
+   (referrer.pathname===target.pathname||referrer.pathname==='/');
+  if(fromLobby&&history.length>1)history.back();
+  else location.replace(target.href);
+  return;
+ }
+ sessionStorage.setItem('hab-started','1');
+ const finish=()=>location.replace(target.href);
  if(host&&back)return host.close(window);
  if(shell&&shell.accepts(target)){shell.open(target);navigating=false;return;}
  if(persistent){finish();return;}
- if(!native||!motion()||!screen.animate){finish();return;}
+ if(!motion()||!screen.animate){finish();return;}
  showUnderlay(true);const width=screen.clientWidth||innerWidth;
  const distance=back?width:Math.min(42,width*.1);const targetX=back?width:-distance;
  const duration=back?Math.max(100,Math.min(240,Math.round((1-offset/width)*240))):120;
