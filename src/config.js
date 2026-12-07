@@ -6,9 +6,9 @@ window.GAME_URLS = Object.freeze({
   stop: 'https://alto-el-lapiz.onrender.com/'
 });
 
-window.HAB_INVITE_ORIGIN = 'https://have-a-bite.onrender.com';
+window.HAB_INVITE_ORIGIN = 'https://have-a-bite-cross-platform.onrender.com';
 
 window.HAB_NATIVE_INVITES = false;
 
 // El navegador usa su propio origen. Capacitor usa el servidor HTTPS configurado.
-window.HAB_SERVER_ORIGIN = 'https://have-a-bite.onrender.com';
+window.HAB_SERVER_ORIGIN = 'https://have-a-bite-cross-platform.onrender.com';
