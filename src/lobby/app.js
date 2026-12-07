@@ -128,12 +128,16 @@ if (client) {
     remember(summary);
     return profile;
   }
+  let pushConfig;
   async function loadInbox() {
     const token = account?.token;
     if (!token) return;
-    const result = await client.api('/notifications');
+    const [result, setup] = await Promise.all([
+      client.api('/notifications'), client.api('/config').catch(() => null)
+    ]);
     if (account?.token !== token) return;
     inbox = result;
+    pushConfig = setup?.push;
     showCount();
   }
   function disconnectInbox() {
@@ -371,7 +375,7 @@ if (client) {
     }
     parent.append(button(client.get('push') ? 'Desactivar avisos push' : 'Activar avisos push', async () => {
       if (client.get('push')) await mobile.disableNotices();
-      else await mobile.enableNotices();
+      else await mobile.enableNotices(pushConfig);
       showInbox(parent);
     }));
     if (!inbox.length) parent.append(element('p', 'Aquí aparecerán tus invitaciones y avisos de partida.', 'profile-empty'));
