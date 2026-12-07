@@ -267,7 +267,7 @@ window.mobile={
   const auth={profileToken:client.get('profile')?.token};
   return shell?channel('/platform',auth):io(central+'/platform',{...options,auth});
  },
- enableNotices:()=>enablePush(client,native,platform),
+ enableNotices:push=>enablePush(client,native,platform,push),
  disableNotices:()=>disablePush(client,native),
  embedded:!!host,routeInvitation,handleBack,hasSession:()=>!!window.mobile.savedRoom(),gestureBlocked:()=>navigating||leaving||!!dialogPromise||!!document.querySelector('dialog[open]')||!!document.activeElement?.matches('input,textarea,[contenteditable=true]'),navigate,lobby:()=>navigate('../index.html',true),confirmExit,ask,
  parseInvite:value=>{const parsed=parseDeepLink(value,inviteOrigin,games);return parsed?.game===game?parsed.code:roomCodeFromUrl(value,base);},

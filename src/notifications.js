@@ -26,9 +26,21 @@ export function listenForPush(client, platform, open) {
   return nativeSetup;
 }
 
-export async function enablePush(client, native, platform) {
-  const { push } = await client.api('/config');
+function unsupportedPush() {
+  const appleMobile = /iPad|iPhone|iPod/i.test(navigator.userAgent)
+    || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+  if (appleMobile) {
+    if (!navigator.standalone && !window.matchMedia('(display-mode: standalone)').matches) {
+      return Error('En iPhone o iPad, abre Have a Bite en Safari. Pulsa Compartir → Añadir a pantalla de inicio y ábrela desde su icono.');
+    }
+    return Error('Para recibir avisos web, actualiza a iOS o iPadOS 16.4 o posterior y abre Have a Bite desde su icono.');
+  }
+  return Error('Abre Have a Bite directamente en una ventana normal de Chrome, Edge o Firefox actualizados para activar los avisos.');
+}
+
+export async function enablePush(client, native, platform, push) {
   if (native) {
+    push ??= (await client.api('/config')).push;
     if (!push[platform]) throw Error('Las notificaciones push todavía no están configuradas en este servidor.');
     if (!nativeSetup) throw Error('Abre el lobby principal de la aplicación para activar avisos.');
     await nativeSetup;
@@ -48,14 +60,15 @@ export async function enablePush(client, native, platform) {
     });
   }
 
-  if (!push.web) throw Error('Las notificaciones del navegador todavía no están configuradas en este servidor.');
-  if (!window.isSecureContext || !('serviceWorker' in navigator) || !('PushManager' in window)) {
-    throw Error('Este navegador necesita una sesión HTTPS compatible con notificaciones.');
-  }
-  if (await Notification.requestPermission() !== 'granted') throw Error('Permite las notificaciones en el navegador.');
+  if (!window.isSecureContext) throw Error('Abre la dirección HTTPS de Have a Bite directamente en el navegador.');
+  if (!navigator.serviceWorker || !window.Notification?.requestPermission) throw unsupportedPush();
+  if (!push?.web) throw Error('Las notificaciones del navegador todavía no están configuradas en este servidor.');
+  if (!('PushManager' in window) && !(window.ServiceWorkerRegistration && 'pushManager' in ServiceWorkerRegistration.prototype)) throw unsupportedPush();
+  if (await Notification.requestPermission() !== 'granted') throw Error('Permite las notificaciones para Have a Bite en los ajustes del navegador.');
   const registration = await navigator.serviceWorker.register('/sw.js');
   const ready = await navigator.serviceWorker.ready;
   if (ready.scope !== registration.scope) throw Error('El navegador no pudo activar los avisos.');
+  if (!ready.pushManager) throw unsupportedPush();
   const subscription = await ready.pushManager.getSubscription() || await ready.pushManager.subscribe({
     userVisibleOnly: true, applicationServerKey: push.vapidKey
   });
