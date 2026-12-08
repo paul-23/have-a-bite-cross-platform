@@ -36,7 +36,7 @@ En Render u otro proveedor ejecuta un servicio Node con la raíz de este reposit
 | Origen público | `HAB_PUBLIC_ORIGIN=https://tu-dominio` durante la compilación, incluidos los builds móviles |
 | Proxy HTTP | `HAB_TRUST_PROXY=1` cuando el proveedor coloca un único proxy de confianza delante de Node |
 
-Usa una sola instancia de Node. En local puedes seguir usando SQLite y en Render Free puedes usar Turso para conservar los datos. Los clientes móviles apuntan por defecto a `https://have-a-bite.onrender.com`. Los navegadores usan el origen desde el que se sirve la página.
+Usa una sola instancia de Node. En local puedes seguir usando SQLite y en Render Free puedes usar Turso para conservar los datos. Los clientes móviles apuntan por defecto a `https://have-a-bite-cross-platform.onrender.com`. Los navegadores usan el origen desde el que se sirve la página.
 
 ### Render Free con Turso
 
@@ -50,6 +50,15 @@ Una base vacía empezará con cuentas y salas nuevas. Si tienes una copia válid
 
 Para migrar, valida primero un despliegue de prueba y usa ese origen en un build móvil de prueba. En producción, actualiza el lobby y publica los nuevos clientes cuando el servidor central esté disponible. Conserva los servicios anteriores durante el plazo que necesiten las partidas y los clientes que aún utilicen las URL antiguas. Los servidores antiguos mantienen sus salas en memoria, de modo que las partidas que ya estén en curso deben terminar en su servidor de origen. Se conservan las entradas independientes en `server/` y `servers/` para ese periodo.
 
+## Perfiles y acceso con Google
+
+El nombre de usuario es único, usa entre 3 y 24 letras sin tildes, números o guiones bajos y se puede buscar con el prefijo `@`. Los perfiles anteriores pueden elegirlo en **Perfil → Cuenta**. Desde **Amigos** puedes compartir un enlace de amistad. En **Cuenta → Vincular otro dispositivo por QR** puedes abrir el mismo perfil en otra pantalla. El QR caduca a los 10 minutos y se utiliza una vez. Cerrar sesión revoca el acceso de ese dispositivo.
+
+1. Abre [Google Auth Platform](https://console.cloud.google.com/auth/overview), selecciona tu proyecto y configura el nombre de la aplicación y el público. Para una aplicación externa en modo de prueba, añade las cuentas con las que vayas a probar.
+2. En **Clientes**, crea un cliente OAuth de tipo **Aplicación web**. Añade `https://have-a-bite-cross-platform.onrender.com/auth/google/callback` a **URIs de redirección autorizados**. Si despliegas en otro dominio, usa ese origen en toda la configuración.
+3. En **Environment** del servicio de Render, añade `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` con los datos del cliente. Define `HAB_PUBLIC_ORIGIN=https://have-a-bite-cross-platform.onrender.com` y despliega. El secreto permanece en el servidor.
+4. Abre **Perfil → Continuar con Google** para comprobar el acceso. El primer registro solicita un nombre de usuario. Para conservar un perfil anterior, entra en él y usa **Cuenta → Vincular Google**. Cuando quieras abrir el acceso al público de tu proyecto, revisa su estado de publicación en Google Auth Platform.
+
 ## Android e iOS
 
 El identificador de ambas apps sigue siendo `com.haveabite.games`. Usa un Android SDK compatible con la versión de Capacitor del proyecto y Xcode en macOS para iOS. Conserva el identificador y la firma de la app que ya distribuyes.
@@ -61,11 +70,11 @@ npm run ios:sync
 npm run ios:open
 ```
 
-Para los enlaces verificados, configura `HAB_PUBLIC_ORIGIN` con el dominio definitivo, ejecuta la sincronización de la plataforma correspondiente y añade `npm run links:prepare` a la compilación del servidor. Define `ANDROID_SHA256` con las huellas SHA-256 de los certificados de firma de Android o `APPLE_TEAM_ID` con el identificador del equipo de Apple. Para distribuir en Google Play usa la huella de **Play App Signing**. El servidor sirve los archivos de asociación generados bajo `/.well-known/`. Cuando el sistema ha verificado el dominio, una invitación abre la app instalada. En el navegador redirige al mismo juego y sala.
+Para los enlaces verificados, configura `HAB_PUBLIC_ORIGIN` con el dominio definitivo, ejecuta la sincronización de la plataforma correspondiente y añade `npm run links:prepare` a la compilación del servidor. Define `ANDROID_SHA256` con las huellas SHA-256 de los certificados de firma de Android o `APPLE_TEAM_ID` con el identificador del equipo de Apple. Para distribuir en Google Play usa la huella de **Play App Signing**. El servidor sirve los archivos de asociación generados bajo `/.well-known/`. Cuando el sistema ha verificado el dominio, una invitación de sala, un QR de dispositivo y un enlace de amistad pueden abrir la app instalada. En el navegador las mismas URL abren la vista correspondiente.
 
 ### Avisos push
 
-Los avisos dentro de Have a Bite funcionan con el servidor central. Para recibirlos también fuera de la app, activa las notificaciones desde **Avisos** después de configurar el proveedor correspondiente.
+Los avisos dentro de Have a Bite funcionan con el servidor central. Para recibirlos también fuera de la app, activa las notificaciones desde **Perfil → Ajustes** después de configurar el proveedor correspondiente.
 
 | Plataforma | Configuración |
 | --- | --- |

@@ -35,13 +35,23 @@ export async function mountRooms(io, store, notify, {
     }
   }
 
+  function closedMatch(room) {
+    if (!room.match || room.match.outcome || endings.has(room.phase) || room.phase === 'lobby') return undefined;
+    return {
+      id: room.match.id, tournament: room.tournament,
+      results: new Map(Object.values(room.match.participants).map(profile => [profile, null]))
+    };
+  }
+
   await store.claimRoomWriter();
   const expired = [];
   for (const [gameId, room] of await store.loadRooms()) {
     const game = games[gameId];
     if (!game) continue;
     if (Date.now() - room.activity >= retentionMs) {
-      expired.push([gameId, room.code]);
+      const finish = closedMatch(room);
+      if (finish) await save(gameId, room, { deleted: true, finish });
+      else expired.push([gameId, room.code]);
       continue;
     }
     game.rooms.set(room.code, room);
@@ -80,12 +90,12 @@ export async function mountRooms(io, store, notify, {
         const offlineAt = roster.get(publicPlayer.id)?.offlineAt;
         if (offlineAt) publicPlayer.releaseAt = offlineAt + seatGraceMs;
       }
-      const winners = endings.has(room.phase) ? games[gameId].winners(room) : [];
-      peer.emit('state', { ...state, tournament: tournamentsEnabled ? room.tournament || null : null, match: room.match?.id, won: winners.includes(player.id) });
+      const winners = endings.has(room.phase) && room.match?.outcome !== 'closed' ? games[gameId].winners(room) : [];
+      peer.emit('state', { ...state, tournament: tournamentsEnabled ? room.tournament || null : null, match: room.match?.id, invitedFriends: room.invitations?.[player.profile] || [], matchClosed: room.match?.outcome === 'closed', won: winners.includes(player.id) });
     }
   }
 
-  async function transition(gameId, room, event, previousPhase, player, previousTurn) {
+  async function transition(gameId, room, event, previousPhase, player, previousTurn, departed) {
     const notices = [];
     let finish;
     const add = (profile, key, type, text) => notices.push({ profile, key, type, text, game: gameId, room: room.code });
@@ -104,17 +114,26 @@ export async function mountRooms(io, store, notify, {
         }
       }
     }
-    if (room.match && endings.has(room.phase) && !endings.has(previousPhase)) {
-      const winners = new Set(games[gameId].winners(room));
-      const results = new Map();
-      for (const [id, profile] of Object.entries(room.match.participants)) {
-        const won = winners.has(id) || results.get(profile) === true;
-        results.set(profile, won);
-      }
-      finish = { id: room.match.id, tournament: room.tournament, eligible: room.match.eligible, results };
-      for (const [profile, won] of results) {
-        add(profile, room.match.id + ':finish', 'finish', won
-          ? 'Has ganado en ' + titles[gameId] + '.' : 'Ha terminado tu partida de ' + titles[gameId] + '.');
+    if (room.match && !room.match.outcome && previousPhase !== 'lobby' && !endings.has(previousPhase)) {
+      const completed = !departed && endings.has(room.phase);
+      const closed = departed && (room.phase === 'lobby' || endings.has(room.phase) || !games[gameId].rooms.has(room.code));
+      if (completed || closed || departed) {
+        const winners = new Set(completed ? games[gameId].winners(room) : []);
+        const results = new Map();
+        for (const [id, profile] of Object.entries(room.match.participants)) {
+          if (completed || closed) results.set(profile, completed ? winners.has(id) || results.get(profile) === true : null);
+          else if (id === departed.id) results.set(profile, null);
+        }
+        finish = { id: room.match.id, tournament: room.tournament, eligible: room.match.eligible, results };
+        if (completed || closed) {
+          room.match.outcome = completed ? 'completed' : 'closed';
+          for (const [profile, won] of results) {
+            add(profile, room.match.id + ':finish', 'finish', won === null
+              ? 'Se ha cerrado tu partida de ' + titles[gameId] + '.'
+              : (won ? 'Has ganado en ' : 'Ha terminado tu partida de ') + titles[gameId] + '.');
+          }
+        }
+        if (departed) delete room.match.participants[departed.id];
       }
     }
     if (gameId === 'virus' && room.match && room.phase === 'play') {
@@ -140,7 +159,7 @@ export async function mountRooms(io, store, notify, {
 
   async function expire(gameId, room) {
     const game = games[gameId];
-    await save(gameId, room, { deleted: true });
+    await save(gameId, room, { deleted: true, finish: closedMatch(room) });
     game.rooms.delete(room.code);
     for (const player of room.players) {
       const peer = sockets.get(player.id);
@@ -239,19 +258,25 @@ export async function mountRooms(io, store, notify, {
               if (!profile || player.profile !== profile.id || typeof data.friend !== 'string'
                 || !await store.areFriends(profile.id, data.friend)) throw Error('Elige un amigo de tu lista.');
               const currentProfile = profiles.get(profile.id) ?? profile;
-              const notice = await store.saveNotice({
+              const sent = room.invitations?.[profile.id];
+              if (sent?.includes(data.friend)) return ack({ ok: true });
+              room.invitations ??= {};
+              (room.invitations[profile.id] ??= []).push(data.friend);
+              const notices = await save(gameId, room, { notices: [{
                 profile: data.friend, key: 'invite:' + gameId + ':' + room.code + ':' + profile.id,
                 type: 'invite', text: currentProfile.name + ' te invita a ' + titles[gameId] + '.',
                 game: gameId, room: room.code
-              });
-              if (notice) notify(notice);
+              }] });
+              notices.forEach(notify);
               ack({ ok: true });
               return;
             }
 
             let previousPhase = room.phase;
             const previousTurn = gameId === 'virus' ? room.players[room.turn]?.id : null;
+            let departed;
             if (event === game.leave) {
+              departed = player;
               game.remove(room, player);
             } else if (event === 'releaseSeat') {
               const target = room.players.find(p => p.id === data.player);
@@ -262,6 +287,7 @@ export async function mountRooms(io, store, notify, {
               const actingHost = host?.online || Date.now() - host?.offlineAt < seatGraceMs
                 ? host : room.players.find(p => p.online);
               if (actingHost !== player) throw Error('Solo el anfitrión puede liberar una plaza.');
+              departed = target;
               game.remove(room, target);
             } else {
               if (game.tick?.(room)) {
@@ -271,7 +297,7 @@ export async function mountRooms(io, store, notify, {
               game.actions[event](room, player, data);
             }
             room.activity = Date.now();
-            const options = await transition(gameId, room, event, previousPhase, player, previousTurn).catch(error => {
+            const options = await transition(gameId, room, event, previousPhase, player, previousTurn, departed).catch(error => {
               fail(error);
               throw error;
             });

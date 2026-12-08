@@ -22,7 +22,7 @@ if (fingerprints.length) {
 }
 if (team) {
   const association = { applinks: { apps: [], details: [{
-    appID: team + '.' + app.appId, paths: ['/invite.html', ...games.map(game => '/invite-' + game + '.html')]
+    appID: team + '.' + app.appId, paths: ['/invite.html', '/link-device.html', '/add-friend.html', ...games.map(game => '/invite-' + game + '.html')]
   }] } };
   await writeFile(at('link-site/.well-known/apple-app-site-association'), JSON.stringify(association, null, 2));
 }

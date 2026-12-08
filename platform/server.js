@@ -9,6 +9,7 @@ import { checkPassword, emailAddress, makePassword } from './credentials.js';
 import { gameIds } from './games.js';
 import { openStore, avatars, StorageError } from './store.js';
 import { createPush, webSubscription } from './push.js';
+import { createGoogleAuth } from './google-auth.js';
 import { mountRooms } from './rooms.js';
 import { createRequire } from 'node:module';
 
@@ -27,13 +28,13 @@ function isPhoto(input) {
 export async function createPlatform({
   filename = process.env.HAB_DB || join(root, 'data/have-a-bite.sqlite'),
   databaseUrl = process.env.TURSO_DATABASE_URL, databaseToken = process.env.TURSO_AUTH_TOKEN,
-  retentionMs, seatGraceMs, tournamentsEnabled = false, onStorageFailure
+  retentionMs, seatGraceMs, tournamentsEnabled = false, onStorageFailure, googleOptions
 } = {}) {
   const app = express();
   const server = createServer(app);
   const io = new Server(server, { maxHttpBufferSize: 32_768 });
   const store = await openStore(filename, { databaseUrl, databaseToken });
-  let rooms, push;
+  let rooms, push, google;
   app.disable('x-powered-by');
   if (process.env.HAB_TRUST_PROXY === '1') app.set('trust proxy', 1);
 
@@ -55,6 +56,7 @@ export async function createPlatform({
 
   try {
     push = createPush(store);
+    google = createGoogleAuth(store, googleOptions);
     rooms = await mountRooms(io, store, notify, { retentionMs, seatGraceMs, tournamentsEnabled, onStorageFailure });
   } catch (error) {
     store.close();
@@ -98,12 +100,12 @@ export async function createPlatform({
     res.set({ 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' });
     res.type('image/webp').send(Buffer.from(photo.contents));
   }));
-  api.get('/config', (_req, res) => res.json({ avatars, push: push.config }));
+  api.get('/config', (_req, res) => res.json({ avatars, push: push.config, google: !!google }));
   api.use(asynchronous(async (req, res, next) => {
     const token = req.get('Authorization')?.match(/^Bearer (.+)$/)?.[1];
     req.profile = await store.authenticate(token);
     req.profileToken = token;
-    if (!req.profile && !(req.method === 'POST' && ['/profile', '/profile/claim', '/profile/login'].includes(req.path) && !token)) {
+    if (!req.profile && !(req.method === 'POST' && ['/profile', '/profile/claim', '/profile/login', '/auth/google/start', '/auth/google/complete'].includes(req.path) && !token)) {
       return res.status(401).json({ error: 'Necesitas un perfil válido.' });
     }
     if (req.body !== null && (Array.isArray(req.body) || typeof req.body !== 'object')) req.body = {};
@@ -119,6 +121,23 @@ export async function createPlatform({
     if (++limit.count > 16) return res.status(429).json({ error: 'Demasiados intentos. Prueba en unos minutos.' });
     next();
   };
+  api.post('/auth/google/start', limitAccount, asynchronous(async (req, res) => {
+    if (!google) return res.status(503).json({ error: 'Google aún no está configurado en este servidor.' });
+    res.json(await google.start(req.profile?.id));
+  }));
+  api.post('/auth/google/complete', asynchronous(async (req, res) => {
+    if (!google) return res.status(503).json({ error: 'Google aún no está configurado en este servidor.' });
+    res.json(await google.complete(req.body || {}, req.profile?.id));
+  }));
+  app.get('/auth/google/callback', asynchronous(async (req, res) => {
+    const ok = google && await google.callback(req.query);
+    const message = ok ? 'Google ha confirmado tu identidad.' : 'No se pudo completar el acceso con Google.';
+    res.status(ok ? 200 : 400).set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
+      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'" }).type('html').send(
+      `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>Have a Bite</title><style>body{margin:8vh auto;padding:24px;max-width:30rem;background:#151322;color:#faf7ff;font:18px system-ui}</style>
+      <h1>${message}</h1><p>Cierra esta pestaña y vuelve a Have a Bite.</p></html>`);
+  }));
   const credentials = async body => ({ email: emailAddress(body.email), password: await makePassword(body.password) });
   api.post('/profile', limitAccount, asynchronous(async (req, res) => {
     const body = req.body || {};
@@ -142,8 +161,12 @@ export async function createPlatform({
     res.json({ ...account, email });
   }));
   api.post('/profile/logout', asynchronous(async (req, res) => {
-    if (!await store.profileEmail(req.profile.id)) throw Error('Vincula un correo antes de cerrar sesión.');
     await store.revokeDevice(req.profile.id, req.profileToken);
+    for (const namespace of ['platform', ...gameIds]) {
+      for (const socket of io.of('/' + namespace).sockets.values()) {
+        if (socket.handshake.auth.profileToken === req.profileToken) socket.disconnect();
+      }
+    }
     res.sendStatus(204);
   }));
   api.post('/profile/photo', asynchronous(async (req, res) => {
@@ -168,18 +191,23 @@ export async function createPlatform({
     res.json(profile);
   }));
   api.post('/profile/link', asynchronous(async (req, res) => res.json(await store.makeProfileLink(req.profile.id))));
-  api.post('/profile/claim', asynchronous(async (req, res) => {
+  api.post('/profile/claim', limitAccount, asynchronous(async (req, res) => {
     if (req.profile) return res.status(409).json({ error: 'Este dispositivo ya tiene un perfil.' });
     res.json(await store.claimProfileLink(req.body?.code));
   }));
   api.get('/profile', asynchronous(async (req, res) => {
     const { id } = req.profile;
-    const [profile, email, stats, active] = await Promise.all([
-      store.profile(id), store.profileEmail(id), store.stats(id), rooms.activeRooms(id)
+    const [profile, email, stats, active, googleLinked] = await Promise.all([
+      store.profile(id), store.profileEmail(id), store.stats(id), rooms.activeRooms(id), store.hasGoogle(id)
     ]);
-    res.json({ ...profile, email, stats, rooms: active });
+    res.json({ ...profile, email, google: googleLinked, stats, rooms: active });
   }));
   api.get('/friends', asynchronous(async (req, res) => res.json(await store.friends(req.profile.id))));
+  api.get('/friends/search', asynchronous(async (req, res) => {
+    const friend = await store.findFriend(req.query.username);
+    if (!friend || friend.id === req.profile.id) return res.status(404).json({ error: 'No encontramos ese perfil.' });
+    res.json(friend);
+  }));
   api.post('/friends', asynchronous(async (req, res) => {
     await store.addFriend(req.profile.id, req.body?.code);
     res.sendStatus(204);
@@ -201,6 +229,18 @@ export async function createPlatform({
   api.get('/notifications', asynchronous(async (req, res) => res.json(await store.inbox(req.profile.id))));
   api.post('/notifications/:id/read', asynchronous(async (req, res) => {
     await store.readNotice(req.profile.id, req.params.id);
+    res.sendStatus(204);
+  }));
+  api.post('/notifications/read-all', asynchronous(async (req, res) => {
+    await store.readAll(req.profile.id);
+    res.sendStatus(204);
+  }));
+  api.delete('/notifications', asynchronous(async (req, res) => {
+    await store.clearInbox(req.profile.id);
+    res.sendStatus(204);
+  }));
+  api.delete('/notifications/:id', asynchronous(async (req, res) => {
+    await store.deleteNotice(req.profile.id, req.params.id);
     res.sendStatus(204);
   }));
   api.post('/subscriptions', asynchronous(async (req, res) => {
@@ -234,6 +274,8 @@ export async function createPlatform({
   });
 
   app.use('/api', api);
+  app.get(['/link-device.html', '/add-friend.html'], (_req, res) => res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' })
+    .sendFile(join(root, 'www', 'index.html')));
   app.get('/health', (_req, res) =>
     res.status(rooms.healthy ? 200 : 503).json({ ok: rooms.healthy, games: gameIds, storage: store.backend }));
   app.get('/hdp/categories', (_req, res) => res.json(categories));

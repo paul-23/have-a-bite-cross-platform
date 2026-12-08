@@ -1,3 +1,5 @@
+import QRCode from 'qrcode';
+
 const mobile = window.mobile;
 const client = mobile.platform;
 const prefetched = new Set();
@@ -27,13 +29,16 @@ if (client) {
     mind: ['The Mind', '✧'], stop: ['Alto el Lápiz', '✎']
   };
   const dialog = $('platform-dialog'), content = $('platform-content');
-  const titles = { profile: 'Perfil', settings: 'Ajustes' };
+  const titles = { profile: 'Perfil', notifications: 'Notificaciones' };
   const sections = {
-    profile: { activity: 'Actividad', friends: 'Amigos', account: 'Cuenta' },
-    settings: { preferences: 'Preferencias', inbox: 'Avisos' }
+    profile: { activity: 'Actividad', friends: 'Amigos', account: 'Cuenta', preferences: 'Ajustes' }
   };
   let currentTab, view, socket, inbox = [], accountRooms = [];
   let account = client.get('profile');
+  let deviceCode, googleFlow;
+  const setup = client.api('/config').catch(() => null);
+  const friendCode = new URL(location.href).searchParams.get('friend');
+  let pendingFriend = /^[A-Fa-f0-9]{12}$/.test(friendCode || '') ? friendCode : null;
 
   function element(tag, text, className) {
     const node = document.createElement(tag);
@@ -56,7 +61,7 @@ if (client) {
       status();
       await action();
     } catch (error) {
-      status(error.message || 'No se pudo completar la acción.');
+      if (error.name !== 'AbortError') status(error.message || 'No se pudo completar la acción.');
     }
   }
   function field(text, name, { value = '', maxLength = 36, type = 'text', autocomplete, minLength } = {}) {
@@ -92,6 +97,15 @@ if (client) {
     return node;
   }
   const nameField = value => field('Nombre', 'name', { value, autocomplete: 'name' });
+  const handleField = value => {
+    const label = field('Nombre de usuario', 'username', { value, maxLength: 24, minLength: 3, autocomplete: 'username' });
+    const input = label.querySelector('input');
+    input.pattern = '[A-Za-z0-9_]{3,24}';
+    input.autocapitalize = 'none';
+    input.spellcheck = false;
+    input.placeholder = 'ej. laura_23';
+    return label;
+  };
   const emailField = () => field('Correo', 'email', { type: 'email', maxLength: 254, autocomplete: 'email' });
   const passwordField = (creating = false) => field('Contraseña', 'password', {
     type: 'password', maxLength: 128, autocomplete: creating ? 'new-password' : 'current-password', minLength: creating ? 10 : undefined
@@ -116,7 +130,7 @@ if (client) {
     const count = inbox.filter(notice => !notice.read).length;
     $('notice-count').hidden = !count;
     $('notice-count').textContent = count > 9 ? '9+' : count;
-    $('open-settings').setAttribute('aria-label', count ? 'Ajustes, ' + count + ' avisos sin leer' : 'Ajustes');
+    $('open-notifications').setAttribute('aria-label', count ? 'Notificaciones, ' + count + ' sin leer' : 'Notificaciones');
   }
   async function loadProfile() {
     const token = account?.token;
@@ -128,16 +142,12 @@ if (client) {
     remember(summary);
     return profile;
   }
-  let pushConfig;
   async function loadInbox() {
     const token = account?.token;
     if (!token) return;
-    const [result, setup] = await Promise.all([
-      client.api('/notifications'), client.api('/config').catch(() => null)
-    ]);
+    const result = await client.api('/notifications');
     if (account?.token !== token) return;
     inbox = result;
-    pushConfig = setup?.push;
     showCount();
   }
   function disconnectInbox() {
@@ -177,19 +187,77 @@ if (client) {
   async function entered(data) {
     remember(data);
     connectInbox();
-    await render('profile', 'activity');
+    await render('profile', pendingFriend ? 'friends' : 'activity');
+  }
+  async function googleButton(parent, linking = false) {
+    if (!(await setup)?.google || !parent.isConnected) return;
+    const start = button(linking ? 'Vincular Google' : 'Continuar con Google', async () => {
+      const popup = mobile.isNative ? null : window.open('', '_blank', 'popup,width=500,height=680');
+      if (popup) popup.opener = null;
+      start.disabled = true;
+      let flow;
+      try {
+        flow = await client.api('/auth/google/start', 'POST');
+        googleFlow = flow;
+        if (mobile.isNative) await mobile.open(flow.url);
+        else if (popup) popup.location.replace(flow.url);
+        else {
+          const link = element('a', 'Abrir Google', 'profile-google-link');
+          link.href = flow.url;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          start.after(link);
+        }
+        status('Completa el acceso en Google y vuelve aquí.');
+        const deadline = Date.now() + 590_000;
+        while (dialog.open && googleFlow === flow && Date.now() < deadline) {
+          await new Promise(resolve => setTimeout(resolve, 2200));
+          if (!dialog.open || googleFlow !== flow) return;
+          const result = await client.api('/auth/google/complete', 'POST', { ticket: flow.ticket });
+          if (result.status === 'pending') continue;
+          popup?.close();
+          if (result.status === 'linked') {
+            remember({ google: true });
+            await render('profile', 'account');
+            status('Google vinculado.');
+          } else if (result.status === 'signed-in') await entered(result.account);
+          else {
+            const registration = element('div', undefined, 'profile-google-registration');
+            registration.append(element('h3', 'Elige tu nombre de usuario'), form('Terminar registro',
+              [nameField(result.name || ''), handleField('')], async data => {
+                const complete = await client.api('/auth/google/complete', 'POST', { ...data, ticket: flow.ticket });
+                await entered(complete.account);
+              }));
+            if (view?.contains(parent)) view.replaceChildren(registration);
+            status();
+          }
+          return;
+        }
+        if (googleFlow === flow && dialog.open) status('La solicitud ha caducado. Vuelve a intentarlo.');
+      } finally {
+        if (flow && googleFlow === flow) googleFlow = null;
+        popup?.close();
+        start.disabled = false;
+      }
+    }, 'profile-google');
+    const mark = element('span', 'G');
+    mark.setAttribute('aria-hidden', 'true');
+    start.prepend(mark);
+    parent.append(start);
   }
   function showWelcome(parent) {
     const intro = element('div', undefined, 'profile-welcome');
     intro.append(mobile.avatar(null), element('h3', 'Tu sitio en la mesa'),
       element('p', 'Crea un perfil para llevar tus partidas, victorias y amigos contigo.'));
-    const create = form('Crear perfil', [nameField('')], data => enteredFrom('/profile', data));
+    const create = form('Crear perfil', [nameField(''), handleField('')], data => enteredFrom('/profile', data));
     const login = form('Entrar', [emailField(), passwordField()], data => enteredFrom('/profile/login', data));
-    const register = form('Crear cuenta', [nameField(''), emailField(), passwordField(true)], data => enteredFrom('/profile', data));
+    const register = form('Crear cuenta', [nameField(''), handleField(''), emailField(), passwordField(true)], data => enteredFrom('/profile', data));
     const link = form('Vincular perfil', [field('Código de vinculación', 'code', { maxLength: 32 })],
       data => enteredFrom('/profile/claim', data));
-    parent.append(intro, create, details('Iniciar sesión con correo', login), details('Crear cuenta con correo', register),
+    const providers = element('div', undefined, 'profile-providers');
+    parent.append(intro, create, providers, details('Iniciar sesión con correo', login), details('Crear cuenta con correo', register),
       details('Vincular desde otro dispositivo', link));
+    void googleButton(providers);
   }
   async function enteredFrom(path, data) {
     await entered(await client.api(path, 'POST', data));
@@ -198,18 +266,21 @@ if (client) {
   function showActivity(parent, stats) {
     const hero = element('div', undefined, 'profile-identity');
     const identity = element('div');
-    identity.append(element('h3', account.name), element('p', 'Tu actividad en Have a Bite'));
+    identity.append(element('h3', account.name), element('p', account.username ? '@' + account.username : 'Elige tu nombre de usuario en Cuenta'));
     hero.append(mobile.avatar(account), identity, button('Editar perfil', () => render('profile', 'account')));
-    const totals = stats.reduce((total, game) => [total[0] + game.played, total[1] + game.wins], [0, 0]);
+    const totals = stats.reduce((total, game) => {
+      for (const key of Object.keys(total)) total[key] += game[key] || 0;
+      return total;
+    }, { played: 0, wins: 0, losses: 0, closed: 0 });
     const summary = element('dl', undefined, 'profile-metrics');
-    for (const [label, value] of [['Partidas', totals[0]], ['Victorias', totals[1]], ['Tasa de victoria', totals[0] ? Math.round(totals[1] * 100 / totals[0]) + ' %' : '—']]) {
+    for (const [label, value] of [['Jugadas', totals.played], ['Ganadas', totals.wins], ['Perdidas', totals.losses], ['Cerradas', totals.closed]]) {
       const tile = element('div');
       tile.append(element('dt', label), element('dd', value));
       summary.append(tile);
     }
     parent.append(hero, summary);
     if (!stats.length) {
-      parent.append(element('p', 'Tu primera partida completada aparecerá aquí.', 'profile-empty'));
+      parent.append(element('p', 'Tus partidas aparecerán aquí.', 'profile-empty'));
       return;
     }
     parent.append(element('h3', 'Por juego'));
@@ -221,8 +292,10 @@ if (client) {
       const mark = element('span', icon, 'profile-game-mark ' + id);
       mark.setAttribute('aria-hidden', 'true');
       const detail = element('div');
-      detail.append(element('strong', name), element('small', game.played + (game.played === 1 ? ' partida' : ' partidas')));
-      row.append(mark, detail, element('span', game.wins + (game.wins === 1 ? ' victoria' : ' victorias'), 'profile-win'));
+      const counts = [game.played + ' jugadas', game.losses + ' perdidas'];
+      if (game.closed) counts.push(game.closed + ' cerradas');
+      detail.append(element('strong', name), element('small', counts.join(' · ')));
+      row.append(mark, detail, element('span', game.wins + ' ganadas', 'profile-win'));
       list.append(row);
     }
     parent.append(list);
@@ -282,7 +355,7 @@ if (client) {
     }
     const style = element('label', account.photo ? 'Avatar de reserva' : 'Estilo del avatar');
     style.append(avatar);
-    parent.append(profile, form('Guardar perfil', [nameField(account.name), style], async data => {
+    parent.append(profile, form('Guardar perfil', [nameField(account.name), handleField(account.username || ''), style], async data => {
       remember(await client.api('/profile', 'POST', data));
       await render('profile', 'account');
       status('Perfil actualizado.');
@@ -293,54 +366,105 @@ if (client) {
       await render('profile', 'account');
       status('Correo vinculado.');
     })));
-    const link = element('p', undefined, 'profile-link');
-    const copy = button('Copiar código', async () => {
-      if (!await mobile.copy(link.querySelector('strong').textContent)) throw Error('Selecciona el código para copiarlo.');
-      status('Código copiado.');
-    });
-    copy.hidden = true;
-    parent.append(details('Vincular otro dispositivo',
-      button('Generar código', async () => {
-        const { code } = await client.api('/profile/link', 'POST');
-        link.replaceChildren(element('strong', code));
-        link.append(document.createTextNode(' · Válido 10 minutos y para un solo uso.'));
-        copy.hidden = false;
-      }), link, copy));
-    if (account.email) parent.append(button('Cerrar sesión', async () => {
-      if (client.get('push')) await mobile.disableNotices();
+    if (account.google) parent.append(element('p', 'Google vinculado', 'profile-email'));
+    else void googleButton(parent, true);
+    const pairing = element('div', undefined, 'profile-pairing');
+    parent.append(details('Vincular otro dispositivo por QR', button('Generar QR', async () => {
+      const { code } = await client.api('/profile/link', 'POST');
+      const url = new URL('/link-device.html#device=' + code, client.endpoint).href;
+      const image = element('img');
+      image.src = await QRCode.toDataURL(url, { width: 240, margin: 3 });
+      image.alt = 'QR para vincular otro dispositivo';
+      image.width = image.height = 192;
+      pairing.replaceChildren(image, element('p', 'Escanéalo con la cámara del otro dispositivo. Caduca en 10 minutos y se puede usar una vez.'),
+        element('code', code), button('Copiar enlace de acceso', async () => {
+          if (!await mobile.copy(url)) throw Error('No se pudo copiar el enlace de acceso.');
+          status('Enlace de acceso copiado.');
+        }));
+    }), pairing));
+    parent.append(button('Cerrar sesión', async () => {
+      if (!account.email && !account.google && !window.confirm(
+        'Este perfil solo se puede recuperar desde otro dispositivo vinculado. ¿Cerrar sesión en este dispositivo?'
+      )) return;
+      if (client.get('push')) await mobile.disableNotices().catch(() => {});
       await client.api('/profile/logout', 'POST');
       disconnectInbox();
       for (const id of Object.keys(games)) client.forgetProfileRooms(id, account.id);
       account = null; inbox = []; accountRooms = [];
       client.set('profile', null);
-      updateHeader();showCount();
-      await render('profile', 'activity');
+      client.set('push', null);
+      $('platform-live').hidden = true;
+      updateHeader();
+      showCount();
+      if (deviceCode) await claimDevice();
+      else await render('profile', 'activity');
     }, 'profile-signout'));
+  }
+
+  function friendEntry(friend, action, callback) {
+    const row = element('li');
+    const detail = element('div');
+    detail.append(element('strong', friend.name));
+    if (friend.username) detail.append(element('small', '@' + friend.username));
+    row.append(mobile.avatar(friend), detail, button(action, callback));
+    return row;
+  }
+
+  function clearFriendLink() {
+    pendingFriend = null;
+    const url = new URL(location.href);
+    url.searchParams.delete('friend');
+    history.replaceState(history.state, '', url);
   }
 
   async function showFriends(parent) {
     const friends = await client.api('/friends');
+    if (!parent.isConnected) return;
     const row = element('div', undefined, 'profile-friend-code');
-    row.append(element('span', 'Tu código'), element('strong', account.id),
-      button('Copiar', async () => {
-        if (!await mobile.copy(account.id)) throw Error('Selecciona el código para copiarlo.');
-        status('Código copiado.');
+    row.append(element('div', account.username ? '@' + account.username : account.name),
+      button('Compartir enlace de amistad', async () => {
+        const url = new URL('/add-friend.html?friend=' + account.id, client.endpoint);
+        if (await mobile.shareLink(url.href, 'Añádeme en Have a Bite') === 'copied') status('Enlace de amistad copiado.');
       }));
-    parent.append(row, form('Añadir amigo', [field('Código de amigo', 'code', { maxLength: 12 })], async data => {
-      await client.api('/friends', 'POST', data);
-      await render('profile', 'friends');
-    }));
+    const found = element('ul', undefined, 'profile-game-list profile-friend-result');
+    const search = async code => {
+      if (code === account.id) {
+        clearFriendLink();
+        return;
+      }
+      const friend = await client.api('/friends/search?username=' + encodeURIComponent(code));
+      if (friends.some(item => item.id === friend.id)) {
+        if (pendingFriend) clearFriendLink();
+        status('Ya tienes a esta persona entre tus amigos.');
+        return;
+      }
+      found.replaceChildren(friendEntry(friend, 'Añadir', async () => {
+        await client.api('/friends', 'POST', { code: friend.id });
+        if (pendingFriend) clearFriendLink();
+        await render('profile', 'friends');
+        status('Amigo añadido.');
+      }));
+      if (pendingFriend) {
+        const dismiss = element('li');
+        dismiss.append(button('Ignorar enlace', () => {
+          clearFriendLink();
+          found.replaceChildren();
+        }));
+        found.append(dismiss);
+      }
+    };
+    parent.append(row, form('Buscar', [field('Usuario o código de amigo', 'code', { maxLength: 25 })], async data => {
+      found.replaceChildren();
+      await search(data.code);
+    }), found);
     if (!friends.length) parent.append(element('p', 'Añade a alguien para invitarlo desde una sala.', 'profile-empty'));
     const list = element('ul', undefined, 'profile-game-list');
-    for (const friend of friends) {
-      const entry = element('li');
-      entry.append(mobile.avatar(friend), element('strong', friend.name), button('Quitar', async () => {
-        await client.api('/friends/' + friend.id, 'DELETE');
-        await render('profile', 'friends');
-      }));
-      list.append(entry);
-    }
+    for (const friend of friends) list.append(friendEntry(friend, 'Quitar', async () => {
+      await client.api('/friends/' + friend.id, 'DELETE');
+      await render('profile', 'friends');
+    }));
     parent.append(list);
+    if (pendingFriend) await search(pendingFriend);
   }
 
   function showPreferences(parent) {
@@ -361,6 +485,11 @@ if (client) {
       label.append(text, checkbox);
       parent.append(label);
     }
+    if (account) parent.append(button(client.get('push') ? 'Desactivar avisos push' : 'Activar avisos push', async () => {
+      if (client.get('push')) await mobile.disableNotices();
+      else await mobile.enableNotices((await setup)?.push);
+      await render('profile', 'preferences');
+    }));
     parent.append(button('Probar sonido', () => {
       if (!client.get('sound', true)) throw Error('Activa los sonidos para escucharlos.');
       mobile.feedback('notice');
@@ -373,11 +502,19 @@ if (client) {
         button('Abrir perfil', () => render('profile', 'activity')));
       return;
     }
-    parent.append(button(client.get('push') ? 'Desactivar avisos push' : 'Activar avisos push', async () => {
-      if (client.get('push')) await mobile.disableNotices();
-      else await mobile.enableNotices(pushConfig);
+    const tools = element('div', undefined, 'hab-actions inbox-tools');
+    if (inbox.some(notice => !notice.read)) tools.append(button('Marcar todo como leído', async () => {
+      await client.api('/notifications/read-all', 'POST');
+      await loadInbox();
       showInbox(parent);
     }));
+    if (inbox.length) tools.append(button('Limpiar notificaciones', async () => {
+      if (!window.confirm('¿Eliminar todas tus notificaciones?')) return;
+      await client.api('/notifications', 'DELETE');
+      await loadInbox();
+      showInbox(parent);
+    }, 'profile-danger'));
+    parent.append(tools);
     if (!inbox.length) parent.append(element('p', 'Aquí aparecerán tus invitaciones y avisos de partida.', 'profile-empty'));
     const list = element('ul', undefined, 'profile-notices');
     for (const notice of inbox) {
@@ -402,6 +539,12 @@ if (client) {
           showInbox(parent);
         }));
       }
+      actions.append(button('Eliminar', async () => {
+        await client.api('/notifications/' + notice.id, 'DELETE');
+        inbox = inbox.filter(item => item.id !== notice.id);
+        showCount();
+        showInbox(parent);
+      }));
       row.append(detail, actions);
       list.append(row);
     }
@@ -416,19 +559,23 @@ if (client) {
     view = section;
     content.replaceChildren(section);
     tabs.replaceChildren();
-    tabs.hidden = name === 'profile' && !account;
-    if (!tabs.hidden) for (const [key, text] of Object.entries(sections[name])) {
-      const item = button(text + (key === 'inbox' && inbox.some(notice => !notice.read) ? ' •' : ''), () => render(name, key));
-      item.setAttribute('aria-current', key === tab ? 'true' : 'false');
-      tabs.append(item);
-    }
-    if (name === 'settings') {
-      if (tab === 'preferences') showPreferences(section);
-      else {
-        if (account) await loadInbox();
-        if (view === section) showInbox(section);
+    tabs.hidden = name !== 'profile';
+    if (!tabs.hidden) {
+      const entries = account ? sections.profile : { activity: 'Acceso', preferences: 'Ajustes' };
+      for (const [key, text] of Object.entries(entries)) {
+        const item = button(text, () => render(name, key));
+        item.setAttribute('aria-current', key === tab ? 'true' : 'false');
+        tabs.append(item);
       }
-    } else if (!account) showWelcome(section);
+    }
+    if (name === 'notifications') {
+      if (account) await loadInbox();
+      if (view === section) showInbox(section);
+    } else if (tab === 'preferences') showPreferences(section);
+    else if (!account) {
+      showWelcome(section);
+      if (pendingFriend) status('Inicia sesión o crea un perfil para aceptar el enlace de amistad.');
+    }
     else if (tab === 'friends') await showFriends(section);
     else {
       const profile = await loadProfile();
@@ -438,7 +585,7 @@ if (client) {
     }
   }
 
-  for (const [name, tab] of [['profile', 'activity'], ['settings', 'preferences']]) {
+  for (const [name, tab] of [['profile', 'activity'], ['notifications', 'inbox']]) {
     $('open-' + name).addEventListener('click', () => run(async () => {
       dialog.showModal();
       await render(name, tab);
@@ -452,7 +599,48 @@ if (client) {
     showRecovery();
     void loadProfile().catch(() => {});
   };
-  window.addEventListener('storage', showRecovery);
+  async function claimDevice() {
+    if (!dialog.open) dialog.showModal();
+    if (account) {
+      await render('profile', 'account');
+      status('Cierra la sesión de este dispositivo para abrir el perfil del QR.');
+      return;
+    }
+    const code = deviceCode;
+    deviceCode = null;
+    await render('profile', 'activity');
+    await enteredFrom('/profile/claim', { code });
+    status('Dispositivo vinculado. Ya puedes usar tu perfil.');
+  }
+  function receiveDevice() {
+    const match = /^#device=([A-F0-9]{24})$/.exec(location.hash);
+    if (!match) return;
+    const url = new URL(location.href);
+    url.hash = '';
+    history.replaceState(history.state, '', url);
+    deviceCode = match[1];
+    void run(claimDevice);
+  }
+  window.addEventListener('hab-device-link', receiveDevice);
+  window.addEventListener('hashchange', receiveDevice);
+  receiveDevice();
+  if (pendingFriend && !deviceCode && !dialog.open) {
+    dialog.showModal();
+    void run(() => render('profile', account ? 'friends' : 'activity'));
+  }
+  window.addEventListener('storage', () => {
+    const saved = client.get('profile');
+    if (saved?.token === account?.token) return showRecovery();
+    account = saved;
+    inbox = [];
+    accountRooms = [];
+    if (account) connectInbox();
+    else disconnectInbox();
+    updateHeader();
+    showCount();
+    if (dialog.open) void run(() => render(currentTab === 'inbox' ? 'notifications' : 'profile',
+      currentTab === 'inbox' ? 'inbox' : 'activity'));
+  });
   window.addEventListener('hab-resume', refreshRecovery);
   window.addEventListener('pageshow', refreshRecovery);
   if ('requestIdleCallback' in window) requestIdleCallback(mobile.warmConnection, { timeout: 1200 });

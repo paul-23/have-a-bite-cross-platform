@@ -72,9 +72,12 @@
 
         <section id="submit-area" class="panel action-panel hidden">
           <div class="section-heading"><div><div class="panel-kicker">TU TURNO</div><h2>Elige tu remate.</h2></div><div class="counter" id="submit-counter">0 / 0</div></div>
-          <p class="muted">Selecciona una carta blanca. Tu respuesta permanecerá oculta hasta que todos hayan enviado la suya.</p>
+          <p id="hand-hint" class="muted" aria-live="polite"></p>
           <div id="hand" class="hand"></div>
-          <div id="submit-status" class="status-line"></div>
+          <div class="hdp-hand-actions">
+            <button type="button" class="btn btn-outline" id="exchange-mode" hidden>Cambiar cartas</button>
+            <button type="button" class="btn btn-black" id="confirm-hand" disabled>Enviar respuesta</button>
+          </div>
         </section>
 
         <section id="waiting-area" class="panel action-panel hidden">

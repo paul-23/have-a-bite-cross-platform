@@ -62,7 +62,7 @@ async function fixture(t, options) {
     return socket;
   }
 
-  return { api, peer, health: async () => (await fetch(url + '/health')).json(), async restart() { await stop(); await launch(); } };
+  return { api, peer, page: path => fetch(url + path), health: async () => (await fetch(url + '/health')).json(), async restart() { await stop(); await launch(); } };
 }
 
 async function action(socket, event, data = {}, ok = true) {
@@ -269,4 +269,111 @@ test('un despliegue nuevo impide que el proceso anterior sobrescriba partidas', 
 test('la URL y el token de Turso deben configurarse juntos', async () => {
   await assert.rejects(openStore(':memory:', { databaseUrl: 'libsql://example.turso.io' }), /juntos/);
   await assert.rejects(openStore(':memory:', { databaseToken: 'solo-para-prueba' }), /juntos/);
+});
+
+test('usuario único, invitaciones persistentes, limpieza de avisos y cierre de sesión por dispositivo', async t => {
+  const f = await fixture(t);
+  const a = await f.api('/profile', 'POST', { name: 'Alba', username: 'Alba_23' });
+  assert.equal(a.username, 'alba_23');
+  const duplicate = await f.api('/profile', 'POST', { name: 'Otra Alba', username: 'ALBA_23' }, undefined, 400);
+  assert.match(duplicate.error, /ya está en uso/);
+  const b = await f.api('/profile', 'POST', { name: 'Bruno', username: 'bruno_23' });
+  assert.equal((await f.api('/friends/search?username=%40BRUNO_23', 'GET', undefined, a.token)).id, b.id);
+  await f.api('/friends', 'POST', { code: '@BRUNO_23' }, a.token, 204);
+  assert.equal((await f.api('/friends', 'GET', undefined, a.token))[0].username, 'bruno_23');
+  const owner = await f.peer('virus', a);
+  const room = await action(owner, 'create', { name: a.name });
+  await action(owner, 'inviteFriend', { friend: b.id });
+  const path = '/notifications';
+  const [notice] = await f.api(path, 'GET', undefined, b.token);
+  await f.api(path + '/' + notice.id, 'DELETE', undefined, a.token, 204);
+  await f.api(path + '/read-all', 'POST', undefined, a.token, 204);
+  assert.equal((await f.api(path, 'GET', undefined, b.token))[0].read, 0);
+  await f.api(path + '/read-all', 'POST', undefined, b.token, 204);
+  assert.equal((await f.api(path, 'GET', undefined, b.token))[0].read, 1);
+  await f.api(path, 'DELETE', undefined, b.token, 204);
+  await f.restart();
+  const resumed = await f.peer('virus', a);
+  await action(resumed, 'resume', room);
+  assert.deepEqual((await state(resumed, s => s.code === room.code)).invitedFriends, [b.id]);
+  await action(resumed, 'inviteFriend', { friend: b.id });
+  assert.deepEqual(await f.api(path, 'GET', undefined, b.token), []);
+  const link = await f.api('/profile/link', 'POST', undefined, a.token);
+  const linked = await f.api('/profile/claim', 'POST', { code: link.code });
+  assert.equal(linked.username, a.username);
+  await f.api('/profile/claim', 'POST', { code: link.code }, undefined, 400);
+  const disconnected = once(resumed, 'disconnect');
+  await f.api('/profile/logout', 'POST', undefined, a.token, 204);
+  await disconnected;
+  await f.api('/profile', 'GET', undefined, a.token, 401);
+  assert.equal((await f.api('/profile', 'GET', undefined, linked.token)).id, a.id);
+});
+
+test('una salida cuenta como partida cerrada y las victorias se registran solo al terminar', async t => {
+  const f = await fixture(t, { tournamentsEnabled: true });
+  const a = await profile(f, 'Alba');
+  const b = await profile(f, 'Bruno');
+  const first = await f.peer('dobble', a);
+  const second = await f.peer('dobble', b);
+  const room = await action(first, 'create', { name: a.name });
+  await action(second, 'join', { code: room.code, name: b.name });
+  await action(first, 'start');
+  second.disconnect();
+  await state(first, s => s.players.some(p => !p.online));
+  assert.deepEqual((await f.api('/profile', 'GET', undefined, b.token)).stats, []);
+  const returning = await f.peer('dobble', b);
+  await action(returning, 'resume', { code: room.code, byProfile: true });
+  await action(returning, 'leave');
+  const finished = await state(first, s => s.phase === 'finished');
+  assert.equal(finished.matchClosed, true);
+  assert.equal(finished.won, false);
+  await f.restart();
+  for (const account of [a, b]) {
+    assert.deepEqual((await f.api('/profile', 'GET', undefined, account.token)).stats,
+      [{ game: 'dobble', played: 1, wins: 0, losses: 0, closed: 1 }]);
+  }
+});
+
+test('Google valida la devolución, pide nombre de usuario y permite recuperar el mismo perfil', async t => {
+  let mockSubject = 'google-account-test';
+  const f = await fixture(t, { googleOptions: {
+    clientId: 'test-client', clientSecret: 'test-secret', publicOrigin: 'https://test.example',
+    async request(url, options) {
+      if (url === 'https://oauth2.googleapis.com/token') {
+        assert.match(options.body.get('code_verifier'), /^[\w-]{43}$/);
+        assert.equal(options.body.get('code'), 'valid-code');
+        return Response.json({ access_token: 'test-access' });
+      }
+      assert.equal(url, 'https://openidconnect.googleapis.com/v1/userinfo');
+      assert.equal(options.headers.Authorization, 'Bearer test-access');
+      return Response.json({ sub: mockSubject, name: 'Usuario Google' });
+    }
+  } });
+  assert.equal((await f.api('/config')).google, true);
+  async function googleFlow(token) {
+    const data = await f.api('/auth/google/start', 'POST', {}, token);
+    const url = new URL(data.url);
+    assert.equal(url.searchParams.get('redirect_uri'), 'https://test.example/auth/google/callback');
+    assert.equal(url.searchParams.get('code_challenge_method'), 'S256');
+    assert.equal((await f.api('/auth/google/complete', 'POST', { ticket: data.ticket }, token)).status, 'pending');
+    const callback = '/auth/google/callback?code=valid-code&state=' + url.searchParams.get('state');
+    assert.equal((await f.page(callback)).status, 200);
+    assert.equal((await f.page(callback)).status, 400);
+    return data.ticket;
+  }
+  const ticket = await googleFlow();
+  assert.deepEqual(await f.api('/auth/google/complete', 'POST', { ticket }), { status: 'username', name: 'Usuario Google' });
+  const request = { ticket, username: 'g_test', name: 'Usuario Google' };
+  const signedIn = await f.api('/auth/google/complete', 'POST', request);
+  assert.equal(signedIn.account.username, 'g_test');
+  await f.api('/auth/google/complete', 'POST', request, undefined, 400);
+  await f.restart();
+  const another = await googleFlow();
+  assert.equal((await f.api('/auth/google/complete', 'POST', { ticket: another })).account.id, signedIn.account.id);
+  const local = await profile(f, 'Perfil local');
+  mockSubject = 'google-linked-test';
+  const linking = await googleFlow(local.token);
+  await f.api('/auth/google/complete', 'POST', { ticket: linking }, undefined, 400);
+  assert.deepEqual(await f.api('/auth/google/complete', 'POST', { ticket: linking }, local.token), { status: 'linked', google: true });
+  assert.equal((await f.api('/profile', 'GET', undefined, local.token)).google, true);
 });

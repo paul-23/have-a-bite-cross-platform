@@ -958,6 +958,118 @@
     {
       "text": "A mi doble le fue mejor que a mí en todo, salvo en ________.",
       "category": "negro"
+    },
+    {
+      "text": "¿Qué pasó con ________ mientras el notario buscaba ________ en el cadáver?",
+      "category": "negro"
+    },
+    {
+      "text": "La inteligencia artificial se negó a resucitar a mi padre hasta que subiera ________ y aceptara ________.",
+      "category": "negro"
+    },
+    {
+      "text": "La empresa nos adelantó ________ en vida y nos descontó ________ del funeral.",
+      "category": "negro"
+    },
+    {
+      "text": "La caja negra solo registró dos cosas: ________ y, treinta segundos después, ________.",
+      "category": "negro"
+    },
+    {
+      "text": "En la rifa del tanatorio me tocó ________. En la del año pasado me había tocado ________.",
+      "category": "negro"
+    },
+    {
+      "text": "El exorcista usó ________ para sacar al demonio. El demonio usó ________ para volver a entrar.",
+      "category": "negro"
+    },
+    {
+      "text": "El comité de ética autorizó ________ siempre que las víctimas recibieran ________.",
+      "category": "negro"
+    },
+    {
+      "text": "Mi madre congeló ________ para emergencias. Debajo del táper descubrimos ________.",
+      "category": "negro"
+    },
+    {
+      "text": "En el museo del fin del mundo, la audioguía confundía ________ con ________.",
+      "category": "negro"
+    },
+    {
+      "text": "En el cielo me perdonaron ________, pero para pasar tuve que renunciar a ________.",
+      "category": "negro"
+    },
+    {
+      "text": "El forense anotó «________» como causa de muerte y «________» como observación personal.",
+      "category": "negro"
+    },
+    {
+      "text": "El seguro de vida cubría ________. Lo de ________ iba claramente en letra pequeña.",
+      "category": "negro"
+    },
+    {
+      "text": "La UCI cambió ________ por ________ y anunció que, técnicamente, nadie había notado la diferencia.",
+      "category": "negro"
+    },
+    {
+      "text": "El espiritista pidió una señal del abuelo. Recibió ________, seguido de ________ por Bizum.",
+      "category": "negro"
+    },
+    {
+      "text": "El presentador pidió un minuto de silencio por ________ antes de anunciar al patrocinador: ________.",
+      "category": "negro"
+    },
+    {
+      "text": "El heredero recibió ________ si prometía no abrir jamás ________.",
+      "category": "negro"
+    },
+    {
+      "text": "¿Qué se rifó el consejo de administración durante el simulacro de evacuación?",
+      "category": "negro"
+    },
+    {
+      "text": "El primer fantasma en denunciar acoso laboral exigía ________.",
+      "category": "negro"
+    },
+    {
+      "text": "En el refugio solo quedábamos yo, ocho latas de melocotón y ________.",
+      "category": "negro"
+    },
+    {
+      "text": "La gran revelación del juicio fue que el loro del difunto sabía decir «________».",
+      "category": "negro"
+    },
+    {
+      "text": "¿Qué metieron en el agujero de la capa de ozono para disimularlo hasta después de las elecciones?",
+      "category": "negro"
+    },
+    {
+      "text": "Una paloma se presentó en el juzgado con ________ y una orden de alejamiento contra ________.",
+      "category": "absurdo"
+    },
+    {
+      "text": "La persona que inventó el caballo de Troya había probado antes con ________ y ________.",
+      "category": "absurdo"
+    },
+    {
+      "text": "En la luna de miel compramos ________ de recuerdo. En aduanas lo declaramos como ________.",
+      "category": "absurdo"
+    },
+    {
+      "text": "En el karaoke cantaron ________ a dúo. La sala respondió con ________.",
+      "category": "fiesta"
+    },
+    {
+      "text": "La invitación decía «traed ________», pero el portero solo dejó entrar a quien tuviera ________.",
+      "category": "fiesta"
+    },
+    {
+      "text": "Mi vecino denunció ________ en el grupo de la comunidad y adjuntó una foto de ________.",
+      "category": "cotidiano"
+    },
+    {
+      "text": "Para cancelar ________, el banco me pidió que confirmara ________ por videollamada.",
+      "category": "cotidiano"
     }
   ],
   "white": [
@@ -3388,6 +3500,202 @@
     {
       "text": "El Día del Juicio aplazado por un error al marcar mi correo como spam.",
       "category": "negro"
+    },
+    {
+      "text": "Fatality, pero con opción de fraccionar el pago.",
+      "category": "negro"
+    },
+    {
+      "text": "Un resucitado que sigue de baja hasta el martes.",
+      "category": "negro"
+    },
+    {
+      "text": "El parpadeo del monitor que nadie se atreve a desenchufar.",
+      "category": "negro"
+    },
+    {
+      "text": "Un infierno donde se conserva tu antigüedad de empresa.",
+      "category": "negro"
+    },
+    {
+      "text": "El historial de búsquedas leído por el cura con buena dicción.",
+      "category": "negro"
+    },
+    {
+      "text": "Una médium que solo trae noticias del seguro.",
+      "category": "negro"
+    },
+    {
+      "text": "El doble digital de papá vendiendo cursos de duelo.",
+      "category": "negro"
+    },
+    {
+      "text": "Una placa conmemorativa con el nombre del becario equivocado.",
+      "category": "negro"
+    },
+    {
+      "text": "El becario que dice «ya está en producción» desde el búnker.",
+      "category": "negro"
+    },
+    {
+      "text": "El botón de «saltar anuncio» del juicio final.",
+      "category": "negro"
+    },
+    {
+      "text": "Un traje hecho a medida que por fin le queda bien al difunto.",
+      "category": "negro"
+    },
+    {
+      "text": "El turno de preguntas después del apocalipsis.",
+      "category": "negro"
+    },
+    {
+      "text": "Un perro de terapia que toma notas para la acusación.",
+      "category": "negro"
+    },
+    {
+      "text": "La sarcástica puntualidad de la guillotina.",
+      "category": "negro"
+    },
+    {
+      "text": "Una sala de duelo con mesas altas para rotar más rápido.",
+      "category": "negro"
+    },
+    {
+      "text": "Un santo patrón para las causas archivadas por error.",
+      "category": "negro"
+    },
+    {
+      "text": "La cuota premium para elegir quién te identifica.",
+      "category": "negro"
+    },
+    {
+      "text": "Un médium pidiendo autenticación en dos pasos al fallecido.",
+      "category": "negro"
+    },
+    {
+      "text": "El actor de reparto que hace de familiar para el seguro.",
+      "category": "negro"
+    },
+    {
+      "text": "Una suscripción anual a los últimos deseos.",
+      "category": "negro"
+    },
+    {
+      "text": "El encargado del crematorio en modo avión.",
+      "category": "negro"
+    },
+    {
+      "text": "Un reconfortante correo automático de la morgue.",
+      "category": "negro"
+    },
+    {
+      "text": "Un GPS que anuncia «ha llegado a su destino final» con demasiado entusiasmo.",
+      "category": "negro"
+    },
+    {
+      "text": "Una cripta anunciada como loft sin humedad aparente.",
+      "category": "negro"
+    },
+    {
+      "text": "Un padre que vuelve del más allá a reclamar el cargador.",
+      "category": "negro"
+    },
+    {
+      "text": "Una paloma que cobra comisión por avisar al buitre.",
+      "category": "negro"
+    },
+    {
+      "text": "La baraja marcada del responsable de seguridad.",
+      "category": "negro"
+    },
+    {
+      "text": "Un indulto redactado íntegramente en Comic Sans.",
+      "category": "negro"
+    },
+    {
+      "text": "Una colecta para pagar la segunda inspección del cráter.",
+      "category": "negro"
+    },
+    {
+      "text": "Un plato combinado que incluye la huella dactilar.",
+      "category": "negro"
+    },
+    {
+      "text": "Una nota de voz del secuestrador en velocidad 2×.",
+      "category": "negro"
+    },
+    {
+      "text": "El de recursos humanos llamando «baja definitiva» a la extinción.",
+      "category": "negro"
+    },
+    {
+      "text": "Un mapa del tesoro que no distingue entre oro y pruebas.",
+      "category": "negro"
+    },
+    {
+      "text": "Un certificado de defunción con área para las pegatinas.",
+      "category": "negro"
+    },
+    {
+      "text": "El descuento de empleado en el portal de esquelas.",
+      "category": "negro"
+    },
+    {
+      "text": "La banda sonora de un ascensor que ya sabe cómo acaba todo.",
+      "category": "negro"
+    },
+    {
+      "text": "El asesino del cluedo de verdad presentando su coartada en PowerPoint.",
+      "category": "negro"
+    },
+    {
+      "text": "Una pitonisa que se va antes del accidente para no hacer spoilers.",
+      "category": "negro"
+    },
+    {
+      "text": "Un caballo de ajedrez que se niega a girar a la izquierda.",
+      "category": "absurdo"
+    },
+    {
+      "text": "Un camión de helados con servicio de custodia compartida.",
+      "category": "absurdo"
+    },
+    {
+      "text": "La vegana de un reality de supervivencia entre carnívoros.",
+      "category": "absurdo"
+    },
+    {
+      "text": "Una carta de recomendación firmada por todos tus enemigos.",
+      "category": "absurdo"
+    },
+    {
+      "text": "Un DJ que introduce cada canción con sus cifras de siniestralidad.",
+      "category": "fiesta"
+    },
+    {
+      "text": "El cuñado doblando las voces de un karaoke de ABBA.",
+      "category": "fiesta"
+    },
+    {
+      "text": "Un pacto de silencio que empieza con un directo en Instagram.",
+      "category": "fiesta"
+    },
+    {
+      "text": "Una impresora en huelga que exige un día de teletrabajo.",
+      "category": "cotidiano"
+    },
+    {
+      "text": "El acta de vecinos redactada en el reverso de una orden de embargo.",
+      "category": "cotidiano"
+    },
+    {
+      "text": "Un cupón para la próxima vez que se rompa lo mismo.",
+      "category": "cotidiano"
+    },
+    {
+      "text": "Un enchufe inteligente con derecho a réplica.",
+      "category": "cotidiano"
     }
   ]
 }

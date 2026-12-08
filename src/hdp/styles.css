@@ -84,3 +84,11 @@ body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
 .mobile-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 24px;font-size:11px;color:#666;font-weight:700}.mobile-nav button{min-height:44px;background:transparent;border:1px solid #d4d1ca;padding:8px 14px;font:inherit;color:#111;cursor:pointer}.code-input{letter-spacing:1px;text-transform:none}.toast{bottom:calc(25px + env(safe-area-inset-bottom,0px));max-width:90vw;overflow-wrap:anywhere}button,input,textarea,select{touch-action:manipulation}@media(max-width:650px){input,select,textarea{font-size:16px}.room-btn,.copy-btn{min-height:44px}.black-text,.entry-card,.white-card{overflow-wrap:anywhere}}
+
+.hdp-hand-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:12px}
+.hdp-hand-actions .btn{width:auto;min-height:44px}
+.hdp-hand-actions [hidden]{display:none}
+.hand .white-card{position:relative}
+.hand .white-card[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-3px}
+.hand .card-order{position:absolute;top:7px;right:7px;display:grid;place-items:center;min-width:24px;height:24px;padding:0 4px;border-radius:20px;background:#1f1c29;color:#fff;font-size:12px}
+@media (max-width:460px){.hdp-hand-actions .btn{flex:1 1 130px}}

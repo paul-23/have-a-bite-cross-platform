@@ -226,7 +226,7 @@ window.io=io;
 window.mobile={
  invitation:code=>client ? new URL('/invite-'+game+'.html?room='+encodeURIComponent(code),central).href
   : window.HAB_NATIVE_INVITES?appInvitationUrl(inviteOrigin,game,code,games):invitationUrl(base,code),
- platform:client,feedback:(type)=>feedback?.play(type),avatar:(profile,mode)=>avatarNode(profile,central,mode),
+ platform:client,isNative:native,feedback:(type)=>feedback?.play(type),avatar:(profile,mode)=>avatarNode(profile,central,mode),
  warmConnection:()=>{if(shell)warmConnection();},
  relayNotice:notice=>shell?.current?.receiveNotice?.(notice)??false,
  receiveNotice:notice=>showGameNotice?.(notice)??false,
@@ -299,6 +299,12 @@ window.mobile={
     await ask({title:'Enlace de invitación',message:url,accept:'Listo',cancel:'Cerrar'});
    }
   }finally{sharing=false;}
+ },
+ async shareLink(url,title){
+  if(native){await nativeAPI.Share.share({title,url});return 'shared';}
+  if(navigator.share){await navigator.share({title,url});return 'shared';}
+  if(await window.mobile.copy(url))return 'copied';
+  throw Error('No se pudo copiar el enlace.');
  },
  async open(url){if(native)await nativeAPI.Browser.open({url});else location.assign(url);},
  disposeGame(){leaving=true;gameSocket?.disconnect();gameInbox?.disconnect();},
@@ -388,7 +394,30 @@ if(host){
  const ready=()=>host.ready(window);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready,{once:true});else requestAnimationFrame(ready);}
 if(native&&!host){
  let lastUrl='',lastAt=0;
- const onUrl=url=>{if(!url||url===lastUrl&&Date.now()-lastAt<1500)return;lastUrl=url;lastAt=Date.now();sessionStorage.setItem('hab-launch-url',url);void routeInvitation(url);};
+ const onUrl=url=>{
+  if(!url||url===lastUrl&&Date.now()-lastAt<1500)return;
+  lastUrl=url;lastAt=Date.now();
+  let target;
+  try{target=new URL(url);}catch{return;}
+  if(target.origin===central&&['/link-device.html','/add-friend.html'].includes(target.pathname)){
+   const device=target.pathname==='/link-device.html';
+   const code=device?/^#device=([A-F0-9]{24})$/.exec(target.hash)?.[1]:target.searchParams.get('friend');
+   if(device?!code:!/^[A-F0-9]{12}$/i.test(code||''))return;
+   const lobby=new URL('/index.html',location.href);
+   if(device){
+    lobby.hash='device='+code;
+    if(!game&&!shell?.current&&!shell?.pending){
+     location.hash=lobby.hash;
+     window.dispatchEvent(new Event('hab-device-link'));
+     return;
+    }
+   }else lobby.searchParams.set('friend',code);
+   location.replace(lobby.href);
+   return;
+  }
+  sessionStorage.setItem('hab-launch-url',url);
+  void routeInvitation(url);
+ };
  if(client)listenForPush(client,platform,path=>{void routeInvitation(new URL(path,central).href);});
  App.addListener('appUrlOpen',({url})=>onUrl(url)).catch(()=>{});
  App.getLaunchUrl().then(result=>{if(result?.url&&sessionStorage.getItem('hab-launch-url')!==result.url)onUrl(result.url);}).catch(()=>{});
@@ -449,10 +478,21 @@ function bindGameNotices(){
 function bindRoomTools(socket,profile) {
  const share=document.querySelector('#share, #share-room');
  if(!share)return;
+ const toolbar=share.parentElement;
+ if(game!=='hdp'){
+  toolbar.classList.add('hab-room-toolbar');
+  toolbar.parentElement.classList.add('hab-room-heading');
+  share.textContent='Compartir';
+  share.setAttribute('aria-label','Compartir enlace de la sala');
+  share.dataset.roomAction='share';
+  const leave=toolbar.querySelector('#leave');
+  if(leave)leave.dataset.roomAction='leave';
+ }
  const pause=document.createElement('button');
  pause.type='button';
  pause.className=share.className;
  pause.textContent='Guardar y volver';
+ pause.dataset.roomAction='save';
  pause.addEventListener('click',()=>{
   leaving=true;
   socket.disconnect();
@@ -499,43 +539,75 @@ function bindRoomTools(socket,profile) {
  const button=document.createElement('button');
  button.type='button';
  button.className=share.className;
- button.textContent='Invitar a un amigo';
+ button.textContent='Invitar amigos';
+ button.dataset.roomAction='invite';
  button.hidden=true;
  share.after(button);
  socket.on('state',state=>{button.hidden=state.phase!=='lobby';});
+ let sentRoom;
+ const sent=new Set();
+ socket.on('state',state=>{
+  if(state.code!==sentRoom){sent.clear();sentRoom=state.code;}
+  for(const id of state.invitedFriends||[])sent.add(id);
+ });
  button.addEventListener('click',async()=>{
   if(document.querySelector('dialog[open]'))return;
   const dialog=document.createElement('dialog');
-  dialog.className='hab-platform-dialog';
+  dialog.className='hab-platform-dialog room-invite-dialog';
+  dialog.setAttribute('aria-labelledby','room-invite-title');
   const title=document.createElement('h2');
-  title.textContent='Invitar a un amigo';
+  title.textContent='Invitar amigos';
+  title.id='room-invite-title';
+  const intro=document.createElement('p');
+  intro.textContent='Elige quién quieres que se una a esta sala.';
   const status=document.createElement('p');
+  status.className='room-invite-status';
   status.setAttribute('role','status');
-  const list=document.createElement('div');
-  list.className='hab-actions';
+  const list=document.createElement('ul');
+  list.className='room-invite-list';
   const close=document.createElement('button');
   close.type='button';
   close.textContent='Cerrar';
   close.onclick=()=>dialog.close();
-  dialog.append(title,status,list,close);
+  dialog.append(title,intro,list,status,close);
   document.body.append(dialog);
   dialog.addEventListener('close',()=>dialog.remove(),{once:true});
   dialog.showModal();
   try{
+   status.textContent='Cargando amigos…';
    const friends=await client.api('/friends');
-   if(!friends.length)status.textContent='Añade amigos desde tu perfil en el lobby.';
+   status.textContent=friends.length?'':'Añade amigos desde tu perfil en el lobby.';
+   if(!dialog.open)return;
    for(const friend of friends){
+    const row=document.createElement('li');
+    const info=document.createElement('div');
+    const name=document.createElement('strong');
+    name.textContent=friend.name;
+    info.append(name);
+    if(friend.username){
+     const handle=document.createElement('small');
+     handle.textContent='@'+friend.username;
+     info.append(handle);
+    }
     const send=document.createElement('button');
     send.type='button';
-    send.textContent=friend.avatar+' '+friend.name;
+    const mark=()=>{
+     send.disabled=sent.has(friend.id);
+     send.textContent=send.disabled?'✓ Enviada':'Invitar';
+     send.setAttribute('aria-label',send.disabled?'Invitación enviada a '+friend.name:'Invitar a '+friend.name);
+    };
+    mark();
     send.onclick=()=>{
      send.disabled=true;
+     send.textContent='Enviando…';
      socket.timeout(5000).emit('inviteFriend',{friend:friend.id},(error,result)=>{
+      if(result?.ok)sent.add(friend.id);
       status.textContent=result?.ok?'Invitación enviada a '+friend.name+'.':result?.error||'No se pudo enviar la invitación.';
-      send.disabled=!!result?.ok;
+      mark();
      });
     };
-    list.append(send);
+    row.append(window.mobile.avatar(friend),info,send);
+    list.append(row);
    }
   }catch(error){status.textContent=error.message;}
  });

@@ -22,7 +22,7 @@ if(platform==='android'){
  const dir='android/app/src/main/';
  const manifest=dir+'AndroidManifest.xml';
  let xml=await readFile(at(manifest),'utf8');
- const filter=`<intent-filter android:autoVerify="true">\n                <action android:name="android.intent.action.VIEW" />\n                <category android:name="android.intent.category.DEFAULT" />\n                <category android:name="android.intent.category.BROWSABLE" />\n                ${["/invite.html",...["hdp","virus","dobble","mind","stop"].map(g=>`/invite-${g}.html`)].map(route=>`<data android:scheme="https" android:host="${host}" android:path="${route}" />`).join("\n                ")}\n            </intent-filter>`;
+ const filter=`<intent-filter android:autoVerify="true">\n                <action android:name="android.intent.action.VIEW" />\n                <category android:name="android.intent.category.DEFAULT" />\n                <category android:name="android.intent.category.BROWSABLE" />\n                ${["/invite.html","/link-device.html","/add-friend.html",...["hdp","virus","dobble","mind","stop"].map(g=>`/invite-${g}.html`)].map(route=>`<data android:scheme="https" android:host="${host}" android:path="${route}" />`).join("\n                ")}\n            </intent-filter>`;
  xml=xml.replace(/<intent-filter android:autoVerify="true">[\s\S]*?<\/intent-filter>/g,m=>(m.includes('android:path="/invite.html"')||m.includes('android:pathPrefix="/invite"'))?'':m);
  if(!xml.includes('</activity>'))throw Error('No se encuentra MainActivity');
  xml=xml.replace('</activity>',`${filter}\n        </activity>`);await put(manifest,xml);

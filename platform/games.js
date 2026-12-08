@@ -88,7 +88,7 @@ function virusAction(room, player, action) {
 export function createGames() {
   const hdpGame = classGame(hdp.Game, {
     configureRoom: 'configure', addCustomCard: 'custom', removeCustomCard: 'removeCustom',
-    startGame: 'start', submitCard: 'submit', vote: 'vote', nextRound: 'next', restartGame: 'restart'
+    startGame: 'start', submitCard: 'submit', exchangeCards: 'exchange', vote: 'vote', nextRound: 'next', restartGame: 'restart'
   }, {
     create: 'createRoom', join: 'joinRoom', resume: 'resumeRoom', leave: 'leaveRoom',
     closeMessage: message => ({ message }),

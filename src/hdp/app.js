@@ -28,20 +28,36 @@ function countChars(){
   $("char-count").classList.toggle("at-limit",n>=180);
   $("custom-preview").classList.toggle("black-preview",kind==="black");
   $("custom-preview-text").textContent=formatted|| (kind==="black"?"Mi peor idea fue ________.":"Una respuesta inesperada.");
-  $("custom-hint").textContent=kind==="black"?"Se añade un hueco automáticamente, salvo si ya lo has escrito o terminas con ?. El límite incluye el hueco.":"La respuesta se guarda tal como la escribas.";
-  field.setCustomValidity(n>180?"La carta final supera los 180 caracteres.":"");
+  $("custom-hint").textContent=kind==="black"?"Escribe hasta dos huecos con guiones bajos. Si no escribes ninguno, se añade uno salvo si la consigna termina en ?.":"La respuesta se guarda tal como la escribas.";
+  field.setCustomValidity(n>180?"La carta final supera los 180 caracteres.":
+    kind==="black"&&(formatted.match(/________/g)?.length||0)>2?"Una consigna admite hasta dos huecos.":"");
 }
 $("custom-text").addEventListener("input",countChars);
 $("custom-kind").addEventListener("change",countChars);
 countChars();
 inviteMode();
-function completePhrase(el, prompt, answer){
+function completePhrase(el, prompt, answers){
   el.replaceChildren();
-  if(!answer){el.textContent=prompt;return;}
-  const marker=prompt.indexOf("________");
-  const strong=document.createElement("strong");strong.className="answer-highlight";
-  if(marker>=0){strong.textContent=answer.replace(/\.$/,"");el.append(document.createTextNode(prompt.slice(0,marker)),strong,document.createTextNode(prompt.slice(marker+8)));}
-  else{strong.textContent=answer;el.append(document.createTextNode(prompt+" "),strong);}
+  const values = Array.isArray(answers) ? answers : answers ? [answers] : [];
+  const parts = prompt.split("________");
+  parts.forEach((part, index) => {
+    el.append(document.createTextNode(part));
+    if(index >= parts.length - 1) return;
+    if(!values[index]) {
+      el.append(document.createTextNode("________"));
+      return;
+    }
+    const strong = document.createElement("strong");
+    strong.className = "answer-highlight";
+    strong.textContent = values[index].replace(/\.$/, "");
+    el.append(strong);
+  });
+  if(parts.length === 1 && values[0]){
+    const strong = document.createElement("strong");
+    strong.className = "answer-highlight";
+    strong.textContent = values[0];
+    el.append(document.createTextNode(" "), strong);
+  }
 }
 $("share-room").addEventListener("click",()=>window.mobile.shareRoom(roomCode));
 
@@ -140,6 +156,7 @@ function render() {
   $("lobby").classList.toggle("hidden", state.phase !== "lobby");
   $("round-area").classList.toggle("hidden", state.phase === "lobby");
   if (state.phase === "lobby") {
+    currentHand = "";
     renderSettings();
     $("start-game").disabled=!!(settingsDraft||settingsFlight||settingsAwait)||state.players.length<3||state.players.some(p=>!p.online)||state.capacity<state.players.length*10||!state.blackCapacity;
     $("lobby-players").innerHTML = state.players.map(p =>
@@ -154,7 +171,7 @@ function render() {
     .slice().sort((a,b) => b.score-a.score)
     .map(p => `<div class="score-chip">${escapeHtml(p.avatar?p.avatar+' '+p.name:p.name)}${p.online?"":" · offline"}<strong>${p.score}</strong></div>`).join("");
   $("black-category").textContent=categoryLabel(state.blackCard?.category);
-  completePhrase($("black-text"),state.blackCard?.text || "Sin carta de consigna",["submit","vote"].includes(state.phase)?privateState.submittedText:null);
+  completePhrase($("black-text"),state.blackCard?.text || "Sin carta de consigna",["submit","vote"].includes(state.phase)?privateState.submittedTexts || privateState.submittedText:null);
   const key=state.code+":"+state.round+":"+state.phase;
   const animate=key!==animationKey; animationKey=key;
   ["submit-area","waiting-area","vote-area","results-area","finished-area"].forEach(id => $(id).classList.add("hidden"));
@@ -184,30 +201,85 @@ function render() {
     $("next-note").textContent = state.hostId === myId ? "Inicia la siguiente ronda cuando queráis." : "Esperando a que el anfitrión avance a la siguiente ronda.";
   } else if (state.phase === "finished") {
     $("finished-area").classList.remove("hidden");
-    $("final-message").textContent=state.message||"Ganador(es): "+state.players.filter(p=>p.score===Math.max(...state.players.map(x=>x.score))).map(p=>p.name).join(", ");
+    $("final-message").textContent=state.matchClosed?"Partida cerrada antes de terminar.":state.message||"Ganador(es): "+state.players.filter(p=>p.score===Math.max(...state.players.map(x=>x.score))).map(p=>p.name).join(", ");
     $("restart-game").classList.toggle("hidden",state.hostId!==myId);
     if(state.entries.length){$("results-area").classList.remove("hidden");renderEntries(true,animate);$("winner-line").textContent=state.winnerNames.join(", ");$("next-round").classList.add("hidden");$("next-note").textContent="";}
     const sorted = state.players.slice().sort((a,b) => b.score-a.score);
     $("final-scores").innerHTML = sorted.map((p,i) =>
-      `<div class="final-row"><span>${p.score===sorted[0].score ? "🏆 " : ""}${escapeHtml(p.avatar?p.avatar+' '+p.name:p.name)}</span><strong>${p.score} puntos</strong></div>`
+      `<div class="final-row"><span>${!state.matchClosed && p.score===sorted[0].score ? "🏆 " : ""}${escapeHtml(p.avatar?p.avatar+' '+p.name:p.name)}</span><strong>${p.score} puntos</strong></div>`
     ).join("");
   }
 }
 
-function renderHand() {
-  $("hand").innerHTML = "";
-  privateState.hand.forEach((card, i) => {
-    const button = document.createElement("button");
-    button.className = "white-card";
-    button.type = "button";
-    button.innerHTML = `<span class="card-num">${escapeHtml(categoryLabel(card.category))}</span><span>${escapeHtml(card.text)}</span>`;
-    button.addEventListener("click", () => {
-      if (pending) return;
-      button.classList.add("selected");
-      emitAck("submitCard", { cardId: card.id,round:state.round });
-    });
-    $("hand").appendChild(button);
+let currentHand = "";
+let selectedCards = [];
+let exchangeMode = false;
+
+$("exchange-mode").onclick = () => {
+  exchangeMode = !exchangeMode;
+  selectedCards = [];
+  renderHand();
+};
+$("confirm-hand").onclick = () => {
+  const event = exchangeMode ? "exchangeCards" : "submitCard";
+  emitAck(event, { cardId: selectedCards[0], cardIds: selectedCards, round: state.round }, () => {
+    selectedCards = [];
+    exchangeMode = false;
   });
+};
+
+function renderHand() {
+  const key = state.code + ":" + state.round;
+  if (key !== currentHand) {
+    currentHand = key;
+    selectedCards = [];
+    exchangeMode = false;
+  }
+  selectedCards = selectedCards.filter(id => privateState.hand.some(card => card.id === id));
+  const picks = state.blackCard?.picks || 1;
+  const available = privateState.exchangeAvailable || 0;
+  if (!available && exchangeMode) {
+    exchangeMode = false;
+    selectedCards = [];
+  }
+  const max = exchangeMode ? available : picks;
+  const hand = $("hand");
+  const focusCard = document.activeElement?.dataset.card;
+  hand.replaceChildren();
+  for (const card of privateState.hand) {
+    const button = document.createElement("button");
+    const index = selectedCards.indexOf(card.id);
+    button.className = "white-card" + (index >= 0 ? " selected" : "");
+    button.type = "button";
+    button.dataset.card = card.id;
+    button.setAttribute("aria-pressed", String(index >= 0));
+    button.innerHTML = `<span class="card-num">${escapeHtml(categoryLabel(card.category))}</span><span>${escapeHtml(card.text)}</span>`;
+    if (index >= 0 && !exchangeMode && picks === 2) {
+      const order = document.createElement("span");
+      order.className = "card-order";
+      order.textContent = index + 1;
+      order.setAttribute("aria-label", "Hueco " + (index + 1));
+      button.prepend(order);
+    }
+    button.onclick = () => {
+      if (pending) return;
+      if (index >= 0) selectedCards.splice(index, 1);
+      else if (max === 1) selectedCards = [card.id];
+      else if (selectedCards.length < max) selectedCards.push(card.id);
+      renderHand();
+    };
+    hand.append(button);
+    if (card.id === focusCard) button.focus({ preventScroll: true });
+  }
+  $("exchange-mode").textContent = exchangeMode ? "Volver a jugar" : "Cambiar cartas (" + available + ")";
+  $("exchange-mode").hidden = !available;
+  $("confirm-hand").disabled = exchangeMode ? !selectedCards.length : selectedCards.length !== picks;
+  $("confirm-hand").textContent = exchangeMode ? "Cambiar selección" : "Enviar respuesta";
+  $("hand-hint").textContent = exchangeMode
+    ? "Selecciona hasta " + available + (available === 1 ? " carta para cambiar." : " cartas para cambiar.")
+    : picks === 2 ? "Selecciona dos cartas en el orden de los huecos de la consigna." : "Selecciona una carta para completar la consigna.";
+  const preview = exchangeMode ? [] : selectedCards.map(id => privateState.hand.find(card => card.id === id).text);
+  completePhrase($("black-text"), state.blackCard?.text || "", preview);
 }
 function renderEntries(results,animate) {
   const target = results ? $("result-entries") : $("entries");
@@ -219,7 +291,7 @@ function renderEntries(results,animate) {
     card.className = "entry-card" + (own && !results ? " disabled" : "")+(entry.winner?" chosen":"")+(animate?" reveal":"");
     card.style.animationDelay=`${i*35}ms`;
     const p = document.createElement("p");
-    completePhrase(p,state.blackCard?.text || "",entry.text);
+    completePhrase(p,state.blackCard?.text || "",entry.texts || entry.text);
     const label=document.createElement("span");label.className="mini-cat";label.textContent=categoryLabel(entry.category);card.append(label,p);
     if (results) {
       const count = document.createElement("div");

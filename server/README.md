@@ -1,6 +1,6 @@
 # HDP Online 4.0
 
-Juego no oficial de completar frases para 3–12 jugadores. Mazo original de 153 consignas y 447 respuestas, cinco categorías y cartas personalizadas. No incluye cartas del juego comercial.
+Juego no oficial de completar frases para 3–12 jugadores. Mazo original de 261 consignas y 656 respuestas, cinco categorías y cartas personalizadas. No incluye cartas del juego comercial.
 
 ## Inicio
 
@@ -15,7 +15,7 @@ Abre http://localhost:3000. Comparte la IP local y el puerto 3000 con otros juga
 
 ## Reglas
 
-El anfitrión elige categorías, cartas personalizadas y objetivo de 1–20 puntos. Se requieren diez cartas blancas disponibles por jugador. Todos reciben diez cartas, eligen una respuesta, votan anónimamente y no pueden votarse a sí mismos. Los empatados en primera posición reciben un punto cada uno. Se reponen las cartas al final de la ronda. El anfitrión inicia la siguiente ronda o una revancha. Las cartas descartadas se reciclan cuando se agota el mazo.
+El anfitrión elige categorías, cartas personalizadas y objetivo de 1–20 puntos. Se requieren diez cartas blancas disponibles por jugador. Todos reciben diez cartas y eligen una respuesta por hueco. En las consignas con dos huecos, el orden de selección determina cómo se completa la frase y se vota la combinación entera. Antes de enviar la respuesta, cada jugador puede cambiar hasta dos cartas blancas por ronda mientras queden cartas de recambio. Los votos son anónimos y cada jugador vota por una respuesta ajena. Los empatados en primera posición reciben un punto cada uno. Se reponen las cartas al final de la ronda. El anfitrión inicia la siguiente ronda o una revancha. Las cartas descartadas se reciclan cuando se agota el mazo.
 
 Una desconexión reserva la sesión durante 60 segundos. Recargar la misma pestaña permite recuperar la sesión mientras siga vigente. Si alguien abandona definitivamente, se reasigna el anfitrión y se eliminan votos afectados; si quedan menos de tres participantes, termina la partida. Las salas caducan tras una hora de inactividad. Los datos viven en memoria y se pierden al reiniciar el servidor. No hay cuentas ni persistencia. Para exposición pública a gran escala se recomienda añadir controles de abuso a nivel de proxy y almacenamiento compartido.
 

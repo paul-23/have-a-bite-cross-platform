@@ -13,7 +13,8 @@ const selected = new Set(), handCards = new Map(), tableCards = new Map();
 const invite = new URL(location.href).searchParams.get('room');
 if (invite) {
   $('code').value = invite.toUpperCase();
-  $('create').hidden = true;
+  $('create-form').hidden = true;
+  $('virus-forms').classList.add('is-invited');
   $('code').readOnly = true;
 }
 
@@ -48,7 +49,8 @@ function reset() {
   recent.clear();
   window.mobile.saveRoom(null);
   window.mobile.clearRoomQuery();
-  $('create').hidden = false;
+  $('create-form').hidden = false;
+  $('virus-forms').classList.remove('is-invited');
   $('code').readOnly = false;
   $('game').hidden = true;
   $('home').hidden = false;
@@ -57,11 +59,14 @@ function reset() {
 window.mobile.bindResume(socket, 'resume', enter, reset, toast);
 socket.on('disconnect', reason => { pending = false; if (reason !== 'io client disconnect') toast('Reconectando…'); });
 socket.on('closed', message => { reset(); toast(message); });
-$('form').onsubmit = event => {
+$('join-form').onsubmit = event => {
   event.preventDefault();
-  request('join', { name: $('name').value, code: $('code').value }, enter);
+  request('join', { name: $('join-name').value, code: window.mobile.parseInvite($('code').value) || $('code').value }, enter);
 };
-$('create').onclick = () => request('create', { name: $('name').value }, enter);
+$('create-form').onsubmit = event => {
+  event.preventDefault();
+  request('create', { name: $('name').value }, enter);
+};
 $('leave').onclick = async () => { if (await window.mobile.confirmExit(false)) request('leave', {}, reset); };
 $('start').onclick = () => request('start');
 $('share').onclick = () => window.mobile.shareRoom(state?.code);
@@ -192,7 +197,7 @@ function render() {
     names[type] ? 'ha jugado ' + names[type].toLowerCase() : text);
   $('status').textContent = state.phase === 'lobby'
     ? 'Esperando jugadores · ' + state.players.length + '/6'
-    : state.phase === 'finished'
+    : state.matchClosed ? 'Partida cerrada antes de terminar.' : state.phase === 'finished'
       ? '🏆 ' + state.players.filter(p => state.winners.includes(p.id)).map(playerName).join(' y ') + ' gana la partida'
       : (active ? '¡Tu turno!' : 'Turno de ' + turn?.name) + ' · ' + log + ' · Mazo: ' + state.deck;
   $('start').hidden = state.host !== state.me || state.phase === 'play';
