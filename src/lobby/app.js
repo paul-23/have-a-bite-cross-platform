@@ -1,9 +1,9 @@
 import QRCode from 'qrcode';
 import { createPanelMotion } from './panel-motion.js';
-import { replayArtwork } from '../party/art-motion.js';
+import { enableArtworkHover } from '../party/art-motion.js';
 import { partyCatalog } from '../party/catalog.js';
 
-replayArtwork();
+enableArtworkHover();
 
 const mobile = window.mobile;
 const client = mobile.platform;
