@@ -602,3 +602,17 @@ body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
 @media(pointer:coarse){.play{min-height:48px;touch-action:manipulation}}
 
 .organ-card .lobby-organ{display:block;width:min(78%,72px);height:auto;filter:drop-shadow(0 3px 1px #0002)}
+
+.game.spark { --accent: #9ef3ce; --party-art: #357c6a; --party-shadow: #153f45; }
+.game.clue { --accent: #ffb999; --party-art: #af5966; --party-shadow: #572f4a; }
+.game.orbit { --accent: #c4b8ff; --party-art: #8d68bf; --party-shadow: #493478; }
+.party-preview .art {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 42%, var(--party-art), var(--party-shadow) 80%);
+}
+.party-preview .party-art { width: min(91%, 295px); }
+.party-preview:is(.is-playing-art, :active) {
+  border-color: var(--accent);
+  box-shadow: 0 15px 40px #0005;
+}

@@ -1,5 +1,9 @@
 import QRCode from 'qrcode';
 import { createPanelMotion } from './panel-motion.js';
+import { replayArtwork } from '../party/art-motion.js';
+import { partyCatalog } from '../party/catalog.js';
+
+replayArtwork();
 
 const mobile = window.mobile;
 const client = mobile.platform;
@@ -27,7 +31,8 @@ if (client) {
   const $ = id => document.getElementById(id);
   const games = {
     hdp: ['HDP', '♠'], virus: ['Virus!', '✚'], dobble: ['Dobble', '✿'],
-    mind: ['The Mind', '✧'], stop: ['Alto el Lápiz', '✎']
+    mind: ['The Mind', '✧'], stop: ['Alto el Lápiz', '✎'],
+    ...Object.fromEntries(Object.entries(partyCatalog).map(([id, game]) => [id, [game.title, game.mark]]))
   };
   const dialog = $('platform-dialog'), content = $('platform-content');
   const scroller = dialog.querySelector('.account-scroll');

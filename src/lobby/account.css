@@ -380,6 +380,9 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 .profile-game-mark.dobble { color: #e1b5ff; background: #d391ff24; }
 .profile-game-mark.mind { color: #f6d794; background: #f7c97e24; }
 .profile-game-mark.stop { color: #ffc79f; background: #ffad7224; }
+.profile-game-mark.spark { color: #9ef3ce; background: #4cd69c24; }
+.profile-game-mark.clue { color: #ffb999; background: #ff967a24; }
+.profile-game-mark.orbit { color: #c4b8ff; background: #ac90ff24; }
 
 @media (hover: hover) {
   #platform-dialog button:not(:disabled):hover { background-color: #ffffff17; border-color: #ffffff34; }
