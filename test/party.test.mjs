@@ -45,10 +45,11 @@ test('Clave Cero oculta la carta, filtra pistas y permite respuestas simultánea
   assert.equal(game.state(room, one).card, undefined);
   assert.deepEqual(game.state(room, host).card, room.card);
   assert.throws(() => act(host, 'clue', { text: 'Puede expulsar LÁVA.' }), /prohibida/);
-  assert.throws(() => act(one, 'guess', { text: 'volcán', attempt: 0 }), /pista/);
-  act(host, 'clue', { text: 'Forma enormes nubes de ceniza.' });
+  assert.throws(() => act(host, 'guess', { text: 'volcán', attempt: 0 }), /disponible/);
   const rev = room.rev;
   act(one, 'guess', { text: 'Cementerio', attempt: 0, rev });
+  act(host, 'clue', { text: 'Forma enormes nubes de ceniza.', rev });
+  assert.deepEqual(game.state(room, two).clues, ['Forma enormes nubes de ceniza.']);
   assert.throws(() => act(one, 'guess', { text: 'Cementerio', attempt: 0, rev }), /procesó/);
   assert.equal(game.state(room, two).attempts, 0);
   act(two, 'guess', { text: 'vOlcan', attempt: 0, rev });
@@ -57,15 +58,25 @@ test('Clave Cero oculta la carta, filtra pistas y permite respuestas simultánea
   assert.deepEqual(game.state(room, two).card, room.card);
 });
 
+test('Clave Cero puntúa una respuesta acertada tras una pista hablada', () => {
+  const { game, room, others: [guest], act } = setup('clue', 3);
+  room.card = ['Volcán', 'Tierra', ['lava', 'erupción', 'montaña']];
+  act(guest, 'guess', { text: 'volcán', attempt: 0 });
+  assert.equal(room.phase, 'result');
+  assert.equal(room.roundPoints, 3);
+  assert.deepEqual(game.state(room, guest).clues, []);
+});
+
 test('Órbita mantiene privados el objetivo y las posiciones y puntúa la mediana', () => {
   const { game, room, host, others: [one, two], act } = setup('orbit', 3);
   room.target = 53;
   assert.equal(game.state(room, host).target, 53);
   assert.equal(game.state(room, one).target, undefined);
   assert.throws(() => act(host, 'clue', { text: '50 en la escala' }), /cifra/);
-  act(host, 'clue', { text: 'El vuelo de una cometa en domingo' });
+  assert.throws(() => act(host, 'lock', { value: 53 }), /disponible/);
   const rev = room.rev;
   act(one, 'lock', { value: 47, rev });
+  act(host, 'clue', { text: 'El vuelo de una cometa en domingo', rev });
   assert.equal(game.state(room, two).selection, undefined);
   assert.equal(game.state(room, two).median, undefined);
   assert.throws(() => act(one, 'lock', { value: 47 }), /disponible/);
@@ -77,4 +88,18 @@ test('Órbita mantiene privados el objetivo y las posiciones y puntúa la median
   act(host, 'next');
   assert.equal(room.players[room.turn], one);
   assert.throws(() => act(two, 'lock', { value: 20, round: 1 }), /cambiado/);
+});
+
+test('Órbita revela la mediana aunque toda la mesa juegue con una pista hablada', () => {
+  const { game, room, host, others: [one, two], act } = setup('orbit', 3);
+  room.target = 50;
+  act(one, 'lock', { value: 43 });
+  assert.equal(room.phase, 'clue');
+  assert.equal(game.state(room, two).target, undefined);
+  act(two, 'lock', { value: 57 });
+  assert.equal(room.phase, 'result');
+  assert.equal(room.roundPoints, 3);
+  assert.equal(game.state(room, two).median, 50);
+  assert.deepEqual(game.state(room, two).clues, []);
+  assert.throws(() => act(host, 'clue', { text: 'Demasiado tarde' }), /disponible/);
 });
