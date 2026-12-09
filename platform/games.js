@@ -5,8 +5,15 @@ import stop from '../servers/stop/game.js';
 import dobble from '../servers/dobble/game.js';
 import virus from '../servers/virus/game.js';
 
-export const gameIds = ['hdp', 'virus', 'dobble', 'mind', 'stop'];
-export const titles = { hdp: 'HDP', virus: 'Virus!', dobble: 'Dobble', mind: 'The Mind', stop: 'Alto el Lápiz' };
+import { partyCatalog, partyIds } from '../src/party/catalog.js';
+import { spark } from './party/spark.js';
+import { clue } from './party/clue.js';
+import { orbit } from './party/orbit.js';
+import { check } from './party/rules.js';
+
+export const gameIds = ['hdp', 'virus', 'dobble', 'mind', 'stop', ...partyIds];
+export const titles = { hdp: 'HDP', virus: 'Virus!', dobble: 'Dobble', mind: 'The Mind', stop: 'Alto el Lápiz',
+  ...Object.fromEntries(partyIds.map(id => [id, partyCatalog[id].title])) };
 
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export function roomCode(existing) {
@@ -69,6 +76,52 @@ function simpleGame({ maxPlayers, maxName, player, remove, state, actions, winne
   };
 }
 
+function partyGame(rules) {
+  function run(action, simultaneous = false) {
+    return (room, player, data) => {
+      const current = simultaneous ? data.match === room.match?.id && data.round === room.round : data.rev === room.rev;
+      check(current, 'La mesa ha cambiado. Inténtalo de nuevo.');
+      action(room, player, data);
+      room.rev++;
+    };
+  }
+  return simpleGame({
+    maxPlayers: rules.maxPlayers,
+    maxName: 24,
+    player: name => ({ id: randomUUID(), token: randomUUID(), name, online: true }),
+    remove(room, player) {
+      room.players = room.players.filter(item => item !== player);
+      if (room.host === player.id) room.host = (room.players.find(item => item.online) || room.players[0]).id;
+      if (room.phase !== 'lobby') room.phase = 'finished';
+      room.rev++;
+    },
+    state(room, player) {
+      return {
+        code: room.code, host: room.host, me: player.id, phase: room.phase, rev: room.rev,
+        players: room.players.map(item => ({
+          id: item.id, name: item.name, online: item.online,
+          ...(room.phase === 'lobby' ? {} : rules.playerView?.(item))
+        })),
+        ...(room.phase === 'lobby' ? {} : rules.view(room, player))
+      };
+    },
+    winners: rules.winners,
+    actions: {
+      start: run((room, player) => {
+        check(room.phase === 'lobby' && room.host === player.id);
+        check(room.players.length >= rules.minPlayers && room.players.every(item => item.online),
+          'Necesitáis al menos ' + rules.minPlayers + ' jugadores conectados.');
+        rules.start(room);
+      }),
+      reset: run((room, player) => {
+        check(room.phase === 'finished' && room.host === player.id);
+        room.phase = 'lobby';
+      }),
+      ...Object.fromEntries(Object.entries(rules.actions).map(([event, action]) => [event, run(action, event === 'guess' || event === 'lock')]))
+    }
+  });
+}
+
 function startDobble(expected) {
   return (room, player) => {
     if (room.host !== player.id || room.phase !== expected) throw Error('Acción no disponible.');
@@ -97,6 +150,7 @@ export function createGames() {
 
   return {
     hdp: hdpGame,
+    spark: partyGame(spark), clue: partyGame(clue), orbit: partyGame(orbit),
     mind: classGame(mind.Game, {
       start: 'start', ready: 'ready', play: 'play', pause: 'pause', star: 'star', vote: 'vote',
       next: 'next', blind: 'blind'

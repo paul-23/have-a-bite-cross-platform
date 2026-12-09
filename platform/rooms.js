@@ -141,10 +141,10 @@ export async function mountRooms(io, store, notify, {
         if (departed) delete room.match.participants[departed.id];
       }
     }
-    if (gameId === 'virus' && room.match && room.phase === 'play') {
+    if ((gameId === 'virus' || gameId === 'spark') && room.match && room.phase === 'play') {
       const active = room.players[room.turn];
       if (active?.profile && !active.online && active.id !== previousTurn) {
-        add(active.profile, room.match.id + ':turn:' + room.seq, 'turn', 'Es tu turno en Virus!');
+        add(active.profile, room.match.id + ':turn:' + (room.seq ?? room.rev), 'turn', 'Es tu turno en ' + titles[gameId] + '.');
       }
     }
     return { finish, notices };
@@ -186,7 +186,7 @@ export async function mountRooms(io, store, notify, {
       const selected = tournamentsEnabled ? socket.handshake.auth.tournament : null;
       const tournament = typeof selected === 'string' && codePattern.test(selected) ? selected : null;
       let windowStart = Date.now(), count = 0;
-      const maxActions = { hdp: 45, virus: 45, dobble: 150, mind: 65, stop: 150 }[gameId];
+      const maxActions = { hdp: 45, virus: 45, dobble: 150, mind: 65, stop: 150 }[gameId] ?? 60;
       const events = [game.create, game.join, game.resume, game.leave, 'inviteFriend', 'releaseSeat', ...Object.keys(game.actions)];
       for (const event of events) socket.on(event, (payload, ack) => {
         if (typeof ack !== 'function') return;
@@ -278,7 +278,7 @@ export async function mountRooms(io, store, notify, {
             }
 
             let previousPhase = room.phase;
-            const previousTurn = gameId === 'virus' ? room.players[room.turn]?.id : null;
+            const previousTurn = gameId === 'virus' || gameId === 'spark' ? room.players[room.turn]?.id : null;
             let departed;
             if (event === game.leave) {
               departed = player;
