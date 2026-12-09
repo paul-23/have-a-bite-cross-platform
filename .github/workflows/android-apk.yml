@@ -1,0 +1,63 @@
+name: Generar APK de Android
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Preparar Android SDK
+        run: |
+          if [[ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" ||
+                ! -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" ]]; then
+            sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+          fi
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Configurar Firebase si está disponible
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON }}
+        run: |
+          if [[ -n "$GOOGLE_SERVICES_JSON" ]]; then
+            printf '%s\n' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          fi
+
+      - name: Compilar la web y sincronizar Capacitor
+        env:
+          HAB_PUBLIC_ORIGIN: ${{ vars.HAB_PUBLIC_ORIGIN }}
+        run: npm run android:sync
+
+      - name: Compilar el APK de pruebas
+        working-directory: android
+        run: bash ./gradlew --no-daemon :app:assembleDebug
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: HaveABite-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          compression-level: 0
