@@ -18,7 +18,7 @@ export function parseDeepLink(value, origin, games) {
     const code = (url.searchParams.get('room') || '').toUpperCase();
     if (!pattern.test(code) || url.searchParams.getAll('room').length !== 1) return null;
     if (url.origin === home.origin) {
-      const match = url.pathname.match(/^\/invite-(hdp|virus|dobble|mind|stop)\.html$/);
+      const match = url.pathname.match(/^\/invite-(hdp|virus|dobble|mind|stop|spark|clue|orbit)\.html$/);
       const game = match?.[1] || (url.pathname === '/invite.html' ? url.searchParams.get('game') : null);
       const fields = url.searchParams.getAll('game');
       if (game && Object.hasOwn(games, game) && games[game] && (match ? fields.length === 0 : fields.length === 1)) return {game, code};
@@ -49,7 +49,10 @@ const shareInfo=Object.freeze({
  virus:['🦠','Virus!','¡Hay un brote! Únete a mi partida de Virus!','Protege tus órganos, contagia a tus rivales y sobrevive a la partida.'],
  dobble:['🟣','Dobble','¡Te reto a una partida de Dobble!','Encuentra el símbolo en común antes que nadie.'],
  mind:['✨','The Mind','¡Conectemos nuestras mentes! Juega conmigo a The Mind.','Conecta con el equipo y jugad las cartas sin hablar.'],
- stop:['✏️','Alto el Lápiz!','¡Ponte a prueba en Alto el Lápiz!','Piensa rápido y completa las categorías antes que nadie.']
+ stop:['✏️','Alto el Lápiz!','¡Ponte a prueba en Alto el Lápiz!','Piensa rápido y completa las categorías antes que nadie.'],
+ spark:['⚡','Tripulación Chispa','¡Embarca en mi expedición!','Explora módulos y protege tus fusibles.'],
+ clue:['◈','Clave Cero','¡Ayúdame a encontrar la clave!','Encuentra la palabra a partir de las pistas del equipo.'],
+ orbit:['◉','Órbita','¡Sintoniza con mi equipo!','Una pista y un dial para encontrar la órbita escondida.']
 });
 function isInvitationProtocol(url) {
  return url.protocol==='https:' || url.protocol==='http:'&&['127.0.0.1','localhost','[::1]'].includes(url.hostname);

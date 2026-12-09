@@ -20,7 +20,7 @@ const android=native&&platform==='android';
 const persistent=native&&(platform==='ios'||platform==='android');
 const frameFallbackKey=platform==='ios'?'hab-ios-no-frame':'hab-android-no-frame';
 const nativeAPI=host?.api||{Share,Clipboard,Browser};
-const game=location.pathname.match(/\/(hdp|virus|dobble|mind|stop)\/(?:index\.html)?$/)?.[1];
+const game=location.pathname.match(/\/(hdp|virus|dobble|mind|stop|spark|clue|orbit)\/(?:index\.html)?$/)?.[1];
 const games=window.GAME_URLS||{},base=games[game];
 const params=new URL(location.href).searchParams;
 const legacy=params.get('legacy')==='1';
@@ -43,7 +43,7 @@ const syncStatusBar=screenName=>{
 if(android&&!host){window.addEventListener('resize',()=>syncStatusBar(statusScreen),{passive:true});window.addEventListener('orientationchange',()=>syncStatusBar(statusScreen),{passive:true});}
 let gameSocket,gameInbox,showGameNotice;
 const motion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
-const keys={hdp:'hdp-session',virus:'virus-session',dobble:'dobble-session',mind:'mind-session',stop:'altoSession'};
+const keys={hdp:'hdp-session',virus:'virus-session',dobble:'dobble-session',mind:'mind-session',stop:'altoSession',spark:'spark-session',clue:'clue-session',orbit:'orbit-session'};
 const options={transports:['websocket'],autoConnect:false,reconnection:true,reconnectionDelay:500,reconnectionDelayMax:5000,timeout:15000};
 let manager, presence;
 const frameChannels=new Map();
@@ -69,7 +69,7 @@ function releaseChannels(owner){
   frameChannels.delete(namespace);
  }
 }
-const titles={hdp:'HDP',virus:'Virus!',dobble:'Dobble',mind:'The Mind',stop:'Alto el Lápiz'};
+const titles={hdp:'HDP',virus:'Virus!',dobble:'Dobble',mind:'The Mind',stop:'Alto el Lápiz',spark:'Tripulación Chispa',clue:'Clave Cero',orbit:'Órbita'};
 const wordmark=()=>{const el=document.createElement('div');el.className='hab-wordmark';el.setAttribute('aria-label','Have a Bite');el.innerHTML='<span class="hab-mark" aria-hidden="true">△</span><span class="hab-name">have a bite</span><span class="hab-dot" aria-hidden="true">.</span>';return el;};
 let shell=null,screen=document.body,edge=null,underlay=null,navigating=false,leaving=false,sharing=false,dialogPromise=null,offset=0,animation=null,gesture=null,frame=0,queuedX=0;
 const readSession=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
@@ -140,7 +140,7 @@ if(persistent&&!host&&!game&&!sessionStorage.getItem(frameFallbackKey)){
  let active=null,opening=null,queuedInvite=null,returnFocus=null;
  const insetNames=['top','right','bottom','left'];
  const copyInsets=child=>{try{const style=getComputedStyle(probe);for(const side of insetNames)child.document.documentElement.style.setProperty('--hab-safe-'+side,style.getPropertyValue('padding-'+side));}catch{}};
- const validTarget=u=>u.protocol===location.protocol&&u.host===location.host&&!u.username&&!u.password&&/^\/(hdp|virus|dobble|mind|stop)\/(?:index\.html)?$/.test(u.pathname);
+ const validTarget=u=>u.protocol===location.protocol&&u.host===location.host&&!u.username&&!u.password&&/^\/(hdp|virus|dobble|mind|stop|spark|clue|orbit)\/(?:index\.html)?$/.test(u.pathname);
  const dispose=f=>{if(!f)return;f.motion?.cancel();clearTimeout(f.timer);f.contentWindow?.mobile?.disposeGame?.();releaseChannels(f.contentWindow);f.remove();};
  const move=(f,x)=>{if(!f)return;f.x=x;f.style.transform=x?`translate3d(${x}px,0,0)`:'';};
  const freeze=(f,on)=>{if(!f)return;try{const layer=f.contentWindow.document.querySelector('.hab-screen');if(layer)layer.classList[on?'add':'remove']('hab-moving');}catch{}};

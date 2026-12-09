@@ -1,6 +1,6 @@
 import { PushNotifications } from '@capacitor/push-notifications';
 
-const invitation = /^\/invite-(hdp|virus|dobble|mind|stop)\.html\?room=[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
+const invitation = /^\/invite-(hdp|virus|dobble|mind|stop|spark|clue|orbit)\.html\?room=[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
 const notificationPath = path => path === '/?notifications=1' || invitation.test(path);
 let nativeSetup;
 let pending;
