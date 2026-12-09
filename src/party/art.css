@@ -1,0 +1,149 @@
+.party-art {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 290px);
+  aspect-ratio: 1.53;
+  margin-inline: auto;
+  --art-curve: cubic-bezier(.2,.8,.2,1);
+}
+.party-art::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -10% -15%;
+  background: radial-gradient(ellipse, var(--art-glow), transparent 68%);
+  pointer-events: none;
+}
+.party-art--spark { --art-glow: #5de4be44; }
+.party-art--clue { --art-glow: #ff8c7449; }
+.party-art--orbit { --art-glow: #c493ff58; }
+.art-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--card-width, 32%);
+  aspect-ratio: 3/4;
+  display: grid;
+  align-content: space-between;
+  justify-items: center;
+  padding: clamp(5px, 1.1vw, 9px);
+  border: 2px solid #fff9;
+  border-radius: 11px;
+  background: var(--card-paper);
+  color: #242135;
+  box-shadow: inset 0 0 0 2px #fff3, 0 12px 24px #10071f57;
+  transition: transform .36s var(--art-curve);
+}
+.art-card--left {
+  transform: translate(-120%, -49%) rotate(-17deg);
+  --card-open: translate(-139%, -53%) rotate(-25deg);
+}
+.art-card--right {
+  transform: translate(20%, -47%) rotate(16deg);
+  --card-open: translate(38%, -52%) rotate(23deg);
+}
+.art-card--center {
+  z-index: 1;
+  transform: translate(-50%, -61%) rotate(-3deg);
+  --card-open: translate(-48%, -70%) rotate(4deg);
+}
+.art-card--cell { --card-paper: #a4ead2; }
+.art-card--core { --card-paper: #f5cb92; }
+.art-card--surge { --card-paper: #dbb5f6; }
+.art-card svg {
+  display: block;
+  width: 87%;
+  max-height: 83px;
+  margin-block: -2px;
+  filter: drop-shadow(0 3px 4px #26223c42);
+}
+.art-card-caption, .art-card-value {
+  font-size: clamp(7px, 1.25vw, 10px);
+  font-weight: 850;
+  line-height: 1;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+.art-card-value { justify-self: start; color: #342447; font-size: clamp(9px, 1.5vw, 13px); }
+.party-art--clue .art-card { --card-width: 39%; }
+.art-card--secret {
+  --card-paper: #f2a28f;
+  transform: translate(-92%, -54%) rotate(-15deg);
+  --card-open: translate(-108%, -61%) rotate(-23deg);
+}
+.art-card--secret strong {
+  font-size: clamp(12px, 2.2vw, 18px);
+  font-weight: 875;
+  line-height: 1;
+  letter-spacing: -.05em;
+}
+.art-card--words {
+  --card-paper: #ffead0;
+  transform: translate(-9%, -42%) rotate(14deg);
+  --card-open: translate(8%, -47%) rotate(22deg);
+  box-shadow: inset 0 0 0 2px #da9d8445, 0 12px 24px #10071f57;
+}
+.art-card-words { display: grid; width: 100%; gap: 3px; justify-items: stretch; }
+.art-card-words span {
+  border-radius: 3px;
+  padding: 3px 1px;
+  background: #d2605526;
+  color: #763c40;
+  text-align: center;
+  font-size: clamp(8px, 1.4vw, 11px);
+  font-weight: 720;
+  line-height: 1.15;
+}
+.art-card-stamp { color: #944754; font-size: clamp(14px, 3vw, 23px); font-weight: 850; line-height: .72; }
+.art-dial {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 67%;
+  max-height: 100%;
+  transform: translate(-50%, -50%) rotate(-7deg);
+  filter: drop-shadow(0 9px 16px #1007228c);
+  transition: transform .36s var(--art-curve);
+}
+.art-needle {
+  transform-origin: 110px 110px;
+  transform: rotate(-37deg);
+  transition: transform .52s var(--art-curve);
+}
+.art-spark {
+  position: absolute;
+  color: #ffffff9b;
+  font-size: 21px;
+  line-height: 1;
+  transition: transform .36s var(--art-curve), opacity .36s ease;
+}
+.art-spark--one { inset: 5% 4% auto auto; }
+.art-spark--two { inset: auto auto 6% 3%; font-size: 14px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.party-preview, .game-hero):is(.is-playing-art, :active, :focus-within) .art-card {
+    transform: var(--card-open);
+  }
+  :is(.party-preview, .game-hero):is(.is-playing-art, :active, :focus-within) .art-dial {
+    transform: translate(-50%, -52%) rotate(4deg);
+  }
+  :is(.party-preview, .game-hero):is(.is-playing-art, :active, :focus-within) .art-needle {
+    transform: rotate(65deg);
+  }
+  :is(.party-preview, .game-hero):is(.is-playing-art, :active, :focus-within) .art-spark {
+    transform: translateY(-6px) rotate(16deg) scale(1.13);
+  }
+  @media (hover: hover) {
+    :is(.party-preview, .game-hero):hover .art-card { transform: var(--card-open); }
+    :is(.party-preview, .game-hero):hover .art-dial { transform: translate(-50%, -52%) rotate(4deg); }
+    :is(.party-preview, .game-hero):hover .art-needle { transform: rotate(65deg); }
+    :is(.party-preview, .game-hero):hover .art-spark { transform: translateY(-6px) rotate(16deg) scale(1.13); }
+  }
+  .game-hero:not([hidden]) .party-art {
+    animation: art-arrive .45s var(--art-curve) both;
+  }
+}
+@keyframes art-arrive {
+  from { opacity: 0; transform: translateY(9px) scale(.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
