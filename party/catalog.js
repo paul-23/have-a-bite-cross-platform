@@ -1,0 +1,22 @@
+export const partyCatalog = {
+  spark: {
+    title: 'Tripulación Chispa', mark: '↯', players: '2–6 jugadores',
+    genre: 'Riesgo',
+    description: 'Explora módulos, guarda energía y protege tus fusibles de las sobrecargas.',
+    rules: 'Explora de uno a tres módulos por turno. Las celdas y núcleos cargan tu depósito, y puedes guardar la energía después de la primera carta. Una sobrecarga sin escudo vacía el depósito y quita un fusible. Una vez por turno puedes gastar una herramienta para blindarte o ver la próxima carta. Gana quien acumule siete de energía o conserve los últimos fusibles.'
+  },
+  clue: {
+    title: 'Clave Cero', mark: '◈', players: '3–8 jugadores',
+    genre: 'Palabras',
+    description: 'Da pistas al equipo sin escribir la clave ni las palabras que podrían delatarla.',
+    rules: 'En cada una de las cinco rondas, una persona conoce la clave y puede enviar hasta tres pistas. Cada compañero tiene cinco intentos privados. La primera persona que acierte da al equipo 3, 2 o 1 puntos según las pistas usadas. Si la clave se resiste, quien da las pistas puede pasar. El objetivo del equipo son ocho puntos.'
+  },
+  orbit: {
+    title: 'Órbita', mark: '◉', players: '2–8 jugadores',
+    genre: 'Intuición',
+    description: 'Una pista para todo el equipo. Cada persona gira el dial y el grupo intenta acercarse al punto secreto.',
+    rules: 'En cada una de las cinco rondas, una persona ve el punto objetivo en un eje y escribe una pista sin cifras. Cada compañero mueve el dial y confirma su propia posición. Se revela la mediana del grupo y se ganan hasta tres puntos según la distancia al objetivo. El equipo gana con ocho puntos.'
+  }
+};
+
+export const partyIds = Object.keys(partyCatalog);
