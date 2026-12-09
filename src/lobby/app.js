@@ -64,7 +64,7 @@ if (client) {
     check: 'm5 12 4 4L19 6',
     trash: 'M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7',
     arrow: 'm9 6 6 6-6 6',
-    play: 'm8 5 12 7-12 7z'
+    play: 'm6 5 12 7-12 7z'
   };
   function icon(name) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -155,12 +155,20 @@ if (client) {
     const rooms = [...local, ...accountRooms.filter(room => !keys.has(room.game + ':' + room.code))];
     rooms.sort((a, b) => b.activity - a.activity);
     $('recovery').hidden = !rooms.length;
-    $('recovery-list').replaceChildren(...rooms.slice(0, 8).map(room => {
+    const listed = rooms.slice(0, 8);
+    const list = $('recovery-list');
+    const key = listed.map(room => room.game + ':' + room.code).join(' ');
+    if (list.dataset.rooms === key) return;
+    list.dataset.rooms = key;
+    list.replaceChildren(...listed.map(room => {
       const row = button(undefined, () => mobile.openRoom(room.game, room.code, !!account), 'recovery-card');
       const detail = element('span', undefined, 'recovery-detail');
       detail.append(element('strong', games[room.game][0]), element('small', room.code));
+      const play = element('span', undefined, 'recovery-play');
+      play.setAttribute('aria-hidden', 'true');
+      play.append(icon('play'));
       row.setAttribute('aria-label', 'Reanudar ' + games[room.game][0] + ' · ' + room.code);
-      row.append(gameMark(room.game), detail, icon('play'));
+      row.append(gameMark(room.game), detail, play);
       return row;
     }));
   }

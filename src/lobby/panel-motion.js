@@ -34,6 +34,7 @@ export function createPanelMotion(dialog, { scroller, tabs, grip, step }) {
     resetDrag();
     if (dialog.open) return;
     if (!scrollLock) lockBackground();
+    dialog.classList.toggle('is-entering', !reduced.matches);
     dialog.showModal();
   }
 
@@ -48,17 +49,21 @@ export function createPanelMotion(dialog, { scroller, tabs, grip, step }) {
       dialog.close();
       return;
     }
-    dialog.classList.remove('is-dragging');
+    dialog.classList.remove('is-dragging', 'is-entering');
     dialog.classList.add('is-closing');
     closeTimer = setTimeout(() => dialog.close(), 175);
   }
+
+  dialog.addEventListener('animationend', event => {
+    if (event.target === dialog && event.animationName === 'account-enter') dialog.classList.remove('is-entering');
+  });
 
   dialog.addEventListener('close', () => {
     if (dialog.open) return;
     clearTimeout(closeTimer);
     gesture = null;
     backdropPress = false;
-    dialog.classList.remove('is-closing');
+    dialog.classList.remove('is-closing', 'is-entering');
     resetDrag();
     unlockBackground();
   });
@@ -106,6 +111,7 @@ export function createPanelMotion(dialog, { scroller, tabs, grip, step }) {
     if (g.axis === 'native' || !event.cancelable) return;
     event.preventDefault();
     if (g.axis === 'dismiss' && !reduced.matches) {
+      dialog.classList.remove('is-entering');
       dialog.classList.add('is-dragging');
       dialog.style.setProperty('--account-drag', Math.max(0, g.dy) * .78 + 'px');
     }

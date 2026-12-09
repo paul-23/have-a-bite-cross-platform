@@ -15,6 +15,8 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
   --account-accent: #d8fa65;
   --account-padding: clamp(16px, 4vw, 29px);
   --account-height: min(680px, calc(100dvh - 42px));
+  --account-enter-y: clamp(48px, 9dvh, 84px);
+  --account-enter-time: .30s;
   width: min(680px, calc(100vw - 30px));
   max-width: none;
   height: var(--account-height);
@@ -31,13 +33,15 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 }
 
 #platform-dialog::backdrop { background: #08080bbd; }
-#platform-dialog[open] { animation: account-enter .24s cubic-bezier(.2,.8,.25,1) both; }
-#platform-dialog[open]::backdrop { animation: account-fade .24s ease both; }
+#platform-dialog.is-entering[open] { animation: account-enter var(--account-enter-time) cubic-bezier(.19,.85,.25,1) both; }
+#platform-dialog[open]::backdrop { animation: account-fade .26s ease both; }
 #platform-dialog.is-dragging, #platform-dialog.is-closing { transition: none; }
-#platform-dialog.is-dragging[open] { animation: none; }
 #platform-dialog.is-closing { animation: account-exit .17s ease both; }
 #platform-dialog.is-closing::backdrop { animation: account-fade .16s ease reverse both; }
-@keyframes account-enter { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+@keyframes account-enter {
+  from { opacity: .20; transform: translateY(var(--account-enter-y)); }
+  to { opacity: 1; transform: translateY(0); }
+}
 @keyframes account-exit { to { opacity: 0; transform: translateY(24px) scale(.99); } }
 @keyframes account-fade { from { opacity: 0; } }
 
@@ -69,7 +73,7 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
   background: #d8fa6519;
   color: var(--account-accent);
 }
-#platform-emblem svg, #platform-close svg, .account-icon-button svg, .notice-request-icon svg, .inbox-empty svg, .recovery-card>svg {
+#platform-emblem svg, #platform-close svg, .account-icon-button svg, .notice-request-icon svg, .inbox-empty svg, .recovery-play svg {
   width: 19px;
   height: 19px;
   fill: none;
@@ -345,7 +349,7 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 .inbox-empty .profile-primary { margin-top: 8px; }
 
 .platform-recovery { margin-block: 0 clamp(16px, 4vw, 36px); }
-.recovery-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 9px; }
+.recovery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 9px; }
 .platform-recovery .recovery-card {
   display: flex;
   align-items: center;
@@ -360,7 +364,17 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 }
 .recovery-detail { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .recovery-detail small { display: block; color: #b6b4c6; letter-spacing: .13em; }
-.recovery-card>svg { flex: none; color: #d8fa65; width: 15px; }
+.recovery-play {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: #d8fa6516;
+  color: #d8fa65;
+}
+.recovery-play svg { width: 22px; height: 22px; }
 .profile-game-mark { display: grid; place-items: center; flex: none; width: 37px; height: 37px; border-radius: 11px; background: #d8fa6520; color: #e5ffa0; font-size: 19px; line-height: 1; }
 .profile-game-mark.virus { color: #9af4c5; background: #4cd69c24; }
 .profile-game-mark.dobble { color: #e1b5ff; background: #d391ff24; }
@@ -380,6 +394,8 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
   #platform-dialog {
     --account-height: min(690px, calc(100dvh - 35px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
     --account-padding: 14px;
+    --account-enter-y: calc(100% + max(6px, env(safe-area-inset-bottom, 0px)));
+    --account-enter-time: .37s;
     width: calc(100vw - 12px);
     margin: auto auto max(6px, env(safe-area-inset-bottom, 0px));
     border-radius: 21px;
@@ -394,7 +410,7 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
   .profile-identity>button { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #platform-dialog[open], #platform-dialog[open]::backdrop, #platform-dialog.is-loading :is(.account-tab-frame,.platform-dialog-head)::after { animation: none; }
+  #platform-dialog.is-entering[open], #platform-dialog[open]::backdrop, #platform-dialog.is-loading :is(.account-tab-frame,.platform-dialog-head)::after { animation: none; }
   #platform-dialog, #platform-dialog button, .account-tab-marker, .platform-recovery .recovery-card, .preference-row input, .preference-row input::before { transition: none; }
   #platform-dialog button:active:not(:disabled), .platform-recovery .recovery-card:hover { transform: none; }
 }
