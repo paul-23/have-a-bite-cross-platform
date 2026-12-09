@@ -32,3 +32,13 @@ test('invitación central antigua y nuevas rutas estrictas',()=>{
  assert.equal(parseDeepLink(origin+'/invite-otro.html?room=ABC234',origin,games),null);
 });
 test('mismos textos de conexión para todos los juegos',()=>{assert.equal(connectionLabel('online'),'En línea');assert.equal(connectionLabel('connecting'),'Conectando…');assert.equal(connectionLabel('reconnecting'),'Reconectando…');assert.equal(connectionLabel('offline'),'Sin conexión');});
+
+test('los tres juegos originales tienen enlaces nativos y contenido para compartir', () => {
+  const local = Object.fromEntries(['spark', 'clue', 'orbit'].map(id => [id, origin + '/' + id + '/']));
+  for (const id of Object.keys(local)) {
+    const url = appInvitationUrl(origin, id, 'ABC234', local);
+    assert.deepEqual(parseDeepLink(url, origin, local), { game: id, code: 'ABC234' });
+    assert.match(sharePayload(id, 'ABC234', url).text, /ABC234/);
+  }
+  assert.equal(parseDeepLink(origin + '/invite-orbit.html?game=clue&room=ABC234', origin, local), null);
+});

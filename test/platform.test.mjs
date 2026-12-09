@@ -87,7 +87,7 @@ async function acceptFriend(f, sender, recipient, code = recipient.id) {
   await f.api('/friends/requests/' + request.id, 'POST', { accept: true }, recipient.token, 204);
 }
 
-test('un servidor conserva salas y datos privados de los cinco juegos tras reiniciar', async t => {
+test('un servidor conserva salas y datos privados de los ocho juegos tras reiniciar', async t => {
   const f = await fixture(t);
   assert.equal((await f.health()).storage, remoteTestUrl ? 'turso' : 'sqlite');
   const a = await profile(f, 'Ana', '🌙');
@@ -96,7 +96,10 @@ test('un servidor conserva salas y datos privados de los cinco juegos tras reini
     virus: { events: ['create', 'join', 'start', 'resume'], phase: 'play', count: 2 },
     dobble: { events: ['create', 'join', 'start', 'resume'], phase: 'play', count: 2 },
     mind: { events: ['create', 'join', 'start', 'resume'], phase: 'focus', count: 2 },
-    stop: { events: ['create', 'join', 'start', 'resume'], phase: 'write', count: 2 }
+    stop: { events: ['create', 'join', 'start', 'resume'], phase: 'write', count: 2 },
+    spark: { events: ['create', 'join', 'start', 'resume'], phase: 'play', count: 2 },
+    clue: { events: ['create', 'join', 'start', 'resume'], phase: 'clue', count: 3 },
+    orbit: { events: ['create', 'join', 'start', 'resume'], phase: 'clue', count: 2 }
   };
   const rooms = await Promise.all(Object.entries(games).map(async ([game, { events, phase, count }]) => {
     const [create, join, start] = events;
@@ -106,14 +109,14 @@ test('un servidor conserva salas y datos privados de los cinco juegos tras reini
       const guest = await f.peer(game);
       await action(guest, join, { code: created.code, name: 'Jugador ' + i });
     }
-    await action(owner, start);
+    await action(owner, start, { rev: created.rev ?? 0 });
     const snapshot = await state(owner, s => s.phase === phase);
     assert.equal(snapshot.players[0].avatar, '🌙');
     assert.ok(snapshot.players.every(p => !('token' in p) && !('hand' in p)));
     return { game, created, snapshot, resume: events[3] };
   }));
   await f.restart();
-  assert.equal((await f.api('/profile', 'GET', undefined, a.token)).rooms.length, 5);
+  assert.equal((await f.api('/profile', 'GET', undefined, a.token)).rooms.length, Object.keys(games).length);
   for (const { game, created, snapshot, resume } of rooms) {
     const other = await f.peer(game);
     await action(other, resume, { code: created.code, token: 'wrong' }, false);
@@ -468,4 +471,32 @@ test('The Mind permite volver a invitar tras perder y empezar con otro jugador',
   const next = await state(c, s => s.phase === 'focus');
   assert.equal(next.players.length, 3);
   assert.equal(next.lives, 3);
+});
+
+test('Órbita completa una partida y guarda el resultado cooperativo tras reiniciar', async t => {
+  const f = await fixture(t);
+  const a = await profile(f, 'Lúa');
+  const b = await profile(f, 'Sol');
+  const first = await f.peer('orbit', a), second = await f.peer('orbit', b);
+  const room = await action(first, 'create', { name: a.name });
+  await action(second, 'join', { code: room.code, name: b.name });
+  await action(first, 'start', { rev: 0 });
+  for (let round = 1; round <= 5; round++) {
+    const giver = round % 2 ? first : second;
+    const guesser = round % 2 ? second : first;
+    const secret = await state(giver, s => s.round === round && s.phase === 'clue');
+    await action(giver, 'clue', { text: 'Una excursión de domingo', rev: secret.rev });
+    const waiting = await state(guesser, s => s.round === round && s.phase === 'guess');
+    assert.equal(waiting.target, undefined);
+    await action(guesser, 'lock', { match: waiting.match, round, value: secret.target });
+    const revealed = await state(giver, s => s.round === round && ['result', 'finished'].includes(s.phase));
+    assert.equal(revealed.roundPoints, 3);
+    if (round < 5) await action(giver, 'next', { rev: revealed.rev });
+    else assert.equal(revealed.won, true);
+  }
+  await f.restart();
+  for (const account of [a, b]) {
+    const data = await f.api('/profile', 'GET', undefined, account.token);
+    assert.deepEqual(data.stats, [{ game: 'orbit', played: 1, wins: 1, losses: 0, closed: 0 }]);
+  }
 });
