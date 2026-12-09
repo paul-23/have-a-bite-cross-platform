@@ -77,9 +77,11 @@ function simpleGame({ maxPlayers, maxName, player, remove, state, actions, winne
 }
 
 function partyGame(rules) {
-  function run(action, simultaneous = false) {
+  function run(action, event) {
+    const simultaneous = event === 'guess' || event === 'lock';
     return (room, player, data) => {
-      const current = simultaneous ? data.match === room.match?.id && data.round === room.round : data.rev === room.rev;
+      const currentRound = data.match === room.match?.id && data.round === room.round;
+      const current = simultaneous ? currentRound : data.rev === room.rev || (event === 'clue' && currentRound);
       check(current, 'La mesa ha cambiado. Inténtalo de nuevo.');
       action(room, player, data);
       room.rev++;
@@ -117,7 +119,7 @@ function partyGame(rules) {
         check(room.phase === 'finished' && room.host === player.id);
         room.phase = 'lobby';
       }),
-      ...Object.fromEntries(Object.entries(rules.actions).map(([event, action]) => [event, run(action, event === 'guess' || event === 'lock')]))
+      ...Object.fromEntries(Object.entries(rules.actions).map(([event, action]) => [event, run(action, event)]))
     }
   });
 }
