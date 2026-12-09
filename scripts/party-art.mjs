@@ -48,7 +48,7 @@ function orbitArt() {
 const artwork = { spark: sparkArt, clue: clueArt, orbit: orbitArt };
 
 export function partyArt(id, assetBase) {
-  return `<div class="party-art party-art--${id}" data-party-art aria-hidden="true">
+  return `<div class="party-art party-art--${id}" aria-hidden="true">
     ${artwork[id](assetBase)}
     <span class="art-spark art-spark--one">✦</span><span class="art-spark art-spark--two">✧</span>
   </div>`;
