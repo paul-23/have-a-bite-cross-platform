@@ -23,7 +23,7 @@ export const orbit = {
       room.phase = 'guess';
     },
     lock(room, player, { value }) {
-      check(room.phase === 'guess' && !giver(room, player) && room.guesses[player.id] === undefined);
+      check((room.phase === 'clue' || room.phase === 'guess') && !giver(room, player) && room.guesses[player.id] === undefined);
       check(Number.isInteger(value) && value >= 0 && value <= 100, 'Marca una posición válida del dial.');
       room.guesses[player.id] = value;
       const guessers = room.players.filter(item => !giver(room, item));

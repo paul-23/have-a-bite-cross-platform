@@ -28,7 +28,7 @@ export const clue = {
       room.clues.push(hint);
     },
     guess(room, player, { text, attempt }) {
-      check(room.phase === 'clue' && !giver(room, player) && room.clues.length, 'Espera la primera pista.');
+      check(room.phase === 'clue' && !giver(room, player));
       const used = room.attempts[player.id] || 0;
       check(attempt === used, 'Ese intento ya se procesó.');
       check(used < 5, 'Has usado tus cinco intentos.');
@@ -37,7 +37,7 @@ export const clue = {
       room.attempts[player.id] = used + 1;
       if (guess === normalize(room.card[0])) {
         room.resolution = player.name + ' encontró la clave.';
-        endCoop(room, 4 - room.clues.length);
+        endCoop(room, 4 - Math.max(1, room.clues.length));
       } else if (room.players.every(item => giver(room, item) || room.attempts[item.id] >= 5)) {
         room.resolution = 'El equipo agotó sus intentos.';
         endCoop(room, 0);
