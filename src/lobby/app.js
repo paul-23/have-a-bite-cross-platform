@@ -1,37 +1,6 @@
 import QRCode from 'qrcode';
 import { createPanelMotion } from './panel-motion.js';
-import { enableArtworkHover } from '../party/art-motion.js';
 import { partyCatalog } from '../party/catalog.js';
-
-enableArtworkHover();
-
-const gameGrid = document.querySelector('.games');
-let lastGamePointer = '';
-let touchedGame;
-
-function selectTouchedGame(game) {
-  if (game === touchedGame) return;
-  touchedGame?.classList.remove('is-touch-selected');
-  touchedGame = game;
-  touchedGame?.classList.add('is-touch-selected');
-}
-
-gameGrid.addEventListener('pointerdown', event => { lastGamePointer = event.pointerType; });
-gameGrid.addEventListener('pointercancel', () => { lastGamePointer = ''; });
-gameGrid.addEventListener('click', event => {
-  // WebKit can report a synthesized touch click as a mouse click.
-  const pointerType = lastGamePointer || event.pointerType;
-  lastGamePointer = '';
-  if (pointerType !== 'touch' || event.detail === 0 || event.target.closest('a')) return;
-  selectTouchedGame(event.target.closest('.party-preview'));
-});
-
-function clearTouchSelectionOutside(event) {
-  if (touchedGame && !touchedGame.contains(event.target)) selectTouchedGame(null);
-}
-
-document.addEventListener('pointerup', clearTouchSelectionOutside);
-document.addEventListener('focusin', clearTouchSelectionOutside);
 
 const mobile = window.mobile;
 const client = mobile.platform;
