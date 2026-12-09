@@ -1,3 +1,12 @@
+html.account-modal-open { overflow: hidden; overscroll-behavior: none; scrollbar-gutter: stable; }
+html.account-page-fixed.account-modal-open body {
+  position: fixed;
+  inset: var(--account-page-offset, 0) 0 auto;
+  width: 100%;
+}
+html.hab-native.account-modal-open .hab-screen,
+html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
+
 #platform-dialog {
   --account-bg: #17171f;
   --account-surface: #20202b;
@@ -5,9 +14,10 @@
   --account-border: #ffffff19;
   --account-accent: #d8fa65;
   --account-padding: clamp(16px, 4vw, 29px);
-  --account-height: min(760px, calc(100dvh - 42px));
+  --account-height: min(680px, calc(100dvh - 42px));
   width: min(680px, calc(100vw - 30px));
   max-width: none;
+  height: var(--account-height);
   max-height: var(--account-height);
   padding: 0;
   border: 1px solid #ffffff27;
@@ -16,25 +26,30 @@
   overflow: hidden;
   color: #f7f6f2;
   box-shadow: 0 28px 90px #07070ba8;
+  translate: 0 var(--account-drag, 0px);
+  transition: translate .2s cubic-bezier(.22,.74,.3,1);
 }
 
 #platform-dialog::backdrop { background: #08080bbd; }
 #platform-dialog[open] { animation: account-enter .24s cubic-bezier(.2,.8,.25,1) both; }
 #platform-dialog[open]::backdrop { animation: account-fade .24s ease both; }
-#platform-dialog.is-closing { animation: account-exit .16s ease both; }
+#platform-dialog.is-dragging, #platform-dialog.is-closing { transition: none; }
+#platform-dialog.is-dragging[open] { animation: none; }
+#platform-dialog.is-closing { animation: account-exit .17s ease both; }
 #platform-dialog.is-closing::backdrop { animation: account-fade .16s ease reverse both; }
 @keyframes account-enter { from { opacity: 0; transform: translateY(14px) scale(.98); } }
-@keyframes account-exit { to { opacity: 0; transform: translateY(9px) scale(.985); } }
+@keyframes account-exit { to { opacity: 0; transform: translateY(24px) scale(.99); } }
 @keyframes account-fade { from { opacity: 0; } }
 
 .account-shell {
   display: flex;
   flex-direction: column;
-  max-height: calc(var(--account-height) - 2px);
+  height: 100%;
+  min-height: 0;
 }
 #platform-dialog .platform-dialog-head {
   flex: none;
-  padding: 16px var(--account-padding) 13px;
+  padding: 5px var(--account-padding) 12px;
   background: #1b1b24;
 }
 .account-heading { display: flex; align-items: center; gap: 11px; min-width: 0; }
@@ -80,33 +95,99 @@
   padding: 0;
 }
 #platform-dialog #platform-close { border-color: transparent; background: transparent; color: #c7c5d5; }
-#platform-dialog #platform-tabs {
+.account-grip {
   flex: none;
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 4px;
-  padding: 0 var(--account-padding);
+  place-items: center;
+  height: 19px;
+  cursor: grab;
+  touch-action: none;
+}
+.account-grip:active { cursor: grabbing; }
+.account-grip::after {
+  content: '';
+  width: 38px;
+  height: 4px;
+  border-radius: 9px;
+  background: #d7d2ef46;
+}
+.account-tab-frame {
+  flex: none;
+  padding: 0 var(--account-padding) 9px;
+  background: linear-gradient(180deg, #1b1b24, #1a1923);
+}
+.account-tab-frame[hidden] { display: none; }
+#platform-dialog #platform-tabs {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  gap: 3px;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px;
   margin: 0;
-  border-bottom: 1px solid var(--account-border);
-  background: #1b1b24;
+  border: 1px solid #d5cdfe26;
+  border-radius: 17px;
+  background: linear-gradient(132deg, #a59bdc25, #8075b211 52%, #8a9b5b19), #242431;
+  box-shadow: inset 0 1px #fbf8ff14, inset 0 -7px 15px #1010164a, 0 3px 11px #1010164a;
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
 }
 #platform-tabs[hidden] { display: none !important; }
+#platform-tabs::-webkit-scrollbar { display: none; }
+#platform-tabs.has-more {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 13px), #0009);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 13px), #0009);
+}
 #platform-dialog #platform-tabs button {
-  min-width: 0;
-  border: 0;
-  border-radius: 0;
-  border-bottom: 2px solid transparent;
+  position: relative;
+  z-index: 1;
+  flex: 1 0 auto;
+  min-width: max(75px, 18%);
+  border: 1px solid transparent;
+  border-radius: 12px;
   background: transparent;
-  color: var(--account-quiet);
-  padding: 6px 2px;
+  color: #c1bed0;
+  padding: 6px 9px;
+  white-space: nowrap;
   font-size: clamp(12px, 3.2vw, 14px);
 }
-#platform-dialog #platform-tabs button[aria-current=true] {
-  border-bottom-color: var(--account-accent);
-  color: var(--account-accent);
+#platform-dialog #platform-tabs button[aria-selected=true] { color: #eef9d4; }
+#platform-dialog #platform-tabs button:focus-visible { outline-offset: -3px; }
+.account-tab-marker {
+  position: absolute;
+  z-index: 0;
+  inset: 4px auto 4px 0;
+  width: 0;
+  border: 1px solid #eeffc057;
+  border-radius: 12px;
+  background:
+    linear-gradient(165deg, #fbffe940, #d9ff7f13 55%, #cfe7a525),
+    #3b403b;
+  box-shadow: inset 0 1px #ffffff38, inset 0 -3px 6px #d7f18a14, 0 3px 9px #0e101c55;
+  transition: transform .24s cubic-bezier(.25,.78,.28,1), width .24s cubic-bezier(.25,.78,.28,1);
+  pointer-events: none;
 }
+#platform-dialog.is-loading .account-tab-frame::after,
+#platform-dialog.is-loading[data-panel=notifications] .platform-dialog-head::after {
+  content: '';
+  display: block;
+  width: 25%;
+  height: 2px;
+  margin: 2px 0 -4px;
+  border-radius: 2px;
+  background: #d8fa6590;
+  animation: account-progress .85s ease-in-out infinite alternate;
+}
+#platform-dialog.is-loading[data-panel=notifications] .platform-dialog-head { position: relative; }
+#platform-dialog.is-loading[data-panel=notifications] .platform-dialog-head::after { position: absolute; bottom: 3px; left: 0; }
+@keyframes account-progress { to { translate: 300% 0; } }
+.account-placeholder { color: var(--account-quiet); padding: 8px 0; font-size: .88rem; }
 .account-scroll {
+  flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
@@ -129,6 +210,9 @@
   overflow-wrap: anywhere;
 }
 .account-view { min-width: 0; }
+.account-view[hidden] { display: none; }
+.account-google-method:empty { display: none; }
+.account-google-method { margin: 0 0 9px; }
 .account-view h3 { margin: 0 0 9px; font-size: 1rem; letter-spacing: -.02em; }
 .account-view .platform-form {
   display: grid;
@@ -285,7 +369,7 @@
 
 @media (hover: hover) {
   #platform-dialog button:not(:disabled):hover { background-color: #ffffff17; border-color: #ffffff34; }
-  #platform-dialog #platform-tabs button:hover, #platform-dialog #platform-close:hover { background-color: #ffffff0a; color: white; }
+  #platform-dialog #platform-tabs button:hover, #platform-dialog #platform-close:hover { background-color: #ffffff13; color: white; }
   #platform-dialog .profile-primary:not(:disabled):hover { color: #171d08; background: #e6ff99; border-color: transparent; }
   #platform-dialog .profile-google:not(:disabled):hover { background: white; border-color: transparent; }
   #platform-dialog .notice-row .account-icon-button:hover { background-color: #ffffff17; color: #f7f6f2; }
@@ -294,7 +378,7 @@
 }
 @media (max-width: 530px) {
   #platform-dialog {
-    --account-height: calc(100dvh - 35px - env(safe-area-inset-top, 0px));
+    --account-height: min(690px, calc(100dvh - 35px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
     --account-padding: 14px;
     width: calc(100vw - 12px);
     margin: auto auto max(6px, env(safe-area-inset-bottom, 0px));
@@ -310,7 +394,7 @@
   .profile-identity>button { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #platform-dialog[open], #platform-dialog[open]::backdrop { animation: none; }
-  #platform-dialog button, .platform-recovery .recovery-card, .preference-row input, .preference-row input::before { transition: none; }
+  #platform-dialog[open], #platform-dialog[open]::backdrop, #platform-dialog.is-loading :is(.account-tab-frame,.platform-dialog-head)::after { animation: none; }
+  #platform-dialog, #platform-dialog button, .account-tab-marker, .platform-recovery .recovery-card, .preference-row input, .preference-row input::before { transition: none; }
   #platform-dialog button:active:not(:disabled), .platform-recovery .recovery-card:hover { transform: none; }
 }

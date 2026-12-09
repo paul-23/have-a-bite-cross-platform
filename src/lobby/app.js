@@ -1,4 +1,5 @@
 import QRCode from 'qrcode';
+import { createPanelMotion } from './panel-motion.js';
 
 const mobile = window.mobile;
 const client = mobile.platform;
@@ -29,11 +30,15 @@ if (client) {
     mind: ['The Mind', '✧'], stop: ['Alto el Lápiz', '✎']
   };
   const dialog = $('platform-dialog'), content = $('platform-content');
+  const scroller = dialog.querySelector('.account-scroll');
+  const tabs = $('platform-tabs'), tabFrame = $('platform-tab-frame');
+  const panes = new Map(), scrollPositions = new WeakMap();
   const titles = { profile: 'Perfil', notifications: 'Notificaciones' };
   const sections = {
     profile: { activity: 'Actividad', friends: 'Amigos', account: 'Cuenta', preferences: 'Ajustes' }
   };
-  let currentTab, view, socket, inbox = [], accountRooms = [], closeTimer;
+  let currentTab, view, socket, inbox = [], accountRooms = [];
+  let renderId = 0, panelToken, panelName, tabKey, marker;
   let account = client.get('profile');
   let deviceCode, googleFlow;
   const setup = client.api('/config').catch(() => null);
@@ -82,38 +87,8 @@ if (client) {
     mark.setAttribute('aria-hidden', 'true');
     return mark;
   }
-  function openPanel() {
-    clearTimeout(closeTimer);
-    dialog.classList.remove('is-closing');
-    if (!dialog.open) dialog.showModal();
-  }
-  function closePanel() {
-    if (!dialog.open || dialog.classList.contains('is-closing')) return;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      dialog.close();
-      return;
-    }
-    dialog.classList.add('is-closing');
-    closeTimer = setTimeout(() => {
-      dialog.close();
-      dialog.classList.remove('is-closing');
-    }, 165);
-  }
-  let backdropPress = false;
-  function onBackdrop(event) {
-    if (event.target !== dialog) return false;
-    const rect = dialog.getBoundingClientRect();
-    return event.clientX < rect.left || event.clientX > rect.right
-      || event.clientY < rect.top || event.clientY > rect.bottom;
-  }
-  dialog.addEventListener('pointerdown', event => { backdropPress = onBackdrop(event); });
-  dialog.addEventListener('click', event => {
-    if (backdropPress && onBackdrop(event)) closePanel();
-    backdropPress = false;
-  });
-  dialog.addEventListener('cancel', event => {
-    event.preventDefault();
-    closePanel();
+  const { open: openPanel, close: closePanel } = createPanelMotion(dialog, {
+    scroller, tabs, grip: $('platform-grip'), step: moveTab
   });
   function status(text = '') {
     $('platform-status').hidden = !text;
@@ -230,7 +205,7 @@ if (client) {
     socket.on('connect', () => {
       void loadProfile().catch(() => {});
       void loadInbox().then(() => {
-        if (currentTab === 'inbox' && dialog.open) showInbox(view);
+        if (dialog.open && view?.dataset.tab === 'inbox' && !content.inert) showInbox(view);
       }).catch(() => {});
     });
     socket.on('notification', notice => {
@@ -241,7 +216,9 @@ if (client) {
       }
       inbox = [notice, ...others];
       showCount();
-      if (currentTab === 'inbox' && dialog.open) showInbox(view);
+      if (dialog.open && view?.dataset.tab === 'inbox' && !content.inert) showInbox(view);
+      if (notice.type === 'finish') discardPane('activity');
+      if (notice.type === 'friend_request') discardPane('friends');
       if (mobile.relayNotice(notice)) return;
       mobile.feedback('notice');
       const live = $('platform-live');
@@ -301,8 +278,9 @@ if (client) {
                 const complete = await client.api('/auth/google/complete', 'POST', { ...data, ticket: flow.ticket });
                 await entered(complete.account);
               }));
-            if (view?.contains(parent)) view.replaceChildren(registration);
-            status();
+            const accessPane = parent.closest('.account-view');
+            if (accessPane?.isConnected) accessPane.replaceChildren(registration);
+            if (view === accessPane) status();
           }
           return;
         }
@@ -463,16 +441,20 @@ if (client) {
     const access = element('section', undefined, 'profile-account-section');
     access.append(element('h3', 'Métodos de acceso'));
     parent.append(access);
+    if (account.google) access.append(element('p', account.googleEmail
+      ? 'Google · ' + account.googleEmail : 'Google vinculado', 'profile-email'));
+    else {
+      const provider = element('div', undefined, 'account-google-method');
+      access.append(provider);
+      void googleButton(provider, true);
+    }
     if (account.email) access.append(element('p', 'Correo · ' + account.email, 'profile-email'));
     else access.append(details(account.google ? 'Añadir contraseña' : 'Vincular un correo',
       form('Guardar acceso', [emailField(account.googleEmail || ''), passwordField(true)], async data => {
-      remember(await client.api('/profile/credentials', 'POST', data));
-      await render('profile', 'account');
-      status('Correo vinculado.');
-    })));
-    if (account.google) access.append(element('p', account.googleEmail
-      ? 'Google · ' + account.googleEmail : 'Google vinculado', 'profile-email'));
-    else void googleButton(access, true);
+        remember(await client.api('/profile/credentials', 'POST', data));
+        await render('profile', 'account');
+        status('Correo vinculado.');
+      })));
     const pairing = element('div', undefined, 'profile-pairing');
     parent.append(details('Vincular otro dispositivo por QR', button('Generar QR', async () => {
       const { code } = await client.api('/profile/link', 'POST');
@@ -522,9 +504,7 @@ if (client) {
     history.replaceState(history.state, '', url);
   }
 
-  async function showFriends(parent) {
-    const friends = await client.api('/friends');
-    if (!parent.isConnected) return;
+  function showFriends(parent, friends) {
     const row = element('div', undefined, 'profile-friend-code');
     row.append(element('div', account.username ? '@' + account.username : account.name),
       button('Compartir enlace de amistad', async () => {
@@ -585,7 +565,7 @@ if (client) {
       await render('profile', 'friends');
     }));
     parent.append(list);
-    if (pendingFriend) await search(pendingFriend);
+    return pendingFriend ? search(pendingFriend) : undefined;
   }
 
   function showPreferences(parent) {
@@ -682,6 +662,7 @@ if (client) {
             buttons.forEach(control => { control.disabled = true; });
             try {
               await client.api('/friends/requests/' + notice.id, 'POST', { accept });
+              discardPane('friends');
               await loadInbox();
               showInbox(parent);
               status(accept ? 'Solicitud aceptada.' : 'Solicitud rechazada.');
@@ -724,42 +705,190 @@ if (client) {
     }
   }
 
-  async function render(name, tab) {
-    currentTab = tab;
-    dialog.dataset.panel = name;
-    $('platform-title').textContent = titles[name];
-    $('platform-emblem').replaceChildren(icon(name === 'profile' ? 'person' : 'bell'));
-    dialog.querySelector('.account-scroll').scrollTop = 0;
-    const section = element('div', undefined, 'account-view');
-    const tabs = $('platform-tabs');
-    view = section;
-    content.replaceChildren(section);
-    tabs.replaceChildren();
-    tabs.hidden = name !== 'profile';
-    if (!tabs.hidden) {
-      const entries = account ? sections.profile : { activity: 'Acceso', preferences: 'Ajustes' };
-      for (const [key, text] of Object.entries(entries)) {
-        const item = button(text, () => render(name, key));
-        item.setAttribute('aria-current', key === tab ? 'true' : 'false');
+  const labelsForProfile = () => account ? sections.profile : { activity: 'Acceso', preferences: 'Ajustes' };
+  const motionOff = matchMedia('(prefers-reduced-motion: reduce)');
+
+  function discardPane(tab) {
+    const pane = panes.get(tab);
+    if (pane && pane !== view) pane.remove();
+    panes.delete(tab);
+  }
+
+  function moveTab(direction) {
+    if (panelName !== 'profile') return;
+    const keys = Object.keys(labelsForProfile());
+    const next = keys[keys.indexOf(currentTab) + direction];
+    if (next) void run(() => render('profile', next, { reuse: true }));
+  }
+
+  function positionMarker(scroll = false) {
+    const active = tabs.querySelector('[aria-selected="true"]');
+    if (!marker || !active) return;
+    updateTabOverflow();
+    marker.style.width = active.offsetWidth + 'px';
+    marker.style.transform = 'translateX(' + active.offsetLeft + 'px)';
+    if (scroll) tabs.scrollTo({
+      left: active.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2,
+      behavior: motionOff.matches ? 'instant' : 'smooth'
+    });
+  }
+
+  function updateTabOverflow() {
+    tabs.classList.toggle('has-more', tabs.scrollWidth - tabs.clientWidth - tabs.scrollLeft > 2);
+  }
+
+  tabs.addEventListener('scroll', updateTabOverflow, { passive: true });
+
+  function syncTabs(name, tab) {
+    tabs.hidden = tabFrame.hidden = name !== 'profile';
+    if (tabs.hidden) return;
+    const signature = account ? 'member' : 'guest';
+    if (signature !== tabKey) {
+      tabKey = signature;
+      marker = element('span', undefined, 'account-tab-marker');
+      marker.setAttribute('aria-hidden', 'true');
+      tabs.replaceChildren(marker);
+      for (const [key, text] of Object.entries(labelsForProfile())) {
+        const item = button(text, () => render('profile', key, { reuse: true }));
+        item.id = 'platform-tab-' + key;
+        item.dataset.tab = key;
+        item.setAttribute('role', 'tab');
+        item.setAttribute('aria-controls', 'platform-pane-' + key);
         tabs.append(item);
       }
     }
-    if (name === 'notifications') {
-      if (account) await loadInbox();
-      if (view === section) showInbox(section);
-    } else if (tab === 'preferences') showPreferences(section);
-    else if (!account) {
-      showWelcome(section);
-      if (pendingFriend) status('Entra en tu perfil para enviar una solicitud de amistad.');
+    for (const item of tabs.querySelectorAll('button')) {
+      const active = item.dataset.tab === tab;
+      item.setAttribute('aria-selected', String(active));
+      item.tabIndex = active ? 0 : -1;
     }
-    else if (tab === 'friends') await showFriends(section);
-    else {
-      const profile = await loadProfile();
-      if (!profile || view !== section) return;
-      if (tab === 'activity') showActivity(section, profile.stats);
+    positionMarker(true);
+  }
+
+  tabs.addEventListener('keydown', event => {
+    const keys = Object.keys(labelsForProfile());
+    const index = keys.indexOf(currentTab);
+    const target = {
+      ArrowLeft: keys[index - 1], ArrowRight: keys[index + 1], Home: keys[0], End: keys.at(-1)
+    }[event.key];
+    if (!target) return;
+    event.preventDefault();
+    $('platform-tab-' + target).focus({ preventScroll: true });
+    void run(() => render('profile', target, { reuse: true }));
+  });
+  new ResizeObserver(() => positionMarker()).observe(tabs);
+
+  function mountPane(section, direction = 0) {
+    if (section === view) return;
+    if (view) {
+      scrollPositions.set(view, scroller.scrollTop);
+      view.hidden = true;
+      if (panes.get(view.dataset.tab) !== view) view.remove();
+    }
+    content.append(section);
+    view = section;
+    section.hidden = false;
+    scroller.scrollTop = scrollPositions.get(section) ?? 0;
+    section.getAnimations().forEach(animation => animation.cancel());
+    if (direction && !motionOff.matches) section.animate([
+      { opacity: .8, transform: 'translateX(' + direction * 12 + 'px)' },
+      { opacity: 1, transform: 'translateX(0)' }
+    ], { duration: 180, easing: 'cubic-bezier(.2,.8,.25,1)' });
+  }
+
+  function setBusy(busy) {
+    content.inert = busy;
+    if (busy) content.setAttribute('aria-busy', 'true');
+    else content.removeAttribute('aria-busy');
+    dialog.classList.toggle('is-loading', busy);
+  }
+
+  async function render(name, tab, { reuse = false } = {}) {
+    if (!dialog.open) return;
+    const attempt = ++renderId;
+    const token = account?.token;
+    const isCurrent = () => attempt === renderId && account?.token === token && dialog.open;
+    if (token !== panelToken) {
+      for (const key of panes.keys()) discardPane(key);
+      view?.remove();
+      view = undefined;
+      panelToken = token;
+    }
+    const keys = Object.keys(labelsForProfile());
+    const direction = name === 'profile' && panelName === name
+      ? Math.sign(keys.indexOf(tab) - keys.indexOf(currentTab)) : 0;
+    currentTab = tab;
+    if (panelName !== name) {
+      panelName = dialog.dataset.panel = name;
+      $('platform-title').textContent = titles[name];
+      $('platform-emblem').replaceChildren(icon(name === 'profile' ? 'person' : 'bell'));
+    }
+    syncTabs(name, tab);
+    if (reuse && panes.has(tab)) {
+      mountPane(panes.get(tab), direction);
+      setBusy(false);
+      return;
+    }
+    if (tab === 'account' && !reuse) discardPane('activity');
+    const section = element('div', undefined, 'account-view');
+    section.dataset.tab = tab;
+    if (name === 'profile') {
+      section.id = 'platform-pane-' + tab;
+      section.setAttribute('role', 'tabpanel');
+      section.setAttribute('aria-labelledby', 'platform-tab-' + tab);
+      section.tabIndex = 0;
+    }
+
+    try {
+      if (account && tab !== 'preferences') {
+        setBusy(true);
+        if (!view || (tab === 'inbox') !== (view.dataset.tab === 'inbox')) {
+          mountPane(element('div', 'Cargando…', 'account-placeholder'));
+        }
+      }
+      let data;
+      if (account && tab === 'inbox') await loadInbox();
+      else if (account && tab === 'friends') data = await client.api('/friends');
+      else if (account && (tab === 'activity' || tab === 'account')) data = await loadProfile();
+      if (!isCurrent()) return;
+      const previousScroll = view?.dataset.tab === tab ? scroller.scrollTop : 0;
+      if (name === 'profile') {
+        discardPane(tab);
+        panes.set(tab, section);
+      }
+      mountPane(section, direction);
+      if (tab === 'inbox') showInbox(section);
+      else if (tab === 'preferences') showPreferences(section);
+      else if (!account) {
+        showWelcome(section);
+        if (pendingFriend) status('Entra en tu perfil para enviar una solicitud de amistad.');
+      } else if (tab === 'friends') {
+        void showFriends(section, data)?.catch(error => {
+          if (view === section && dialog.open) status(error.message);
+        });
+      } else if (tab === 'activity') showActivity(section, data.stats);
       else showAccount(section);
+      if (previousScroll) scroller.scrollTop = previousScroll;
+    } catch (error) {
+      if (isCurrent()) {
+        // Keep the selected tab available for a retry without exposing another tab's actions.
+        section.append(element('p', error.message, 'profile-empty'),
+          button('Reintentar', () => render(name, tab)));
+        mountPane(section);
+      }
+    } finally {
+      if (attempt === renderId) setBusy(false);
     }
   }
+
+  dialog.addEventListener('close', () => {
+    if (dialog.open) return;
+    renderId++;
+    panes.clear();
+    panelName = view = undefined;
+    content.replaceChildren();
+    setBusy(false);
+  });
 
   for (const [name, tab] of [['profile', 'activity'], ['notifications', 'inbox']]) {
     $('open-' + name).addEventListener('click', () => run(async () => {

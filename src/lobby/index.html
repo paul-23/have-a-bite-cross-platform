@@ -169,6 +169,7 @@
     
     <dialog id="platform-dialog" class="hab-platform-dialog" aria-labelledby="platform-title">
       <div class="account-shell">
+        <div id="platform-grip" class="account-grip" aria-hidden="true"></div>
         <div class="platform-dialog-head">
           <div class="account-heading">
             <span id="platform-emblem" aria-hidden="true"></span>
@@ -176,7 +177,9 @@
           </div>
           <button id="platform-close" type="button" aria-label="Cerrar"></button>
         </div>
-        <nav id="platform-tabs" aria-label="Secciones"></nav>
+        <div id="platform-tab-frame" class="account-tab-frame" hidden>
+          <nav id="platform-tabs" role="tablist" aria-label="Secciones del perfil"></nav>
+        </div>
         <div class="account-scroll">
           <p id="platform-status" role="status" hidden></p>
           <div id="platform-content"></div>
