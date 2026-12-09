@@ -1,12 +1,10 @@
-export function replayArtwork(root = document) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  for (const art of root.querySelectorAll('[data-party-art]')) {
-    const panel = art.closest('.party-preview, .game-hero');
-    let timer;
-    art.parentElement.addEventListener('click', () => {
-      clearTimeout(timer);
-      panel.classList.add('is-playing-art');
-      timer = setTimeout(() => panel.classList.remove('is-playing-art'), 560);
+export function enableArtworkHover() {
+  for (const panel of document.querySelectorAll('.party-preview, .game-hero')) {
+    panel.addEventListener('pointerenter', event => {
+      panel.classList.toggle('has-mouse-hover', event.pointerType === 'mouse');
+    });
+    panel.addEventListener('pointerleave', event => {
+      if (event.pointerType === 'mouse') panel.classList.remove('has-mouse-hover');
     });
   }
 }

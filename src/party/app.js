@@ -1,7 +1,7 @@
-import { replayArtwork } from './art-motion.js';
+import { enableArtworkHover } from './art-motion.js';
 import { createDial } from './dial.js';
 
-replayArtwork();
+enableArtworkHover();
 
 const game = document.body.dataset.screen;
 const mobile = window.mobile;

@@ -121,24 +121,10 @@
 .art-spark--two { inset: auto auto 6% 3%; font-size: 14px; }
 
 @media (prefers-reduced-motion: no-preference) {
-  :is(.party-preview, .game-hero):is(.is-playing-art, :active, :focus-within) .art-card {
-    transform: var(--card-open);
-  }
-  :is(.party-preview, .game-hero):is(.is-playing-art, :active, :focus-within) .art-dial {
-    transform: translate(-50%, -52%) rotate(4deg);
-  }
-  :is(.party-preview, .game-hero):is(.is-playing-art, :active, :focus-within) .art-needle {
-    transform: rotate(65deg);
-  }
-  :is(.party-preview, .game-hero):is(.is-playing-art, :active, :focus-within) .art-spark {
-    transform: translateY(-6px) rotate(16deg) scale(1.13);
-  }
-  @media (hover: hover) {
-    :is(.party-preview, .game-hero):hover .art-card { transform: var(--card-open); }
-    :is(.party-preview, .game-hero):hover .art-dial { transform: translate(-50%, -52%) rotate(4deg); }
-    :is(.party-preview, .game-hero):hover .art-needle { transform: rotate(65deg); }
-    :is(.party-preview, .game-hero):hover .art-spark { transform: translateY(-6px) rotate(16deg) scale(1.13); }
-  }
+  :is(.party-preview, .game-hero):is(.has-mouse-hover, :has(:focus-visible)) .art-card { transform: var(--card-open); }
+  :is(.party-preview, .game-hero):is(.has-mouse-hover, :has(:focus-visible)) .art-dial { transform: translate(-50%, -52%) rotate(4deg); }
+  :is(.party-preview, .game-hero):is(.has-mouse-hover, :has(:focus-visible)) .art-needle { transform: rotate(65deg); }
+  :is(.party-preview, .game-hero):is(.has-mouse-hover, :has(:focus-visible)) .art-spark { transform: translateY(-6px) rotate(16deg) scale(1.13); }
   .game-hero:not([hidden]) .party-art {
     animation: art-arrive .45s var(--art-curve) both;
   }
