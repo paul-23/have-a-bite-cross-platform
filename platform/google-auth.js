@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { emailAddress } from './credentials.js';
 import { usernameOf } from './store.js';
 
 const secret = () => randomBytes(32).toString('base64url');
@@ -24,7 +25,7 @@ export function createGoogleAuth(store, {
       await store.startGoogle({ state, ticket, verifier, profile, expires: Date.now() + 600_000 });
       const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
       url.search = new URLSearchParams({
-        client_id: clientId, redirect_uri: redirect, response_type: 'code', scope: 'openid profile',
+        client_id: clientId, redirect_uri: redirect, response_type: 'code', scope: 'openid profile email',
         state, code_challenge: challenge, code_challenge_method: 'S256', prompt: 'select_account'
       });
       return { url: url.href, ticket };
@@ -51,9 +52,12 @@ export function createGoogleAuth(store, {
           headers: { Authorization: 'Bearer ' + accessToken }, signal: AbortSignal.timeout(7000)
         });
         if (!response.ok) throw Error();
-        const { sub, name } = await response.json();
+        const { sub, name, email, email_verified: verified } = await response.json();
         if (typeof sub !== 'string' || !sub || sub.length > 128) throw Error();
-        outcome = { subject: sub, name: typeof name === 'string' ? name.trim().slice(0, 36) : '' };
+        outcome = {
+          subject: sub, name: typeof name === 'string' ? name.trim().slice(0, 36) : '',
+          email: verified === true && typeof email === 'string' ? emailAddress(email) : null
+        };
       } catch {
         outcome = { error: 'No se pudo completar el acceso con Google. Vuelve a intentarlo.' };
       }
@@ -67,9 +71,15 @@ export function createGoogleAuth(store, {
       if (flow.error) throw Error(flow.error);
       if (!flow.subject) return { status: 'pending' };
       const existing = await store.googleAccount(flow.subject);
+      if (!existing && flow.email) {
+        const credential = await store.credentials(flow.email);
+        if (credential && credential.profile !== profile) {
+          throw Error('Ese correo ya tiene un perfil con contraseña. Entra con correo y vincula Google desde Perfil → Cuenta.');
+        }
+      }
       if (profile) {
         if (existing && existing.profile !== profile) throw Error('Ese acceso de Google ya está vinculado a otro perfil.');
-        if (!existing && await store.hasGoogle(profile)) throw Error('Este perfil ya está vinculado a Google.');
+        if (!existing && await store.profileGoogle(profile)) throw Error('Este perfil ya está vinculado a Google.');
         await store.completeGoogle(ticket, profile, flow.subject, true);
         return { status: 'linked', google: true };
       }
@@ -78,7 +88,7 @@ export function createGoogleAuth(store, {
         return { status: 'signed-in', account: { ...account, google: true } };
       }
       if (username === undefined) return { status: 'username', name: flow.name };
-      const account = await store.saveProfile(null, { name, username: usernameOf(username) }, undefined, flow.subject, ticket);
+      const account = await store.saveProfile(null, { name, username: usernameOf(username) }, undefined, { subject: flow.subject, email: flow.email, ticket });
       return { status: 'signed-in', account: { ...account, google: true } };
     }
   };

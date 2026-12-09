@@ -3,6 +3,7 @@ import { createGames, titles } from './games.js';
 
 const endings = new Set(['finished', 'won', 'lost']);
 const openingEvents = new Set(['start', 'startGame', 'blind']);
+const allowsInvitations = (game, phase) => phase === 'lobby' || (game === 'mind' && phase === 'lost');
 const codePattern = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
 
 export async function mountRooms(io, store, notify, {
@@ -91,13 +92,17 @@ export async function mountRooms(io, store, notify, {
         if (offlineAt) publicPlayer.releaseAt = offlineAt + seatGraceMs;
       }
       const winners = endings.has(room.phase) && room.match?.outcome !== 'closed' ? games[gameId].winners(room) : [];
-      peer.emit('state', { ...state, tournament: tournamentsEnabled ? room.tournament || null : null, match: room.match?.id, invitedFriends: room.invitations?.[player.profile] || [], matchClosed: room.match?.outcome === 'closed', won: winners.includes(player.id) });
+      peer.emit('state', { ...state, tournament: tournamentsEnabled ? room.tournament || null : null, match: room.match?.id, invitationWindow: room.invitationWindow, canInvite: allowsInvitations(gameId, room.phase), invitedFriends: room.invitations?.[player.profile] || [], matchClosed: room.match?.outcome === 'closed', won: winners.includes(player.id) });
     }
   }
 
   async function transition(gameId, room, event, previousPhase, player, previousTurn, departed) {
     const notices = [];
     let finish;
+    if (allowsInvitations(gameId, room.phase) && room.phase !== previousPhase) {
+      room.invitations = {};
+      room.invitationWindow = randomUUID();
+    }
     const add = (profile, key, type, text) => notices.push({ profile, key, type, text, game: gameId, room: room.code });
     if (openingEvents.has(event) || gameId === 'dobble' && event === 'restart') {
       const eligible = room.tournament && tournamentsEnabled
@@ -254,7 +259,7 @@ export async function mountRooms(io, store, notify, {
 
             if (!player || sockets.get(player.id) !== socket) throw Error('No estás en una sala.');
             if (event === 'inviteFriend') {
-              if (room.phase !== 'lobby') throw Error('Envía invitaciones antes de empezar la partida.');
+              if (!allowsInvitations(gameId, room.phase)) throw Error('Puedes invitar a amigos cuando la sala admite jugadores.');
               if (!profile || player.profile !== profile.id || typeof data.friend !== 'string'
                 || !await store.areFriends(profile.id, data.friend)) throw Error('Elige un amigo de tu lista.');
               const currentProfile = profiles.get(profile.id) ?? profile;
@@ -263,7 +268,7 @@ export async function mountRooms(io, store, notify, {
               room.invitations ??= {};
               (room.invitations[profile.id] ??= []).push(data.friend);
               const notices = await save(gameId, room, { notices: [{
-                profile: data.friend, key: 'invite:' + gameId + ':' + room.code + ':' + profile.id,
+                profile: data.friend, key: 'invite:' + gameId + ':' + room.code + ':' + profile.id + (room.invitationWindow ? ':' + room.invitationWindow : ''),
                 type: 'invite', text: currentProfile.name + ' te invita a ' + titles[gameId] + '.',
                 game: gameId, room: room.code
               }] });

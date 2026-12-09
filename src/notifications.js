@@ -1,6 +1,7 @@
 import { PushNotifications } from '@capacitor/push-notifications';
 
 const invitation = /^\/invite-(hdp|virus|dobble|mind|stop)\.html\?room=[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
+const notificationPath = path => path === '/?notifications=1' || invitation.test(path);
 let nativeSetup;
 let pending;
 
@@ -18,7 +19,7 @@ export function listenForPush(client, platform, open) {
       }),
       PushNotifications.addListener('registrationError', () => pending?.reject(Error('No se pudo registrar el dispositivo.'))),
       PushNotifications.addListener('pushNotificationActionPerformed', ({ notification }) => {
-        if (invitation.test(notification.data?.url)) open(notification.data.url);
+        if (notificationPath(notification.data?.url)) open(notification.data.url);
       })
     ]);
     void nativeSetup.catch(() => {});

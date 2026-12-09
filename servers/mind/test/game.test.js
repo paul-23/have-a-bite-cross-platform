@@ -20,3 +20,17 @@ test('recompensas y límites',()=>{const {g,r}=setup();for(const [level,stars,li
 test('modo ciego conserva recursos y oculta pila',()=>{const {g,r,p,q}=setup();r.phase='won';g.blind(r,p);p.hand=[90];q.hand=[10];ready(g,r);play(g,r,p,90);assert.deepEqual(g.state(r,q).pile,[null]);assert.equal(r.lives,2);play(g,r,q,10);assert.equal(r.lives,1);assert.equal(r.phase,'level');assert.deepEqual(g.state(r,q).pile,[90,10])});
 test('desconexión pausa y sesión recuperable',()=>{const {g,r,p,q}=setup();ready(g,r);g.disconnect(r,q);assert.equal(r.phase,'focus');assert.equal(g.resume(r.code,q.token).p,q);assert.throws(()=>g.resume(r.code,'fake'));q.online=true;ready(g,r);assert.equal(r.phase,'play');g.leave(r,p);assert.equal(r.host,q.id);assert.equal(r.phase,'lobby')});
 test('derrota y victoria',()=>{const {g,r,p,q}=setup();r.lives=1;p.hand=[90];q.hand=[10];ready(g,r);play(g,r,p,90);assert.equal(r.phase,'lost');g.start(r,p);r.level=r.max;p.hand=[10];q.hand=[20];ready(g,r);play(g,r,p,10);play(g,r,q,20);assert.equal(r.phase,'won')});
+
+test('una estrella deja la mayor descartada sobre la mesa y conserva el historial jugado', () => {
+ const {g,r,p,q}=setup();
+ r.level=2;p.hand=[33,54,70];q.hand=[40,80];
+ ready(g,r);play(g,r,p,33);
+ g.star(r,p,{epoch:r.epoch});g.vote(r,q,{epoch:r.epoch,yes:true});
+ assert.equal(g.state(r,p).tableCard,54);
+ assert.deepEqual(g.state(r,p).discard,[40,54]);
+ assert.deepEqual(g.state(r,p).pile,[33]);
+ r.effect.until=0;
+ play(g,r,p,70);
+ assert.equal(g.state(r,p).tableCard,70);
+ assert.deepEqual(g.state(r,p).pile,[33,70]);
+});

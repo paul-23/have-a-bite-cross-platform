@@ -132,10 +132,11 @@ function render() {
   $('progress').replaceChildren(...Array.from({ length: s.max }, (_, i) =>
     el('span', i + 1 < s.level || s.phase === 'won' ? 'done' : i + 1 === s.level ? 'current' : '')));
   $('mode').textContent = s.blind ? 'MODO CIEGO · PILA CENTRAL' : 'PILA CENTRAL';
-  const pileKey = JSON.stringify([s.level, s.blind, s.pile]);
+  const tableCard = s.tableCard === undefined ? s.pile.at(-1) : s.tableCard;
+  const pileKey = JSON.stringify([s.level, s.blind, tableCard]);
   if ($('pile').dataset.key !== pileKey) {
     $('pile').dataset.key = pileKey;
-    $('pile').replaceChildren(s.pile.length ? card(s.pile.at(-1)) : el('div', 'empty', '✧'));
+    $('pile').replaceChildren(tableCard !== undefined ? card(tableCard) : el('div', 'empty', '✧'));
   }
   $('message').textContent = !online ? 'Esperando a que vuelva el equipo.' : s.message;
   const discard = s.discard.length ? 'Descartadas: ' + s.discard.join(' · ') : '';

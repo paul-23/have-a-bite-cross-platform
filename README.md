@@ -52,12 +52,12 @@ Para migrar, valida primero un despliegue de prueba y usa ese origen en un build
 
 ## Perfiles y acceso con Google
 
-El nombre de usuario es único, usa entre 3 y 24 letras sin tildes, números o guiones bajos y se puede buscar con el prefijo `@`. Los perfiles anteriores pueden elegirlo en **Perfil → Cuenta**. Desde **Amigos** puedes compartir un enlace de amistad. En **Cuenta → Vincular otro dispositivo por QR** puedes abrir el mismo perfil en otra pantalla. El QR caduca a los 10 minutos y se utiliza una vez. Cerrar sesión revoca el acceso de ese dispositivo.
+El nombre de usuario es único, usa entre 3 y 24 letras sin tildes, números o guiones bajos y se puede buscar con el prefijo `@`. Los perfiles anteriores pueden elegirlo en **Perfil → Cuenta**. Desde **Amigos** puedes buscar un usuario o compartir un enlace de amistad. La otra persona recibe una solicitud en **Notificaciones** y decide si la acepta. Las solicitudes pendientes siguen disponibles al limpiar los avisos. En **Cuenta → Vincular otro dispositivo por QR** puedes abrir el mismo perfil en otra pantalla. El QR caduca a los 10 minutos y se utiliza una vez. Cerrar sesión revoca el acceso de ese dispositivo.
 
 1. Abre [Google Auth Platform](https://console.cloud.google.com/auth/overview), selecciona tu proyecto y configura el nombre de la aplicación y el público. Para una aplicación externa en modo de prueba, añade las cuentas con las que vayas a probar.
 2. En **Clientes**, crea un cliente OAuth de tipo **Aplicación web**. Añade `https://have-a-bite-cross-platform.onrender.com/auth/google/callback` a **URIs de redirección autorizados**. Si despliegas en otro dominio, usa ese origen en toda la configuración.
 3. En **Environment** del servicio de Render, añade `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` con los datos del cliente. Define `HAB_PUBLIC_ORIGIN=https://have-a-bite-cross-platform.onrender.com` y despliega. El secreto permanece en el servidor.
-4. Abre **Perfil → Continuar con Google** para comprobar el acceso. El primer registro solicita un nombre de usuario. Para conservar un perfil anterior, entra en él y usa **Cuenta → Vincular Google**. Cuando quieras abrir el acceso al público de tu proyecto, revisa su estado de publicación en Google Auth Platform.
+4. Abre **Perfil → Continuar con Google** para comprobar el acceso. El primer registro solicita un nombre de usuario. Para añadir acceso por contraseña a un perfil creado con Google, entra con Google y abre **Cuenta → Añadir contraseña**. Para conservar un perfil anterior, entra en él y usa **Cuenta → Vincular Google**. Cuando quieras abrir el acceso al público de tu proyecto, revisa su estado de publicación en Google Auth Platform.
 
 ## Android e iOS
 

@@ -144,7 +144,7 @@ export async function createPlatform({
     const login = !req.profile && (body.email || body.password) ? await credentials(body) : undefined;
     const profile = await store.saveProfile(req.profile?.id, body, login);
     rooms.updateProfile(profile);
-    res.json(profile);
+    res.json(login ? { ...profile, email: login.email } : profile);
   }));
   api.post('/profile/credentials', limitAccount, asynchronous(async (req, res) => {
     const login = await credentials(req.body || {});
@@ -198,18 +198,27 @@ export async function createPlatform({
   api.get('/profile', asynchronous(async (req, res) => {
     const { id } = req.profile;
     const [profile, email, stats, active, googleLinked] = await Promise.all([
-      store.profile(id), store.profileEmail(id), store.stats(id), rooms.activeRooms(id), store.hasGoogle(id)
+      store.profile(id), store.profileEmail(id), store.stats(id), rooms.activeRooms(id), store.profileGoogle(id)
     ]);
-    res.json({ ...profile, email, google: googleLinked, stats, rooms: active });
+    res.json({ ...profile, email, google: !!googleLinked, googleEmail: googleLinked?.email ?? null, stats, rooms: active });
   }));
   api.get('/friends', asynchronous(async (req, res) => res.json(await store.friends(req.profile.id))));
   api.get('/friends/search', asynchronous(async (req, res) => {
     const friend = await store.findFriend(req.query.username);
     if (!friend || friend.id === req.profile.id) return res.status(404).json({ error: 'No encontramos ese perfil.' });
-    res.json(friend);
+    res.json({ ...friend, friendship: await store.friendship(req.profile.id, friend.id) });
   }));
   api.post('/friends', asynchronous(async (req, res) => {
-    await store.addFriend(req.profile.id, req.body?.code);
+    const notice = await store.requestFriend(req.profile, req.body?.code);
+    if (notice) notify(notice);
+    res.sendStatus(204);
+  }));
+  api.post('/friends/requests/:id', asynchronous(async (req, res) => {
+    const accept = req.body?.accept;
+    if (typeof accept !== 'boolean') return res.status(400).json({ error: 'Elige aceptar o rechazar.' });
+    if (!await store.respondFriend(req.profile.id, req.params.id, accept)) {
+      return res.status(404).json({ error: 'La solicitud ya no está disponible.' });
+    }
     res.sendStatus(204);
   }));
   api.delete('/friends/:id', asynchronous(async (req, res) => {

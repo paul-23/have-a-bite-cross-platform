@@ -79,6 +79,14 @@ async function state(socket, check) {
 }
 const profile = (f, name, avatar = '🍋') => f.api('/profile', 'POST', { name, avatar });
 
+async function acceptFriend(f, sender, recipient, code = recipient.id) {
+  await f.api('/friends', 'POST', { code }, sender.token, 204);
+  const notices = await f.api('/notifications', 'GET', undefined, recipient.token);
+  const request = notices.find(notice => notice.type === 'friend_request' && notice.sender === sender.id);
+  assert.ok(request);
+  await f.api('/friends/requests/' + request.id, 'POST', { accept: true }, recipient.token, 204);
+}
+
 test('un servidor conserva salas y datos privados de los cinco juegos tras reiniciar', async t => {
   const f = await fixture(t);
   assert.equal((await f.health()).storage, remoteTestUrl ? 'turso' : 'sqlite');
@@ -128,7 +136,7 @@ test('amigos reciben invitaciones y un torneo acumula marcadores de juegos difer
   const a = await profile(f, 'Alba');
   const b = await profile(f, 'Bruno', '🦊');
   const c = await profile(f, 'Celia', '🌵');
-  await f.api('/friends', 'POST', { code: b.id }, a.token, 204);
+  await acceptFriend(f, a, b);
   assert.equal((await f.api('/friends', 'GET', undefined, b.token))[0].id, a.id);
   const tournament = await f.api('/tournaments', 'POST', { name: 'Juegos de invierno' }, a.token);
   await f.api('/tournaments/join', 'POST', { code: tournament.code }, b.token);
@@ -279,7 +287,7 @@ test('usuario único, invitaciones persistentes, limpieza de avisos y cierre de 
   assert.match(duplicate.error, /ya está en uso/);
   const b = await f.api('/profile', 'POST', { name: 'Bruno', username: 'bruno_23' });
   assert.equal((await f.api('/friends/search?username=%40BRUNO_23', 'GET', undefined, a.token)).id, b.id);
-  await f.api('/friends', 'POST', { code: '@BRUNO_23' }, a.token, 204);
+  await acceptFriend(f, a, b, '@BRUNO_23');
   assert.equal((await f.api('/friends', 'GET', undefined, a.token))[0].username, 'bruno_23');
   const owner = await f.peer('virus', a);
   const room = await action(owner, 'create', { name: a.name });
@@ -346,7 +354,9 @@ test('Google valida la devolución, pide nombre de usuario y permite recuperar e
       }
       assert.equal(url, 'https://openidconnect.googleapis.com/v1/userinfo');
       assert.equal(options.headers.Authorization, 'Bearer test-access');
-      return Response.json({ sub: mockSubject, name: 'Usuario Google' });
+      return Response.json({
+        sub: mockSubject, name: 'Usuario Google', email: mockSubject + '@example.test', email_verified: true
+      });
     }
   } });
   assert.equal((await f.api('/config')).google, true);
@@ -355,6 +365,7 @@ test('Google valida la devolución, pide nombre de usuario y permite recuperar e
     const url = new URL(data.url);
     assert.equal(url.searchParams.get('redirect_uri'), 'https://test.example/auth/google/callback');
     assert.equal(url.searchParams.get('code_challenge_method'), 'S256');
+    assert.ok(url.searchParams.get('scope').split(' ').includes('email'));
     assert.equal((await f.api('/auth/google/complete', 'POST', { ticket: data.ticket }, token)).status, 'pending');
     const callback = '/auth/google/callback?code=valid-code&state=' + url.searchParams.get('state');
     assert.equal((await f.page(callback)).status, 200);
@@ -366,6 +377,16 @@ test('Google valida la devolución, pide nombre de usuario y permite recuperar e
   const request = { ticket, username: 'g_test', name: 'Usuario Google' };
   const signedIn = await f.api('/auth/google/complete', 'POST', request);
   assert.equal(signedIn.account.username, 'g_test');
+  const googleEmail = 'google-account-test@example.test';
+  const registration = { name: 'Duplicado', email: googleEmail, password: 'minueva-pass12' };
+  const duplicate = await f.api('/profile', 'POST', registration, undefined, 400);
+  assert.match(duplicate.error, /Entra con Google/);
+  const googleProfile = await f.api('/profile', 'GET', undefined, signedIn.account.token);
+  assert.equal(googleProfile.googleEmail, googleEmail);
+  assert.equal(googleProfile.email, null);
+  await f.api('/profile/credentials', 'POST', registration, signedIn.account.token);
+  const withPassword = await f.api('/profile/login', 'POST', registration);
+  assert.equal(withPassword.id, signedIn.account.id);
   await f.api('/auth/google/complete', 'POST', request, undefined, 400);
   await f.restart();
   const another = await googleFlow();
@@ -376,4 +397,75 @@ test('Google valida la devolución, pide nombre de usuario y permite recuperar e
   await f.api('/auth/google/complete', 'POST', { ticket: linking }, undefined, 400);
   assert.deepEqual(await f.api('/auth/google/complete', 'POST', { ticket: linking }, local.token), { status: 'linked', google: true });
   assert.equal((await f.api('/profile', 'GET', undefined, local.token)).google, true);
+});
+
+test('las solicitudes solo se resuelven desde la cuenta receptora y sobreviven a limpiar la bandeja', async t => {
+  const f = await fixture(t);
+  const a = await profile(f, 'Aria');
+  const b = await profile(f, 'Bea');
+  const c = await profile(f, 'Ciro');
+  const pending = token => f.api('/notifications', 'GET', undefined, token);
+  const recipient = await f.peer('platform', b);
+  const live = once(recipient, 'notification');
+  await f.api('/friends', 'POST', { code: b.id }, a.token, 204);
+  const [notice] = await live;
+  assert.equal(notice.type, 'friend_request');
+  const url = '/friends/requests/' + notice.id;
+  await f.api('/friends', 'POST', { code: b.id }, a.token, 204);
+  await f.api('/friends', 'POST', { code: a.id }, b.token, 204);
+  assert.equal((await pending(b.token)).length, 1);
+  assert.deepEqual(await pending(a.token), []);
+  assert.deepEqual(await f.api('/friends', 'GET', undefined, a.token), []);
+  await f.api('/notifications/' + notice.id, 'DELETE', undefined, b.token, 204);
+  await f.api('/notifications/read-all', 'POST', undefined, b.token, 204);
+  await f.api('/notifications', 'DELETE', undefined, b.token, 204);
+  await f.api(url, 'POST', { accept: true }, c.token, 404);
+  await f.restart();
+  assert.equal((await pending(b.token))[0].id, notice.id);
+  assert.equal((await pending(b.token))[0].read, 1);
+  await f.api(url, 'POST', { accept: false }, b.token, 204);
+  assert.deepEqual(await pending(b.token), []);
+  assert.deepEqual(await f.api('/friends', 'GET', undefined, b.token), []);
+  await acceptFriend(f, a, b);
+  assert.equal((await f.api('/friends', 'GET', undefined, a.token))[0].id, b.id);
+  assert.equal((await f.api('/friends', 'GET', undefined, b.token))[0].id, a.id);
+});
+
+test('The Mind permite volver a invitar tras perder y empezar con otro jugador', async t => {
+  const f = await fixture(t);
+  const first = await profile(f, 'Ariadna');
+  const friend = await profile(f, 'Berta');
+  await acceptFriend(f, first, friend);
+  const a = await f.peer('mind', first), b = await f.peer('mind');
+  const room = await action(a, 'create', { name: first.name });
+  await action(b, 'join', { code: room.code, name: 'Mar' });
+  await action(a, 'inviteFriend', { friend: friend.id });
+  await action(a, 'start');
+  await action(a, 'inviteFriend', { friend: friend.id }, false);
+
+  for (const level of [1, 2]) {
+    const focus = await state(a, s => s.phase === 'focus' && s.level === level);
+    assert.equal(focus.canInvite, false);
+    await action(a, 'ready');
+    await action(b, 'ready');
+    const [left, right] = await Promise.all([a, b].map(peer => state(peer, s => s.phase === 'play' && s.level === level)));
+    const [higher, turn] = left.hand[0] > right.hand[0] ? [a, left] : [b, right];
+    await action(higher, 'play', { card: turn.hand[0], epoch: turn.epoch });
+    if (level === 1) {
+      await state(a, s => s.phase === 'level');
+      await action(a, 'next');
+    }
+  }
+  const lost = await state(a, s => s.phase === 'lost');
+  assert.equal(lost.canInvite, true);
+  assert.deepEqual(lost.invitedFriends, []);
+  await action(a, 'inviteFriend', { friend: friend.id });
+  const inbox = await f.api('/notifications', 'GET', undefined, friend.token);
+  assert.equal(inbox.filter(notice => notice.type === 'invite' && notice.room === room.code).length, 2);
+  const c = await f.peer('mind', friend);
+  await action(c, 'join', { code: room.code, name: friend.name });
+  await action(a, 'start');
+  const next = await state(c, s => s.phase === 'focus');
+  assert.equal(next.players.length, 3);
+  assert.equal(next.lives, 3);
 });

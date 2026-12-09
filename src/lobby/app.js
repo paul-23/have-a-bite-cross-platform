@@ -33,7 +33,7 @@ if (client) {
   const sections = {
     profile: { activity: 'Actividad', friends: 'Amigos', account: 'Cuenta', preferences: 'Ajustes' }
   };
-  let currentTab, view, socket, inbox = [], accountRooms = [];
+  let currentTab, view, socket, inbox = [], accountRooms = [], closeTimer;
   let account = client.get('profile');
   let deviceCode, googleFlow;
   const setup = client.api('/config').catch(() => null);
@@ -52,6 +52,69 @@ if (client) {
     node.addEventListener('click', () => run(action));
     return node;
   }
+  const iconPaths = {
+    person: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+    bell: 'M18 8a6 6 0 0 0-12 0c0 6-2 7-2 9h16c0-2-2-3-2-9 M10 21h4',
+    close: 'm6 6 12 12M18 6 6 18',
+    check: 'm5 12 4 4L19 6',
+    trash: 'M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7',
+    arrow: 'm9 6 6 6-6 6',
+    play: 'm8 5 12 7-12 7z'
+  };
+  function icon(name) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(svg.namespaceURI, 'path');
+    path.setAttribute('d', iconPaths[name]);
+    svg.append(path);
+    return svg;
+  }
+  function iconButton(label, glyph, action, className = '') {
+    const control = button(undefined, action, 'account-icon-button ' + className);
+    control.setAttribute('aria-label', label);
+    control.title = label;
+    control.append(icon(glyph));
+    return control;
+  }
+  function gameMark(id) {
+    const mark = element('span', games[id][1], 'profile-game-mark ' + id);
+    mark.setAttribute('aria-hidden', 'true');
+    return mark;
+  }
+  function openPanel() {
+    clearTimeout(closeTimer);
+    dialog.classList.remove('is-closing');
+    if (!dialog.open) dialog.showModal();
+  }
+  function closePanel() {
+    if (!dialog.open || dialog.classList.contains('is-closing')) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      dialog.close();
+      return;
+    }
+    dialog.classList.add('is-closing');
+    closeTimer = setTimeout(() => {
+      dialog.close();
+      dialog.classList.remove('is-closing');
+    }, 165);
+  }
+  let backdropPress = false;
+  function onBackdrop(event) {
+    if (event.target !== dialog) return false;
+    const rect = dialog.getBoundingClientRect();
+    return event.clientX < rect.left || event.clientX > rect.right
+      || event.clientY < rect.top || event.clientY > rect.bottom;
+  }
+  dialog.addEventListener('pointerdown', event => { backdropPress = onBackdrop(event); });
+  dialog.addEventListener('click', event => {
+    if (backdropPress && onBackdrop(event)) closePanel();
+    backdropPress = false;
+  });
+  dialog.addEventListener('cancel', event => {
+    event.preventDefault();
+    closePanel();
+  });
   function status(text = '') {
     $('platform-status').hidden = !text;
     $('platform-status').textContent = text;
@@ -103,10 +166,10 @@ if (client) {
     input.pattern = '[A-Za-z0-9_]{3,24}';
     input.autocapitalize = 'none';
     input.spellcheck = false;
-    input.placeholder = 'ej. laura_23';
+    input.placeholder = 'ej. nombre_23';
     return label;
   };
-  const emailField = () => field('Correo', 'email', { type: 'email', maxLength: 254, autocomplete: 'email' });
+  const emailField = value => field('Correo electrónico', 'email', { value, type: 'email', maxLength: 254, autocomplete: 'email' });
   const passwordField = (creating = false) => field('Contraseña', 'password', {
     type: 'password', maxLength: 128, autocomplete: creating ? 'new-password' : 'current-password', minLength: creating ? 10 : undefined
   });
@@ -117,9 +180,14 @@ if (client) {
     const rooms = [...local, ...accountRooms.filter(room => !keys.has(room.game + ':' + room.code))];
     rooms.sort((a, b) => b.activity - a.activity);
     $('recovery').hidden = !rooms.length;
-    $('recovery-list').replaceChildren(...rooms.slice(0, 8).map(room =>
-      button(games[room.game][0] + ' · ' + room.code, () => mobile.openRoom(room.game, room.code, !!account))
-    ));
+    $('recovery-list').replaceChildren(...rooms.slice(0, 8).map(room => {
+      const row = button(undefined, () => mobile.openRoom(room.game, room.code, !!account), 'recovery-card');
+      const detail = element('span', undefined, 'recovery-detail');
+      detail.append(element('strong', games[room.game][0]), element('small', room.code));
+      row.setAttribute('aria-label', 'Reanudar ' + games[room.game][0] + ' · ' + room.code);
+      row.append(gameMark(room.game), detail, icon('play'));
+      return row;
+    }));
   }
   function updateHeader() {
     $('open-profile').replaceChildren(mobile.avatar(account));
@@ -166,7 +234,12 @@ if (client) {
       }).catch(() => {});
     });
     socket.on('notification', notice => {
-      inbox = [notice, ...inbox.filter(item => item.id !== notice.id)].slice(0, 50);
+      const others = inbox.filter(item => item.id !== notice.id);
+      if (notice.type !== 'friend_request') {
+        const ordinary = others.filter(item => item.type !== 'friend_request');
+        if (ordinary.length >= 50) others.splice(others.indexOf(ordinary.at(-1)), 1);
+      }
+      inbox = [notice, ...others];
       showCount();
       if (currentTab === 'inbox' && dialog.open) showInbox(view);
       if (mobile.relayNotice(notice)) return;
@@ -246,17 +319,45 @@ if (client) {
     parent.append(start);
   }
   function showWelcome(parent) {
+    let mode = 'login';
     const intro = element('div', undefined, 'profile-welcome');
-    intro.append(mobile.avatar(null), element('h3', 'Tu sitio en la mesa'),
-      element('p', 'Crea un perfil para llevar tus partidas, victorias y amigos contigo.'));
-    const create = form('Crear perfil', [nameField(''), handleField('')], data => enteredFrom('/profile', data));
-    const login = form('Entrar', [emailField(), passwordField()], data => enteredFrom('/profile/login', data));
-    const register = form('Crear cuenta', [nameField(''), handleField(''), emailField(), passwordField(true)], data => enteredFrom('/profile', data));
-    const link = form('Vincular perfil', [field('Código de vinculación', 'code', { maxLength: 32 })],
-      data => enteredFrom('/profile/claim', data));
+    const badge = element('span', '△', 'profile-welcome-mark');
+    badge.setAttribute('aria-hidden', 'true');
+    const title = element('h3');
+    const caption = element('p');
+    intro.append(badge, title, caption);
     const providers = element('div', undefined, 'profile-providers');
-    parent.append(intro, create, providers, details('Iniciar sesión con correo', login), details('Crear cuenta con correo', register),
-      details('Vincular desde otro dispositivo', link));
+    const fields = element('div', undefined, 'profile-access-fields');
+    const footer = element('div', undefined, 'profile-access-footer');
+    const modes = {
+      login: ['Tu sitio en la mesa', 'Entra para recuperar tus partidas y amigos.',
+        () => form('Iniciar sesión', [emailField(), passwordField()], data => enteredFrom('/profile/login', data))],
+      register: ['Crea tu cuenta', 'Elige cómo te encontrarán tus amigos.',
+        () => form('Crear cuenta', [nameField(''), handleField(''), emailField(), passwordField(true)], data => enteredFrom('/profile', data))],
+      local: ['Crea tu perfil', 'Podrás vincular un correo más adelante.',
+        () => form('Crear perfil', [nameField(''), handleField('')], data => enteredFrom('/profile', data))],
+      link: ['Vincula tu perfil', 'Introduce el código que generaste en tu otro dispositivo.',
+        () => form('Vincular perfil', [field('Código de vinculación', 'code', { maxLength: 32 })], data => enteredFrom('/profile/claim', data))]
+    };
+    function change(next) {
+      status();
+      mode = next;
+      const [heading, description, createForm] = modes[next];
+      title.textContent = heading;
+      caption.textContent = description;
+      fields.replaceChildren(createForm());
+      providers.hidden = !['login', 'register'].includes(next);
+      footer.replaceChildren(
+        button(mode === 'login' ? 'Crear una cuenta' : 'Volver a iniciar sesión',
+          () => change(mode === 'login' ? 'register' : 'login'), 'account-text-button'),
+        ...((mode === 'login' || mode === 'register') ? [
+          button('Crear perfil sin correo', () => change('local'), 'account-text-button'),
+          button('Tengo un código de vinculación', () => change('link'), 'account-text-button')
+        ] : []));
+    }
+    parent.classList.add('profile-access');
+    parent.append(intro, providers, fields, footer);
+    change(mode);
     void googleButton(providers);
   }
   async function enteredFrom(path, data) {
@@ -285,12 +386,11 @@ if (client) {
     }
     parent.append(element('h3', 'Por juego'));
     const list = element('ul', undefined, 'profile-game-list');
-    for (const [id, [name, icon]] of Object.entries(games)) {
+    for (const [id, [name]] of Object.entries(games)) {
       const game = stats.find(item => item.game === id);
       if (!game) continue;
       const row = element('li');
-      const mark = element('span', icon, 'profile-game-mark ' + id);
-      mark.setAttribute('aria-hidden', 'true');
+      const mark = gameMark(id);
       const detail = element('div');
       const counts = [game.played + ' jugadas', game.losses + ' perdidas'];
       if (game.closed) counts.push(game.closed + ' cerradas');
@@ -360,14 +460,19 @@ if (client) {
       await render('profile', 'account');
       status('Perfil actualizado.');
     }));
-    if (account.email) parent.append(element('p', account.email, 'profile-email'));
-    else parent.append(details('Vincular un correo', form('Guardar acceso', [emailField(), passwordField(true)], async data => {
+    const access = element('section', undefined, 'profile-account-section');
+    access.append(element('h3', 'Métodos de acceso'));
+    parent.append(access);
+    if (account.email) access.append(element('p', 'Correo · ' + account.email, 'profile-email'));
+    else access.append(details(account.google ? 'Añadir contraseña' : 'Vincular un correo',
+      form('Guardar acceso', [emailField(account.googleEmail || ''), passwordField(true)], async data => {
       remember(await client.api('/profile/credentials', 'POST', data));
       await render('profile', 'account');
       status('Correo vinculado.');
     })));
-    if (account.google) parent.append(element('p', 'Google vinculado', 'profile-email'));
-    else void googleButton(parent, true);
+    if (account.google) access.append(element('p', account.googleEmail
+      ? 'Google · ' + account.googleEmail : 'Google vinculado', 'profile-email'));
+    else void googleButton(access, true);
     const pairing = element('div', undefined, 'profile-pairing');
     parent.append(details('Vincular otro dispositivo por QR', button('Generar QR', async () => {
       const { code } = await client.api('/profile/link', 'POST');
@@ -438,12 +543,28 @@ if (client) {
         status('Ya tienes a esta persona entre tus amigos.');
         return;
       }
-      found.replaceChildren(friendEntry(friend, 'Añadir', async () => {
-        await client.api('/friends', 'POST', { code: friend.id });
-        if (pendingFriend) clearFriendLink();
-        await render('profile', 'friends');
-        status('Amigo añadido.');
-      }));
+      if (friend.friendship === 'received') {
+        found.replaceChildren(friendEntry(friend, 'Responder', () => render('notifications', 'inbox')));
+      } else if (friend.friendship === 'sent') {
+        const row = friendEntry(friend, 'Pendiente', () => {});
+        row.querySelector('button').disabled = true;
+        found.replaceChildren(row);
+      } else {
+        const row = friendEntry(friend, 'Enviar solicitud', async () => {
+          const send = row.querySelector('button');
+          send.disabled = true;
+          try {
+            await client.api('/friends', 'POST', { code: friend.id });
+            if (pendingFriend) clearFriendLink();
+            send.textContent = 'Pendiente';
+            status('Solicitud enviada.');
+          } catch (error) {
+            send.disabled = false;
+            throw error;
+          }
+        });
+        found.replaceChildren(row);
+      }
       if (pendingFriend) {
         const dismiss = element('li');
         dismiss.append(button('Ignorar enlace', () => {
@@ -457,7 +578,7 @@ if (client) {
       found.replaceChildren();
       await search(data.code);
     }), found);
-    if (!friends.length) parent.append(element('p', 'Añade a alguien para invitarlo desde una sala.', 'profile-empty'));
+    if (!friends.length) parent.append(element('p', 'Envía una solicitud a alguien para empezar tu lista de amigos.', 'profile-empty'));
     const list = element('ul', undefined, 'profile-game-list');
     for (const friend of friends) list.append(friendEntry(friend, 'Quitar', async () => {
       await client.api('/friends/' + friend.id, 'DELETE');
@@ -485,76 +606,131 @@ if (client) {
       label.append(text, checkbox);
       parent.append(label);
     }
-    if (account) parent.append(button(client.get('push') ? 'Desactivar avisos push' : 'Activar avisos push', async () => {
-      if (client.get('push')) await mobile.disableNotices();
-      else await mobile.enableNotices((await setup)?.push);
-      await render('profile', 'preferences');
-    }));
-    parent.append(button('Probar sonido', () => {
+    const actions = element('div', undefined, 'preferences-actions');
+    actions.append(button('Probar sonido', () => {
       if (!client.get('sound', true)) throw Error('Activa los sonidos para escucharlos.');
       mobile.feedback('notice');
     }));
+    if (account) actions.append(button(client.get('push') ? 'Desactivar avisos push' : 'Activar avisos push', async () => {
+      if (client.get('push')) await mobile.disableNotices();
+      else await mobile.enableNotices((await setup)?.push);
+      await render('profile', 'preferences');
+    }, 'profile-primary'));
+    parent.prepend(element('h3', 'Sonidos y avisos'));
+    parent.append(actions);
+  }
+
+  const noticeTime = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short' });
+  function inboxEmpty(parent, title, text, glyph = 'bell') {
+    const empty = element('div', undefined, 'inbox-empty');
+    empty.append(icon(glyph), element('h3', title), element('p', text));
+    parent.append(empty);
+    return empty;
   }
   function showInbox(parent) {
     parent.replaceChildren();
     if (!account) {
-      parent.append(element('p', 'Crea un perfil para recibir invitaciones de tus amigos.', 'profile-empty'),
-        button('Abrir perfil', () => render('profile', 'activity')));
+      inboxEmpty(parent, 'Tus avisos, en un sitio', 'Entra en tu perfil para recibir invitaciones de tus amigos.')
+        .append(button('Abrir perfil', () => render('profile', 'activity'), 'profile-primary'));
       return;
     }
-    const tools = element('div', undefined, 'hab-actions inbox-tools');
-    if (inbox.some(notice => !notice.read)) tools.append(button('Marcar todo como leído', async () => {
+    const requests = inbox.filter(notice => notice.type === 'friend_request');
+    const ordinary = inbox.filter(notice => notice.type !== 'friend_request');
+    const tools = element('div', undefined, 'inbox-tools');
+    const unread = inbox.filter(notice => !notice.read).length;
+    tools.append(element('span', unread ? unread + ' sin leer' : 'Estás al día', 'inbox-count'));
+    const controls = element('div', undefined, 'inbox-actions');
+    function bulk(label, text, glyph, action, className) {
+      const control = iconButton(label, glyph, action, className);
+      control.append(element('span', text));
+      controls.append(control);
+    }
+    if (unread) bulk('Marcar todo como leído', 'Leer todo', 'check', async () => {
       await client.api('/notifications/read-all', 'POST');
       await loadInbox();
       showInbox(parent);
-    }));
-    if (inbox.length) tools.append(button('Limpiar notificaciones', async () => {
-      if (!window.confirm('¿Eliminar todas tus notificaciones?')) return;
+    });
+    if (ordinary.length) bulk('Limpiar notificaciones', 'Limpiar', 'trash', async () => {
       await client.api('/notifications', 'DELETE');
       await loadInbox();
       showInbox(parent);
-    }, 'profile-danger'));
-    parent.append(tools);
-    if (!inbox.length) parent.append(element('p', 'Aquí aparecerán tus invitaciones y avisos de partida.', 'profile-empty'));
-    const list = element('ul', undefined, 'profile-notices');
-    for (const notice of inbox) {
-      const row = element('li', undefined, notice.read ? '' : 'notice-unread');
-      const detail = element('div');
-      detail.append(element('strong', notice.text), element('small', new Intl.DateTimeFormat('es', {
-        dateStyle: 'short', timeStyle: 'short'
-      }).format(notice.created)));
-      const actions = element('div', undefined, 'hab-actions');
-      if (notice.type !== 'finish' || mobile.savedRooms().some(room => room.game === notice.game && room.code === notice.room)) {
-        actions.append(button(notice.type === 'invite' ? 'Abrir invitación' : 'Abrir partida', () => {
-          void client.api('/notifications/' + notice.id + '/read', 'POST').catch(() => {});
-          dialog.close();
-          mobile.openRoom(notice.game, notice.room);
-        }));
-      }
+      status('Avisos eliminados.');
+    }, 'notice-delete');
+    tools.append(controls);
+    if (inbox.length) parent.append(tools);
+    else inboxEmpty(parent, 'Todo al día', 'Las invitaciones y los avisos de tus partidas aparecerán aquí.');
+
+    function noticeRow(notice) {
+      const isRequest = notice.type === 'friend_request';
+      const row = element('li', undefined, 'notice-row' + (notice.read ? '' : ' notice-unread'));
+      const badge = isRequest
+        ? element('span', undefined, 'notice-request-icon')
+        : games[notice.game] ? gameMark(notice.game) : element('span', undefined, 'notice-request-icon');
+      if (!badge.textContent) badge.append(icon(isRequest ? 'person' : 'bell'));
+      const detail = element('div', undefined, 'notice-detail');
       if (!notice.read) {
-        actions.append(button('Marcar como leído', async () => {
+        const dot = element('span', undefined, 'notice-unread-dot');
+        dot.setAttribute('aria-label', 'Sin leer');
+        detail.append(dot);
+      }
+      detail.append(element('strong', notice.text), element('small', noticeTime.format(notice.created)));
+      const actions = element('div', undefined, 'notice-row-actions');
+      if (isRequest) {
+        for (const [text, accept] of [['Rechazar', false], ['Aceptar', true]]) {
+          actions.append(button(text, async () => {
+            const buttons = actions.querySelectorAll('button');
+            buttons.forEach(control => { control.disabled = true; });
+            try {
+              await client.api('/friends/requests/' + notice.id, 'POST', { accept });
+              await loadInbox();
+              showInbox(parent);
+              status(accept ? 'Solicitud aceptada.' : 'Solicitud rechazada.');
+            } finally {
+              buttons.forEach(control => { control.disabled = false; });
+            }
+          }, accept ? 'profile-primary' : ''));
+        }
+      } else {
+        if (notice.type !== 'finish' || mobile.savedRooms().some(room => room.game === notice.game && room.code === notice.room)) {
+          actions.append(iconButton(notice.type === 'invite' ? 'Abrir invitación' : 'Abrir partida', 'arrow', () => {
+            void client.api('/notifications/' + notice.id + '/read', 'POST').catch(() => {});
+            dialog.close();
+            mobile.openRoom(notice.game, notice.room);
+          }, 'notice-open'));
+        }
+        if (!notice.read) actions.append(iconButton('Marcar como leído', 'check', async () => {
           await client.api('/notifications/' + notice.id + '/read', 'POST');
           notice.read = 1;
           showCount();
           showInbox(parent);
         }));
+        actions.append(iconButton('Eliminar aviso', 'trash', async () => {
+          await client.api('/notifications/' + notice.id, 'DELETE');
+          inbox = inbox.filter(item => item.id !== notice.id);
+          showCount();
+          showInbox(parent);
+        }, 'notice-delete'));
       }
-      actions.append(button('Eliminar', async () => {
-        await client.api('/notifications/' + notice.id, 'DELETE');
-        inbox = inbox.filter(item => item.id !== notice.id);
-        showCount();
-        showInbox(parent);
-      }));
-      row.append(detail, actions);
-      list.append(row);
+      if (isRequest) row.classList.add('notice-request');
+      row.append(badge, detail, actions);
+      return row;
     }
-    parent.append(list);
+    for (const [title, notices] of [['Solicitudes de amistad', requests], ['Avisos de partidas', ordinary]]) {
+      if (!notices.length) continue;
+      const heading = element('h3', title, 'inbox-section-title');
+      const list = element('ul', undefined, 'profile-notices');
+      list.append(...notices.map(noticeRow));
+      parent.append(heading, list);
+    }
   }
 
   async function render(name, tab) {
     currentTab = tab;
+    dialog.dataset.panel = name;
     $('platform-title').textContent = titles[name];
-    const section = element('div');
+    $('platform-emblem').replaceChildren(icon(name === 'profile' ? 'person' : 'bell'));
+    dialog.querySelector('.account-scroll').scrollTop = 0;
+    const section = element('div', undefined, 'account-view');
     const tabs = $('platform-tabs');
     view = section;
     content.replaceChildren(section);
@@ -574,7 +750,7 @@ if (client) {
     } else if (tab === 'preferences') showPreferences(section);
     else if (!account) {
       showWelcome(section);
-      if (pendingFriend) status('Inicia sesión o crea un perfil para aceptar el enlace de amistad.');
+      if (pendingFriend) status('Entra en tu perfil para enviar una solicitud de amistad.');
     }
     else if (tab === 'friends') await showFriends(section);
     else {
@@ -587,11 +763,23 @@ if (client) {
 
   for (const [name, tab] of [['profile', 'activity'], ['notifications', 'inbox']]) {
     $('open-' + name).addEventListener('click', () => run(async () => {
-      dialog.showModal();
+      openPanel();
       await render(name, tab);
     }));
   }
-  $('platform-close').onclick = () => dialog.close();
+  $('platform-close').append(icon('close'));
+  $('platform-close').onclick = closePanel;
+  function openNotifications() {
+    openPanel();
+    void run(() => render('notifications', 'inbox'));
+  }
+  window.addEventListener('hab-open-notifications', openNotifications);
+  const notificationsUrl = new URL(location.href);
+  if (notificationsUrl.searchParams.get('notifications') === '1') {
+    notificationsUrl.searchParams.delete('notifications');
+    history.replaceState(history.state, '', notificationsUrl);
+    openNotifications();
+  }
   if (account) connectInbox();
   $('platform').hidden = false;
   updateHeader();
@@ -600,7 +788,7 @@ if (client) {
     void loadProfile().catch(() => {});
   };
   async function claimDevice() {
-    if (!dialog.open) dialog.showModal();
+    openPanel();
     if (account) {
       await render('profile', 'account');
       status('Cierra la sesión de este dispositivo para abrir el perfil del QR.');
@@ -625,7 +813,7 @@ if (client) {
   window.addEventListener('hashchange', receiveDevice);
   receiveDevice();
   if (pendingFriend && !deviceCode && !dialog.open) {
-    dialog.showModal();
+    openPanel();
     void run(() => render('profile', account ? 'friends' : 'activity'));
   }
   window.addEventListener('storage', () => {

@@ -24,11 +24,11 @@ const schema = `
       profile TEXT PRIMARY KEY REFERENCES profiles(id), username TEXT UNIQUE NOT NULL
     );
     CREATE TABLE IF NOT EXISTS google_accounts (
-      subject TEXT PRIMARY KEY NOT NULL, profile TEXT UNIQUE NOT NULL REFERENCES profiles(id)
+      subject TEXT PRIMARY KEY NOT NULL, profile TEXT UNIQUE NOT NULL REFERENCES profiles(id), email TEXT
     );
     CREATE TABLE IF NOT EXISTS google_flows (
       state TEXT PRIMARY KEY, ticket TEXT UNIQUE NOT NULL, verifier TEXT NOT NULL, profile TEXT REFERENCES profiles(id),
-      expires INTEGER NOT NULL, callback INTEGER NOT NULL DEFAULT 0, subject TEXT, name TEXT, error TEXT
+      expires INTEGER NOT NULL, callback INTEGER NOT NULL DEFAULT 0, subject TEXT, name TEXT, error TEXT, email TEXT
     );
     CREATE TABLE IF NOT EXISTS profile_credentials (
       profile TEXT PRIMARY KEY REFERENCES profiles(id), email TEXT UNIQUE NOT NULL, password TEXT NOT NULL
@@ -46,6 +46,12 @@ const schema = `
       profile TEXT REFERENCES profiles(id), friend TEXT REFERENCES profiles(id),
       PRIMARY KEY (profile, friend)
     );
+    CREATE TABLE IF NOT EXISTS friend_requests (
+      id TEXT PRIMARY KEY NOT NULL, sender TEXT NOT NULL REFERENCES profiles(id),
+      recipient TEXT NOT NULL REFERENCES profiles(id), created INTEGER NOT NULL,
+      read INTEGER NOT NULL DEFAULT 0, UNIQUE (sender, recipient)
+    );
+    CREATE INDEX IF NOT EXISTS friend_requests_recipient ON friend_requests(recipient, created);
     CREATE TABLE IF NOT EXISTS tournaments (
       code TEXT PRIMARY KEY, name TEXT NOT NULL, owner TEXT REFERENCES profiles(id), ended INTEGER DEFAULT 0
     );
@@ -155,6 +161,22 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
       await exec('PRAGMA foreign_keys = ON');
     }
     await databaseRequest(() => client.executeMultiple(schema));
+    for (const table of ['google_accounts', 'google_flows']) {
+      const hasEmail = async () => (await all('PRAGMA table_info(' + table + ')')).some(column => column.name === 'email');
+      if (!await hasEmail()) {
+        try {
+          await exec('ALTER TABLE ' + table + ' ADD COLUMN email TEXT');
+        } catch (error) {
+          if (!await hasEmail()) throw error;
+        }
+      }
+    }
+    await databaseRequest(() => client.executeMultiple(`
+      CREATE UNIQUE INDEX IF NOT EXISTS google_accounts_email ON google_accounts(email);
+      CREATE TRIGGER IF NOT EXISTS credentials_email_owner BEFORE INSERT ON profile_credentials
+      WHEN EXISTS (SELECT 1 FROM google_accounts WHERE email = NEW.email AND profile <> NEW.profile)
+      BEGIN SELECT RAISE(ABORT, 'email reserved by Google'); END;
+    `));
   } catch (error) {
     client.close();
     throw error;
@@ -199,7 +221,10 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
           throw Error('Este perfil ya tiene un correo vinculado.');
         }
         if (await get('SELECT 1 FROM profile_credentials WHERE email = ?', credentials.email)) {
-          throw Error('Ese correo ya tiene una cuenta. Puedes iniciar sesión.');
+          throw Error('Ese correo ya tiene una cuenta. Entra con correo y contraseña. Puedes vincular Google desde Perfil → Cuenta.');
+        }
+        if (await get('SELECT 1 FROM google_accounts WHERE email = ? AND profile <> ?', credentials.email, profileId)) {
+          throw Error('Ese correo ya tiene una cuenta de Google. Entra con Google y añade una contraseña desde Perfil → Cuenta.');
         }
       }
       throw error;
@@ -261,7 +286,7 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
       if (!ids.length) return [];
       return all(profileSelect + ' WHERE p.id IN (' + ids.map(() => '?').join(',') + ')', ...ids);
     },
-    async saveProfile(id, { name, avatar = 'initials', username }, credentials, googleSubject, flowTicket) {
+    async saveProfile(id, { name, avatar = 'initials', username }, credentials, google) {
       name = typeof name === 'string' ? name.trim() : '';
       if (!name || name.length > 36 || !avatars.includes(avatar)) throw Error('Escribe un nombre de hasta 36 caracteres.');
       if (username !== undefined) username = usernameOf(username);
@@ -274,17 +299,21 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
       if (username) statements.push(sql(`INSERT INTO profile_handles VALUES (?, ?)
         ON CONFLICT(profile) DO UPDATE SET username = excluded.username`, id, username));
       if (credentials) statements.push(sql(credentialsInsert, id, credentials.email, credentials.password));
-      if (googleSubject) statements.push(
-        sql(`INSERT INTO google_accounts VALUES ((SELECT subject FROM google_flows
-          WHERE ticket = ? AND subject = ? AND profile IS NULL AND expires > ?), ?)`,
-        hash(flowTicket), googleSubject, Date.now(), id),
-        sql('DELETE FROM google_flows WHERE ticket = ?', hash(flowTicket))
-      );
+      if (google) {
+        const ticket = hash(google.ticket);
+        statements.push(
+          sql(`INSERT INTO google_accounts (subject, profile, email) VALUES (
+            (SELECT subject FROM google_flows WHERE ticket = ? AND subject = ? AND profile IS NULL AND expires > ?
+              AND NOT EXISTS (SELECT 1 FROM profile_credentials c WHERE c.email = google_flows.email)), ?, ?)`,
+          ticket, google.subject, Date.now(), id, google.email),
+          sql('DELETE FROM google_flows WHERE ticket = ?', ticket)
+        );
+      }
       const result = await saveAccount([...statements, sql(profileWhere, id)], id, credentials, username);
       return { ...result.at(-1).rows[0], ...(token ? { token } : {}) };
     },
     googleAccount: subject => get('SELECT profile FROM google_accounts WHERE subject = ?', subject),
-    hasGoogle: async id => !!await get('SELECT 1 FROM google_accounts WHERE profile = ?', id),
+    profileGoogle: id => get('SELECT email FROM google_accounts WHERE profile = ?', id),
     startGoogle: ({ state, ticket, verifier, profile, expires }) => exec(`
       INSERT INTO google_flows (state, ticket, verifier, profile, expires) VALUES (?, ?, ?, ?, ?)`,
       hash(state), hash(ticket), verifier, profile ?? null, expires),
@@ -292,22 +321,28 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
       return (await exec(`UPDATE google_flows SET callback = 1
         WHERE state = ? AND callback = 0 AND expires > ? RETURNING verifier`, hash(state), Date.now())).rows[0];
     },
-    finishGoogleCallback: (state, { subject = null, name = null, error = null }) => exec(
-      'UPDATE google_flows SET subject = ?, name = ?, error = ? WHERE state = ?', subject, name, error, hash(state)),
-    googleFlow: ticket => get('SELECT profile, subject, name, error FROM google_flows WHERE ticket = ? AND expires > ?',
+    finishGoogleCallback: (state, { subject = null, name = null, error = null, email = null }) => exec(
+      'UPDATE google_flows SET subject = ?, name = ?, error = ?, email = ? WHERE state = ?', subject, name, error, email, hash(state)),
+    googleFlow: ticket => get('SELECT profile, subject, name, error, email FROM google_flows WHERE ticket = ? AND expires > ?',
       hash(ticket), Date.now()),
     async completeGoogle(ticket, profile, subject, linking) {
       const secret = randomBytes(32).toString('hex');
       const filter = 'ticket = ? AND subject = ? AND expires > ?';
       const params = [hash(ticket), subject, Date.now()];
       const create = linking
-        ? sql(`INSERT INTO google_accounts (subject, profile)
-            SELECT subject, profile FROM google_flows WHERE ${filter}
+        ? sql(`INSERT INTO google_accounts (subject, profile, email)
+            SELECT subject, profile, email FROM google_flows WHERE ${filter}
+              AND NOT EXISTS (SELECT 1 FROM profile_credentials c WHERE c.email = google_flows.email AND c.profile <> google_flows.profile)
             ON CONFLICT(subject) DO UPDATE SET profile = CASE
-              WHEN google_accounts.profile = excluded.profile THEN google_accounts.profile ELSE NULL END`, ...params)
+              WHEN google_accounts.profile = excluded.profile THEN google_accounts.profile ELSE NULL END,
+              email = coalesce(excluded.email, google_accounts.email)`, ...params)
         : sql(`INSERT INTO profile_devices (secret, profile)
             SELECT ?, ? FROM google_flows WHERE ${filter}`, hash(secret), profile, ...params);
-      const result = await batch([create, sql('DELETE FROM google_flows WHERE ' + filter, ...params), sql(profileWhere, profile)]);
+      const statements = [create];
+      if (!linking) statements.push(sql(`UPDATE OR IGNORE google_accounts SET email = coalesce(
+        (SELECT email FROM google_flows WHERE ${filter}), email) WHERE profile = ?`, ...params, profile));
+      statements.push(sql('DELETE FROM google_flows WHERE ' + filter, ...params), sql(profileWhere, profile));
+      const result = await batch(statements);
       if (!result[0].rowsAffected) throw Error('La solicitud de Google ya se ha usado o ha caducado.');
       return linking ? result.at(-1).rows[0] : { ...result.at(-1).rows[0], token: secret };
     },
@@ -372,21 +407,53 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
     async areFriends(id, friend) {
       return !!await get('SELECT 1 FROM friends WHERE profile = ? AND friend = ?', id, friend);
     },
-    async addFriend(id, friend) {
-      friend = (await findFriend(friend))?.id;
-      if (!friend || id === friend) throw Error('Elige el perfil de otra persona.');
-      const [capacity] = await batch([
-        sql(`SELECT (SELECT count(*) FROM friends WHERE profile = ?) < 100
-          AND (SELECT count(*) FROM friends WHERE profile = ?) < 100 AS available`, id, friend),
+    async friendship(id, other) {
+      const row = await get(`SELECT CASE
+        WHEN EXISTS (SELECT 1 FROM friends WHERE profile = ?1 AND friend = ?2) THEN 'friends'
+        WHEN EXISTS (SELECT 1 FROM friend_requests WHERE sender = ?1 AND recipient = ?2) THEN 'sent'
+        WHEN EXISTS (SELECT 1 FROM friend_requests WHERE sender = ?2 AND recipient = ?1) THEN 'received'
+        ELSE 'none' END AS status`, id, other);
+      return row.status;
+    },
+    async requestFriend(sender, value) {
+      const recipient = (await findFriend(value))?.id;
+      if (!recipient || sender.id === recipient) throw Error('Elige el perfil de otra persona.');
+      const id = randomUUID(), created = Date.now();
+      const request = await exec(`INSERT INTO friend_requests (id, sender, recipient, created)
+        SELECT ?1, ?2, ?3, ?4
+        WHERE NOT EXISTS (SELECT 1 FROM friends WHERE profile = ?2 AND friend = ?3)
+          AND NOT EXISTS (SELECT 1 FROM friend_requests WHERE sender = ?3 AND recipient = ?2)
+          AND (SELECT count(*) FROM friend_requests WHERE sender = ?2) < 100
+          AND (SELECT count(*) FROM friend_requests WHERE recipient = ?3) < 100
+        ON CONFLICT(sender, recipient) DO NOTHING`, id, sender.id, recipient, created);
+      if (request.rowsAffected) return {
+        id, type: 'friend_request', profile: recipient, sender: sender.id,
+        text: sender.name + ' quiere añadirte como amigo.', created, read: 0
+      };
+      const existing = await get(`SELECT 1 FROM friends WHERE profile = ?1 AND friend = ?2
+        UNION ALL SELECT 1 FROM friend_requests WHERE (sender = ?1 AND recipient = ?2) OR (sender = ?2 AND recipient = ?1)`,
+      sender.id, recipient);
+      if (!existing) throw Error('Se ha alcanzado el límite de solicitudes pendientes.');
+      return null;
+    },
+    async respondFriend(recipient, id, accept) {
+      const request = 'id = ?1 AND recipient = ?2';
+      if (!accept) return !!(await exec('DELETE FROM friend_requests WHERE ' + request, id, recipient)).rowsAffected;
+      const [, resolved, pending] = await batch([
         sql(`WITH allowed AS MATERIALIZED (
-          SELECT (SELECT count(*) FROM friends WHERE profile = ?) < 100
-            AND (SELECT count(*) FROM friends WHERE profile = ?) < 100 AS available
+          SELECT sender, recipient FROM friend_requests WHERE ${request}
+            AND (SELECT count(*) FROM friends WHERE profile = sender) < 100
+            AND (SELECT count(*) FROM friends WHERE profile = recipient) < 100
         )
         INSERT OR IGNORE INTO friends (profile, friend)
-          SELECT ?, ? FROM allowed WHERE available
-          UNION ALL SELECT ?, ? FROM allowed WHERE available`, id, friend, id, friend, friend, id)
+        SELECT sender, recipient FROM allowed UNION ALL SELECT recipient, sender FROM allowed`, id, recipient),
+        sql(`DELETE FROM friend_requests WHERE ${request}
+          AND EXISTS (SELECT 1 FROM friends WHERE profile = ?2 AND friend = sender)
+          AND EXISTS (SELECT 1 FROM friends WHERE profile = sender AND friend = ?2)`, id, recipient),
+        sql('SELECT 1 FROM friend_requests WHERE ' + request, id, recipient)
       ]);
-      if (!capacity.rows[0].available) throw Error('La lista de amigos está llena.');
+      if (pending.rows.length) throw Error('Se ha alcanzado el límite de amigos.');
+      return !!resolved.rowsAffected;
     },
     removeFriend: (id, friend) =>
       exec('DELETE FROM friends WHERE (profile = ? AND friend = ?) OR (profile = ? AND friend = ?)', id, friend, friend, id),
@@ -443,10 +510,21 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
         LEFT JOIN matches m ON m.id = r.match AND m.tournament = u.code
         WHERE u.code = ? GROUP BY p.id ORDER BY points DESC, p.name COLLATE NOCASE, p.id`, code);
     },
-    inbox: id => all(`SELECT id, type, text, game, room, created, read FROM notifications
-      WHERE profile = ? ORDER BY created DESC LIMIT 50`, id),
-    readNotice: (id, notice) => exec('UPDATE notifications SET read = 1 WHERE id = ? AND profile = ?', notice, id),
-    readAll: id => exec('UPDATE notifications SET read = 1 WHERE profile = ? AND read = 0', id),
+    inbox: id => all(`
+      SELECT * FROM (SELECT id, type, text, game, room, created, read, NULL AS sender
+        FROM notifications WHERE profile = ?1 ORDER BY created DESC LIMIT 50)
+      UNION ALL
+      SELECT r.id, 'friend_request', p.name || ' quiere añadirte como amigo.', NULL, NULL, r.created, r.read, r.sender
+        FROM friend_requests r JOIN profiles p ON p.id = r.sender WHERE r.recipient = ?1
+      ORDER BY created DESC`, id),
+    readNotice: (id, notice) => batch([
+      sql('UPDATE notifications SET read = 1 WHERE id = ? AND profile = ?', notice, id),
+      sql('UPDATE friend_requests SET read = 1 WHERE id = ? AND recipient = ?', notice, id)
+    ]),
+    readAll: id => batch([
+      sql('UPDATE notifications SET read = 1 WHERE profile = ? AND read = 0', id),
+      sql('UPDATE friend_requests SET read = 1 WHERE recipient = ? AND read = 0', id)
+    ]),
     deleteNotice: (id, notice) => exec('DELETE FROM notifications WHERE profile = ? AND id = ?', id, notice),
     clearInbox: id => exec('DELETE FROM notifications WHERE profile = ?', id),
     subscribe: (id, kind, endpoint, data) =>

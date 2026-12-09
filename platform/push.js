@@ -106,8 +106,9 @@ export function createPush(store, env = process.env) {
 
   async function send(subscription, notice) {
     const { kind, endpoint } = subscription;
-    const url = '/invite-' + notice.game + '.html?room=' + notice.room;
-    const payload = { title: 'Have a Bite', body: notice.text, url, tag: notice.game + '-' + notice.room + '-' + notice.type };
+    const url = notice.type === 'friend_request'
+      ? '/?notifications=1' : '/invite-' + notice.game + '.html?room=' + notice.room;
+    const payload = { title: 'Have a Bite', body: notice.text, url, tag: notice.type === 'friend_request' ? notice.id : notice.game + '-' + notice.room + '-' + notice.type };
     let expired = false;
     try {
       if (kind === 'android' && fcm) expired = await sendFcm(endpoint, payload);

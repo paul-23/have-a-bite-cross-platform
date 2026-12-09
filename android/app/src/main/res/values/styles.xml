@@ -24,6 +24,14 @@
         
         
     
+        
+        
+        
+    
+        
+        
+        
+    
         <item name="android:statusBarColor">@color/hab_launch_background</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowBackground">@color/hab_launch_background</item>
@@ -33,6 +41,14 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+    
+        
+        
+        
+    
+        
+        
+        
     
         
         
@@ -85,6 +101,24 @@
         
     
         
+        
+        
+        
+    
+        
+        
+        
+        
+    
+        
+        
+        
+    
+        
+        
+        
+        
+    
         
         
         

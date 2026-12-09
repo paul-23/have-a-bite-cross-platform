@@ -20,3 +20,8 @@
  #room:has(#board:not([hidden])) .stats>div{padding-block:8px}
  .mind-play-area .handarea{margin-top:16px}
 }
+
+@media(max-width:620px){
+  #room .players{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+  #room .players .player{width:100%;min-width:0}
+}

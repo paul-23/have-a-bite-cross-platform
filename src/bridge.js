@@ -418,7 +418,10 @@ if(native&&!host){
   sessionStorage.setItem('hab-launch-url',url);
   void routeInvitation(url);
  };
- if(client)listenForPush(client,platform,path=>{void routeInvitation(new URL(path,central).href);});
+ if(client)listenForPush(client,platform,path=>{
+  if(path==='/?notifications=1')openNotifications();
+  else void routeInvitation(new URL(path,central).href);
+ });
  App.addListener('appUrlOpen',({url})=>onUrl(url)).catch(()=>{});
  App.getLaunchUrl().then(result=>{if(result?.url&&sessionStorage.getItem('hab-launch-url')!==result.url)onUrl(result.url);}).catch(()=>{});
  const startSplash=()=>{
@@ -432,6 +435,15 @@ if(native&&!host){
   }));
  };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startSplash,{once:true});else startSplash();
+}
+
+function openNotifications(){
+ if(!game&&!shell?.current&&!shell?.pending){
+  window.dispatchEvent(new Event('hab-open-notifications'));
+  return;
+ }
+ const current=host?window.parent:window;
+ current.location.replace(new URL('/index.html?notifications=1',location.href).href);
 }
 
 function bindGameNotices(){
@@ -457,6 +469,7 @@ function bindGameNotices(){
   message.textContent=notice.text;
   open.hidden=notice.type==='finish';
   open.onclick=async()=>{
+   if(notice.type==='friend_request'){openNotifications();return;}
    if(await routeInvitation(new URL('/invite-'+notice.game+'.html?room='+notice.room,central).href)){
     void client.api('/notifications/'+notice.id+'/read','POST').catch(()=>{});
     toast.hidden=true;
@@ -488,6 +501,9 @@ function bindRoomTools(socket,profile) {
   const leave=toolbar.querySelector('#leave');
   if(leave)leave.dataset.roomAction='leave';
  }
+ share.hidden=true;
+ const allowsShare=state=>state.canInvite??(state.phase==='lobby'||game==='mind'&&state.phase==='lost');
+ socket.on('state',state=>{share.hidden=!allowsShare(state);});
  const pause=document.createElement('button');
  pause.type='button';
  pause.className=share.className;
@@ -543,11 +559,12 @@ function bindRoomTools(socket,profile) {
  button.dataset.roomAction='invite';
  button.hidden=true;
  share.after(button);
- socket.on('state',state=>{button.hidden=state.phase!=='lobby';});
+ socket.on('state',state=>{button.hidden=!allowsShare(state);});
  let sentRoom;
  const sent=new Set();
  socket.on('state',state=>{
-  if(state.code!==sentRoom){sent.clear();sentRoom=state.code;}
+  const key=state.code+':'+(state.invitationWindow||'');
+  if(key!==sentRoom){sent.clear();sentRoom=key;}
   for(const id of state.invitedFriends||[])sent.add(id);
  });
  button.addEventListener('click',async()=>{
@@ -572,6 +589,10 @@ function bindRoomTools(socket,profile) {
   dialog.append(title,intro,list,status,close);
   document.body.append(dialog);
   dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  dialog.addEventListener('click',event=>{if(event.target===dialog){
+   const bounds=dialog.getBoundingClientRect();
+   if(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom)dialog.close();
+  }});
   dialog.showModal();
   try{
    status.textContent='Cargando amigos…';
@@ -598,10 +619,11 @@ function bindRoomTools(socket,profile) {
     };
     mark();
     send.onclick=()=>{
+     const windowKey=sentRoom;
      send.disabled=true;
      send.textContent='Enviando…';
      socket.timeout(5000).emit('inviteFriend',{friend:friend.id},(error,result)=>{
-      if(result?.ok)sent.add(friend.id);
+      if(result?.ok&&windowKey===sentRoom)sent.add(friend.id);
       status.textContent=result?.ok?'Invitación enviada a '+friend.name+'.':result?.error||'No se pudo enviar la invitación.';
       mark();
      });
@@ -637,6 +659,7 @@ function bindRoomCode(){
  if(!code)return;
  code.setAttribute('aria-label','Copiar código de sala');
  const status=document.createElement('span');
+ code.parentElement.classList.add('hab-code-anchor');
  status.className='hab-copy-status';
  status.setAttribute('role','status');
  code.after(status);
