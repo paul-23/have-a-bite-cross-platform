@@ -192,13 +192,16 @@ function clueBoard(s) {
       card.append(node('p', 'Palabras prohibidas', 'clue-caption'), blocked);
     }
     const notes = node('div', undefined, 'game-panel clue-notes');
-    notes.append(node('h2', result ? s.resolution : mine ? 'Escribe las pistas del equipo' : person(s, s.giver) + ' da las pistas'));
+    notes.append(node('h2', result ? s.resolution : mine ? 'Te toca dar las pistas' : person(s, s.giver) + ' da las pistas'));
     if (s.clues.length) {
       const list = node('ol');
       list.append(...s.clues.map(hint => node('li', hint)));
       notes.append(list);
     }
     if (result) notes.append(node('p', '+' + s.roundPoints + ' puntos'));
+    else if (!s.clues.length) notes.append(node('p', mine
+      ? 'Puedes darlas en voz alta o escribirlas aquí.'
+      : 'Si oyes la pista en la mesa, ya puedes responder.'));
     board.append(card, notes);
     return board;
   });
@@ -207,7 +210,6 @@ function clueBoard(s) {
     ...(s.clues.length < 3 ? [command('clue', 'Enviar pista', 'Tu pista', 80)] : []),
     action('Pasar de carta', 'pass')
   ];
-  if (!s.clues.length) return [];
   if (s.attempts >= 5) return [node('span', 'Has usado tus cinco intentos.')];
   return [command('guess', 'Adivinar · ' + (5 - s.attempts), 'Tu respuesta', 60)];
 }
@@ -215,12 +217,15 @@ function clueBoard(s) {
 function orbitBoard(s) {
   const own = s.giver === s.me;
   const result = s.phase === 'result' || s.phase === 'finished';
-  const interactive = s.phase === 'guess' && !own && s.selection === undefined;
+  const guessing = s.phase === 'clue' || s.phase === 'guess';
+  const interactive = guessing && !own && s.selection === undefined;
   $('game-status').textContent = 'Ronda ' + s.round + '/5 · ' + s.points + '/' + s.goal + ' puntos'
-    + (s.phase === 'guess' ? ' · ' + s.committed.length + '/' + (s.players.length - 1) + ' posiciones fijadas' : '');
-  showScene('orbit:' + JSON.stringify([s.round, s.phase, s.selection, s.target]), () => {
+    + (guessing ? ' · ' + s.committed.length + '/' + (s.players.length - 1) + ' posiciones fijadas' : '');
+  showScene('orbit:' + JSON.stringify([s.match, s.round, result, s.selection, s.target]), () => {
     const board = node('div', undefined, 'game-panel');
-    board.append(node('p', s.clues[0] || (own ? 'Describe el punto dorado con una pista.' : person(s, s.giver) + ' está preparando la pista.'), 'orbit-clue'));
+    const hint = node('p', undefined, 'orbit-clue');
+    hint.setAttribute('role', 'status');
+    board.append(hint);
     board.append(createDial({
       axes: s.axes, value: s.selection ?? (interactive ? orbitValue : undefined),
       target: s.target, median: s.median, interactive, change: value => { orbitValue = value; }
@@ -228,6 +233,12 @@ function orbitBoard(s) {
     if (result) board.append(node('p', '+' + s.roundPoints + ' puntos', 'dial-reading'));
     return board;
   });
+  const hint = $('scene').querySelector('.orbit-clue');
+  const hintText = s.clues[0] || (result ? '' : own
+    ? 'Describe el punto dorado en voz alta o escribe una pista.'
+    : 'Cuando oigas la pista de ' + person(s, s.giver) + ', gira el dial.');
+  if (hint.textContent !== hintText) hint.textContent = hintText;
+  hint.hidden = !hintText;
   if (result) return s.phase === 'result' ? nextButtons(s) : [];
   if (s.phase === 'clue' && own) return [command('clue', 'Enviar pista', 'Tu pista sin cifras', 80)];
   if (interactive) return [action('Fijar mi posición', 'lock', () => ({ value: orbitValue }), true)];
