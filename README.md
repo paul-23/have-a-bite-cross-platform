@@ -1,6 +1,6 @@
 # Have a Bite
 
-Lobby y cinco juegos multijugador para navegador, Android e iOS. Los tres clientes usan las mismas interfaces en `src/`, el mismo servidor Socket.IO y las mismas salas. El portal ofrece HDP, Virus!, Dobble, The Mind y Alto el Lápiz.
+Lobby y ocho juegos multijugador para navegador, Android e iOS. Los tres clientes usan las mismas interfaces en `src/`, el mismo servidor Socket.IO y las mismas salas. El portal ofrece HDP, Virus!, Dobble, The Mind, Alto el Lápiz, Tripulación Chispa, Clave Cero y Órbita.
 
 ## Ejecutar en local
 
@@ -23,9 +23,15 @@ Puedes crear un perfil local con tu nombre o añadir un correo y contraseña par
 
 En The Mind, la partida se reanuda automáticamente tras una estrella o la pérdida de una vida. La preparación se mantiene al empezar un nivel o después de una pausa manual.
 
+## Juegos originales
+
+- **Tripulación Chispa**. Exploración de riesgo para 2–6 jugadores. Cada expedición pone en juego la energía del turno, que se puede guardar para alcanzar siete puntos. Con ilustraciones vectoriales propias para el mazo.
+- **Clave Cero**. Cinco rondas cooperativas para 3–8 jugadores. Da hasta tres pistas por carta desde el formulario de la mesa y evita la palabra clave y los términos prohibidos.
+- **Órbita**. Cinco rondas cooperativas para 2–8 jugadores. Arrastra la aguja o usa el teclado. El resultado usa la mediana de las posiciones confirmadas y se revela al final de cada ronda.
+
 ## Despliegue único
 
-En Render u otro proveedor ejecuta un servicio Node con la raíz de este repositorio y un volumen persistente. El mismo dominio sirve el lobby, los cinco juegos, la API, los enlaces y los espacios de nombres de Socket.IO.
+En Render u otro proveedor ejecuta un servicio Node con la raíz de este repositorio y un volumen persistente. El mismo dominio sirve el lobby, los ocho juegos, la API, los enlaces y los espacios de nombres de Socket.IO.
 
 | Ajuste | Valor |
 | --- | --- |
@@ -86,5 +92,5 @@ Los avisos dentro de Have a Bite funcionan con el servidor central. Para recibir
 
 - `src/` contiene las interfaces compartidas y el puente de Capacitor. `npm run build` genera `www/`.
 - `platform/` contiene la API, el servidor Socket.IO común y la persistencia.
-- `server/` y `servers/` contienen las reglas de los cinco juegos y las entradas de compatibilidad.
+- `server/` y `servers/` contienen las reglas de los ocho juegos y las entradas de compatibilidad.
 - `npm test` ejecuta las pruebas de reglas, enlaces, navegación nativa, recuperación tras reiniciar el servidor, estadísticas y compatibilidad con los datos anteriores.
