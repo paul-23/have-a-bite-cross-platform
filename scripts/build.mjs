@@ -1,6 +1,7 @@
 import { partyCatalog, partyIds } from '../src/party/catalog.js';
 import { gameShareDetails } from '../src/mobile-utils.js';
 import { partyArt } from './party-art.mjs';
+import { buildMobileUpdate } from './mobile-update.mjs';
 import { build, transform } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { cp, mkdir, rm, readFile, writeFile } from 'node:fs/promises';
@@ -127,3 +128,6 @@ await build({entryPoints:[at('src','bite-party','app.js')],outfile:at('www','bit
 await build({entryPoints:[at('src','bridge.js')],outfile:at('www','bridge.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
 await build({entryPoints:[at('src','lobby','app.js')],outfile:at('www','app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
 for(const file of [...games.map(g=>`${g}/app.js`),'hdp/card-format.js','stop/categories.js']){const target=at('www',file);const result=await transform(await readFile(target,'utf8'),{minify:true,target:'es2020',loader:'js'});await writeFile(target,result.code);}
+
+const update = await buildMobileUpdate(at('www'), at('mobile-updates'));
+if (update) console.log('Actualización móvil firmada: ' + update.bundleId.slice(0, 12));

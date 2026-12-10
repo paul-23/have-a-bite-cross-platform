@@ -1,5 +1,6 @@
 node_modules/
 www/
+/mobile-updates/
 android/.gradle/
 android/local.properties
 android/app/build/

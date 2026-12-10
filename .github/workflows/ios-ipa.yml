@@ -2,6 +2,7 @@ name: Build IPA sin firmar (AltStore)
 
 on:
   workflow_dispatch:
+  workflow_call:
 
 jobs:
   ipa:
@@ -18,6 +19,7 @@ jobs:
       - name: Compilar la web y sincronizar Capacitor
         env:
           HAB_PUBLIC_ORIGIN: ${{ vars.HAB_PUBLIC_ORIGIN }}
+          HAB_OTA_PUBLIC_KEY: ${{ vars.HAB_OTA_PUBLIC_KEY }}
         run: npm run ios:sync
 
       - name: Archive sin firma

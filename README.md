@@ -71,6 +71,26 @@ Have a Bite comparte juegos, salas y perfiles entre sus clientes web, Android e 
 
 Se necesita conexión a internet para jugar online. Las versiones móviles forman parte del proyecto; aquí no se anuncian descargas de tiendas que no estén verificadas. El acceso con Google requiere que el servicio esté configurado.
 
+## Actualizaciones web en Android e iOS
+
+La app busca actualizaciones al abrir el lobby. Una descarga verificada se aplica en el siguiente arranque completo. Si el paquete falla al arrancar, se recupera una versión que ya funcionaba. La app conserva el mismo origen local y el mismo almacenamiento de perfiles, ajustes y salas guardadas.
+
+### Activación inicial
+
+1. Genera un par de claves RSA para firmar los paquetes. Los comandos escriben las claves fuera del repositorio.
+
+   ```sh
+   ota_keys=$(mktemp -d)
+   openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$ota_keys/private.pem"
+   openssl pkey -in "$ota_keys/private.pem" -pubout -out "$ota_keys/public.pem"
+   ```
+
+2. En **Render → Environment**, añade `HAB_OTA_PRIVATE_KEY` con la salida de `base64 < "$ota_keys/private.pem" | tr -d '\r\n'`. Guarda la variable y ejecuta un despliegue con el comando de compilación habitual que incluye `npm run build`. Conserva la clave privada fuera de GitHub y del repositorio.
+3. En **GitHub → Settings → Secrets and variables → Actions → Variables**, añade `HAB_OTA_PUBLIC_KEY` con la salida de `base64 < "$ota_keys/public.pem" | tr -d '\r\n'`. La clave pública se incluye en el APK y el IPA. Si usas `HAB_PUBLIC_ORIGIN`, configura el mismo origen HTTPS en Render y en GitHub.
+4. Genera el APK y el IPA desde **Actions** e instala esos binarios una vez. Los despliegues posteriores de Render publican los paquetes web firmados en `/mobile-updates/v1/manifest.json`.
+
+Los cambios de código nativo o de la clave pública necesitan instaladores nuevos. Si un paquete web requiere una nueva versión de la interfaz nativa, incrementa `mobileUpdateVersion` en `src/mobile-update.js` junto con las versiones de compilación de Android e iOS. Los binarios anteriores conservarán su copia web compatible.
+
 ## Hagamos que la próxima ronda sea mejor
 
 ¿Tienes una idea para un juego, una mejora o has encontrado un error? [Cuéntanoslo en GitHub](https://github.com/paul-23/have-a-bite-cross-platform/issues).

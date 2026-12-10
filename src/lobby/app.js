@@ -1097,3 +1097,5 @@ if (client) {
   if ('requestIdleCallback' in window) requestIdleCallback(mobile.warmConnection, { timeout: 1200 });
   else setTimeout(mobile.warmConnection, 400);
 }
+
+mobile.readyLobby?.();

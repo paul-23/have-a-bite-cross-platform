@@ -4,8 +4,10 @@ import { Browser } from '@capacitor/browser';
 import { Share } from '@capacitor/share';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { Clipboard } from '@capacitor/clipboard';
+import { LiveUpdate } from '@capawesome/capacitor-live-update';
 import { io, Manager } from 'socket.io-client';
 import { platformClient } from './platform-client.js';
+import { createMobileUpdates } from './mobile-update.js';
 import { createFeedback } from './feedback.js';
 import { avatarNode } from './profile-avatar.js';
 import { enablePush, listenForPush, disablePush, dismissInvitationNotice, dismissResolvedInvitations } from './notifications.js';
@@ -29,6 +31,10 @@ const central=legacy ? null : centralOrigin;
 const inviteOrigin=central||window.HAB_INVITE_ORIGIN;
 const client=central ? platformClient(central) : null;
 const feedback=client ? createFeedback(client,native,host) : null;
+const mobileBuild = window.HAB_MOBILE_BUILD;
+const updater = persistent && !host && central && mobileBuild?.enabled && Capacitor.isPluginAvailable('LiveUpdate')
+ ? createMobileUpdates({ plugin: LiveUpdate, origin: central, build: mobileBuild.bundleId }) : null;
+let lobbyReady = false;
 let statusScreen=game, statusStyle=null;
 const syncStatusBar=screenName=>{
  if(!android||host)return;
@@ -222,12 +228,18 @@ function monitor(socket,valid=true){
  window.addEventListener('online',()=>{update(socket.connected?'online':connectedOnce?'reconnecting':'connecting');if(valid&&!socket.connected&&!navigating&&!leaving)socket.connect();});
 }
 function validBase(){if(central)return central+'/'+game;try{const u=new URL(base);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}}
+function checkMobileUpdate() {
+ if (lobbyReady && !game && !shell?.current && !shell?.pending && !navigating && !leaving) {
+  void updater?.check()?.catch(() => {});
+ }
+}
 window.io=io;
 window.mobile={
  invitation:code=>client ? new URL('/invite-'+game+'.html?room='+encodeURIComponent(code),central).href
   : window.HAB_NATIVE_INVITES?appInvitationUrl(inviteOrigin,game,code,games):invitationUrl(base,code),
  platform:client,isNative:native,feedback:(type)=>feedback?.play(type),avatar:(profile,mode)=>avatarNode(profile,central,mode),
  warmConnection:()=>{if(shell)warmConnection();},
+ readyLobby:()=>{lobbyReady=true;checkMobileUpdate();},
  relayNotice:notice=>shell?.current?.receiveNotice?.(notice)??false,
  receiveNotice:notice=>showGameNotice?.(notice)??false,
  savedRoom:()=>client?storedRoom:storedRoom||(!invitedCode?readSession(keys[game]):null),
@@ -328,6 +340,7 @@ window.mobile={
   window.addEventListener('pageshow',event=>{if(event.persisted&&valid&&!socket.connected)socket.connect();});
   if(valid)socket.connect();else ask({title:'Servidor no configurado',message:'Configura la URL HTTPS de '+titles[game]+' en src/config.js.',accept:'Entendido',cancel:'Cerrar'});
   window.mobile.initialized=true;
+  void updater?.markReady().catch(() => {});
  },
  async leaveToLobby(socket,session,event,clear){
   if(leaving||navigating)return;leaving=true;
@@ -348,7 +361,10 @@ function handleBack(){
 }
 if(native&&!host){
  App.addListener('backButton',()=>{if(gesture){gesture=null;settle();}handleBack();}).catch(()=>{});
- App.addListener('appStateChange',({isActive})=>{if(isActive&&shell)shell.resume();else if(isActive&&game)window.dispatchEvent(new Event('hab-resume'));else if(!isActive&&gesture){gesture=null;settle();}}).catch(()=>{});
+ App.addListener('appStateChange',({isActive})=>{
+  if(isActive&&shell)shell.resume();else if(isActive&&game)window.dispatchEvent(new Event('hab-resume'));else if(!isActive&&gesture){gesture=null;settle();}
+  if (isActive) checkMobileUpdate();
+ }).catch(()=>{});
 }
 if(edge){
  const cancel=()=>{if(!gesture)return;gesture=null;stopFrame();settle();};

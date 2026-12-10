@@ -326,6 +326,12 @@ export async function createPlatform({
       res.type('application/json').sendFile(source);
     });
   }
+  app.use('/mobile-updates', express.static(join(root, 'mobile-updates'), { index: false, redirect: false,
+    setHeaders(res, filename) {
+      res.set('Access-Control-Allow-Origin', '*');
+      res.set('Cache-Control', filename.endsWith('.zip') ? 'public, max-age=31536000, immutable' : 'no-store');
+    }
+  }));
   app.use(express.static(join(root, 'www'), { setHeaders(res, filename) {
     if (/\/(?:config\.js|sw\.js)$/.test(filename)) res.set('Cache-Control', 'no-cache');
   } }));

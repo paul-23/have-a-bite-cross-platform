@@ -2,6 +2,10 @@ name: Generar APK de Android
 
 on:
   workflow_dispatch:
+  workflow_call:
+    secrets:
+      ANDROID_GOOGLE_SERVICES_JSON:
+        required: false
 
 permissions:
   contents: read
@@ -49,6 +53,7 @@ jobs:
       - name: Compilar la web y sincronizar Capacitor
         env:
           HAB_PUBLIC_ORIGIN: ${{ vars.HAB_PUBLIC_ORIGIN }}
+          HAB_OTA_PUBLIC_KEY: ${{ vars.HAB_OTA_PUBLIC_KEY }}
         run: npm run android:sync
 
       - name: Compilar el APK de pruebas

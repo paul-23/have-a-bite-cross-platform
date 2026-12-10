@@ -1,4 +1,5 @@
 import { partyIds } from '../src/party/catalog.js';
+import { nativeUpdateConfig } from './mobile-update.mjs';
 import {readFile,writeFile,mkdir,access} from 'node:fs/promises';
 import sharp from 'sharp';
 const root=new URL('../',import.meta.url);
@@ -6,6 +7,14 @@ const at=(name)=>new URL(name,root);
 const platform=process.argv[2];
 const exists=async p=>{try{await access(p);return true;}catch{return false;}};
 const put=async(name,data)=>{const file=at(name);await mkdir(new URL('./',file),{recursive:true});await writeFile(file,data);};
+const liveUpdate = nativeUpdateConfig();
+const generatedConfig = { android: 'android/app/src/main/assets/capacitor.config.json', ios: 'ios/App/App/capacitor.config.json' }[platform];
+if (liveUpdate && generatedConfig) {
+ const nativeConfig = JSON.parse(await readFile(at(generatedConfig), 'utf8'));
+ nativeConfig.plugins ??= {};
+ nativeConfig.plugins.LiveUpdate = liveUpdate;
+ await put(generatedConfig, JSON.stringify(nativeConfig, null, 2) + '\n');
+}
 const config=await readFile(at('src/config.js'),'utf8');
 const origin=config.match(/HAB_SERVER_ORIGIN\s*=\s*['"]([^'"]+)['"]/);
 if(!origin)throw Error('Falta HAB_SERVER_ORIGIN');
