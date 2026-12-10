@@ -1,10 +1,9 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/paul-23/have-a-bite/master/icon-have-a-bite.png" alt="Have a Bite" width="125" />
-  <h1>have a bite.</h1>
+  <h1>△ have a bite.</h1>
   <p><strong>TU GRUPO. TUS REGLAS. TU MESA.</strong></p>
   <p>Ocho juegos. Una mesa virtual. Infinitas excusas para jugar otra ronda.</p>
-  <a href="https://have-a-bite-cross-platform.onrender.com/"><img src="https://img.shields.io/badge/JUGAR_AHORA-BAFF39?style=for-the-badge&logo=googlechrome&logoColor=black" alt="Jugar ahora" /></a>
-  <p><img src="https://img.shields.io/badge/8_juegos-181818?style=flat-square" alt="8 juegos" /> <img src="https://img.shields.io/badge/Multijugador-online-BAFF39?style=flat-square" alt="Multijugador online" /> <img src="https://img.shields.io/badge/Web_%C2%B7_Android_%C2%B7_iOS-181818?style=flat-square" alt="Multiplataforma" /></p>
+  <p><a href="https://have-a-bite-cross-platform.onrender.com/"><strong>JUGAR AHORA ↗</strong></a></p>
+  <p><a><img src="https://img.shields.io/badge/8_juegos-181818?style=flat-square" alt="8 juegos" /></a> <a><img src="https://img.shields.io/badge/Multijugador-online-BAFF39?style=flat-square" alt="Multijugador online" /></a> <a><img src="https://img.shields.io/badge/Web_%C2%B7_Android_%C2%B7_iOS-181818?style=flat-square" alt="Multiplataforma" /></a></p>
 </div>
 
 ---
@@ -19,20 +18,20 @@ No importa si sois de cartas, reflejos, palabras o estrategia: elegid vuestra pr
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/readme/hdp.svg" alt="Portada HDP" width="100%"/><h3>HDP.</h3><b>3–12 jugadores · Humor adulto (+18)</b><p>Completa frases con respuestas absurdas, vota las combinaciones más divertidas y gana haciendo reír al grupo.</p></td>
-<td width="50%" valign="top"><img src="docs/readme/virus.svg" alt="Portada Virus" width="100%"/><h3>Virus!</h3><b>2–6 jugadores · Estrategia</b><p>Reúne órganos sanos, protege tu cuerpo y utiliza virus y tratamientos para adelantarte a los demás.</p></td>
+<td width="50%" valign="top"><a><img src="docs/readme/hdp.svg" alt="Portada HDP" width="100%"/></a><h3>HDP.</h3><b>3–12 jugadores · Humor adulto (+18)</b><p>Completa frases con respuestas absurdas, vota las combinaciones más divertidas y gana haciendo reír al grupo.</p></td>
+<td width="50%" valign="top"><a><img src="docs/readme/virus.svg" alt="Portada Virus" width="100%"/></a><h3>Virus!</h3><b>2–6 jugadores · Estrategia</b><p>Reúne órganos sanos, protege tu cuerpo y utiliza virus y tratamientos para adelantarte a los demás.</p></td>
 </tr>
 <tr>
-<td valign="top"><img src="docs/readme/dobble.svg" alt="Portada Dobble" width="100%"/><h3>Dobble.</h3><b>2–8 jugadores · Velocidad</b><p>Localiza el símbolo compartido entre dos cartas antes que nadie. Tus reflejos deciden la partida.</p></td>
-<td valign="top"><img src="docs/readme/the-mind.svg" alt="Portada The Mind" width="100%"/><h3>The Mind.</h3><b>2–4 jugadores · Cooperación</b><p>Jugad las cartas en orden ascendente sin hablar ni revelar los números. Solo intuición y sincronía.</p></td>
+<td valign="top"><a><img src="docs/readme/dobble.svg" alt="Portada Dobble" width="100%"/></a><h3>Dobble.</h3><b>2–8 jugadores · Velocidad</b><p>Localiza el símbolo compartido entre dos cartas antes que nadie. Tus reflejos deciden la partida.</p></td>
+<td valign="top"><a><img src="docs/readme/the-mind.svg" alt="Portada The Mind" width="100%"/></a><h3>The Mind.</h3><b>2–4 jugadores · Cooperación</b><p>Jugad las cartas en orden ascendente sin hablar ni revelar los números. Solo intuición y sincronía.</p></td>
 </tr>
 <tr>
-<td valign="top"><img src="docs/readme/alto-el-lapiz.svg" alt="Portada Alto el Lápiz" width="100%"/><h3>Alto el Lápiz!</h3><b>2–12 jugadores · Palabras</b><p>Una letra, varias categorías y una carrera por encontrar respuestas antes que los demás.</p></td>
-<td valign="top"><img src="docs/readme/tripulacion-chispa.svg" alt="Portada Tripulación Chispa" width="100%"/><h3>Tripulación Chispa</h3><b>2–6 jugadores · Riesgo · Original</b><p>Explora módulos, acumula energía y decide cuándo retirarte antes de sufrir una sobrecarga. Alcanza siete puntos de energía para ganar.</p></td>
+<td valign="top"><a><img src="docs/readme/alto-el-lapiz.svg" alt="Portada Alto el Lápiz" width="100%"/></a><h3>Alto el Lápiz!</h3><b>2–12 jugadores · Palabras</b><p>Una letra, varias categorías y una carrera por encontrar respuestas antes que los demás.</p></td>
+<td valign="top"><a><img src="docs/readme/tripulacion-chispa.svg" alt="Portada Tripulación Chispa" width="100%"/></a><h3>Tripulación Chispa</h3><b>2–6 jugadores · Riesgo · Original</b><p>Explora módulos, acumula energía y decide cuándo retirarte antes de sufrir una sobrecarga. Alcanza siete puntos de energía para ganar.</p></td>
 </tr>
 <tr>
-<td valign="top"><img src="docs/readme/clave-cero.svg" alt="Portada Clave Cero" width="100%"/><h3>Clave Cero</h3><b>3–8 jugadores · Palabras · Original</b><p>Ayuda al equipo a descubrir la palabra secreta mediante pistas, evitando los términos prohibidos. Cinco rondas cooperativas.</p></td>
-<td valign="top"><img src="docs/readme/orbita.svg" alt="Portada Órbita" width="100%"/><h3>Órbita</h3><b>2–8 jugadores · Intuición · Original</b><p>Interpretad una pista, ajustad cada uno vuestro dial e intentad acercar la estimación del grupo al objetivo secreto durante cinco rondas.</p></td>
+<td valign="top"><a><img src="docs/readme/clave-cero.svg" alt="Portada Clave Cero" width="100%"/></a><h3>Clave Cero</h3><b>3–8 jugadores · Palabras · Original</b><p>Ayuda al equipo a descubrir la palabra secreta mediante pistas, evitando los términos prohibidos. Cinco rondas cooperativas.</p></td>
+<td valign="top"><a><img src="docs/readme/orbita.svg" alt="Portada Órbita" width="100%"/></a><h3>Órbita</h3><b>2–8 jugadores · Intuición · Original</b><p>Interpretad una pista, ajustad cada uno vuestro dial e intentad acercar la estimación del grupo al objetivo secreto durante cinco rondas.</p></td>
 </tr>
 </table>
 
@@ -47,7 +46,7 @@ No importa si sois de cartas, reflejos, palabras o estrategia: elegid vuestra pr
 
 | | Función | Qué puedes hacer |
 | :-- | :-- | :-- |
-| 🔐 | **Tu cuenta** | Crea un perfil local o accede con Google o correo y contraseña. Elige tu nombre de usuario. |
+| 🔐 | **Tu cuenta** | Crea un perfil local o accede con Google (si está habilitado) o correo y contraseña. Elige tu nombre de usuario. |
 | 👤 | **Personalización** | Añade una foto o avatar y consulta tus estadísticas. |
 | 🤝 | **Amigos** | Busca por `@usuario`, comparte enlaces de amistad y acepta solicitudes. |
 | 🔔 | **Notificaciones** | Consulta avisos y solicitudes desde tu perfil; las notificaciones push dependen de la configuración y permisos de cada plataforma. |
@@ -77,7 +76,7 @@ Have a Bite incluye juegos originales y adaptaciones independientes. Los nombres
 ---
 
 <div align="center">
-  <img src="https://raw.githubusercontent.com/paul-23/have-a-bite/master/icon-have-a-bite.png" alt="Have a Bite" width="48" />
+  <h3>△ have a bite.</h3>
   <p><strong>Pick a game. Invite your friends. Take a bite.</strong></p>
   <p>Desarrollado por <a href="https://github.com/paul-23">paul-23</a>.</p>
 </div>
