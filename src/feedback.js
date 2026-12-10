@@ -10,6 +10,7 @@ const voting = phase => ['vote', 'review', 'star'].includes(phase);
 const deal = (game, state) => {
   if (game === 'hdp' && state.phase === 'submit') return state.match + ':' + state.round;
   if (game === 'mind' && state.level > 0) return state.match + ':' + state.level;
+  if (game === 'codicia' && state.round > 0) return state.match + ':' + state.round;
   if (game === 'virus' || game === 'dobble') return state.match;
   return null;
 };

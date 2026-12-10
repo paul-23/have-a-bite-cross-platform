@@ -15,6 +15,12 @@ body {
 body[data-screen=spark] { --accent: #9ef3ce; --wash: #16463f; --hab-bar: #111f27; }
 body[data-screen=clue] { --accent: #ffb999; --wash: #5c2935; --hab-bar: #261b26; }
 body[data-screen=orbit] { --accent: #c4b8ff; --wash: #352d61; --hab-bar: #1a1930; }
+body[data-screen=codicia] {
+  --accent: #ffdc91;
+  --wash: #4c352a;
+  --surface: #28252c;
+  --hab-bar: #211b22;
+}
 header .brand { color: var(--ink); text-decoration: none; }
 main { width: min(100%, 1120px); margin: 0 auto; padding: 18px clamp(14px, 4vw, 42px) 28px; }
 .game-hero {
@@ -157,6 +163,76 @@ summary { color: var(--accent); cursor: pointer; font-weight: 730; }
 .dial-reading { margin: 4px 0 0; text-align: center; color: var(--accent); }
 .game-result { max-width: 550px; margin-block: 10px; }
 .game-result p { margin-block: 5px; color: var(--muted); }
+.codicia-board {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  gap: clamp(9px, 2vw, 17px);
+  align-items: start;
+}
+.codicia-pot {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  padding: clamp(14px, 3vw, 28px);
+  border: 1px solid #fff1ba;
+  border-radius: 20px;
+  background: radial-gradient(ellipse at 50% 15%, #ffe9ae, #eac685);
+  color: #38252d;
+  box-shadow: inset 0 0 0 4px #fff3, 0 12px 30px #130a1b50;
+  animation: card-rise .26s cubic-bezier(.15,.83,.3,1) both;
+}
+.codicia-pot::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: auto -46px -72px auto;
+  width: 185px;
+  aspect-ratio: 1;
+  border: 1px solid #65413022;
+  border-radius: 50%;
+  box-shadow: 0 0 0 16px #65413013, 0 0 0 34px #6541300b;
+  pointer-events: none;
+}
+.codicia-pot svg { width: clamp(78px, 13vw, 129px); aspect-ratio: 1; }
+.codicia-pot h2 { margin: 0; font-size: .88rem; font-weight: 780; }
+.codicia-pot p {
+  margin: 2px 0 0;
+  font-size: clamp(1.7rem, 5vw, 3.26rem);
+  font-weight: 900;
+  letter-spacing: -.06em;
+  line-height: 1;
+}
+.codicia-result h2, .codicia-standings h2 { font-size: clamp(1.3rem, 3vw, 1.82rem); letter-spacing: -.045em; }
+.codicia-result p, .codicia-standings p { margin: 4px 0; font-size: .92rem; color: var(--muted); }
+.codicia-bust { background: linear-gradient(140deg, #552e3a, var(--surface) 66%); border-color: #efaa9d73; }
+.codicia-bust h2 { color: #ffd1c2; }
+.codicia-choice { display: grid; gap: 7px; margin-top: 12px; }
+.codicia-choice input { width: 100%; min-height: 40px; margin: 0; accent-color: var(--accent); cursor: ew-resize; }
+.codicia-steps { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 6px; }
+.codicia-steps button { padding: 0; font-size: 1.2rem; }
+.codicia-amount { font-size: clamp(1.45rem, 4vw, 2.2rem); color: var(--accent); font-weight: 840; text-align: center; }
+.codicia-tally { display: grid; gap: 6px; padding: 0; margin: 10px 0 0; list-style: none; }
+.codicia-tally li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 10px;
+  border: 1px solid #ffffff15;
+  border-radius: 9px;
+  background: #ffffff08;
+  padding: 7px 9px;
+  font-size: .85rem;
+  overflow-wrap: anywhere;
+}
+.codicia-tally strong { flex: 1 1 90px; }
+.codicia-tally span { color: var(--muted); }
+.codicia-tally b { color: var(--accent); }
+.codicia-tally .codicia-winner { border-color: #ffdc918c; background: #ffdc9119; }
+.codicia-standings { grid-column: 1 / -1; }
+[data-screen=codicia] :is(button,input):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 @media (hover:hover) {
   button:not(:disabled):hover { background-color: #ffffff28; transform: translateY(-1px); }
   button.primary:not(:disabled):hover { background: color-mix(in srgb,var(--accent),white 18%); }
@@ -168,10 +244,11 @@ summary { color: var(--accent); cursor: pointer; font-weight: 730; }
   .game-roster li { padding: 6px; gap: 5px; }
   .game-roster .hab-avatar { width: 25px; height: 25px; font-size: .7rem; }
   .clue-board { grid-template-columns: minmax(0,1fr); }
+  .codicia-board { grid-template-columns: minmax(0,1fr); }
   .clue-card { min-height: 0; }
   .clue-card svg { float: right; width: 60px; height: 60px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .spark-card,.clue-card,.dial-reveal { animation: none; }
+  .spark-card,.clue-card,.dial-reveal,.codicia-pot { animation: none; }
   button { transition: none; }
 }

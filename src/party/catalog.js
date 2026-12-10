@@ -17,6 +17,11 @@ export const partyCatalog = {
     description: 'Una pista para todo el equipo. Cada persona gira el dial y el grupo intenta acercarse al punto secreto.',
     rules: 'En cada una de las cinco rondas, una persona ve el punto objetivo en un eje y da una pista sin cifras, en voz alta o por escrito. Cada compañero mueve el dial y confirma su propia posición. Se revela la mediana del grupo y se ganan hasta tres puntos según la distancia al objetivo. El equipo gana con ocho puntos.'
   },
+  codicia: {
+    title: 'Codicia', mark: '⬢', players: '3–8 jugadores', genre: 'Faroleo',
+    description: 'Un botín y muchas manos. Elegid en secreto cuánto os lleváis. Si entre todos pedís demasiado, nadie cobra.',
+    rules: 'Jugad seis rondas. En cada una, elige en secreto cuántas monedas quieres, incluso cero. Cuando toda la mesa confirme, se revelan las cantidades. Si la suma supera el botín, nadie cobra. Si alcanza o queda por debajo del límite, cada persona cobra lo que pidió. Gana quien acumule más monedas; si hay empate en cabeza, se comparte la victoria.'
+  },
   'bite-party': {
     title: 'Bite Party', mark: '✦', players: '2–12 jugadores', genre: '14 minijuegos',
     description: 'Una sala para leer la mesa, improvisar, reírse y descubrir quién conoce mejor al grupo.',

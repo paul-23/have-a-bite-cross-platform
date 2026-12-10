@@ -45,13 +45,19 @@ function orbitArt() {
   </svg>`;
 }
 
+function codiciaArt(base) {
+  return `<div class="art-card art-card--left art-card--codicia-coin"><span class="art-card-caption">Monedas</span>${icon(base, 'coin')}<span class="art-card-caption">Pide</span></div>
+  <div class="art-card art-card--right art-card--codicia-seal"><span class="art-card-caption">Secreto</span><strong>?</strong><span class="art-card-caption">Sella</span></div>
+  <div class="art-card art-card--center art-card--codicia-main"><span class="art-card-caption">Codicia</span>${icon(base, 'treasure')}<span class="art-card-caption">Botín</span></div>`;
+}
+
 function bitePartyArt() {
   return `<div class="art-card art-card--left art-card--party-quiz"><span class="art-card-caption">Quiz</span><strong>ϟ</strong><span class="art-card-caption">A · B · C</span></div>
   <div class="art-card art-card--right art-card--party-meme"><span class="art-card-caption">Memes</span><strong>☺</strong><span class="art-card-caption">Vota</span></div>
   <div class="art-card art-card--center art-card--party-main"><span class="art-card-caption">Bite</span><strong>✦</strong><span class="art-card-caption">Party</span></div>`;
 }
 
-const artwork = { spark: sparkArt, clue: clueArt, orbit: orbitArt, 'bite-party': bitePartyArt };
+const artwork = { spark: sparkArt, clue: clueArt, orbit: orbitArt, codicia: codiciaArt, 'bite-party': bitePartyArt };
 
 export function partyArt(id, assetBase) {
   return `<div class="party-art party-art--${id}" aria-hidden="true">

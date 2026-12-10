@@ -134,7 +134,9 @@ function renderRoster(s) {
     info.append(node('strong', player.name + (player.id === s.me ? ' (tú)' : '')));
     let detail = player.id === s.host ? 'Anfitrión' : 'En sala';
     if (typeof player.hull === 'number') detail = '↯ ' + player.score + ' · ' + player.hull + ' fusibles';
-    if (s.committed?.includes(player.id)) detail = 'Posición fijada';
+    if (game === 'codicia' && typeof player.score === 'number') {
+      detail = coins(player.score) + (s.phase === 'claim' && s.committed.includes(player.id) ? ' · Sellado' : '');
+    } else if (s.committed?.includes(player.id)) detail = 'Posición fijada';
     info.append(node('small', player.online ? detail : 'Sin conexión'));
     item.append(mobile.avatar(player.profile || player), info);
     return item;
@@ -231,6 +233,107 @@ function orbitBoard(s) {
   return [];
 }
 
+function coins(amount) { return amount + (amount === 1 ? ' moneda' : ' monedas'); }
+
+function codiciaSelector(loot) {
+  const form = node('form', undefined, 'codicia-choice');
+  const slider = node('input');
+  slider.type = 'range';
+  slider.min = '0';
+  slider.max = String(loot);
+  slider.value = '0';
+  slider.setAttribute('aria-label', 'Monedas que quieres pedir');
+  const amount = node('output', coins(0), 'codicia-amount');
+  const decrement = node('button', '−');
+  decrement.type = 'button';
+  decrement.setAttribute('aria-label', 'Quitar una moneda');
+  const increment = node('button', '+');
+  increment.type = 'button';
+  increment.setAttribute('aria-label', 'Añadir una moneda');
+  const update = () => {
+    amount.value = coins(slider.valueAsNumber);
+    decrement.disabled = slider.valueAsNumber === 0;
+    increment.disabled = slider.valueAsNumber === loot;
+  };
+  decrement.onclick = () => { slider.stepDown(); update(); };
+  increment.onclick = () => { slider.stepUp(); update(); };
+  slider.oninput = update;
+  update();
+  const steps = node('div', undefined, 'codicia-steps');
+  steps.append(decrement, amount, increment);
+  const confirm = node('button', 'Sellar mi elección', 'primary');
+  confirm.type = 'submit';
+  confirm.dataset.card = '';
+  form.append(steps, slider, confirm);
+  form.onsubmit = event => {
+    event.preventDefault();
+    send('lock', { value: slider.valueAsNumber });
+  };
+  return form;
+}
+
+function codiciaRecap(s) {
+  const { bust, total, claims } = s.recap;
+  const box = node('section', undefined, 'game-panel codicia-result');
+  box.classList.toggle('codicia-bust', bust);
+  const heading = bust ? 'Demasiada codicia' : total === 0 ? 'Botín intacto' : 'Botín repartido';
+  box.append(node('h2', heading), node('p', coins(total) + ' pedidas de ' + s.loot + ' disponibles.'
+    + (bust ? ' Nadie cobra.' : ' Cada persona cobra lo que pidió.')));
+  const list = node('ul', undefined, 'codicia-tally');
+  for (const claim of claims) {
+    const row = node('li');
+    row.append(node('strong', claim.name + (claim.id === s.me ? ' (tú)' : '')),
+      node('span', 'Pidió ' + claim.amount), node('b', '+' + claim.paid));
+    list.append(row);
+  }
+  box.append(list);
+  return box;
+}
+
+function codiciaStandings(s) {
+  const panel = node('section', undefined, 'game-panel codicia-standings');
+  panel.append(node('h2', 'Marcador final'));
+  let headline = 'El cofre ganó esta vez. Nadie se llevó monedas.';
+  if (s.winners.length === 1) headline = person(s, s.winners[0]) + ' se lleva la victoria.';
+  else if (s.winners.length > 1) headline = 'Empate en cabeza. La victoria se comparte.';
+  panel.append(node('p', headline));
+  const list = node('ol', undefined, 'codicia-tally');
+  for (const player of [...s.players].sort((a, b) => b.score - a.score)) {
+    const row = node('li');
+    if (s.winners.includes(player.id)) row.className = 'codicia-winner';
+    row.append(node('strong', player.name), node('b', coins(player.score)));
+    list.append(row);
+  }
+  panel.append(list);
+  return panel;
+}
+
+function codiciaBoard(s) {
+  const status = 'Ronda ' + s.round + ' de ' + s.rounds + (s.phase === 'claim'
+    ? ' · ' + s.committed.length + '/' + s.players.length + ' elecciones selladas' : '');
+  if ($('game-status').textContent !== status) $('game-status').textContent = status;
+  showScene('codicia:' + JSON.stringify([s.match, s.round, s.phase, s.selection, s.players.length]), () => {
+    const board = node('div', undefined, 'codicia-board');
+    const pot = node('section', undefined, 'codicia-pot');
+    pot.append(art('treasure'), node('h2', 'Botín de la ronda'), node('p', coins(s.loot)));
+    board.append(pot);
+    if (s.recap) board.append(codiciaRecap(s));
+    else {
+      const panel = node('section', undefined, 'game-panel codicia-result');
+      if (s.selection === undefined) {
+        panel.append(node('h2', '¿Cuánto te llevas?'), node('p', 'Solo tú ves tu elección hasta que toda la mesa confirme.'),
+          codiciaSelector(s.loot));
+      } else {
+        panel.append(node('h2', 'Elección sellada'), node('p', 'Has pedido ' + coins(s.selection) + '. Esperando al resto de la mesa.'));
+      }
+      board.append(panel);
+    }
+    if (s.phase === 'finished') board.append(codiciaStandings(s));
+    return board;
+  });
+  return s.phase === 'result' ? nextButtons(s) : [];
+}
+
 function renderHints(s) {
   const hints = s.matchClosed ? [] : s.clues ?? [];
   const prompt = game === 'orbit' && !hints.length && !s.matchClosed && s.phase === 'clue'
@@ -271,7 +374,7 @@ function render(s) {
   let controls = [];
   $('room-intro').hidden = s.phase !== 'lobby';
   if (s.phase === 'lobby') {
-    const min = game === 'clue' ? 3 : 2;
+    const min = game === 'clue' || game === 'codicia' ? 3 : 2;
     $('game-status').textContent = s.players.length < min ? 'Hacen falta ' + min + ' jugadores.' : 'La mesa está preparada.';
     showScene('lobby', () => document.createDocumentFragment());
     if (s.host === s.me) controls.push(action('Empezar partida', 'start', undefined, true,
@@ -280,8 +383,9 @@ function render(s) {
     $('game-status').textContent = 'Partida cerrada';
     showScene('closed', () => node('p', 'Podéis volver a la sala para empezar otra partida.', 'game-panel'));
   } else {
-    controls = game === 'spark' && s.phase === 'finished' ? [] : { spark: sparkBoard, clue: clueBoard, orbit: orbitBoard }[game](s);
-    if (s.phase === 'finished') {
+    controls = game === 'spark' && s.phase === 'finished' ? []
+      : { spark: sparkBoard, clue: clueBoard, orbit: orbitBoard, codicia: codiciaBoard }[game](s);
+    if (s.phase === 'finished' && game !== 'codicia') {
       $('game-status').textContent = game === 'spark' ? person(s, s.winner) + ' gana la expedición.'
         : (s.won ? '¡Objetivo cumplido!' : 'Objetivo pendiente') + ' · ' + s.points + '/' + s.goal + ' puntos';
       if (game === 'spark') showScene('spark-finished', () => {

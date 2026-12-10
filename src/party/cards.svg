@@ -1,4 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="treasure" viewBox="0 0 120 120">
+    <path d="M22 78h77v25H22z" fill="#80472d" stroke="#482c2b" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M85 74c10-8 12-23 4-32L70 24c-7-6-17-7-25-3L18 37l30 36z" fill="#704939" stroke="#482c2b" stroke-width="3" stroke-linejoin="round"/>
+    <path d="m18 37 29-14c8-4 18-3 25 4l19 18-39 17z" fill="#a96b39" stroke="#482c2b" stroke-width="3" stroke-linejoin="round"/>
+    <path d="m23 35 6-3 34 25-8 4zm39-13 9 2 20 19-9 4z" fill="#f7bc62"/>
+    <path d="m20 70 41-17 42 17-28 16z" fill="#58362b" stroke="#482c2b" stroke-width="3" stroke-linejoin="round"/>
+    <g fill="#f8cc6f" stroke="#714125" stroke-width="2">
+      <ellipse cx="66" cy="61" rx="13" ry="6"/><ellipse cx="48" cy="67" rx="13" ry="6"/>
+      <ellipse cx="80" cy="69" rx="13" ry="6"/><ellipse cx="59" cy="73" rx="13" ry="6"/>
+      <ellipse cx="66" cy="56" rx="12" ry="5"/>
+    </g>
+    <path d="M20 70h83v22c0 8-4 11-11 11H31c-7 0-11-3-11-11z" fill="#ad6b36" stroke="#482c2b" stroke-width="3"/>
+    <path d="M21 71h81v8H21zm8 8h7v22h-7zm58 0h7v22h-7z" fill="#f6bf66"/>
+    <rect x="55" y="78" width="13" height="14" rx="3" fill="#ffe6a3" stroke="#75492c" stroke-width="2"/>
+    <path d="M61.5 83v4" stroke="#704125" stroke-width="2" stroke-linecap="round"/>
+    <path d="M12 52h8m-4-4v8m79-34h10m-5-5v10M50 10h6m-3-3v6" fill="none" stroke="#ffdf8a" stroke-width="3" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="coin" viewBox="0 0 120 120">
+    <circle cx="65" cy="64" r="37" fill="#aa6a43" stroke="#4b2d2c" stroke-width="3"/>
+    <circle cx="59" cy="58" r="37" fill="#ffd173" stroke="#4b2d2c" stroke-width="3"/>
+    <circle cx="59" cy="58" r="29" fill="#f6b85d" stroke="#fff0a5" stroke-width="3"/>
+    <path d="M59 38q3 15 18 20-15 5-18 20-4-15-19-20 15-5 19-20z" fill="#ffeb9d" stroke="#9b5838" stroke-width="2.5" stroke-linejoin="round"/>
+  </symbol>
   <symbol id="robot" viewBox="0 0 120 120">
     <g stroke="#c6ffef" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
       <path d="M21 57h-8m93 0h-8M29 27l-7-8m76 8 7-8M26 88l-9 8m78-8 9 8" fill="none" opacity=".6"/>

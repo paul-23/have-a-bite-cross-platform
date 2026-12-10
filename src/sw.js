@@ -1,4 +1,4 @@
-const invitation = /^\/invite-(hdp|virus|dobble|mind|stop|spark|clue|orbit|bite-party)\.html\?room=[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
+const invitation = /^\/invite-(hdp|virus|dobble|mind|stop|spark|clue|orbit|codicia|bite-party)\.html\?room=[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
 const notificationPath = path => path === '/?notifications=1' || invitation.test(path);
 
 self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));

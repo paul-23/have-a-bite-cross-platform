@@ -9,6 +9,7 @@ import { partyCatalog, partyIds } from '../src/party/catalog.js';
 import { spark } from './party/spark.js';
 import { clue } from './party/clue.js';
 import { orbit } from './party/orbit.js';
+import { codicia } from './party/codicia.js';
 import { check } from './party/rules.js';
 import { biteParty } from './bite-party/game.js';
 
@@ -48,14 +49,14 @@ function classGame(Game, actions, extra = {}) {
   };
 }
 
-function simpleGame({ maxPlayers, maxName, player, remove, state, actions, winners }) {
+function simpleGame({ maxPlayers, maxName, player, remove, state, actions, winners, competitive }) {
   const rooms = new Map();
   function newPlayer(name) {
     if (typeof name !== 'string' || !name.trim()) throw Error('Escribe tu nombre.');
     return player(name.trim().slice(0, maxName));
   }
   return {
-    ...standardLifecycle, rooms, closeEvent: 'closed', state, actions, winners,
+    ...standardLifecycle, rooms, closeEvent: 'closed', state, actions, winners, competitive,
     newRoom(d) {
       const code = roomCode(code => rooms.has(code));
       const p = newPlayer(d.name);
@@ -109,6 +110,7 @@ function partyGame(rules) {
       };
     },
     winners: rules.winners,
+    competitive: rules.competitive,
     actions: {
       start: run((room, player) => {
         check(room.phase === 'lobby' && room.host === player.id);
@@ -153,7 +155,7 @@ export function createGames() {
 
   return {
     hdp: hdpGame,
-    spark: partyGame(spark), clue: partyGame(clue), orbit: partyGame(orbit),
+    spark: partyGame(spark), clue: partyGame(clue), orbit: partyGame(orbit), codicia: partyGame(codicia),
     'bite-party': biteParty(simpleGame),
     mind: classGame(mind.Game, {
       start: 'start', ready: 'ready', play: 'play', pause: 'pause', star: 'star', vote: 'vote',
