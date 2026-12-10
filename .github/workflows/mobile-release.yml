@@ -1,0 +1,80 @@
+name: Publicar release de Android e iOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Versión de la release (por ejemplo, v2.0.3)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  android:
+    uses: ./.github/workflows/android-apk.yml
+    secrets:
+      ANDROID_GOOGLE_SERVICES_JSON: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON }}
+
+  ios:
+    uses: ./.github/workflows/ios-ipa.yml
+
+  publish:
+    name: Publicar los dos instaladores
+    needs: [android, ios]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: AndroidHaveABite.apk
+          path: release
+          skip-decompress: true
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: iOSHaveABite.ipa
+          path: release
+          skip-decompress: true
+
+      - name: Crear la release en GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        shell: bash
+        run: |
+          tag_ref="refs/tags/$RELEASE_TAG"
+          if [[ -z "$RELEASE_TAG" || "$RELEASE_TAG" == -* ]] || ! git check-ref-format "$tag_ref"; then
+            echo 'La etiqueta no es válida. Usa una versión como v2.0.3.' >&2
+            exit 1
+          fi
+
+          # GitHub ignora --target si la etiqueta ya existe. Comprueba también las etiquetas anotadas.
+          tag_refs=$(git ls-remote --tags "$GITHUB_SERVER_URL/$GH_REPO.git" "$tag_ref" "$tag_ref^{}")
+          tag_sha=$(awk 'NF { sha = $1 } END { print sha }' <<< "$tag_refs")
+          if [[ -n "$tag_sha" && "$tag_sha" != "$GITHUB_SHA" ]]; then
+            echo "La etiqueta $RELEASE_TAG ya apunta a otro commit. Usa una versión nueva." >&2
+            exit 1
+          fi
+
+          for installer in release/AndroidHaveABite.apk release/iOSHaveABite.ipa; do
+            if [[ ! -s "$installer" ]]; then
+              echo "Falta el instalador $installer." >&2
+              exit 1
+            fi
+          done
+
+          release_url=$(gh release create "$RELEASE_TAG" \
+            --target "$GITHUB_SHA" \
+            --title "Have a Bite $RELEASE_TAG" \
+            --notes 'Android incluye un APK de pruebas. El IPA de iOS se distribuye sin firmar para AltStore.' \
+            release/AndroidHaveABite.apk release/iOSHaveABite.ipa)
+          printf '[Abrir la release](%s)\n' "$release_url" >> "$GITHUB_STEP_SUMMARY"
