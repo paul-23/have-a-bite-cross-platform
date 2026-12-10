@@ -1,8 +1,8 @@
 <div align="center">
-  <h1>△ have a bite.</h1>
+  <h1><a><img src="docs/readme/brand.svg" width="390" alt="Have a Bite" /></a></h1>
   <p><strong>TU GRUPO. TUS REGLAS. TU MESA.</strong></p>
   <p>Ocho juegos. Una mesa virtual. Infinitas excusas para jugar otra ronda.</p>
-  <p><a href="https://have-a-bite-cross-platform.onrender.com/"><strong>JUGAR AHORA ↗</strong></a></p>
+  <p><a href="https://have-a-bite-cross-platform.onrender.com/"><img src="docs/readme/play.svg" width="260" alt="Jugar ahora" /></a></p>
   <p><a><img src="https://img.shields.io/badge/8_juegos-181818?style=flat-square" alt="8 juegos" /></a> <a><img src="https://img.shields.io/badge/Multijugador-online-BAFF39?style=flat-square" alt="Multijugador online" /></a> <a><img src="https://img.shields.io/badge/Web_%C2%B7_Android_%C2%B7_iOS-181818?style=flat-square" alt="Multiplataforma" /></a></p>
 </div>
 
@@ -18,20 +18,20 @@ No importa si sois de cartas, reflejos, palabras o estrategia: elegid vuestra pr
 
 <table>
 <tr>
-<td width="50%" valign="top"><a><img src="docs/readme/hdp.svg" alt="Portada HDP" width="100%"/></a><h3>HDP.</h3><b>3–12 jugadores · Humor adulto (+18)</b><p>Completa frases con respuestas absurdas, vota las combinaciones más divertidas y gana haciendo reír al grupo.</p></td>
-<td width="50%" valign="top"><a><img src="docs/readme/virus.svg" alt="Portada Virus" width="100%"/></a><h3>Virus!</h3><b>2–6 jugadores · Estrategia</b><p>Reúne órganos sanos, protege tu cuerpo y utiliza virus y tratamientos para adelantarte a los demás.</p></td>
+<td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/hdp/index.html"><img src="docs/readme/hdp.svg" width="480" alt="HDP. — 3–12 jugadores · Humor adulto (+18). Completa frases con respuestas absurdas, vota las combinaciones más divertidas y gana haciendo reír al grupo. Jugar ahora" /></a></td>
+<td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/virus/index.html"><img src="docs/readme/virus.svg" width="480" alt="Virus! — 2–6 jugadores · Estrategia. Reúne órganos sanos, protege tu cuerpo y utiliza virus y tratamientos para adelantarte a los demás. Jugar ahora" /></a></td>
 </tr>
 <tr>
-<td valign="top"><a><img src="docs/readme/dobble.svg" alt="Portada Dobble" width="100%"/></a><h3>Dobble.</h3><b>2–8 jugadores · Velocidad</b><p>Localiza el símbolo compartido entre dos cartas antes que nadie. Tus reflejos deciden la partida.</p></td>
-<td valign="top"><a><img src="docs/readme/the-mind.svg" alt="Portada The Mind" width="100%"/></a><h3>The Mind.</h3><b>2–4 jugadores · Cooperación</b><p>Jugad las cartas en orden ascendente sin hablar ni revelar los números. Solo intuición y sincronía.</p></td>
+<td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/dobble/index.html"><img src="docs/readme/dobble.svg" width="480" alt="Dobble. — 2–8 jugadores · Velocidad. Localiza el símbolo compartido entre dos cartas antes que nadie. Tus reflejos deciden la partida. Jugar ahora" /></a></td>
+<td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/mind/index.html"><img src="docs/readme/the-mind.svg" width="480" alt="The Mind. — 2–4 jugadores · Cooperación. Jugad las cartas en orden ascendente sin hablar ni revelar los números. Solo intuición y sincronía. Jugar ahora" /></a></td>
 </tr>
 <tr>
-<td valign="top"><a><img src="docs/readme/alto-el-lapiz.svg" alt="Portada Alto el Lápiz" width="100%"/></a><h3>Alto el Lápiz!</h3><b>2–12 jugadores · Palabras</b><p>Una letra, varias categorías y una carrera por encontrar respuestas antes que los demás.</p></td>
-<td valign="top"><a><img src="docs/readme/tripulacion-chispa.svg" alt="Portada Tripulación Chispa" width="100%"/></a><h3>Tripulación Chispa</h3><b>2–6 jugadores · Riesgo · Original</b><p>Explora módulos, acumula energía y decide cuándo retirarte antes de sufrir una sobrecarga. Alcanza siete puntos de energía para ganar.</p></td>
+<td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/stop/index.html"><img src="docs/readme/alto-el-lapiz.svg" width="480" alt="Alto el Lápiz! — 2–12 jugadores · Palabras. Una letra, varias categorías y una carrera por encontrar respuestas antes que los demás. Jugar ahora" /></a></td>
+<td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/spark/index.html"><img src="docs/readme/tripulacion-chispa.svg" width="480" alt="Tripulación Chispa — 2–6 jugadores · Riesgo · Original. Explora módulos, acumula energía y decide cuándo retirarte antes de sufrir una sobrecarga. Alcanza siete puntos de energía para ganar. Jugar ahora" /></a></td>
 </tr>
 <tr>
-<td valign="top"><a><img src="docs/readme/clave-cero.svg" alt="Portada Clave Cero" width="100%"/></a><h3>Clave Cero</h3><b>3–8 jugadores · Palabras · Original</b><p>Ayuda al equipo a descubrir la palabra secreta mediante pistas, evitando los términos prohibidos. Cinco rondas cooperativas.</p></td>
-<td valign="top"><a><img src="docs/readme/orbita.svg" alt="Portada Órbita" width="100%"/></a><h3>Órbita</h3><b>2–8 jugadores · Intuición · Original</b><p>Interpretad una pista, ajustad cada uno vuestro dial e intentad acercar la estimación del grupo al objetivo secreto durante cinco rondas.</p></td>
+<td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/clue/index.html"><img src="docs/readme/clave-cero.svg" width="480" alt="Clave Cero — 3–8 jugadores · Palabras · Original. Ayuda al equipo a descubrir la palabra secreta mediante pistas, evitando los términos prohibidos. Cinco rondas cooperativas. Jugar ahora" /></a></td>
+<td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/orbit/index.html"><img src="docs/readme/orbita.svg" width="480" alt="Órbita — 2–8 jugadores · Intuición · Original. Interpretad una pista, ajustad cada uno vuestro dial e intentad acercar la estimación del grupo al objetivo secreto durante cinco rondas. Jugar ahora" /></a></td>
 </tr>
 </table>
 
