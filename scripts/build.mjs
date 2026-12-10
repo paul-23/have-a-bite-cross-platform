@@ -2,6 +2,7 @@ import { partyCatalog, partyIds } from '../src/party/catalog.js';
 import { gameShareDetails } from '../src/mobile-utils.js';
 import { partyArt } from './party-art.mjs';
 import { build, transform } from 'esbuild';
+import { createHash } from 'node:crypto';
 import { cp, mkdir, rm, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -38,9 +39,13 @@ const textFields = fields => Object.fromEntries(Object.entries(fields).map(([key
 const previewWidth = 1200, previewHeight = 630;
 const lobbyShareTitle = 'Have a Bite';
 const lobbyShareDescription = 'Reúne a tus amigos y elige entre ocho juegos para jugar en línea.';
+const previewVersions = Object.fromEntries(await Promise.all(['lobby', ...games, ...partyIds].map(async id => {
+  const asset = await readFile(at('link-site', 'previews', `${id}.png`));
+  return [id, createHash('sha256').update(asset).digest('hex').slice(0, 12)];
+})));
 
 function shareMetadata(id, title, description) {
-  const image = escape(new URL(`/previews/${id}.png`, origin).href);
+  const image = escape(new URL(`/previews/${id}.png?v=${previewVersions[id]}`, origin).href);
   const alt = escape(id === 'lobby' ? 'Icono de Have a Bite' : `Ilustración de ${title}`);
   const name = escape(id === 'lobby' ? title : `${title} · Have a Bite`);
   const summary = escape(description);

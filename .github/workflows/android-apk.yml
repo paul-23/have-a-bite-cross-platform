@@ -55,9 +55,17 @@ jobs:
         working-directory: android
         run: bash ./gradlew --no-daemon :app:assembleDebug
 
-      - uses: actions/upload-artifact@v6
+      - name: Preparar archivo para descargar
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/have-a-bite-android.apk"
+
+      - uses: actions/upload-artifact@v7
+        id: upload
         with:
-          name: HaveABite-Android-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ runner.temp }}/have-a-bite-android.apk
+          archive: false
           if-no-files-found: error
-          compression-level: 0
+
+      - name: Enlace de descarga
+        env:
+          DOWNLOAD_URL: ${{ steps.upload.outputs.artifact-url }}
+        run: printf '[Descargar have-a-bite-android.apk](%s)\n' "$DOWNLOAD_URL" >> "$GITHUB_STEP_SUMMARY"

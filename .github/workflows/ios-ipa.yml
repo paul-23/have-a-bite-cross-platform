@@ -15,7 +15,10 @@ jobs:
           cache: npm
 
       - run: npm ci
-      - run: npm run ios:sync
+      - name: Compilar la web y sincronizar Capacitor
+        env:
+          HAB_PUBLIC_ORIGIN: ${{ vars.HAB_PUBLIC_ORIGIN }}
+        run: npm run ios:sync
 
       - name: Archive sin firma
         run: |
@@ -31,11 +34,20 @@ jobs:
 
       - name: Empaquetar IPA
         run: |
+          stage=$(mktemp -d "$RUNNER_TEMP/ipa.XXXXXX")
+          cd "$stage"
           mkdir Payload
           cp -R "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app" Payload/
-          zip -qr HaveABite.ipa Payload
+          zip -qr "$RUNNER_TEMP/have-a-bite-ios.ipa" Payload
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
+        id: upload
         with:
-          name: HaveABite-ipa
-          path: HaveABite.ipa
+          path: ${{ runner.temp }}/have-a-bite-ios.ipa
+          archive: false
+          if-no-files-found: error
+
+      - name: Enlace de descarga
+        env:
+          DOWNLOAD_URL: ${{ steps.upload.outputs.artifact-url }}
+        run: printf '[Descargar have-a-bite-ios.ipa](%s)\n' "$DOWNLOAD_URL" >> "$GITHUB_STEP_SUMMARY"
