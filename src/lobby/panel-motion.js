@@ -1,4 +1,4 @@
-export function createPanelMotion(dialog, { scroller, tabs, grip, step, preview }) {
+export function createPanelMotion(dialog, { scroller, tabs, grip, step, dragTabs, endTabDrag }) {
   const root = document.documentElement;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let closeTimer, gesture, backdropPress, scrollLock;
@@ -61,7 +61,7 @@ export function createPanelMotion(dialog, { scroller, tabs, grip, step, preview 
   dialog.addEventListener('close', () => {
     if (dialog.open) return;
     clearTimeout(closeTimer);
-    if (gesture?.inTabs && gesture.axis === 'tab') preview(null);
+    if (gesture?.inTabs && gesture.axis === 'tab') endTabDrag(false);
     gesture = null;
     backdropPress = false;
     dialog.classList.remove('is-closing', 'is-entering');
@@ -91,7 +91,6 @@ export function createPanelMotion(dialog, { scroller, tabs, grip, step, preview 
     return {
       x: point.clientX, y: point.clientY,
       inTabs: tabs.contains(target), inBody: scroller.contains(target),
-      onSelectedTab: Boolean(target.closest('[role=tab][aria-selected=true]')),
       atTop: scroller.scrollTop <= 1,
       dx: 0, dy: 0, axis: null
     };
@@ -112,7 +111,7 @@ export function createPanelMotion(dialog, { scroller, tabs, grip, step, preview 
     }
     if (g.axis === 'native' || (g.axis === 'dismiss' && !event.cancelable)) return;
     if (event.cancelable) event.preventDefault();
-    if (g.axis === 'tab' && g.inTabs) preview(g.onSelectedTab ? g.dx : -g.dx);
+    if (g.axis === 'tab' && g.inTabs) dragTabs(point.clientX, g.x);
     if (g.axis === 'dismiss' && !reduced.matches) {
       dialog.classList.remove('is-entering');
       dialog.classList.add('is-dragging');
@@ -122,7 +121,7 @@ export function createPanelMotion(dialog, { scroller, tabs, grip, step, preview 
 
   function finish(cancelled = false) {
     if (!gesture) return;
-    const { axis, dx, dy, inTabs, onSelectedTab } = gesture;
+    const { axis, dx, dy, inTabs } = gesture;
     gesture = null;
     if (!cancelled && axis === 'dismiss' && dy >= 75) {
       close();
@@ -130,8 +129,8 @@ export function createPanelMotion(dialog, { scroller, tabs, grip, step, preview 
     }
     resetDrag();
     if (axis === 'tab') {
-      if (!cancelled && Math.abs(dx) >= 44) step(Math.sign(onSelectedTab ? dx : -dx));
-      if (inTabs) preview(null);
+      if (inTabs) endTabDrag(!cancelled);
+      else if (!cancelled && Math.abs(dx) >= 44) step(dx < 0 ? 1 : -1);
     }
   }
 
@@ -145,7 +144,13 @@ export function createPanelMotion(dialog, { scroller, tabs, grip, step, preview 
   dialog.addEventListener('touchmove', event => {
     if (event.touches.length === 1) move(event.touches[0], event);
   }, { passive: false });
-  dialog.addEventListener('touchend', () => finish(), { passive: true });
+  dialog.addEventListener('touchend', event => {
+    if (gesture?.inTabs && gesture.axis === 'tab') {
+      if (event.cancelable) event.preventDefault();
+      if (event.changedTouches.length) dragTabs(event.changedTouches[0].clientX, gesture.x);
+    }
+    finish();
+  }, { passive: false });
   dialog.addEventListener('touchcancel', () => finish(true), { passive: true });
 
   grip.addEventListener('pointerdown', event => {

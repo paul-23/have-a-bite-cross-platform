@@ -308,7 +308,7 @@ test('usuario único, invitaciones persistentes, limpieza de avisos y cierre de 
   await action(resumed, 'resume', room);
   assert.deepEqual((await state(resumed, s => s.code === room.code)).invitedFriends, [b.id]);
   await action(resumed, 'inviteFriend', { friend: b.id });
-  assert.deepEqual(await f.api(path, 'GET', undefined, b.token), []);
+  assert.deepEqual((await f.api(path, 'GET', undefined, b.token)).map(item => item.id), [notice.id]);
   const link = await f.api('/profile/link', 'POST', undefined, a.token);
   const linked = await f.api('/profile/claim', 'POST', { code: link.code });
   assert.equal(linked.username, a.username);
@@ -434,6 +434,55 @@ test('las solicitudes solo se resuelven desde la cuenta receptora y sobreviven a
   assert.equal((await f.api('/friends', 'GET', undefined, b.token))[0].id, a.id);
 });
 
+test('las invitaciones sobreviven a limpiar, permiten rechazar y reenviar, y caducan al cerrar la sala', async t => {
+  const f = await fixture(t);
+  const a = await profile(f, 'Alba');
+  const b = await profile(f, 'Bruno');
+  const c = await profile(f, 'Celia');
+  await acceptFriend(f, a, b);
+  const inbox = () => f.api('/notifications', 'GET', undefined, b.token);
+  let sender = await f.peer('virus', a);
+  let recipient = await f.peer('platform', b);
+  const room = await action(sender, 'create', { name: a.name });
+  const invite = async () => {
+    const incoming = once(recipient, 'notification');
+    await action(sender, 'inviteFriend', { friend: b.id });
+    const [notice] = await incoming;
+    assert.equal(notice.type, 'invite');
+    return notice;
+  };
+  const first = await invite();
+  await action(sender, 'inviteFriend', { friend: b.id });
+  assert.deepEqual((await inbox()).map(notice => notice.id), [first.id]);
+  await f.api(`/notifications/${first.id}`, 'DELETE', undefined, b.token, 204);
+  await f.api('/notifications', 'DELETE', undefined, b.token, 204);
+  await f.api(`/notifications/${first.id}/respond`, 'POST', { accept: false }, c.token, 404);
+  assert.deepEqual((await inbox()).map(notice => notice.id), [first.id]);
+  await f.restart();
+  assert.deepEqual((await inbox()).map(notice => notice.id), [first.id]);
+  sender = await f.peer('virus', a);
+  recipient = await f.peer('platform', b);
+  await action(sender, 'resume', room);
+  await state(sender, s => s.invitedFriends.includes(b.id));
+  const rejected = once(recipient, 'notificationRemoved');
+  await f.api(`/notifications/${first.id}/respond`, 'POST', { accept: false }, b.token, 204);
+  assert.deepEqual(await rejected, [first.id]);
+  await state(sender, s => !s.invitedFriends.includes(b.id));
+  const second = await invite();
+  assert.notEqual(second.id, first.id);
+  await f.api(`/notifications/${first.id}/respond`, 'POST', { accept: true }, b.token, 404);
+  assert.deepEqual(await f.api(`/notifications/${second.id}/respond`, 'POST', { accept: true }, b.token), { game: 'virus', room: room.code });
+  assert.deepEqual(await inbox(), []);
+  await action(sender, 'leave');
+  await action(sender, 'create', { name: a.name });
+  const expiring = await invite();
+  const closed = once(recipient, 'notificationRemoved');
+  await action(sender, 'leave');
+  assert.deepEqual(await closed, [expiring.id]);
+  assert.deepEqual(await inbox(), []);
+  await f.api(`/notifications/${expiring.id}/respond`, 'POST', { accept: true }, b.token, 404);
+});
+
 test('The Mind permite volver a invitar tras perder y empezar con otro jugador', async t => {
   const f = await fixture(t);
   const first = await profile(f, 'Ariadna');
@@ -464,7 +513,7 @@ test('The Mind permite volver a invitar tras perder y empezar con otro jugador',
   assert.deepEqual(lost.invitedFriends, []);
   await action(a, 'inviteFriend', { friend: friend.id });
   const inbox = await f.api('/notifications', 'GET', undefined, friend.token);
-  assert.equal(inbox.filter(notice => notice.type === 'invite' && notice.room === room.code).length, 2);
+  assert.equal(inbox.filter(notice => notice.type === 'invite' && notice.room === room.code).length, 1);
   const c = await f.peer('mind', friend);
   await action(c, 'join', { code: room.code, name: friend.name });
   await action(a, 'start');

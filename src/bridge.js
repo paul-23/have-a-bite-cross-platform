@@ -8,7 +8,7 @@ import { io, Manager } from 'socket.io-client';
 import { platformClient } from './platform-client.js';
 import { createFeedback } from './feedback.js';
 import { avatarNode } from './profile-avatar.js';
-import { enablePush, listenForPush, disablePush } from './notifications.js';
+import { enablePush, listenForPush, disablePush, dismissInvitationNotice, dismissResolvedInvitations } from './notifications.js';
 import { invitationUrl, roomCodeFromUrl, parseDeepLink, appInvitationUrl, sharePayload, shouldCommitSwipe, connectionLabel } from './mobile-utils.js';
 
 let host=null;
@@ -269,6 +269,8 @@ window.mobile={
  },
  enableNotices:push=>enablePush(client,native,platform,push),
  disableNotices:()=>disablePush(client,native),
+ dismissInvitationNotice:id=>{if(!native)void dismissInvitationNotice(id).catch(()=>{});},
+ dismissResolvedInvitations:(ids,requestedAt)=>{if(!native)void dismissResolvedInvitations(ids,requestedAt).catch(()=>{});},
  embedded:!!host,routeInvitation,handleBack,hasSession:()=>!!window.mobile.savedRoom(),gestureBlocked:()=>navigating||leaving||!!dialogPromise||!!document.querySelector('dialog[open]')||!!document.activeElement?.matches('input,textarea,[contenteditable=true]'),navigate,lobby:()=>navigate('../index.html',true),confirmExit,ask,
  parseInvite:value=>{const parsed=parseDeepLink(value,inviteOrigin,games);return parsed?.game===game?parsed.code:roomCodeFromUrl(value,base);},
  connect(){
@@ -448,7 +450,7 @@ function openNotifications(){
 
 function bindGameNotices(){
  const inbox=host?.channel?null:gameInbox=window.mobile.platformSocket();
- let closeTimer;
+ let closeTimer,noticeId;
  const toast=document.createElement('div');
  toast.className='hab-game-notice';
  toast.hidden=true;
@@ -466,10 +468,11 @@ function bindGameNotices(){
  document.body.append(toast);
  showGameNotice=notice=>{
   if(notice.game===game&&notice.room===window.mobile.savedRoom()?.code)return true;
+  noticeId=notice.id;
   message.textContent=notice.text;
   open.hidden=notice.type==='finish';
   open.onclick=async()=>{
-   if(notice.type==='friend_request'){openNotifications();return;}
+   if(notice.type==='friend_request'||notice.type==='invite'){openNotifications();return;}
    if(await routeInvitation(new URL('/invite-'+notice.game+'.html?room='+notice.room,central).href)){
     void client.api('/notifications/'+notice.id+'/read','POST').catch(()=>{});
     toast.hidden=true;
@@ -483,6 +486,10 @@ function bindGameNotices(){
  };
  if(!inbox)return;
  inbox.on('notification',showGameNotice);
+ inbox.on('notificationRemoved',id=>{
+  window.mobile.dismissInvitationNotice(id);
+  if(noticeId===id)toast.hidden=true;
+ });
  window.addEventListener('pagehide',()=>inbox.disconnect());
  window.addEventListener('pageshow',()=>{if(!inbox.connected)inbox.connect();});
  inbox.connect();
@@ -560,12 +567,13 @@ function bindRoomTools(socket,profile) {
  button.hidden=true;
  share.after(button);
  socket.on('state',state=>{button.hidden=!allowsShare(state);});
- let sentRoom;
+ let sentRoom, refreshInvites;
  const sent=new Set();
  socket.on('state',state=>{
-  const key=state.code+':'+(state.invitationWindow||'');
-  if(key!==sentRoom){sent.clear();sentRoom=key;}
+  sentRoom=state.code+':'+(state.invitationWindow||'');
+  sent.clear();
   for(const id of state.invitedFriends||[])sent.add(id);
+  refreshInvites?.();
  });
  button.addEventListener('click',async()=>{
   if(document.querySelector('dialog[open]'))return;
@@ -588,7 +596,9 @@ function bindRoomTools(socket,profile) {
   close.onclick=()=>dialog.close();
   dialog.append(title,intro,list,status,close);
   document.body.append(dialog);
-  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  const rows=[];
+  refreshInvites=()=>rows.forEach(mark=>mark());
+  dialog.addEventListener('close',()=>{refreshInvites=null;dialog.remove();},{once:true});
   dialog.addEventListener('click',event=>{if(event.target===dialog){
    const bounds=dialog.getBoundingClientRect();
    if(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom)dialog.close();
@@ -612,17 +622,21 @@ function bindRoomTools(socket,profile) {
     }
     const send=document.createElement('button');
     send.type='button';
+    let sending=false;
     const mark=()=>{
-     send.disabled=sent.has(friend.id);
-     send.textContent=send.disabled?'✓ Enviada':'Invitar';
-     send.setAttribute('aria-label',send.disabled?'Invitación enviada a '+friend.name:'Invitar a '+friend.name);
+     const invited=sent.has(friend.id);
+     send.disabled=sending||invited;
+     send.textContent=sending?'Enviando…':invited?'✓ Enviada':'Invitar';
+     send.setAttribute('aria-label',invited?'Invitación enviada a '+friend.name:'Invitar a '+friend.name);
     };
+    rows.push(mark);
     mark();
     send.onclick=()=>{
      const windowKey=sentRoom;
-     send.disabled=true;
-     send.textContent='Enviando…';
+     sending=true;
+     mark();
      socket.timeout(5000).emit('inviteFriend',{friend:friend.id},(error,result)=>{
+      sending=false;
       if(result?.ok&&windowKey===sentRoom)sent.add(friend.id);
       status.textContent=result?.ok?'Invitación enviada a '+friend.name+'.':result?.error||'No se pudo enviar la invitación.';
       mark();

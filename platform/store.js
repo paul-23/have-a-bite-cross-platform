@@ -76,6 +76,7 @@ const schema = `
       created INTEGER NOT NULL, read INTEGER NOT NULL DEFAULT 0, UNIQUE (profile, key)
     );
     CREATE INDEX IF NOT EXISTS notifications_inbox ON notifications(profile, created DESC);
+    CREATE INDEX IF NOT EXISTS invitations_room ON notifications(game, room) WHERE type = 'invite';
     CREATE INDEX IF NOT EXISTS matches_tournament ON matches(tournament);
     CREATE INDEX IF NOT EXISTS results_profile ON results(profile);
     CREATE TABLE IF NOT EXISTS subscriptions (
@@ -189,6 +190,7 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
   const newNotice = notice => ({ ...notice, id: randomUUID(), created: Date.now(), read: 0 });
   const noticeStatement = notice => sql(noticeInsert, notice.id, notice.profile, notice.key,
     notice.type, notice.text, notice.game, notice.room, notice.created);
+  const inviteByRoom = (game, room) => sql("DELETE FROM notifications WHERE type = 'invite' AND game = ? AND room = ? RETURNING id, profile", game, room);
   const credentialsInsert = 'INSERT INTO profile_credentials VALUES (?, ?, ?)';
 
   const friendCode = value => String(value || '').trim();
@@ -250,9 +252,16 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
       }
     },
     deleteRooms(rooms) {
-      return roomBatch(rooms.map(([game, code]) => sql('DELETE FROM rooms WHERE game = ? AND code = ?', game, code)));
+      return roomBatch(rooms.flatMap(([game, code]) => [sql('DELETE FROM rooms WHERE game = ? AND code = ?', game, code), inviteByRoom(game, code)]));
     },
-    async commitRoom(game, room, { deleted = false, finish, notices = [] } = {}) {
+    invitedRooms: () => all("SELECT DISTINCT game, room FROM notifications WHERE type = 'invite'"),
+    expireInvitedRooms: rooms => roomBatch(rooms.map(({ game, room }) => inviteByRoom(game, room))),
+    invitation: (profile, id) => get("SELECT id, profile, key, game, room FROM notifications WHERE type = 'invite' AND profile = ? AND id = ?", profile, id),
+    async removeInvitation(profile, id) {
+      const [, result] = await roomBatch([sql("DELETE FROM notifications WHERE type = 'invite' AND profile = ? AND id = ? RETURNING id, profile", profile, id)]);
+      return result.rows;
+    },
+    async commitRoom(game, room, { deleted = false, finish, notices = [], expireInvitations = false, joinedProfile, invitation } = {}) {
       const statements = [deleted
         ? sql('DELETE FROM rooms WHERE game = ? AND code = ?', game, room.code)
         : sql('INSERT OR REPLACE INTO rooms VALUES (?, ?, ?)', game, room.code, serialize(room))];
@@ -270,9 +279,19 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
         }
       }
 
+      let removalIndex;
+      if (deleted || expireInvitations || joinedProfile || invitation) {
+        removalIndex = statements.length + 1;
+        statements.push(deleted || expireInvitations ? inviteByRoom(game, room.code) : invitation
+          ? sql("DELETE FROM notifications WHERE type = 'invite' AND profile = ? AND id = ? RETURNING id, profile", invitation.profile, invitation.id)
+          : sql("DELETE FROM notifications WHERE type = 'invite' AND game = ? AND room = ? AND profile = ? RETURNING id, profile", game, room.code, joinedProfile));
+      }
       const prepared = notices.map(newNotice);
       const results = await roomBatch([...statements, ...prepared.map(noticeStatement)]);
-      return prepared.filter((_notice, index) => results[statements.length + 1 + index].rowsAffected);
+      return {
+        notices: prepared.filter((_notice, index) => results[statements.length + 1 + index].rowsAffected),
+        removed: removalIndex === undefined ? [] : results[removalIndex].rows
+      };
     },
     authenticate(secret) {
       if (typeof secret !== 'string' || !/^[a-f0-9]{64}$/.test(secret)) return null;
@@ -512,7 +531,10 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
     },
     inbox: id => all(`
       SELECT * FROM (SELECT id, type, text, game, room, created, read, NULL AS sender
-        FROM notifications WHERE profile = ?1 ORDER BY created DESC LIMIT 50)
+        FROM notifications WHERE profile = ?1 AND type <> 'invite' ORDER BY created DESC LIMIT 50)
+      UNION ALL
+      SELECT id, type, text, game, room, created, read, NULL AS sender
+        FROM notifications WHERE profile = ?1 AND type = 'invite'
       UNION ALL
       SELECT r.id, 'friend_request', p.name || ' quiere añadirte como amigo.', NULL, NULL, r.created, r.read, r.sender
         FROM friend_requests r JOIN profiles p ON p.id = r.sender WHERE r.recipient = ?1
@@ -525,15 +547,15 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
       sql('UPDATE notifications SET read = 1 WHERE profile = ? AND read = 0', id),
       sql('UPDATE friend_requests SET read = 1 WHERE recipient = ? AND read = 0', id)
     ]),
-    deleteNotice: (id, notice) => exec('DELETE FROM notifications WHERE profile = ? AND id = ?', id, notice),
-    clearInbox: id => exec('DELETE FROM notifications WHERE profile = ?', id),
+    deleteNotice: (id, notice) => exec("DELETE FROM notifications WHERE profile = ? AND id = ? AND type <> 'invite'", id, notice),
+    clearInbox: id => exec("DELETE FROM notifications WHERE profile = ? AND type <> 'invite'", id),
     subscribe: (id, kind, endpoint, data) =>
       exec('INSERT OR REPLACE INTO subscriptions VALUES (?, ?, ?, ?)', kind, endpoint, id, JSON.stringify(data)),
     subscriptions: id => all('SELECT kind, endpoint, data FROM subscriptions WHERE profile = ?', id),
     unsubscribe: (kind, endpoint, id) =>
       exec('DELETE FROM subscriptions WHERE kind = ? AND endpoint = ? AND profile = ?', kind, endpoint, id),
     prune: now => batch([
-      sql('DELETE FROM notifications WHERE created < ?', now - 30 * day),
+      sql("DELETE FROM notifications WHERE created < ? AND type <> 'invite'", now - 30 * day),
       sql('DELETE FROM profile_links WHERE expires <= ?', now),
       sql('DELETE FROM google_flows WHERE expires <= ?', now)
     ])

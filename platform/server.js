@@ -57,7 +57,9 @@ export async function createPlatform({
   try {
     push = createPush(store);
     google = createGoogleAuth(store, googleOptions);
-    rooms = await mountRooms(io, store, notify, { retentionMs, seatGraceMs, tournamentsEnabled, onStorageFailure });
+    rooms = await mountRooms(io, store, notify, { retentionMs, seatGraceMs, tournamentsEnabled, onStorageFailure,
+      removeNotice: ({ id, profile }) => platform.to(profile).emit('notificationRemoved', id)
+    });
   } catch (error) {
     store.close();
     throw error;
@@ -65,10 +67,10 @@ export async function createPlatform({
   const asynchronous = action => (req, res, next) => void action(req, res, next).catch(next);
   const api = express.Router();
   const nativeOrigins = new Set(['capacitor://localhost', 'https://localhost', 'http://localhost']);
-  const limits = new Map(), accountRequests = new Map();
+  const limits = new Map(), accountRequests = new Map(), pushTests = new Map();
   const cleanup = setInterval(() => {
     const now = Date.now();
-    for (const map of [limits, accountRequests]) {
+    for (const map of [limits, accountRequests, pushTests]) {
       for (const [ip, entry] of map) if (now >= entry.until) map.delete(ip);
     }
   }, 60_000).unref();
@@ -236,6 +238,13 @@ export async function createPlatform({
     }));
   }
   api.get('/notifications', asynchronous(async (req, res) => res.json(await store.inbox(req.profile.id))));
+  api.post('/notifications/:id/respond', asynchronous(async (req, res) => {
+    const accept = req.body?.accept;
+    if (typeof accept !== 'boolean') return res.status(400).json({ error: 'Elige aceptar o rechazar.' });
+    const invitation = await rooms.respondInvitation(req.profile.id, req.params.id, accept);
+    if (!invitation) return res.status(404).json({ error: 'Esta invitación ya no está disponible.' });
+    return accept ? res.json(invitation) : res.sendStatus(204);
+  }));
   api.post('/notifications/:id/read', asynchronous(async (req, res) => {
     await store.readNotice(req.profile.id, req.params.id);
     res.sendStatus(204);
@@ -272,6 +281,26 @@ export async function createPlatform({
     if (typeof kind !== 'string' || typeof endpoint !== 'string') throw Error('Suscripción no válida.');
     await store.unsubscribe(kind, endpoint, req.profile.id);
     res.sendStatus(204);
+  }));
+  api.post('/subscriptions/test', asynchronous(async (req, res) => {
+    const { kind, endpoint } = req.body || {};
+    if (!['web', 'android', 'ios'].includes(kind) || typeof endpoint !== 'string' || endpoint.length > 4096) {
+      return res.status(400).json({ error: 'Activa los avisos en este dispositivo.' });
+    }
+    const profile = req.profile.id;
+    const now = Date.now();
+    if (pushTests.get(profile)?.until > now) return res.status(429).json({ error: 'Espera unos segundos antes de repetir la prueba.' });
+    pushTests.set(profile, { until: now + 20_000 });
+    try {
+      if (!await push.test(profile, { kind, endpoint })) {
+        return res.status(409).json({ error: 'La suscripción ya no está disponible. Vuelve a activar los avisos en este dispositivo.' });
+      }
+      res.sendStatus(204);
+    } catch (error) {
+      if (error instanceof StorageError) throw error;
+      const code = Number.isInteger(error.statusCode) ? ` (${error.statusCode})` : '';
+      res.status(502).json({ error: 'El servicio de notificaciones no aceptó el aviso' + code + '.' });
+    }
   }));
   api.use((_req, res) => res.status(404).json({ error: 'Recurso no disponible.' }));
   api.use((error, _req, res, _next) => {

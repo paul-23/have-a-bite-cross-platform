@@ -41,6 +41,7 @@ function unsupportedPush() {
 
 export async function enablePush(client, native, platform, push) {
   if (native) {
+    push = await push;
     push ??= (await client.api('/config')).push;
     if (!push[platform]) throw Error('Las notificaciones push todavía no están configuradas en este servidor.');
     if (!nativeSetup) throw Error('Abre el lobby principal de la aplicación para activar avisos.');
@@ -63,18 +64,32 @@ export async function enablePush(client, native, platform, push) {
 
   if (!window.isSecureContext) throw Error('Abre la dirección HTTPS de Have a Bite directamente en el navegador.');
   if (!navigator.serviceWorker || !window.Notification?.requestPermission) throw unsupportedPush();
-  if (!push?.web) throw Error('Las notificaciones del navegador todavía no están configuradas en este servidor.');
   if (!('PushManager' in window) && !(window.ServiceWorkerRegistration && 'pushManager' in ServiceWorkerRegistration.prototype)) throw unsupportedPush();
-  if (await Notification.requestPermission() !== 'granted') throw Error('Permite las notificaciones para Have a Bite en los ajustes del navegador.');
-  const registration = await navigator.serviceWorker.register('/sw.js');
+  // WebKit requires this call to happen during the button press, before awaiting configuration.
+  if (Notification.permission !== 'granted' && await Notification.requestPermission() !== 'granted') {
+    throw Error('Permite las notificaciones de Have a Bite en los ajustes del dispositivo.');
+  }
+  push = await push ?? (await client.api('/config')).push;
+  if (!push?.web || !push.vapidKey) throw Error('Las notificaciones del navegador todavía no están configuradas en este servidor.');
+  const key = Uint8Array.from(atob(push.vapidKey.replace(/-/g, '+').replace(/_/g, '/')), char => char.charCodeAt(0));
+  if (key.length !== 65 || key[0] !== 4) throw Error('La clave pública de los avisos no es válida.');
+  const registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
   const ready = await navigator.serviceWorker.ready;
   if (ready.scope !== registration.scope) throw Error('El navegador no pudo activar los avisos.');
   if (!ready.pushManager) throw unsupportedPush();
-  const subscription = await ready.pushManager.getSubscription() || await ready.pushManager.subscribe({
-    userVisibleOnly: true, applicationServerKey: push.vapidKey
-  });
+  let subscription = await ready.pushManager.getSubscription();
+  const previous = subscription?.options?.applicationServerKey;
+  if (previous && (previous.byteLength !== key.length || new Uint8Array(previous).some((byte, index) => byte !== key[index]))) {
+    await subscription.unsubscribe();
+    subscription = null;
+  }
+  const saved = client.get('push');
+  subscription ??= await ready.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
   await client.api('/subscriptions', 'POST', { kind: 'web', subscription });
   client.set('push', { kind: 'web', endpoint: subscription.endpoint });
+  if (saved?.kind === 'web' && saved.endpoint !== subscription.endpoint) {
+    await client.api('/subscriptions', 'DELETE', saved).catch(() => {});
+  }
 }
 
 export async function disablePush(client, native) {
@@ -85,7 +100,22 @@ export async function disablePush(client, native) {
   if (native) await PushNotifications.unregister();
   else {
     const registration = await navigator.serviceWorker.getRegistration();
-    const current = await registration?.pushManager.getSubscription();
+    const current = await registration?.pushManager?.getSubscription();
     await current?.unsubscribe();
+  }
+}
+
+export async function dismissInvitationNotice(id) {
+  const registration = await navigator.serviceWorker?.getRegistration();
+  const notices = await registration?.getNotifications?.({ tag: 'invite-' + id });
+  for (const notice of notices ?? []) notice.close();
+}
+
+export async function dismissResolvedInvitations(active, requestedAt) {
+  const registration = await navigator.serviceWorker?.getRegistration();
+  const notices = await registration?.getNotifications?.();
+  const tags = new Set(active.map(id => 'invite-' + id));
+  for (const notice of notices ?? []) {
+    if (notice.timestamp <= requestedAt && notice.tag.startsWith('invite-') && !tags.has(notice.tag)) notice.close();
   }
 }

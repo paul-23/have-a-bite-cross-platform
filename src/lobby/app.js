@@ -60,10 +60,13 @@ if (client) {
     profile: { activity: 'Actividad', friends: 'Amigos', account: 'Cuenta', preferences: 'Ajustes' }
   };
   let currentTab, view, socket, inbox = [], accountRooms = [];
+  let inboxRevision = 0, inboxRequest = 0;
   let renderId = 0, panelToken, panelName, tabKey, marker;
+  let tabDrag;
   let account = client.get('profile');
   let deviceCode, googleFlow;
   const setup = client.api('/config').catch(() => null);
+  const pushSetup = setup.then(config => config?.push);
   const friendCode = new URL(location.href).searchParams.get('friend');
   let pendingFriend = /^[A-Fa-f0-9]{12}$/.test(friendCode || '') ? friendCode : null;
 
@@ -110,7 +113,7 @@ if (client) {
     return mark;
   }
   const { open: openPanel, close: closePanel } = createPanelMotion(dialog, {
-    scroller, tabs, grip: $('platform-grip'), step: moveTab, preview: previewTabDrag
+    scroller, tabs, grip: $('platform-grip'), step: moveTab, dragTabs: dragProfileTabs, endTabDrag
   });
   function status(text = '') {
     $('platform-status').hidden = !text;
@@ -218,10 +221,20 @@ if (client) {
   async function loadInbox() {
     const token = account?.token;
     if (!token) return;
+    const revision = inboxRevision;
+    const request = ++inboxRequest;
+    const requestedAt = Date.now();
     const result = await client.api('/notifications');
-    if (account?.token !== token) return;
+    if (account?.token !== token || request !== inboxRequest) return;
+    if (revision !== inboxRevision) return loadInbox();
     inbox = result;
     showCount();
+    mobile.dismissResolvedInvitations(inbox.filter(notice => notice.type === 'invite').map(notice => notice.id), requestedAt);
+  }
+  const isActionable = notice => notice.type === 'invite' || notice.type === 'friend_request';
+
+  function refreshVisibleInbox() {
+    if (dialog.open && view?.dataset.tab === 'inbox' && !content.inert) showInbox(view);
   }
   function disconnectInbox() {
     if (!socket) return;
@@ -234,19 +247,25 @@ if (client) {
     socket = mobile.platformSocket();
     socket.on('connect', () => {
       void loadProfile().catch(() => {});
-      void loadInbox().then(() => {
-        if (dialog.open && view?.dataset.tab === 'inbox' && !content.inert) showInbox(view);
-      }).catch(() => {});
+      void loadInbox().then(refreshVisibleInbox).catch(() => {});
+    });
+    socket.on('notificationRemoved', id => {
+      inboxRevision++;
+      inbox = inbox.filter(notice => notice.id !== id);
+      mobile.dismissInvitationNotice(id);
+      showCount();
+      refreshVisibleInbox();
     });
     socket.on('notification', notice => {
+      inboxRevision++;
       const others = inbox.filter(item => item.id !== notice.id);
-      if (notice.type !== 'friend_request') {
-        const ordinary = others.filter(item => item.type !== 'friend_request');
+      if (!isActionable(notice)) {
+        const ordinary = others.filter(item => !isActionable(item));
         if (ordinary.length >= 50) others.splice(others.indexOf(ordinary.at(-1)), 1);
       }
       inbox = [notice, ...others];
       showCount();
-      if (dialog.open && view?.dataset.tab === 'inbox' && !content.inert) showInbox(view);
+      refreshVisibleInbox();
       if (notice.type === 'finish') discardPane('activity');
       if (notice.type === 'friend_request') discardPane('friends');
       if (mobile.relayNotice(notice)) return;
@@ -621,11 +640,19 @@ if (client) {
       if (!client.get('sound', true)) throw Error('Activa los sonidos para escucharlos.');
       mobile.feedback('notice');
     }));
-    if (account) actions.append(button(client.get('push') ? 'Desactivar avisos push' : 'Activar avisos push', async () => {
-      if (client.get('push')) await mobile.disableNotices();
-      else await mobile.enableNotices((await setup)?.push);
-      await render('profile', 'preferences');
-    }, 'profile-primary'));
+    if (account) {
+      const registered = client.get('push');
+      actions.append(button(registered ? 'Desactivar avisos push' : 'Activar avisos push', async () => {
+        if (registered) await mobile.disableNotices();
+        else await mobile.enableNotices(pushSetup);
+        await render('profile', 'preferences');
+      }, 'profile-primary'));
+      if (registered) actions.append(button('Probar aviso push', async () => {
+        if (!mobile.isNative) await mobile.enableNotices(pushSetup);
+        await client.api('/subscriptions/test', 'POST', client.get('push'));
+        status('Aviso de prueba enviado a este dispositivo.');
+      }));
+    }
     parent.prepend(element('h3', 'Sonidos y avisos'));
     parent.append(actions);
   }
@@ -645,7 +672,8 @@ if (client) {
       return;
     }
     const requests = inbox.filter(notice => notice.type === 'friend_request');
-    const ordinary = inbox.filter(notice => notice.type !== 'friend_request');
+    const invitations = inbox.filter(notice => notice.type === 'invite');
+    const ordinary = inbox.filter(notice => !isActionable(notice));
     const tools = element('div', undefined, 'inbox-tools');
     const unread = inbox.filter(notice => !notice.read).length;
     tools.append(element('span', unread ? unread + ' sin leer' : 'Estás al día', 'inbox-count'));
@@ -685,17 +713,29 @@ if (client) {
       }
       detail.append(element('strong', notice.text), element('small', noticeTime.format(notice.created)));
       const actions = element('div', undefined, 'notice-row-actions');
-      if (isRequest) {
+      if (isActionable(notice)) {
         for (const [text, accept] of [['Rechazar', false], ['Aceptar', true]]) {
           actions.append(button(text, async () => {
             const buttons = actions.querySelectorAll('button');
             buttons.forEach(control => { control.disabled = true; });
             try {
-              await client.api('/friends/requests/' + notice.id, 'POST', { accept });
-              discardPane('friends');
+              if (isRequest) {
+                await client.api('/friends/requests/' + notice.id, 'POST', { accept });
+                discardPane('friends');
+              } else {
+                const room = await client.api('/notifications/' + notice.id + '/respond', 'POST', { accept });
+                if (accept) {
+                  dialog.close();
+                  mobile.openRoom(room.game, room.room);
+                  return;
+                }
+              }
               await loadInbox();
               showInbox(parent);
-              status(accept ? 'Solicitud aceptada.' : 'Solicitud rechazada.');
+              status(isRequest ? (accept ? 'Solicitud aceptada.' : 'Solicitud rechazada.') : 'Invitación rechazada.');
+            } catch (error) {
+              if (!isRequest) await loadInbox().then(refreshVisibleInbox).catch(() => {});
+              throw error;
             } finally {
               buttons.forEach(control => { control.disabled = false; });
             }
@@ -703,7 +743,7 @@ if (client) {
         }
       } else {
         if (notice.type !== 'finish' || mobile.savedRooms().some(room => room.game === notice.game && room.code === notice.room)) {
-          actions.append(iconButton(notice.type === 'invite' ? 'Abrir invitación' : 'Abrir partida', 'arrow', () => {
+          actions.append(iconButton('Abrir partida', 'arrow', () => {
             void client.api('/notifications/' + notice.id + '/read', 'POST').catch(() => {});
             dialog.close();
             mobile.openRoom(notice.game, notice.room);
@@ -722,11 +762,11 @@ if (client) {
           showInbox(parent);
         }, 'notice-delete'));
       }
-      if (isRequest) row.classList.add('notice-request');
+      if (isActionable(notice)) row.classList.add('notice-request');
       row.append(badge, detail, actions);
       return row;
     }
-    for (const [title, notices] of [['Solicitudes de amistad', requests], ['Avisos de partidas', ordinary]]) {
+    for (const [title, notices] of [['Solicitudes de amistad', requests], ['Invitaciones a partidas', invitations], ['Avisos de partidas', ordinary]]) {
       if (!notices.length) continue;
       const heading = element('h3', title, 'inbox-section-title');
       const list = element('ul', undefined, 'profile-notices');
@@ -751,35 +791,76 @@ if (client) {
     if (next) void run(() => render('profile', next, { reuse: true }));
   }
 
+  function drawMarker(left, width) {
+    marker.style.width = width + 'px';
+    marker.style.transform = 'translateX(' + left + 'px)';
+  }
+
   function positionMarker(scroll = false) {
     const active = tabs.querySelector('[aria-selected="true"]');
-    if (!marker || !active) return;
+    if (!marker || !active || tabDrag) return;
     updateTabOverflow();
-    marker.style.width = active.offsetWidth + 'px';
-    marker.style.transform = 'translateX(' + active.offsetLeft + 'px)';
+    drawMarker(active.offsetLeft, active.offsetWidth);
     if (scroll) tabs.scrollTo({
       left: active.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2,
       behavior: motionOff.matches ? 'instant' : 'smooth'
     });
   }
 
-  function previewTabDrag(offset) {
-    const active = tabs.querySelector('[aria-selected="true"]');
-    if (!active || !marker || motionOff.matches) return;
-    tabs.classList.toggle('is-sliding', offset !== null);
-    if (offset === null) {
-      positionMarker();
-      return;
+  function dragProfileTabs(clientX, startX) {
+    if (!tabDrag) {
+      const active = tabs.querySelector('[aria-selected="true"]');
+      if (!active || !marker) return;
+      const { left, right, width } = active.getBoundingClientRect();
+      const grabOffset = startX >= left && startX <= right ? startX - left - width / 2 : 0;
+      tabDrag = { grabOffset, frame: 0 };
+      tabs.scrollTo({ left: tabs.scrollLeft, behavior: 'instant' });
+      tabs.classList.add('is-sliding');
     }
-    const next = offset < 0 ? active.previousElementSibling : active.nextElementSibling;
-    if (!next?.matches('button')) {
-      positionMarker();
-      return;
+    tabDrag.clientX = clientX;
+    if (!tabDrag.frame) tabDrag.frame = requestAnimationFrame(updateTabDrag);
+  }
+
+  function updateTabDrag() {
+    if (!tabDrag) return;
+    tabDrag.frame = 0;
+    const pointer = tabDrag.clientX - tabs.getBoundingClientRect().left - tabs.clientLeft;
+    const edge = Math.min(28, tabs.clientWidth / 4);
+    const direction = Math.max(0, pointer - tabs.clientWidth + edge) - Math.max(0, edge - pointer);
+    const previousScroll = tabs.scrollLeft;
+    if (direction) tabs.scrollLeft += Math.max(-edge, Math.min(edge, direction)) / 3;
+    locateDraggedTab(pointer);
+    if (tabs.scrollLeft !== previousScroll) tabDrag.frame = requestAnimationFrame(updateTabDrag);
+  }
+
+  function locateDraggedTab(pointer = tabDrag.clientX - tabs.getBoundingClientRect().left - tabs.clientLeft) {
+    const stops = Array.from(tabs.querySelectorAll('[role="tab"]'), item => {
+      const { offsetLeft, offsetWidth } = item;
+      return { key: item.dataset.tab, middle: offsetLeft + offsetWidth / 2, width: offsetWidth };
+    });
+    if (!stops.length) return null;
+    const position = pointer + tabs.scrollLeft - tabDrag.grabOffset;
+    const center = Math.max(stops[0].middle, Math.min(stops.at(-1).middle, position));
+    const next = stops.findIndex(item => item.middle >= center);
+    const start = stops[Math.max(0, next - 1)];
+    const end = stops[next];
+    const distance = end.middle - start.middle;
+    const part = distance ? (center - start.middle) / distance : 0;
+    if (!motionOff.matches) {
+      const width = start.width + (end.width - start.width) * part;
+      drawMarker(center - width / 2, width);
     }
-    const distance = next.offsetLeft - active.offsetLeft;
-    const part = Math.min(1, Math.abs(offset / distance));
-    marker.style.transform = 'translateX(' + (active.offsetLeft + distance * part) + 'px)';
-    marker.style.width = (active.offsetWidth + (next.offsetWidth - active.offsetWidth) * part) + 'px';
+    return part < .5 ? start.key : end.key;
+  }
+
+  function endTabDrag(commit) {
+    if (!tabDrag) return;
+    cancelAnimationFrame(tabDrag.frame);
+    const next = commit ? locateDraggedTab() : null;
+    tabDrag = undefined;
+    tabs.classList.remove('is-sliding');
+    if (next && next !== currentTab) void run(() => render('profile', next, { reuse: true }));
+    else positionMarker(true);
   }
 
   function updateTabOverflow() {
@@ -1010,6 +1091,9 @@ if (client) {
   });
   window.addEventListener('hab-resume', refreshRecovery);
   window.addEventListener('pageshow', refreshRecovery);
+  document.addEventListener('visibilitychange', () => {
+    if (account && document.visibilityState === 'visible') void loadInbox().then(refreshVisibleInbox).catch(() => {});
+  });
   if ('requestIdleCallback' in window) requestIdleCallback(mobile.warmConnection, { timeout: 1200 });
   else setTimeout(mobile.warmConnection, 400);
 }

@@ -68,8 +68,10 @@ export function createPush(store, env = process.env) {
         android: { ttl: '3600s', notification: { tag: payload.tag } }, data: { url: payload.url }
       } })
     });
-    const details = response.ok ? null : await response.json().catch(() => null);
-    return details?.error?.details?.some(item => item.errorCode === 'UNREGISTERED');
+    if (response.ok) return false;
+    const details = await response.json().catch(() => null);
+    if (details?.error?.details?.some(item => item.errorCode === 'UNREGISTERED')) return true;
+    throw Error('Firebase rechazó el envío.');
   }
 
   function sendApns(endpoint, payload) {
@@ -99,32 +101,40 @@ export function createPush(store, env = process.env) {
       request.on('response', headers => { status = headers[':status']; });
       request.once('error', finish);
       request.resume();
-      request.once('end', () => finish(null, status === 410));
+      request.once('end', () => {
+        if (status !== 410 && (status < 200 || status >= 300 || !status)) finish(Error('Apple rechazó el envío.'));
+        else finish(null, status === 410);
+      });
       request.end(JSON.stringify({ aps: { alert: { title: payload.title, body: payload.body }, sound: 'default' }, url: payload.url }));
     });
   }
 
   async function send(subscription, notice) {
     const { kind, endpoint } = subscription;
-    const url = notice.type === 'friend_request'
-      ? '/?notifications=1' : '/invite-' + notice.game + '.html?room=' + notice.room;
-    const payload = { title: 'Have a Bite', body: notice.text, url, tag: notice.type === 'friend_request' ? notice.id : notice.game + '-' + notice.room + '-' + notice.type };
+    if (!config[kind]) return false;
+    const inbox = ['friend_request', 'invite', 'test'].includes(notice.type);
+    const url = inbox ? '/?notifications=1' : '/invite-' + notice.game + '.html?room=' + notice.room;
+    const tag = notice.type === 'invite' ? 'invite-' + notice.id
+      : inbox ? notice.id : notice.game + '-' + notice.room + '-' + notice.type;
+    const payload = { title: 'Have a Bite', body: notice.text, url, tag };
     let expired = false;
     try {
       if (kind === 'android' && fcm) expired = await sendFcm(endpoint, payload);
       if (kind === 'ios' && apns) expired = await sendApns(endpoint, payload);
       if (kind === 'web' && vapid) {
         await webPush.sendNotification(JSON.parse(subscription.data), JSON.stringify(payload), {
-          TTL: 3600, timeout: 10_000, vapidDetails: {
+          TTL: notice.type === 'test' ? 60 : notice.type === 'invite' ? 300 : 3600,
+          urgency: inbox ? 'high' : 'normal', timeout: 10_000, vapidDetails: {
             subject: env.VAPID_SUBJECT, publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY
           }
         });
       }
     } catch (error) {
       expired = kind === 'web' && [404, 410].includes(error.statusCode);
-      if (!expired) console.warn('Entrega push fallida (' + kind + ').');
+      if (!expired) throw error;
     }
     if (expired) await store.unsubscribe(kind, endpoint, notice.profile);
+    return !expired;
   }
 
   return {
@@ -132,8 +142,16 @@ export function createPush(store, env = process.env) {
     async deliver(notice) {
       if (!config.android && !config.ios && !config.web) return;
       for (const subscription of await store.subscriptions(notice.profile)) {
-        void send(subscription, notice).catch(() => console.warn('No se pudo actualizar la suscripción push.'));
+        void send(subscription, notice).catch(error => console.warn('Entrega push fallida', {
+          kind: subscription.kind, status: Number.isInteger(error.statusCode) ? error.statusCode : undefined
+        }));
       }
+    },
+    async test(profile, registration) {
+      const subscription = (await store.subscriptions(profile)).find(item =>
+        item.kind === registration.kind && item.endpoint === registration.endpoint);
+      if (!subscription) return false;
+      return send(subscription, { profile, id: 'test-' + Date.now(), type: 'test', text: 'Has recibido un aviso de prueba.' });
     }
   };
 }

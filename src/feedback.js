@@ -32,13 +32,11 @@ export function createFeedback(client, native, host) {
     if (!Audio) return;
     try {
       audio ||= new Audio();
-      if (audio.state === 'suspended') void audio.resume().catch(() => {});
+      if (['suspended', 'interrupted'].includes(audio.state)) return audio.resume().catch(() => {});
     } catch {}
   }
 
-  function play(type) {
-    if (host?.feedback) return host.feedback.play(type);
-    if (type === 'notice') enableAudio();
+  function playTune(type) {
     const tune = tunes[type];
     if (tune && audio?.state === 'running' && client.get('sound', true)) {
       const [wave, notes] = tune, now = audio.currentTime;
@@ -54,6 +52,16 @@ export function createFeedback(client, native, host) {
         oscillator.stop(start + duration);
       }
     }
+  }
+
+  function play(type) {
+    if (host?.feedback) return host.feedback.play(type);
+    if (type === 'notice' && audio?.state !== 'running') {
+      const time = performance.now();
+      void Promise.resolve(enableAudio()).then(() => {
+        if (performance.now() - time < 800) playTune(type);
+      });
+    } else playTune(type);
     if (!client.get('haptics', true) || !['select', 'win', 'attack'].includes(type)) return;
     if (native) {
       const result = type === 'select'
@@ -65,7 +73,7 @@ export function createFeedback(client, native, host) {
     }
   }
 
-  document.addEventListener('pointerdown', enableAudio, { passive: true, capture: true });
+  document.addEventListener('pointerup', enableAudio, { passive: true, capture: true });
   document.addEventListener('keydown', enableAudio, { capture: true });
   return {
     play,

@@ -7,7 +7,8 @@ const allowsInvitations = (game, phase) => phase === 'lobby' || (game === 'mind'
 const codePattern = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
 
 export async function mountRooms(io, store, notify, {
-  retentionMs = 48 * 3_600_000, seatGraceMs = 90_000, tournamentsEnabled = false, onStorageFailure = () => {}
+  retentionMs = 48 * 3_600_000, seatGraceMs = 90_000, tournamentsEnabled = false, onStorageFailure = () => {},
+  removeNotice = () => {}
 } = {}) {
   const games = createGames();
   const sockets = new Map(), profiles = new Map(), queues = new Map();
@@ -28,7 +29,9 @@ export async function mountRooms(io, store, notify, {
 
   async function save(gameId, room, options) {
     try {
-      return await store.commitRoom(gameId, room, options);
+      const { notices, removed } = await store.commitRoom(gameId, room, options);
+      removed.forEach(removeNotice);
+      return notices;
     } catch (error) {
       // The write may have reached the database. Reload the persisted rooms before accepting another action.
       fail(error);
@@ -72,6 +75,13 @@ export async function mountRooms(io, store, notify, {
   }
   for (let offset = 0; offset < expired.length; offset += 100) {
     await store.deleteRooms(expired.slice(offset, offset + 100));
+  }
+  const staleInvitations = (await store.invitedRooms()).filter(({ game, room }) => {
+    const active = Object.hasOwn(games, game) && games[game].rooms.get(room);
+    return !active || !allowsInvitations(game, active.phase);
+  });
+  for (let offset = 0; offset < staleInvitations.length; offset += 100) {
+    await store.expireInvitedRooms(staleInvitations.slice(offset, offset + 100));
   }
 
   async function loadProfiles(room) {
@@ -152,7 +162,7 @@ export async function mountRooms(io, store, notify, {
         add(active.profile, room.match.id + ':turn:' + (room.seq ?? room.rev), 'turn', 'Es tu turno en ' + titles[gameId] + '.');
       }
     }
-    return { finish, notices };
+    return { finish, notices, expireInvitations: allowsInvitations(gameId, previousPhase) && room.phase !== previousPhase };
   }
 
   async function publish(gameId, room, options) {
@@ -251,7 +261,7 @@ export async function mountRooms(io, store, notify, {
               player.online = true;
               delete player.offlineAt;
               room.activity = Date.now();
-              await save(gameId, room);
+              await save(gameId, room, { joinedProfile: event === game.join ? profile?.id : null });
               if (profile?.id === player.profile && profile && !profiles.has(profile.id)) profiles.set(profile.id, profile);
               await loadProfiles(room);
               if (previous && previous !== socket) closePeer(game, previous, 'Sesión abierta en otro dispositivo.');
@@ -279,6 +289,7 @@ export async function mountRooms(io, store, notify, {
               }] });
               notices.forEach(notify);
               ack({ ok: true });
+              emitState(gameId, room);
               return;
             }
 
@@ -386,6 +397,35 @@ export async function mountRooms(io, store, notify, {
 
   return {
     get healthy() { return !failed; },
+    async respondInvitation(profile, id, accept) {
+      if (!/^[\da-f-]{36}$/u.test(id)) return null;
+      const invitation = await store.invitation(profile, id);
+      if (!invitation || !Object.hasOwn(games, invitation.game)) return null;
+      const gameId = invitation.game;
+      return enqueue(gameId, async () => {
+        if (failed || stopping) return null;
+        const pending = await store.invitation(profile, id);
+        if (!pending) return null;
+        const room = games[gameId].rooms.get(pending.room);
+        if (!room || !allowsInvitations(gameId, room.phase)) {
+          (await store.removeInvitation(profile, id)).forEach(removeNotice);
+          return null;
+        }
+        if (Date.now() - room.activity >= retentionMs) {
+          await expire(gameId, room);
+          return null;
+        }
+        if (!accept) {
+          // Stored invitation keys have always included the inviting profile as the fourth field.
+          const sender = pending.key.split(':')[3];
+          const sent = room.invitations?.[sender];
+          if (sent) room.invitations[sender] = sent.filter(friend => friend !== profile);
+        }
+        await save(gameId, room, { invitation: pending });
+        if (!accept) emitState(gameId, room);
+        return { game: gameId, room: room.code };
+      });
+    },
     updateProfile(profile) {
       // Only cache public fields. A freshly created profile response also contains a device token.
       if (profiles.has(profile.id)) {
