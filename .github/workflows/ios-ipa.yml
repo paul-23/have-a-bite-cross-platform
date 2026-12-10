@@ -38,16 +38,16 @@ jobs:
           cd "$stage"
           mkdir Payload
           cp -R "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app" Payload/
-          zip -qr "$RUNNER_TEMP/have-a-bite-ios.ipa" Payload
+          zip -qr "$RUNNER_TEMP/iOSHaveABite.ipa" Payload
 
       - uses: actions/upload-artifact@v7
         id: upload
         with:
-          path: ${{ runner.temp }}/have-a-bite-ios.ipa
+          path: ${{ runner.temp }}/iOSHaveABite.ipa
           archive: false
           if-no-files-found: error
 
       - name: Enlace de descarga
         env:
           DOWNLOAD_URL: ${{ steps.upload.outputs.artifact-url }}
-        run: printf '[Descargar have-a-bite-ios.ipa](%s)\n' "$DOWNLOAD_URL" >> "$GITHUB_STEP_SUMMARY"
+        run: printf '[Descargar iOSHaveABite.ipa](%s)\n' "$DOWNLOAD_URL" >> "$GITHUB_STEP_SUMMARY"
