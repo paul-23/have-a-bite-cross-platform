@@ -50,7 +50,7 @@ No importa si sois de cartas, reflejos, palabras o estrategia: elegid vuestra pr
 | 👤 | **Personalización** | Añade una foto o avatar y consulta tus estadísticas. |
 | 🤝 | **Amigos** | Busca por `@usuario`, comparte enlaces de amistad y acepta solicitudes. |
 | 🔔 | **Notificaciones** | Consulta avisos y solicitudes desde tu perfil; las notificaciones push dependen de la configuración y permisos de cada plataforma. |
-| 🔄 | **Reanudar partida** | Guarda tu plaza y retoma la partida incluso después de cerrar la app o el navegador (hasta 48 horas de inactividad). |
+| 🔄 | **Reanudar partida** | Guarda tu plaza y retoma la partida incluso después de cerrar la app o el navegador. |
 | 📲 | **Vincular dispositivos** | Lleva tu perfil a otra pantalla mediante un código o QR temporal. |
 | 🎧 | **Sonidos y vibración** | Personaliza los efectos desde Ajustes, según tu dispositivo. |
 | 🔗 | **Invitaciones** | Comparte enlaces de sala y amistad; pueden abrir la app instalada cuando los enlaces están configurados. |
