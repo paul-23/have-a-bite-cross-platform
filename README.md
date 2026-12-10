@@ -33,11 +33,17 @@ No importa si sois de cartas, reflejos, palabras o estrategia: elegid vuestra pr
 <td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/clue/index.html"><img src="docs/readme/clave-cero.svg" width="480" alt="Clave Cero — 3–8 jugadores · Palabras · Original. Ayuda al equipo a descubrir la palabra secreta mediante pistas, evitando los términos prohibidos. Cinco rondas cooperativas. Jugar ahora" /></a></td>
 <td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/orbit/index.html"><img src="docs/readme/orbita.svg" width="480" alt="Órbita — 2–8 jugadores · Intuición · Original. Interpretad una pista, ajustad cada uno vuestro dial e intentad acercar la estimación del grupo al objetivo secreto durante cinco rondas. Jugar ahora" /></a></td>
 </tr>
+<tr>
+<td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/codicia/"><img src="docs/readme/codicia.svg" width="480" alt="Codicia — 3–8 jugadores · Faroleo. Pedid monedas en secreto. Si las peticiones superan el botín, nadie cobra. Gana quien acumule más monedas en seis rondas. Jugar ahora" /></a></td>
+<td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/bite-party/"><img src="docs/readme/bite-party.svg" width="480" alt="Bite Party — 2–12 jugadores · 14 minijuegos. Elegid un juego o alternad entre rondas con Mezcla Party. Tono picante opcional. Jugar ahora" /></a></td>
+</tr>
 </table>
 
-**Codicia** reúne de 3 a 8 jugadores alrededor de un botín. Cada persona pide monedas en secreto y, si el total supera lo que hay en el cofre, nadie cobra esa ronda. [Abrir Codicia](https://have-a-bite-cross-platform.onrender.com/codicia/)
+### Minijuegos de Bite Party
 
-**Bite Party** reúne 14 minijuegos para una mesa de 2 a 12 personas. El anfitrión elige un modo o activa **Mezcla Party**, fija la duración y puede activar el tono **Picante +18** en los juegos compatibles. [Abrir Bite Party](https://have-a-bite-cross-platform.onrender.com/bite-party/)
+- **Rompe el hielo** · Quién es más probable, Yo nunca, Verdad o reto, Qué prefieres y Ranking.
+- **Ponte a prueba** · 5 segundos, Quiz Battle y Precio justo.
+- **Lee la mesa** · Mayoría, Minoría, Confesiones, ¿Quién soy?, Dos verdades y una mentira y Batalla de memes.
 
 ## De una invitación a una partida
 
@@ -70,25 +76,6 @@ Have a Bite comparte juegos, salas y perfiles entre sus clientes web, Android e 
 | 🍎 iOS | Cliente iOS incluido en el repositorio |
 
 Se necesita conexión a internet para jugar online. Las versiones móviles forman parte del proyecto; aquí no se anuncian descargas de tiendas que no estén verificadas. El acceso con Google requiere que el servicio esté configurado.
-
-## Actualizaciones web en Android e iOS
-
-La app busca actualizaciones al abrir el lobby. Una descarga verificada se aplica en el siguiente arranque completo. Si el paquete falla al arrancar, se recupera una versión que ya funcionaba. La app conserva el mismo origen local y el mismo almacenamiento de perfiles, ajustes y salas guardadas.
-
-### Activación inicial
-
-1. Los instaladores de GitHub incluyen la clave de `config/ota-public.pem`. Si gestionas una instalación propia y necesitas otro par de claves, genéralo fuera del repositorio y sustituye ese archivo con la nueva clave pública antes de compilar.
-
-   ```sh
-   ota_keys=$(mktemp -d)
-   openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$ota_keys/private.pem"
-   openssl pkey -in "$ota_keys/private.pem" -pubout -out "$ota_keys/public.pem"
-   ```
-
-2. En **Render → Environment**, añade `HAB_OTA_PRIVATE_KEY` con la clave privada correspondiente codificada en Base64. Si la generaste con los comandos anteriores, usa la salida de `base64 < "$ota_keys/private.pem" | tr -d '\r\n'`. Guarda la variable y ejecuta un despliegue que incluya `npm run build`. Conserva la clave privada fuera de GitHub y del repositorio. Si usas `HAB_PUBLIC_ORIGIN`, configura el mismo origen HTTPS en Render y en GitHub.
-3. Genera el APK y el IPA desde **Actions** e instala esos binarios una vez. Los despliegues posteriores de Render publican los paquetes web firmados en `/mobile-updates/v1/manifest.json`.
-
-Los cambios de código nativo o de la clave pública necesitan instaladores nuevos. Si un paquete web requiere una nueva versión de la interfaz nativa, incrementa `mobileUpdateVersion` en `src/mobile-update.js` junto con las versiones de compilación de Android e iOS. Los binarios anteriores conservarán su copia web compatible.
 
 ## Hagamos que la próxima ronda sea mejor
 
