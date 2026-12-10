@@ -18,7 +18,7 @@ export function parseDeepLink(value, origin, games) {
     const code = (url.searchParams.get('room') || '').toUpperCase();
     if (!pattern.test(code) || url.searchParams.getAll('room').length !== 1) return null;
     if (url.origin === home.origin) {
-      const match = url.pathname.match(/^\/invite-(hdp|virus|dobble|mind|stop|spark|clue|orbit)\.html$/);
+      const match = url.pathname.match(/^\/invite-(hdp|virus|dobble|mind|stop|spark|clue|orbit|bite-party)\.html$/);
       const game = match?.[1] || (url.pathname === '/invite.html' ? url.searchParams.get('game') : null);
       const fields = url.searchParams.getAll('game');
       if (game && Object.hasOwn(games, game) && games[game] && (match ? fields.length === 0 : fields.length === 1)) return {game, code};
@@ -52,7 +52,8 @@ const shareInfo=Object.freeze({
  stop:['✏️','Alto el Lápiz!','¡Ponte a prueba en Alto el Lápiz!','Piensa rápido y completa las categorías antes que nadie.'],
  spark:['⚡','Tripulación Chispa','¡Embarca en mi expedición!','Explora módulos y protege tus fusibles.'],
  clue:['◈','Clave Cero','¡Ayúdame a encontrar la clave!','Encuentra la palabra a partir de las pistas del equipo.'],
- orbit:['◉','Órbita','¡Sintoniza con mi equipo!','Una pista y un dial para encontrar la órbita escondida.']
+ orbit:['◉','Órbita','¡Sintoniza con mi equipo!','Una pista y un dial para encontrar la órbita escondida.'],
+ 'bite-party':['✦','Bite Party','¡Tenemos sitio en la mesa!','Catorce minijuegos para reírse, improvisar y conocer mejor a tus amigos.']
 });
 export function gameShareDetails(game){
  const [,title,,description]=shareInfo[game];

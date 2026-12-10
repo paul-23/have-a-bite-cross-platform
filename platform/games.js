@@ -10,6 +10,7 @@ import { spark } from './party/spark.js';
 import { clue } from './party/clue.js';
 import { orbit } from './party/orbit.js';
 import { check } from './party/rules.js';
+import { biteParty } from './bite-party/game.js';
 
 export const gameIds = ['hdp', 'virus', 'dobble', 'mind', 'stop', ...partyIds];
 export const titles = { hdp: 'HDP', virus: 'Virus!', dobble: 'Dobble', mind: 'The Mind', stop: 'Alto el Lápiz',
@@ -153,6 +154,7 @@ export function createGames() {
   return {
     hdp: hdpGame,
     spark: partyGame(spark), clue: partyGame(clue), orbit: partyGame(orbit),
+    'bite-party': biteParty(simpleGame),
     mind: classGame(mind.Game, {
       start: 'start', ready: 'ready', play: 'play', pause: 'pause', star: 'star', vote: 'vote',
       next: 'next', blind: 'blind'

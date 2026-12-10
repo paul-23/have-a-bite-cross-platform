@@ -45,7 +45,13 @@ function orbitArt() {
   </svg>`;
 }
 
-const artwork = { spark: sparkArt, clue: clueArt, orbit: orbitArt };
+function bitePartyArt() {
+  return `<div class="art-card art-card--left art-card--party-quiz"><span class="art-card-caption">Quiz</span><strong>ϟ</strong><span class="art-card-caption">A · B · C</span></div>
+  <div class="art-card art-card--right art-card--party-meme"><span class="art-card-caption">Memes</span><strong>☺</strong><span class="art-card-caption">Vota</span></div>
+  <div class="art-card art-card--center art-card--party-main"><span class="art-card-caption">Bite</span><strong>✦</strong><span class="art-card-caption">Party</span></div>`;
+}
+
+const artwork = { spark: sparkArt, clue: clueArt, orbit: orbitArt, 'bite-party': bitePartyArt };
 
 export function partyArt(id, assetBase) {
   return `<div class="party-art party-art--${id}" aria-hidden="true">

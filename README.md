@@ -1,9 +1,9 @@
 <div align="center">
   <h1><a><img src="docs/readme/brand.svg" width="390" alt="Have a Bite" /></a></h1>
   <p><strong>TU GRUPO. TUS REGLAS. TU MESA.</strong></p>
-  <p>Ocho juegos. Una mesa virtual. Infinitas excusas para jugar otra ronda.</p>
+  <p>Ocho juegos y los 14 minijuegos de Bite Party. Una mesa virtual para jugar otra ronda.</p>
   <p><a href="https://have-a-bite-cross-platform.onrender.com/"><img src="docs/readme/play.svg" width="260" alt="Jugar ahora" /></a></p>
-  <p><a><img src="https://img.shields.io/badge/8_juegos-181818?style=flat-square" alt="8 juegos" /></a> <a><img src="https://img.shields.io/badge/Multijugador-online-BAFF39?style=flat-square" alt="Multijugador online" /></a> <a><img src="https://img.shields.io/badge/Web_%C2%B7_Android_%C2%B7_iOS-181818?style=flat-square" alt="Multiplataforma" /></a></p>
+  <p><a><img src="https://img.shields.io/badge/22_juegos-181818?style=flat-square" alt="22 juegos contando los minijuegos" /></a> <a><img src="https://img.shields.io/badge/Multijugador-online-BAFF39?style=flat-square" alt="Multijugador online" /></a> <a><img src="https://img.shields.io/badge/Web_%C2%B7_Android_%C2%B7_iOS-181818?style=flat-square" alt="Multiplataforma" /></a></p>
 </div>
 
 ---
@@ -34,6 +34,8 @@ No importa si sois de cartas, reflejos, palabras o estrategia: elegid vuestra pr
 <td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/orbit/index.html"><img src="docs/readme/orbita.svg" width="480" alt="Órbita — 2–8 jugadores · Intuición · Original. Interpretad una pista, ajustad cada uno vuestro dial e intentad acercar la estimación del grupo al objetivo secreto durante cinco rondas. Jugar ahora" /></a></td>
 </tr>
 </table>
+
+**Bite Party** reúne 14 minijuegos para una mesa de 2 a 12 personas. El anfitrión elige un modo o activa **Mezcla Party**, fija la duración y puede activar el tono **Picante +18** en los juegos compatibles. [Abrir Bite Party](https://have-a-bite-cross-platform.onrender.com/bite-party/)
 
 ## De una invitación a una partida
 

@@ -17,6 +17,7 @@
 .party-art--spark { --art-glow: #5de4be44; }
 .party-art--clue { --art-glow: #ff8c7449; }
 .party-art--orbit { --art-glow: #c493ff58; }
+.party-art--bite-party { --art-glow: #d3fd6659; }
 .art-card {
   position: absolute;
   top: 50%;
@@ -50,6 +51,10 @@
 .art-card--cell { --card-paper: #a4ead2; }
 .art-card--core { --card-paper: #f5cb92; }
 .art-card--surge { --card-paper: #dbb5f6; }
+.art-card--party-quiz { --card-paper: #ffaf73; }
+.art-card--party-meme { --card-paper: #dfabf6; }
+.art-card--party-main { --card-paper: #d5f879; }
+.party-art--bite-party .art-card strong { font: 850 clamp(32px, 6vw, 63px)/.84 system-ui; }
 .art-card svg {
   display: block;
   width: 87%;

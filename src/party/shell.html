@@ -9,9 +9,10 @@
   <link rel="stylesheet" href="../party/style.css">
   <link rel="stylesheet" href="../party/art.css">
   <link rel="stylesheet" href="../mobile.css">
+  {{extraStyle}}
   <script defer src="../config.js"></script>
   <script defer src="../bridge.js"></script>
-  <script defer src="../party/app.js"></script>
+  <script defer src="../{{appPath}}/app.js"></script>
 </head>
 <body data-screen="{{id}}">
   <header>
@@ -40,6 +41,7 @@
           <button class="secondary" type="submit">Entrar <span aria-hidden="true">↗</span></button>
         </form>
       </div>
+      {{homeExtra}}
     </section>
     <section id="room" hidden>
       <div class="room-heading">

@@ -87,7 +87,7 @@ async function acceptFriend(f, sender, recipient, code = recipient.id) {
   await f.api('/friends/requests/' + request.id, 'POST', { accept: true }, recipient.token, 204);
 }
 
-test('un servidor conserva salas y datos privados de los ocho juegos tras reiniciar', async t => {
+test('un servidor conserva salas y datos privados de los juegos tras reiniciar', async t => {
   const f = await fixture(t);
   assert.equal((await f.health()).storage, remoteTestUrl ? 'turso' : 'sqlite');
   const a = await profile(f, 'Ana', '🌙');
@@ -99,7 +99,8 @@ test('un servidor conserva salas y datos privados de los ocho juegos tras reinic
     stop: { events: ['create', 'join', 'start', 'resume'], phase: 'write', count: 2 },
     spark: { events: ['create', 'join', 'start', 'resume'], phase: 'play', count: 2 },
     clue: { events: ['create', 'join', 'start', 'resume'], phase: 'clue', count: 3 },
-    orbit: { events: ['create', 'join', 'start', 'resume'], phase: 'clue', count: 2 }
+    orbit: { events: ['create', 'join', 'start', 'resume'], phase: 'clue', count: 2 },
+    'bite-party': { events: ['create', 'join', 'start', 'resume'], phase: 'vote', count: 3 }
   };
   const rooms = await Promise.all(Object.entries(games).map(async ([game, { events, phase, count }]) => {
     const [create, join, start] = events;
@@ -109,6 +110,9 @@ test('un servidor conserva salas y datos privados de los ocho juegos tras reinic
       const guest = await f.peer(game);
       await action(guest, join, { code: created.code, name: 'Jugador ' + i });
     }
+    if (game === 'bite-party') await action(owner, 'configure', {
+      mode: 'never', rounds: 3, spicy: false, category: 'any', level: 'chill'
+    });
     await action(owner, start, { rev: created.rev ?? 0 });
     const snapshot = await state(owner, s => s.phase === phase);
     assert.equal(snapshot.players[0].avatar, '🌙');
@@ -130,8 +134,30 @@ test('un servidor conserva salas y datos privados de los ocho juegos tras reinic
     if (snapshot.hand) assert.deepEqual(restored.hand, snapshot.hand);
     if (snapshot.mine) assert.deepEqual(restored.mine, snapshot.mine);
     if (snapshot.private) assert.deepEqual(restored.private, snapshot.private);
+    if (game === 'bite-party') assert.equal(restored.prompt, snapshot.prompt);
     if (game === 'stop') assert.ok(restored.deadline > Date.now());
   }
+});
+
+test('una sesión social de Bite Party cuenta como jugada sin victoria ni derrota', async t => {
+  const f = await fixture(t);
+  const a = await profile(f, 'Alba');
+  const host = await f.peer('bite-party', a);
+  const guest = await f.peer('bite-party');
+  const { code } = await action(host, 'create', { name: 'Alba' });
+  await action(guest, 'join', { code, name: 'Bruno' });
+  await action(host, 'configure', { mode: 'would', rounds: 3, spicy: false, category: 'any', level: 'chill' });
+  await action(host, 'start');
+  for (let round = 1; round <= 3; round++) {
+    const snapshot = await state(host, s => s.round === round && s.phase === 'vote');
+    const context = { match: snapshot.match, round, phase: 'vote' };
+    await Promise.all([action(host, 'submit', { ...context, value: 0 }), action(guest, 'submit', { ...context, value: 1 })]);
+    if (round < 3) await action(host, 'next', { ...context, phase: 'result' });
+  }
+  const final = await state(host, s => s.phase === 'finished');
+  assert.equal(final.won, false);
+  assert.deepEqual((await f.api('/profile', 'GET', undefined, a.token)).stats,
+    [{ game: 'bite-party', played: 1, wins: 0, losses: 0, closed: 0 }]);
 });
 
 test('amigos reciben invitaciones y un torneo acumula marcadores de juegos diferentes', async t => {

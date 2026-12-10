@@ -274,8 +274,10 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
               SELECT ?, ? WHERE NOT EXISTS (SELECT 1 FROM results WHERE match = ? AND profile = ?)`,
             finish.id, profile, finish.id, profile));
           }
+          // A completed social session counts as played, without a win or loss.
           statements.push(sql('INSERT OR IGNORE INTO results VALUES (?, ?, ?, ?)',
-            finish.id, profile, Number(won), Number(finish.eligible?.includes(profile) ?? false)));
+            finish.id, profile, won === 'played' ? -1 : Number(won),
+            Number(won !== 'played' && (finish.eligible?.includes(profile) ?? false))));
         }
       }
 
@@ -415,7 +417,7 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
       if (!created.rowsAffected) throw Error('El código de vinculación ha caducado o ya se ha usado.');
       return { ...profile.rows[0], token };
     },
-    stats: id => all(`SELECT game, count(*) AS played, sum(won) AS wins,
+    stats: id => all(`SELECT game, count(*) AS played, sum(won = 1) AS wins,
       sum(c.profile IS NULL AND won = 0) AS losses, count(c.profile) AS closed FROM results r
       JOIN matches ON matches.id = r.match
       LEFT JOIN closed_results c ON c.match = r.match AND c.profile = r.profile

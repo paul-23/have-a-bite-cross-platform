@@ -139,9 +139,11 @@ export async function mountRooms(io, store, notify, {
       const closed = departed && (room.phase === 'lobby' || endings.has(room.phase) || !games[gameId].rooms.has(room.code));
       if (completed || closed || departed) {
         const winners = new Set(completed ? games[gameId].winners(room) : []);
+        const competitive = completed && (games[gameId].competitive?.(room) ?? true);
         const results = new Map();
         for (const [id, profile] of Object.entries(room.match.participants)) {
-          if (completed || closed) results.set(profile, completed ? winners.has(id) || results.get(profile) === true : null);
+          if (completed || closed) results.set(profile, closed ? null : competitive
+            ? winners.has(id) || results.get(profile) === true : 'played');
           else if (id === departed.id) results.set(profile, null);
         }
         finish = { id: room.match.id, tournament: room.tournament, eligible: room.match.eligible, results };
@@ -150,7 +152,7 @@ export async function mountRooms(io, store, notify, {
           for (const [profile, won] of results) {
             add(profile, room.match.id + ':finish', 'finish', won === null
               ? 'Se ha cerrado tu partida de ' + titles[gameId] + '.'
-              : (won ? 'Has ganado en ' : 'Ha terminado tu partida de ') + titles[gameId] + '.');
+              : (won === true ? 'Has ganado en ' : 'Ha terminado tu partida de ') + titles[gameId] + '.');
           }
         }
         if (departed) delete room.match.participants[departed.id];
@@ -357,22 +359,26 @@ export async function mountRooms(io, store, notify, {
     });
   }
 
-  let ticking = false;
+  const timedGames = Object.entries(games).filter(([, game]) => game.tick);
+  const ticking = new Set();
   const clock = setInterval(() => {
     const now = Date.now();
-    if (failed || ticking || ![...games.stop.rooms.values()].some(room =>
-      room.deadline && room.deadline <= now && !room.pausedAt && room.players.some(player => player.online))) return;
-    ticking = true;
-    void enqueue('stop', async () => {
-      if (failed) return;
-      for (const room of games.stop.rooms.values()) {
-        const previousPhase = room.phase;
-        if (games.stop.tick(room)) {
-          room.activity = Date.now();
-          await publish('stop', room, await transition('stop', room, 'tick', previousPhase));
+    if (failed) return;
+    for (const [gameId, game] of timedGames) {
+      if (ticking.has(gameId) || ![...game.rooms.values()].some(room =>
+        room.deadline && room.deadline <= now && !room.pausedAt && room.players.some(player => player.online))) continue;
+      ticking.add(gameId);
+      void enqueue(gameId, async () => {
+        if (failed) return;
+        for (const room of game.rooms.values()) {
+          const previousPhase = room.phase;
+          if (game.tick(room)) {
+            room.activity = Date.now();
+            await publish(gameId, room, await transition(gameId, room, 'tick', previousPhase));
+          }
         }
-      }
-    }).catch(fail).finally(() => { ticking = false; });
+      }).catch(fail).finally(() => ticking.delete(gameId));
+    }
   }, 250).unref();
 
   let maintenance;

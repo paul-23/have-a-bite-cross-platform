@@ -626,6 +626,7 @@ body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
 .game.spark { --accent: #9ef3ce; --party-art: #357c6a; --party-shadow: #153f45; }
 .game.clue { --accent: #ffb999; --party-art: #af5966; --party-shadow: #572f4a; }
 .game.orbit { --accent: #c4b8ff; --party-art: #8d68bf; --party-shadow: #493478; }
+.game.bite-party { --accent: #ddfa84; --party-art: #616d39; --party-shadow: #36223f; }
 .party-preview .art {
   display: grid;
   place-items: center;

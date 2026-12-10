@@ -38,7 +38,7 @@ const escape = value => String(value).replace(/[&<>"]/g, char => entities[char])
 const textFields = fields => Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, escape(value)]));
 const previewWidth = 1200, previewHeight = 630;
 const lobbyShareTitle = 'Have a Bite';
-const lobbyShareDescription = 'Reúne a tus amigos y elige entre ocho juegos para jugar en línea.';
+const lobbyShareDescription = 'Reúne a tus amigos y juega en línea, desde los clásicos hasta los 14 minijuegos de Bite Party.';
 const previewVersions = Object.fromEntries(await Promise.all(['lobby', ...games, ...partyIds].map(async id => {
   const asset = await readFile(at('link-site', 'previews', `${id}.png`));
   return [id, createHash('sha256').update(asset).digest('hex').slice(0, 12)];
@@ -87,9 +87,16 @@ for (const id of partyIds) {
   const title = titleEnd >= 0
     ? escape(entry.title.slice(0, titleEnd)) + ' <em>' + escape(entry.title.slice(titleEnd + 1)) + '</em>'
     : '<em>' + escape(entry.title) + '</em>';
-  const values = { id, ...textFields(entry), heroTitle: title, heroArt: partyArt(id, '../party/') };
+  const isBiteParty = id === 'bite-party';
+  const values = {
+    id, ...textFields(entry), heroTitle: title, heroArt: partyArt(id, '../party/'),
+    appPath: isBiteParty ? id : 'party',
+    extraStyle: isBiteParty ? '<link rel="stylesheet" href="style.css">' : '',
+    homeExtra: isBiteParty ? '<section id="party-catalog" aria-labelledby="party-catalog-title"></section>' : ''
+  };
   await writeFile(at('www', id, 'index.html'), shell.replace(/\{\{(\w+)\}\}/g, (_mark, name) => values[name]));
 }
+await Promise.all(['style.css', 'meme-art.svg'].map(file => cp(at('src', 'bite-party', file), at('www', 'bite-party', file))));
 await Promise.all([...games, ...partyIds].map(async id => {
   const { title, description } = gameShareDetails(id);
   const page = at('www', id, 'index.html');
@@ -116,6 +123,7 @@ const lobbyHtml = await readFile(lobbyIndex, 'utf8');
 await writeFile(lobbyIndex, lobbyHtml.replace('<!-- party-games -->', cards)
   .replace('</head>', `${shareMetadata('lobby', lobbyShareTitle, lobbyShareDescription)}\n</head>`));
 await build({entryPoints:[at('src','party','app.js')],outfile:at('www','party','app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
+await build({entryPoints:[at('src','bite-party','app.js')],outfile:at('www','bite-party','app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
 await build({entryPoints:[at('src','bridge.js')],outfile:at('www','bridge.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
 await build({entryPoints:[at('src','lobby','app.js')],outfile:at('www','app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
 for(const file of [...games.map(g=>`${g}/app.js`),'hdp/card-format.js','stop/categories.js']){const target=at('www',file);const result=await transform(await readFile(target,'utf8'),{minify:true,target:'es2020',loader:'js'});await writeFile(target,result.code);}

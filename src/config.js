@@ -6,7 +6,8 @@ window.GAME_URLS = Object.freeze({
   stop: 'https://alto-el-lapiz.onrender.com/',
   spark: 'https://have-a-bite-cross-platform.onrender.com/spark/',
   clue: 'https://have-a-bite-cross-platform.onrender.com/clue/',
-  orbit: 'https://have-a-bite-cross-platform.onrender.com/orbit/'
+  orbit: 'https://have-a-bite-cross-platform.onrender.com/orbit/',
+  'bite-party': 'https://have-a-bite-cross-platform.onrender.com/bite-party/'
 });
 
 window.HAB_INVITE_ORIGIN = 'https://have-a-bite-cross-platform.onrender.com';

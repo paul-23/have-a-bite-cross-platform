@@ -16,6 +16,11 @@ export const partyCatalog = {
     genre: 'Intuición',
     description: 'Una pista para todo el equipo. Cada persona gira el dial y el grupo intenta acercarse al punto secreto.',
     rules: 'En cada una de las cinco rondas, una persona ve el punto objetivo en un eje y da una pista sin cifras, en voz alta o por escrito. Cada compañero mueve el dial y confirma su propia posición. Se revela la mediana del grupo y se ganan hasta tres puntos según la distancia al objetivo. El equipo gana con ocho puntos.'
+  },
+  'bite-party': {
+    title: 'Bite Party', mark: '✦', players: '2–12 jugadores', genre: '14 minijuegos',
+    description: 'Una sala para leer la mesa, improvisar, reírse y descubrir quién conoce mejor al grupo.',
+    rules: 'Crea una sala y comparte el código. Elegid un minijuego o Mezcla Party para ir cambiando entre rondas. Hay partidas desde dos personas y algunos juegos necesitan al menos tres. El contenido picante es opcional; puedes pasar cualquier verdad o reto.'
   }
 };
 
