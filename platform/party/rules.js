@@ -37,12 +37,14 @@ export function nextCoop(room, begin) {
   room.roundPoints = 0;
   room.clues = [];
   delete room.resolution;
+  delete room.roundEndedRev;
   begin(room);
 }
 
 export function endCoop(room, points) {
   room.roundPoints = points;
   room.points += points;
+  room.roundEndedRev = room.rev + 1;
   room.phase = room.round >= 5 ? 'finished' : 'result';
 }
 
@@ -51,4 +53,9 @@ export function coopState(room) {
     giver: room.players[room.turn]?.id, round: room.round,
     points: room.points, roundPoints: room.roundPoints, clues: room.clues
   };
+}
+
+export function acceptsInFlightClue(room, revision) {
+  return (room.phase === 'result' || room.phase === 'finished') && room.match?.outcome !== 'closed'
+    && Number.isInteger(revision) && revision < room.roundEndedRev;
 }

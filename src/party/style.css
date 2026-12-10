@@ -123,9 +123,17 @@ summary { color: var(--accent); cursor: pointer; font-weight: 730; }
 .clue-card ul { display: flex; flex-wrap: wrap; gap: 5px; padding: 0; margin: 0; list-style: none; }
 .clue-card li { border-radius: 7px; padding: 4px 7px; background: #0e112657; font-size: .77rem; }
 .clue-notes h2 { margin: 0; font-size: 1.08rem; }
-.clue-notes ol { padding-left: 1.2rem; }
-.clue-notes li, .orbit-clue { overflow-wrap: anywhere; }
-.orbit-clue { margin: 0 auto 8px; max-width: 540px; text-align: center; color: var(--accent); font-weight: 750; min-height: 24px; }
+.round-hints {
+  margin: 10px 0 0;
+  padding: 10px 13px;
+  border-inline-start: 3px solid var(--accent);
+  border-radius: 9px;
+  background: #ffffff0a;
+  overflow-wrap: anywhere;
+}
+.round-hints strong { color: var(--accent); font-size: .83rem; }
+.round-hints ul { margin: 4px 0 0; padding: 0; list-style: none; }
+.round-hints li + li { margin-top: 5px; }
 .dial-panel { max-width: 490px; margin: 0 auto; }
 .dial-face {
   display: block; width: min(100%, 385px); margin: 0 auto;

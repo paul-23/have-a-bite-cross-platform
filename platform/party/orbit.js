@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { axes } from './decks.js';
-import { check, phrase, startCoop, nextCoop, endCoop, coopState } from './rules.js';
+import { check, phrase, startCoop, nextCoop, endCoop, coopState, acceptsInFlightClue } from './rules.js';
 
 const goal = 8;
 function begin(room) {
@@ -15,12 +15,12 @@ export const orbit = {
   minPlayers: 2, maxPlayers: 8,
   start: room => startCoop(room, axes, begin),
   actions: {
-    clue(room, player, { text }) {
-      check(room.phase === 'clue' && giver(room, player));
+    clue(room, player, { text, rev }) {
+      check(giver(room, player) && !room.clues.length && (room.phase === 'clue' || acceptsInFlightClue(room, rev)), 'La ronda de pistas ya terminó.');
       const clue = phrase(text, 80);
       check(!/\p{N}/u.test(clue), 'Describe la idea sin indicar una cifra.');
       room.clues = [clue];
-      room.phase = 'guess';
+      if (room.phase === 'clue') room.phase = 'guess';
     },
     lock(room, player, { value }) {
       check((room.phase === 'clue' || room.phase === 'guess') && !giver(room, player) && room.guesses[player.id] === undefined);

@@ -1,4 +1,4 @@
-export function createPanelMotion(dialog, { scroller, tabs, grip, step }) {
+export function createPanelMotion(dialog, { scroller, tabs, grip, step, preview }) {
   const root = document.documentElement;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let closeTimer, gesture, backdropPress, scrollLock;
@@ -61,6 +61,7 @@ export function createPanelMotion(dialog, { scroller, tabs, grip, step }) {
   dialog.addEventListener('close', () => {
     if (dialog.open) return;
     clearTimeout(closeTimer);
+    if (gesture?.inTabs && gesture.axis === 'tab') preview(null);
     gesture = null;
     backdropPress = false;
     dialog.classList.remove('is-closing', 'is-entering');
@@ -90,6 +91,7 @@ export function createPanelMotion(dialog, { scroller, tabs, grip, step }) {
     return {
       x: point.clientX, y: point.clientY,
       inTabs: tabs.contains(target), inBody: scroller.contains(target),
+      onSelectedTab: Boolean(target.closest('[role=tab][aria-selected=true]')),
       atTop: scroller.scrollTop <= 1,
       dx: 0, dy: 0, axis: null
     };
@@ -108,8 +110,9 @@ export function createPanelMotion(dialog, { scroller, tabs, grip, step }) {
         g.axis = g.dy > 0 && (!g.inBody || g.atTop) ? 'dismiss' : 'native';
       }
     }
-    if (g.axis === 'native' || !event.cancelable) return;
-    event.preventDefault();
+    if (g.axis === 'native' || (g.axis === 'dismiss' && !event.cancelable)) return;
+    if (event.cancelable) event.preventDefault();
+    if (g.axis === 'tab' && g.inTabs) preview(g.onSelectedTab ? g.dx : -g.dx);
     if (g.axis === 'dismiss' && !reduced.matches) {
       dialog.classList.remove('is-entering');
       dialog.classList.add('is-dragging');
@@ -119,14 +122,17 @@ export function createPanelMotion(dialog, { scroller, tabs, grip, step }) {
 
   function finish(cancelled = false) {
     if (!gesture) return;
-    const { axis, dx, dy } = gesture;
+    const { axis, dx, dy, inTabs, onSelectedTab } = gesture;
     gesture = null;
     if (!cancelled && axis === 'dismiss' && dy >= 75) {
       close();
       return;
     }
     resetDrag();
-    if (!cancelled && axis === 'tab' && Math.abs(dx) >= 44) step(dx < 0 ? 1 : -1);
+    if (axis === 'tab') {
+      if (!cancelled && Math.abs(dx) >= 44) step(Math.sign(onSelectedTab ? dx : -dx));
+      if (inTabs) preview(null);
+    }
   }
 
   dialog.addEventListener('touchstart', event => {

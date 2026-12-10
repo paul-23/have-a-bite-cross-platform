@@ -11,7 +11,7 @@ const artPath = '../party/cards.svg#';
 const topicArt = { Tierra: 'earth', Ciudad: 'city', Objetos: 'supply', Cultura: 'signal' };
 const names = { cell: 'Celda', core: 'Núcleo', surge: 'Sobrecarga', repair: 'Reparación', supply: 'Suministros' };
 let state, pending = false, session = mobile.savedRoom(), toastTimer;
-let sceneKey, orbitValue = 50, roundKey, draft = '';
+let sceneKey, hintsKey, responseKey, orbitValue = 50, roundKey, draft = '';
 
 function node(tag, text, className) {
   const item = document.createElement(tag);
@@ -180,7 +180,7 @@ function clueBoard(s) {
   const mine = s.giver === s.me;
   const result = s.phase === 'result' || s.phase === 'finished';
   $('game-status').textContent = 'Ronda ' + s.round + '/5 · ' + s.points + '/' + s.goal + ' puntos';
-  showScene('clue:' + JSON.stringify([s.round, s.phase, s.clues, s.card]), () => {
+  showScene('clue:' + JSON.stringify([s.match, s.round, s.phase, s.card]), () => {
     const board = node('div', undefined, 'clue-board');
     const card = node('article', undefined, 'clue-card');
     card.dataset.topic = s.topic;
@@ -193,13 +193,8 @@ function clueBoard(s) {
     }
     const notes = node('div', undefined, 'game-panel clue-notes');
     notes.append(node('h2', result ? s.resolution : mine ? 'Te toca dar las pistas' : person(s, s.giver) + ' da las pistas'));
-    if (s.clues.length) {
-      const list = node('ol');
-      list.append(...s.clues.map(hint => node('li', hint)));
-      notes.append(list);
-    }
     if (result) notes.append(node('p', '+' + s.roundPoints + ' puntos'));
-    else if (!s.clues.length) notes.append(node('p', mine
+    else notes.append(node('p', mine
       ? 'Puedes darlas en voz alta o escribirlas aquí.'
       : 'Si oyes la pista en la mesa, ya puedes responder.'));
     board.append(card, notes);
@@ -223,9 +218,6 @@ function orbitBoard(s) {
     + (guessing ? ' · ' + s.committed.length + '/' + (s.players.length - 1) + ' posiciones fijadas' : '');
   showScene('orbit:' + JSON.stringify([s.match, s.round, result, s.selection, s.target]), () => {
     const board = node('div', undefined, 'game-panel');
-    const hint = node('p', undefined, 'orbit-clue');
-    hint.setAttribute('role', 'status');
-    board.append(hint);
     board.append(createDial({
       axes: s.axes, value: s.selection ?? (interactive ? orbitValue : undefined),
       target: s.target, median: s.median, interactive, change: value => { orbitValue = value; }
@@ -233,16 +225,29 @@ function orbitBoard(s) {
     if (result) board.append(node('p', '+' + s.roundPoints + ' puntos', 'dial-reading'));
     return board;
   });
-  const hint = $('scene').querySelector('.orbit-clue');
-  const hintText = s.clues[0] || (result ? '' : own
-    ? 'Describe el punto dorado en voz alta o escribe una pista.'
-    : 'Cuando oigas la pista de ' + person(s, s.giver) + ', gira el dial.');
-  if (hint.textContent !== hintText) hint.textContent = hintText;
-  hint.hidden = !hintText;
   if (result) return s.phase === 'result' ? nextButtons(s) : [];
   if (s.phase === 'clue' && own) return [command('clue', 'Enviar pista', 'Tu pista sin cifras', 80)];
   if (interactive) return [action('Fijar mi posición', 'lock', () => ({ value: orbitValue }), true)];
   return [];
+}
+
+function renderHints(s) {
+  const hints = s.matchClosed ? [] : s.clues ?? [];
+  const prompt = game === 'orbit' && !hints.length && !s.matchClosed && s.phase === 'clue'
+    ? s.giver === s.me ? 'Describe el punto dorado en voz alta o escribe una pista.' : 'Cuando oigas la pista, gira el dial.'
+    : '';
+  const key = JSON.stringify([hints, prompt]);
+  if (key === hintsKey) return;
+  hintsKey = key;
+  const panel = $('round-hints');
+  panel.hidden = !hints.length && !prompt;
+  if (!hints.length) {
+    panel.textContent = prompt;
+    return;
+  }
+  const list = node('ul');
+  list.append(...hints.map(hint => node('li', hint)));
+  panel.replaceChildren(node('strong', hints.length === 1 ? 'Pista escrita' : 'Pistas escritas'), list);
 }
 
 function nextButtons(s) {
@@ -287,6 +292,11 @@ function render(s) {
     }
   }
   if (s.phase === 'finished' && s.host === s.me) controls.push(action('Volver a la sala', 'reset', undefined, true));
+  renderHints(s);
+  const nextResponse = game === 'clue' && s.phase === 'clue' && !s.matchClosed && s.me !== s.giver
+    ? JSON.stringify([s.match, s.round, s.me, s.attempts]) : null;
+  if (nextResponse && nextResponse === responseKey) return;
+  responseKey = nextResponse;
   $('controls').replaceChildren(...controls);
   if (selection) {
     const field = $('controls').querySelector('[data-draft]');

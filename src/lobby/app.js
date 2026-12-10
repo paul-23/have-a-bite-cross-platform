@@ -90,7 +90,7 @@ if (client) {
     return mark;
   }
   const { open: openPanel, close: closePanel } = createPanelMotion(dialog, {
-    scroller, tabs, grip: $('platform-grip'), step: moveTab
+    scroller, tabs, grip: $('platform-grip'), step: moveTab, preview: previewTabDrag
   });
   function status(text = '') {
     $('platform-status').hidden = !text;
@@ -743,6 +743,25 @@ if (client) {
     });
   }
 
+  function previewTabDrag(offset) {
+    const active = tabs.querySelector('[aria-selected="true"]');
+    if (!active || !marker || motionOff.matches) return;
+    tabs.classList.toggle('is-sliding', offset !== null);
+    if (offset === null) {
+      positionMarker();
+      return;
+    }
+    const next = offset < 0 ? active.previousElementSibling : active.nextElementSibling;
+    if (!next?.matches('button')) {
+      positionMarker();
+      return;
+    }
+    const distance = next.offsetLeft - active.offsetLeft;
+    const part = Math.min(1, Math.abs(offset / distance));
+    marker.style.transform = 'translateX(' + (active.offsetLeft + distance * part) + 'px)';
+    marker.style.width = (active.offsetWidth + (next.offsetWidth - active.offsetWidth) * part) + 'px';
+  }
+
   function updateTabOverflow() {
     tabs.classList.toggle('has-more', tabs.scrollWidth - tabs.clientWidth - tabs.scrollLeft > 2);
   }
@@ -760,6 +779,7 @@ if (client) {
       tabs.replaceChildren(marker);
       for (const [key, text] of Object.entries(labelsForProfile())) {
         const item = button(text, () => render('profile', key, { reuse: true }));
+        item.addEventListener('click', event => { if (event.detail > 0) item.blur(); });
         item.id = 'platform-tab-' + key;
         item.dataset.tab = key;
         item.setAttribute('role', 'tab');

@@ -13,6 +13,8 @@
 
 .card.recent-move{outline:2px solid #cdf787;outline-offset:2px}
 .card.is-target{outline:3px solid #fff;outline-offset:3px}
+.player.is-target{border-color:var(--lime);box-shadow:0 0 0 2px #c8fa6540}
+.target-note{display:block;color:var(--muted);font-size:.77rem;letter-spacing:normal;margin:0 0 4px}
 
 .hand .action-icon{width:clamp(38px,65%,82px)}
 .virus-player-name{display:flex;align-items:center;gap:7px}

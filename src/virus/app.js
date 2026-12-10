@@ -8,7 +8,7 @@ const organs = { red: 'Corazón', green: 'Estómago', blue: 'Cerebro', yellow: '
 const colors = { red: 'rojo', green: 'verde', blue: 'azul', yellow: 'amarillo', wild: 'multicolor' };
 const svgNS = 'http://www.w3.org/2000/svg';
 let state, pending = false, session = window.mobile.savedRoom(), recent = new Set();
-const selected = new Set(), handCards = new Map(), tableCards = new Map();
+const selected = new Set(), handCards = new Map(), tableCards = new Map(), tablePlayers = new Map();
 
 const invite = new URL(location.href).searchParams.get('room');
 if (invite) {
@@ -122,13 +122,15 @@ function reference(ref) {
   badge.append(organIcon(organ.color), el('span', '', playerName(player) + ' · ' + organs[organ.color]));
   return badge;
 }
-function markTargets(ids = []) {
+function markTargets(ids = [], players = []) {
   const marked = new Set(ids);
   for (const [id, node] of tableCards) node.classList.toggle('is-target', marked.has(id));
+  for (const [id, node] of tablePlayers) node.classList.toggle('is-target', players.includes(id));
 }
 function targetButton(type, option, index, cardId) {
   const button = el('button', 'target-button');
   const refs = [];
+  const players = [];
   if (option.moves) {
     for (const move of option.moves) {
       const row = el('span', 'target-row');
@@ -150,25 +152,25 @@ function targetButton(type, option, index, cardId) {
   } else if (type === 'error') {
     const from = state.players.find(p => p.id === state.me);
     const to = state.players.find(p => p.id === option.player);
-    button.append(el('strong', '', 'Intercambiar cuerpos completos'));
+    players.push(from.id, to.id);
+    button.append(el('strong', '', 'Intercambiar cuerpos completos'),
+      el('small', 'target-note', 'Incluye los órganos inmunes'));
     const row = el('span', 'target-row');
     for (const [index, player] of [from, to].entries()) {
       if (index) row.append(el('span', '', '↔'));
       const group = el('span', 'target-team');
       group.append(el('span', '', playerName(player)));
-      for (const organ of player.body) {
-        group.append(reference({ player: player.id, organ: organ.id }));
-        refs.push(organ.id);
-      }
+      for (const organ of player.body) group.append(reference({ player: player.id, organ: organ.id }));
       row.append(group);
     }
     button.append(row);
   } else {
     button.textContent = option.label;
   }
-  button.addEventListener('focus', () => markTargets(refs));
+  const highlight = () => markTargets(refs, players);
+  button.addEventListener('focus', highlight);
   button.addEventListener('blur', () => markTargets());
-  button.addEventListener('pointerenter', () => markTargets(refs));
+  button.addEventListener('pointerenter', highlight);
   button.addEventListener('pointerleave', () => { if (document.activeElement !== button) markTargets(); });
   button.onclick = () => request('play', { id: cardId, index });
   return button;
@@ -186,7 +188,13 @@ function renderSelection() {
   const [id] = selected;
   const options = state.options[id] || [];
   const type = state.hand.find(item => item.id === id)?.type;
-  if (!options.length) $('choices').append(el('p', '', 'No hay objetivos válidos. Puedes descartar esta carta.'));
+  if (!options.length) {
+    $('choices').append(el('p', '', 'No hay objetivos válidos. Puedes descartar esta carta.'));
+    if (['virus', 'medicine', 'thief', 'transplant', 'contagion'].includes(type)
+      && state.players.some(player => player.body.some(organ => organ.layers.length >= 2))) {
+      $('choices').append(el('p', 'target-note', 'Los órganos inmunes están protegidos frente a esta carta.'));
+    }
+  }
   options.forEach((option, index) => $('choices').append(targetButton(type, option, index, id)));
 }
 function render() {
@@ -205,8 +213,10 @@ function render() {
   $('start').textContent = state.phase === 'finished' ? 'Volver a jugar' : 'Empezar partida';
   const table = document.createDocumentFragment();
   tableCards.clear();
+  tablePlayers.clear();
   for (const player of state.players) {
     const node = el('article', 'player' + (player.id === state.turn && state.phase === 'play' ? ' active' : ''));
+    tablePlayers.set(player.id, node);
     const header = el('div', 'playerhead');
     const heading = el('h3', 'virus-player-name');
     if (player.profile) heading.append(window.mobile.avatar(player.profile));

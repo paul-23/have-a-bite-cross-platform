@@ -58,13 +58,19 @@ test('Clave Cero oculta la carta, filtra pistas y permite respuestas simultánea
   assert.deepEqual(game.state(room, two).card, room.card);
 });
 
-test('Clave Cero puntúa una respuesta acertada tras una pista hablada', () => {
-  const { game, room, others: [guest], act } = setup('clue', 3);
+test('Clave Cero conserva una pista enviada al mismo tiempo que el acierto', () => {
+  const { game, room, host, others: [guest], act } = setup('clue', 3);
   room.card = ['Volcán', 'Tierra', ['lava', 'erupción', 'montaña']];
+  const rev = room.rev;
   act(guest, 'guess', { text: 'volcán', attempt: 0 });
   assert.equal(room.phase, 'result');
   assert.equal(room.roundPoints, 3);
   assert.deepEqual(game.state(room, guest).clues, []);
+  assert.throws(() => act(guest, 'clue', { text: 'Ceniza' }), /terminó/);
+  act(host, 'clue', { text: 'Una nube de ceniza', rev });
+  assert.deepEqual(game.state(room, guest).clues, ['Una nube de ceniza']);
+  assert.equal(room.roundPoints, 3);
+  assert.throws(() => act(host, 'clue', { text: 'Una segunda pista' }), /terminó/);
 });
 
 test('Órbita mantiene privados el objetivo y las posiciones y puntúa la mediana', () => {
@@ -101,5 +107,11 @@ test('Órbita revela la mediana aunque toda la mesa juegue con una pista hablada
   assert.equal(room.roundPoints, 3);
   assert.equal(game.state(room, two).median, 50);
   assert.deepEqual(game.state(room, two).clues, []);
-  assert.throws(() => act(host, 'clue', { text: 'Demasiado tarde' }), /disponible/);
+  act(host, 'clue', { text: 'Un día en el parque', rev: room.rev - 1 });
+  assert.equal(room.phase, 'result');
+  assert.equal(room.roundPoints, 3);
+  assert.deepEqual(game.state(room, two).clues, ['Un día en el parque']);
+  assert.throws(() => act(host, 'clue', { text: 'Una segunda pista' }), /terminó/);
+  act(host, 'next');
+  assert.throws(() => act(one, 'clue', { text: 'Ronda anterior', round: 1, rev: room.rev - 1 }), /cambiado/);
 });

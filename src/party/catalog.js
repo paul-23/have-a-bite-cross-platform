@@ -9,13 +9,13 @@ export const partyCatalog = {
     title: 'Clave Cero', mark: '◈', players: '3–8 jugadores',
     genre: 'Palabras',
     description: 'Da pistas al equipo sin escribir la clave ni las palabras que podrían delatarla.',
-    rules: 'En cada una de las cinco rondas, una persona conoce la clave y puede enviar hasta tres pistas. Cada compañero tiene cinco intentos privados. La primera persona que acierte da al equipo 3, 2 o 1 puntos según las pistas usadas. Si la clave se resiste, quien da las pistas puede pasar. El objetivo del equipo son ocho puntos.'
+    rules: 'En cada una de las cinco rondas, una persona conoce la clave y puede dar las pistas en voz alta o enviar hasta tres por escrito. Cada compañero tiene cinco intentos privados. La primera persona que acierte da al equipo 3, 2 o 1 puntos según las pistas escritas. Si la clave se resiste, quien da las pistas puede pasar. El objetivo del equipo son ocho puntos.'
   },
   orbit: {
     title: 'Órbita', mark: '◉', players: '2–8 jugadores',
     genre: 'Intuición',
     description: 'Una pista para todo el equipo. Cada persona gira el dial y el grupo intenta acercarse al punto secreto.',
-    rules: 'En cada una de las cinco rondas, una persona ve el punto objetivo en un eje y escribe una pista sin cifras. Cada compañero mueve el dial y confirma su propia posición. Se revela la mediana del grupo y se ganan hasta tres puntos según la distancia al objetivo. El equipo gana con ocho puntos.'
+    rules: 'En cada una de las cinco rondas, una persona ve el punto objetivo en un eje y da una pista sin cifras, en voz alta o por escrito. Cada compañero mueve el dial y confirma su propia posición. Se revela la mediana del grupo y se ganan hasta tres puntos según la distancia al objetivo. El equipo gana con ocho puntos.'
   }
 };
 

@@ -1,5 +1,5 @@
 import { clues } from './decks.js';
-import { check, phrase, normalize, startCoop, nextCoop, endCoop, coopState } from './rules.js';
+import { check, phrase, normalize, startCoop, nextCoop, endCoop, coopState, acceptsInFlightClue } from './rules.js';
 
 const goal = 8;
 function begin(room) {
@@ -15,8 +15,8 @@ export const clue = {
   minPlayers: 3, maxPlayers: 8,
   start: room => startCoop(room, clues, begin),
   actions: {
-    clue(room, player, { text }) {
-      ready(room, player);
+    clue(room, player, { text, rev }) {
+      check(giver(room, player) && (room.phase === 'clue' || acceptsInFlightClue(room, rev)), 'La ronda de pistas ya terminó.');
       check(room.clues.length < 3, 'Ya has usado las tres pistas.');
       const [word, , blocked] = room.card;
       const hint = phrase(text, 80);

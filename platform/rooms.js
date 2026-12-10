@@ -61,8 +61,13 @@ export async function mountRooms(io, store, notify, {
       player.online = false;
       player.offlineAt ||= Date.now();
     }
-    if (gameId === 'stop' && room.deadline) {
-      room.pausedAt ||= Math.min(room.activity ?? Date.now(), room.deadline);
+    if (gameId === 'stop') {
+      if (room.phase === 'review') {
+        room.deadline = null;
+        delete room.pausedAt;
+      } else if (room.deadline) {
+        room.pausedAt ||= Math.min(room.activity ?? Date.now(), room.deadline);
+      }
     }
   }
   for (let offset = 0; offset < expired.length; offset += 100) {
