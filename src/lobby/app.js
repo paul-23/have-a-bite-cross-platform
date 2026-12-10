@@ -4,6 +4,26 @@ import { partyCatalog } from '../party/catalog.js';
 
 const mobile = window.mobile;
 const client = mobile.platform;
+const shareLobby = document.getElementById('share-lobby');
+const shareLobbyStatus = document.getElementById('share-lobby-status');
+shareLobby.addEventListener('click', async () => {
+  shareLobbyStatus.hidden = true;
+  shareLobby.disabled = true;
+  try {
+    const origin = mobile.isNative ? window.HAB_SERVER_ORIGIN || window.HAB_INVITE_ORIGIN : location.origin;
+    if (await mobile.shareLink(new URL('/', origin).href, 'Have a Bite · Juegos entre amigos') === 'copied') {
+      shareLobbyStatus.textContent = 'Enlace del lobby copiado.';
+      shareLobbyStatus.hidden = false;
+    }
+  } catch (error) {
+    if (error?.name === 'AbortError' || /cancel/i.test(error?.message || '')) return;
+    shareLobbyStatus.textContent = 'No se pudo compartir el enlace.';
+    shareLobbyStatus.hidden = false;
+  } finally {
+    shareLobby.disabled = false;
+  }
+});
+
 const prefetched = new Set();
 for (const link of document.querySelectorAll('[data-game]')) {
   link.href = './' + link.dataset.game + '/index.html';

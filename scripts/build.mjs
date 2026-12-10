@@ -1,4 +1,5 @@
 import { partyCatalog, partyIds } from '../src/party/catalog.js';
+import { gameShareDetails } from '../src/mobile-utils.js';
 import { partyArt } from './party-art.mjs';
 import { build, transform } from 'esbuild';
 import { cp, mkdir, rm, readFile, writeFile } from 'node:fs/promises';
@@ -15,12 +16,14 @@ await cp(at('src','brand.svg'),at('www','brand.svg'));
 await cp(at('src','favicon.svg'),at('www','favicon.svg'));
 await cp(at('src','mobile.css'),at('www','mobile.css'));
 const sourceConfig=await readFile(at('src','config.js'),'utf8');
+const defaultOrigin=sourceConfig.match(/window\.HAB_SERVER_ORIGIN\s*=\s*['"]([^'"]+)['"]/)
+ ?? sourceConfig.match(/window\.HAB_INVITE_ORIGIN\s*=\s*['"]([^'"]+)['"]/);
+const origin=new URL(process.env.HAB_PUBLIC_ORIGIN || defaultOrigin?.[1]);
+if(origin.protocol!=='https:'||origin.username||origin.password||origin.pathname!=='/'||origin.search||origin.hash){
+ throw Error('HAB_PUBLIC_ORIGIN debe ser un origen HTTPS, sin rutas ni credenciales.');
+}
 let config=sourceConfig;
 if(process.env.HAB_PUBLIC_ORIGIN){
- const origin=new URL(process.env.HAB_PUBLIC_ORIGIN);
- if(origin.protocol!=='https:'||origin.username||origin.password||origin.pathname!=='/'||origin.search||origin.hash){
-  throw Error('HAB_PUBLIC_ORIGIN debe ser un origen HTTPS, sin rutas ni credenciales.');
- }
  config=sourceConfig.replace(/window.HAB_SERVER_ORIGIN = '[^']+';/,'window.HAB_SERVER_ORIGIN = '+JSON.stringify(origin.origin)+';');
 }
 await writeFile(at('www','config.js'),config);
@@ -32,6 +35,46 @@ const shell = await readFile(at('src', 'party', 'shell.html'), 'utf8');
 const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 const escape = value => String(value).replace(/[&<>"]/g, char => entities[char]);
 const textFields = fields => Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, escape(value)]));
+const previewWidth = 1200, previewHeight = 630;
+const lobbyShareTitle = 'Have a Bite';
+const lobbyShareDescription = 'Reúne a tus amigos y elige entre ocho juegos para jugar en línea.';
+
+function shareMetadata(id, title, description) {
+  const image = escape(new URL(`/previews/${id}.png`, origin).href);
+  const alt = escape(id === 'lobby' ? 'Icono de Have a Bite' : `Ilustración de ${title}`);
+  const name = escape(id === 'lobby' ? title : `${title} · Have a Bite`);
+  const summary = escape(description);
+  return `<meta name="description" content="${summary}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Have a Bite">
+<meta property="og:title" content="${name}">
+<meta property="og:description" content="${summary}">
+<meta property="og:image" content="${image}">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="${previewWidth}">
+<meta property="og:image:height" content="${previewHeight}">
+<meta property="og:image:alt" content="${alt}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${name}">
+<meta name="twitter:description" content="${summary}">
+<meta name="twitter:image" content="${image}">
+<meta name="twitter:image:alt" content="${alt}">`;
+}
+
+function invitePage(id, title, description) {
+  const name = escape(title);
+  return `<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${id ? `${name} · Have a Bite` : 'Invitación · Have a Bite'}</title>
+${shareMetadata(id || 'lobby', title, description)}
+<link rel="stylesheet" href="invite.css"><script defer src="invite-config.js"></script><script defer src="invite.js"></script>
+</head><body${id ? ` data-game="${id}"` : ''}><main>
+<img src="previews/${id || 'lobby'}.png" alt="" width="${previewWidth}" height="${previewHeight}">
+<h1>${name}</h1><p id="status" role="status">Abriendo tu invitación…</p>
+<a id="join" hidden>Jugar en el navegador</a><noscript>Activa JavaScript para abrir la sala.</noscript></main></body></html>`;
+}
+
+await cp(at('link-site', 'previews'), at('www', 'previews'), { recursive: true });
 for (const id of partyIds) {
   const entry = partyCatalog[id];
   await mkdir(at('www', id));
@@ -41,14 +84,17 @@ for (const id of partyIds) {
     : '<em>' + escape(entry.title) + '</em>';
   const values = { id, ...textFields(entry), heroTitle: title, heroArt: partyArt(id, '../party/') };
   await writeFile(at('www', id, 'index.html'), shell.replace(/\{\{(\w+)\}\}/g, (_mark, name) => values[name]));
-  await writeFile(at('www', 'invite-' + id + '.html'), `<!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${values.title} · Have a Bite</title><meta name="description" content="${values.description}">
-<meta property="og:title" content="${values.title} · Have a Bite"><meta property="og:description" content="${values.description}">
-<link rel="stylesheet" href="invite.css"><script defer src="invite-config.js"></script><script defer src="invite.js"></script>
-</head><body data-game="${id}"><main><h1>${values.title}</h1><p id="status" role="status">Abriendo tu invitación…</p>
-<a id="join" hidden>Jugar en el navegador</a><noscript>Activa JavaScript para abrir la sala.</noscript></main></body></html>`);
 }
+await Promise.all([...games, ...partyIds].map(async id => {
+  const { title, description } = gameShareDetails(id);
+  const page = at('www', id, 'index.html');
+  const html = await readFile(page, 'utf8');
+  await Promise.all([
+    writeFile(page, html.replace('</head>', `${shareMetadata(id, title, description)}\n</head>`)),
+    writeFile(at('www', `invite-${id}.html`), invitePage(id, title, description))
+  ]);
+}));
+await writeFile(at('www', 'invite.html'), invitePage(null, lobbyShareTitle, lobbyShareDescription));
 const lobbyIndex = at('www', 'index.html');
 const cards = partyIds.map(id => {
   const game = textFields(partyCatalog[id]);
@@ -61,7 +107,9 @@ const cards = partyIds.map(id => {
     </div>
   </article>`;
 }).join('\n');
-await writeFile(lobbyIndex, (await readFile(lobbyIndex, 'utf8')).replace('<!-- party-games -->', cards));
+const lobbyHtml = await readFile(lobbyIndex, 'utf8');
+await writeFile(lobbyIndex, lobbyHtml.replace('<!-- party-games -->', cards)
+  .replace('</head>', `${shareMetadata('lobby', lobbyShareTitle, lobbyShareDescription)}\n</head>`));
 await build({entryPoints:[at('src','party','app.js')],outfile:at('www','party','app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
 await build({entryPoints:[at('src','bridge.js')],outfile:at('www','bridge.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
 await build({entryPoints:[at('src','lobby','app.js')],outfile:at('www','app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});

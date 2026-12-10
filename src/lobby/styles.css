@@ -108,6 +108,26 @@ footer {
   margin: 0;
   letter-spacing: -0.8px;
 }
+.lobby-share {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 7px 10px;
+  border: 1px solid #ffffff27;
+  border-radius: 12px;
+  background: #ffffff07;
+  color: var(--text);
+  font: 700 .84rem system-ui, sans-serif;
+  cursor: pointer;
+  transition: background-color .18s, border-color .18s;
+}
+.lobby-share svg { width: 16px; height: 16px; fill: none; stroke: var(--lime); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) {
+  .lobby-share:hover { background-color: #d8fa6512; border-color: #d8fa6558; }
+}
+.lobby-share-status { margin: -4px 0 12px; color: var(--muted); font-size: .86rem; text-align: end; }
 .games {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

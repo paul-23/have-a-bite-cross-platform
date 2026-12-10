@@ -54,6 +54,10 @@ const shareInfo=Object.freeze({
  clue:['◈','Clave Cero','¡Ayúdame a encontrar la clave!','Encuentra la palabra a partir de las pistas del equipo.'],
  orbit:['◉','Órbita','¡Sintoniza con mi equipo!','Una pista y un dial para encontrar la órbita escondida.']
 });
+export function gameShareDetails(game){
+ const [,title,,description]=shareInfo[game];
+ return {title,description};
+}
 function isInvitationProtocol(url) {
  return url.protocol==='https:' || url.protocol==='http:'&&['127.0.0.1','localhost','[::1]'].includes(url.hostname);
 }
