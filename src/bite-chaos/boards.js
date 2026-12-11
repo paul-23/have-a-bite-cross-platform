@@ -79,7 +79,12 @@ function trackPointer(area, { move, release }) {
     drag = null;
     release(event, finished);
   });
-  area.addEventListener('lostpointercapture', () => { drag = null; });
+  area.addEventListener('lostpointercapture', event => {
+    if (event.target === area && drag?.id === event.pointerId) drag = null;
+  });
+  area.addEventListener('pointercancel', event => {
+    if (drag?.id === event.pointerId) drag = null;
+  });
 }
 
 function slide(event, start, threshold) {
@@ -278,11 +283,11 @@ function maze(root, card, api) {
       if (drag.moved) return;
       const direction = slide(event, drag, 20);
       if (direction !== null) return input(direction);
-      const rect = area.getBoundingClientRect();
-      const col = Math.floor((event.clientX - rect.left) / rect.width * card.size);
-      const row = Math.floor((event.clientY - rect.top) / rect.height * card.size);
-      if (row < 0 || col < 0 || row >= card.size || col >= card.size) return;
-      const dx = col - position % card.size, dy = row - Math.floor(position / card.size);
+      const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('.chaos-cell');
+      const index = cells.indexOf(target);
+      if (index < 0) return;
+      const dx = index % card.size - position % card.size;
+      const dy = Math.floor(index / card.size) - Math.floor(position / card.size);
       if (Math.abs(dx) + Math.abs(dy) === 1) input(dx > 0 ? 1 : dx < 0 ? 3 : dy > 0 ? 2 : 0);
     }
   });

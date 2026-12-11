@@ -309,7 +309,7 @@ body[data-screen=bite-chaos] {
 .chaos-maze {
   --maze-wall: #b6aad1;
   display: grid;
-  grid-template-columns: repeat(var(--maze-size), minmax(0, 1fr));
+  grid-template: repeat(var(--maze-size), minmax(0, 1fr)) / repeat(var(--maze-size), minmax(0, 1fr));
   justify-self: center;
   width: min(100%, clamp(155px, 47vw, 224px));
   aspect-ratio: 1;
