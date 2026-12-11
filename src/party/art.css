@@ -137,7 +137,7 @@
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-.party-art--showcase { aspect-ratio: 360 / 208; }
+.party-art--showcase { aspect-ratio: 3 / 2; }
 .party-art--fake-news { --art-glow: #ff9a8370; }
 .showcase-art {
   display: block;
@@ -150,22 +150,37 @@
   transform-box: fill-box;
   transform-origin: center;
 }
-.showcase-hand { transform-origin: 62px 67px; }
+.showcase-hand { transform-origin: 57px 77px; }
 .party-art--bite-chaos { --drift-main: -4px; --drift-left: -6px; --drift-right: 5px; }
-.party-art--codicia { --drift-main: -2px; --drift-left: -8px; --drift-right: 9px; }
-.party-art--bite-party { --drift-main: -5px; --drift-left: -9px; --drift-right: 8px; }
-.party-art--fake-news { --drift-main: -3px; --drift-left: -4px; --drift-right: 6px; }
+.party-art--codicia {
+  --drift-main: -2px;
+  --drift-left: -8px;
+  --drift-right: 9px;
+  --preview-right: translate(10px, -10px) rotate(14deg);
+}
+.party-art--bite-party {
+  --drift-main: -5px;
+  --drift-left: -9px;
+  --preview-left: translate(-15px, -7px) rotate(-8deg);
+  --preview-main: translate(10px, -8px) rotate(5deg);
+}
+.party-art--fake-news {
+  --drift-main: -3px;
+  --drift-left: -4px;
+  --drift-right: 6px;
+  --preview-main: translate(-9px, -7px) rotate(-4deg);
+  --preview-left: translate(10px, 1px) rotate(10deg);
+}
 
 @media (prefers-reduced-motion: no-preference) {
-  .showcase-art :is(.showcase-main, .showcase-left, .showcase-right, .showcase-spark, .showcase-hand, .showcase-lid) {
-    transition: transform .48s cubic-bezier(.15,.83,.3,1), opacity .36s ease;
+  .showcase-art :is(.showcase-main, .showcase-left, .showcase-right, .showcase-spark, .showcase-hand) {
+    transition: transform .35s var(--art-curve);
   }
-  .party-preview:is(:focus-within,:active) .showcase-main { transform: translateY(-7px) rotate(3deg); }
-  .party-preview:is(:focus-within,:active) .showcase-left { transform: translate(-13px,-3px) rotate(-8deg); }
-  .party-preview:is(:focus-within,:active) .showcase-right { transform: translate(13px,-7px) rotate(8deg); }
-  .party-preview:is(:focus-within,:active) .showcase-spark { transform: scale(1.13) rotate(6deg); }
-  .party-preview:is(:focus-within,:active) .showcase-hand { transform: rotate(100deg); }
-  .party-preview:is(:focus-within,:active) .showcase-lid { transform: translate(0,-5px); }
+  .preview-focus:is(.has-mouse-hover, :focus-within, :active) .showcase-main { transform: var(--preview-main, translateY(-9px) rotate(4deg)); }
+  .preview-focus:is(.has-mouse-hover, :focus-within, :active) .showcase-left { transform: var(--preview-left, translate(-12px, -5px) rotate(-7deg)); }
+  .preview-focus:is(.has-mouse-hover, :focus-within, :active) .showcase-right { transform: var(--preview-right, translate(13px, -7px) rotate(8deg)); }
+  .preview-focus:is(.has-mouse-hover, :focus-within, :active) .showcase-spark { transform: translateY(-3px) scale(1.09); }
+  .preview-focus:is(.has-mouse-hover, :focus-within, :active) .showcase-hand { transform: rotate(92deg); }
   .game-hero:not([hidden]) .showcase-main { animation: showcase-drift 5s ease-in-out infinite; }
   .game-hero:not([hidden]) .showcase-left { animation: showcase-side 5.2s ease-in-out -.8s infinite; --drift-x: var(--drift-left); --drift-turn: -4deg; }
   .game-hero:not([hidden]) .showcase-right { animation: showcase-side 5.8s ease-in-out -1.5s infinite; --drift-x: var(--drift-right); --drift-turn: 6deg; }
@@ -173,15 +188,6 @@
   .game-hero:not([hidden]) .showcase-hand { animation: showcase-clock 5s cubic-bezier(.32,.68,.39,.99) infinite; }
   .game-hero.has-mouse-hover .showcase-art { transform: translateY(-2px) scale(1.04); }
   .game-hero .showcase-art { transition: transform .45s var(--art-curve); }
-
-  @media (hover: hover) {
-    .party-preview:hover .showcase-main { transform: translateY(-7px) rotate(3deg); }
-    .party-preview:hover .showcase-left { transform: translate(-13px,-3px) rotate(-8deg); }
-    .party-preview:hover .showcase-right { transform: translate(13px,-7px) rotate(8deg); }
-    .party-preview:hover .showcase-spark { transform: scale(1.13) rotate(6deg); }
-    .party-preview:hover .showcase-hand { transform: rotate(100deg); }
-    .party-preview:hover .showcase-lid { transform: translate(0,-5px); }
-  }
 }
 
 @keyframes showcase-drift { 50% { transform: translateY(var(--drift-main)) rotate(2deg); } }

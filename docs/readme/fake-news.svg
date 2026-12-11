@@ -2,39 +2,38 @@
   <title>Fake News</title>
   <rect x="1" y="1" width="478" height="418" rx="22" fill="#17191d" stroke="#42464c" stroke-width="2"/>
   <defs>
-    <radialGradient id="wash" cx="48%" cy="37%" r="73%"><stop stop-color="#954d51"/><stop offset="1" stop-color="#392637"/></radialGradient>
-    <pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M1 1h2m-1-1v2" stroke="white" opacity=".11"/></pattern>
+    <radialGradient id="wash" cx="48%" cy="37%" r="73%"><stop stop-color="#a65b66"/><stop offset="1" stop-color="#54303f"/></radialGradient>
+    <pattern id="stripes" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v20" stroke="white" opacity=".1"/></pattern>
   </defs>
   <rect x="10" y="10" width="460" height="209" rx="16" fill="url(#wash)"/>
-  <rect x="10" y="10" width="460" height="209" rx="16" fill="url(#grid)"/>
-  <ellipse cx="240" cy="141.67" rx="111.52000000000001" ry="56.43000000000001" fill="#ffab92" opacity=".085"/>
-  <g transform="translate(76 19.74444444444444) scale(0.9111111111111111)">
-    <path d="M54 97C46 28 120 21 183 15m30 166q90 0 104-74" fill="none" stroke="#ffce9c90" stroke-dasharray="4 8" stroke-width="2" stroke-linecap="round"/>
-    <g class="showcase-main"><g transform="translate(76 29) rotate(-9 92 70)">
-    <rect x="5" y="7" width="183" height="134" rx="10" fill="#c38970" stroke="#241b34" stroke-width="2.5" stroke-linejoin="round"/>
-    <rect width="183" height="134" rx="10" fill="#fff0db" stroke="#241b34" stroke-width="2.5" stroke-linejoin="round"/>
-    <path d="M13 18h157M13 48h157M13 53h157" stroke="#96796f"/>
-    <path d="M16 28h60v13H16Zm65 0h39v13H81Zm44 0h40v13h-40Z" fill="#3c3547"/>
-    <rect x="15" y="63" width="64" height="51" rx="4" fill="#ffd093"/>
-    <path d="m17 108 19-23 13 11 16-21 11 14v21H17Z" fill="#ee9c73"/>
-    <path d="M91 66h73m-73 10h73m-73 11h56m-56 12h70m-70 11h53m-130 11h146" stroke="#a48c86" stroke-width="2" stroke-linecap="round"/></g></g><g class="showcase-right"><g transform="translate(205 73) rotate(13 42 46)">
-    <rect x="4" y="6" width="80" height="95" rx="12" fill="#9c404e" stroke="#241b34" stroke-width="2.5" stroke-linejoin="round"/>
-    <rect width="80" height="95" rx="12" fill="#ff9187" stroke="#241b34" stroke-width="2.5" stroke-linejoin="round"/>
-    <rect x="8" y="8" width="64" height="79" rx="6" fill="none" stroke="#973e50" stroke-dasharray="3 3" stroke-width="1.5"/>
-    <path d="M29 37q0-9 11-9 11 0 11 9c0 11-11 8-11 17" fill="none" stroke="#563140" stroke-width="5" stroke-linecap="round"/>
-    <circle cx="40" cy="64" r="3" fill="#563140"/></g></g><g class="showcase-left"><g transform="translate(137 123) rotate(-12)">
-    <path d="m-2 12 23 31" fill="none" stroke="#342935" stroke-width="14" stroke-linecap="round"/>
-    <path d="m-2 12 23 31" fill="none" stroke="#ef9b6e" stroke-width="8" stroke-linecap="round"/>
-    <circle r="25" fill="#fff7d9" fill-opacity=".72" stroke="#342935" stroke-width="7"/>
-    <circle r="24" fill="none" stroke="#ffd684" stroke-width="3"/>
-    <path d="M-14-4a14 14 0 0 1 13-11" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/></g></g>
-    <g class="showcase-spark"><path d="M0-10 2.8-2.8 10 0 2.8 2.8 0 10-2.8 2.8-10 0-2.8-2.8Z" fill="#ffe7ae" transform="translate(289 49) scale(1)"/><path d="M0-10 2.8-2.8 10 0 2.8 2.8 0 10-2.8 2.8-10 0-2.8-2.8Z" fill="#ffbba5" transform="translate(70 127) scale(0.67)"/><path d="M0-10 2.8-2.8 10 0 2.8 2.8 0 10-2.8 2.8-10 0-2.8-2.8Z" fill="#ffe7ae" transform="translate(306 147) scale(0.58)"/></g>
+  <rect x="10" y="10" width="460" height="209" rx="16" fill="url(#stripes)"/>
+  <g transform="translate(65 -2.1666666666666714) scale(0.9722222222222222)">
+    <g class="showcase-main"><g transform="translate(56 49) rotate(-10)"><rect x="1" y="6" width="134" height="156" rx="10" fill="#14111b" opacity=".34"/>
+    <rect width="134" height="156" rx="10" fill="#fff1db" stroke="#fffaf0" stroke-width="2"/>
+    <g fill="#322535">
+    <path d="M14 17h106m-106 28h106M14 49h106" stroke="#a8897c"/>
+    <text x="67" y="38" font-family="Georgia, serif" font-size="17" font-weight="800" text-anchor="middle" fill="#382b38">LA GACETA</text>
+    <text x="14" y="74" font-family="system-ui, sans-serif" font-size="16" font-weight="850" fill="#382b38" >Boston se</text>
+    <text x="14" y="94" font-family="system-ui, sans-serif" font-size="16" font-weight="850" fill="#382b38" >inundó de…</text>
+    <path d="M13 102h70" stroke="#be605d" stroke-width="3"/>
+    <path d="M14 117h35v25H14Z" fill="#eeb598"/>
+    <path d="M57 119h51m-51 7h51m-51 7h37m-37 7h46" stroke="#aa8a80" stroke-linecap="round" stroke-width="1.5"/></g></g></g><g class="showcase-right"><g transform="translate(197 50) rotate(15)"><rect x="1" y="6" width="91" height="121" rx="10" fill="#14111b" opacity=".34"/>
+    <rect width="91" height="121" rx="10" fill="#ff987e" stroke="#ffd6bd" stroke-width="2"/>
+    <g fill="#522737">
+    <rect x="8" y="8" width="75" height="105" rx="5" fill="none" stroke="#9a4854" stroke-dasharray="3 2"/>
+    <text x="45" y="25" font-family="system-ui, sans-serif" font-size="9.5" font-weight="850" fill="#582737" text-anchor="middle" letter-spacing="1.25">TU VERSIÓN</text>
+    <text x="45" y="83" font-family="system-ui, sans-serif" font-size="61" font-weight="850" fill="#522737" text-anchor="middle">?</text>
+    <text x="45" y="104" font-family="system-ui, sans-serif" font-size="9.5" font-weight="850" fill="#582737" text-anchor="middle" letter-spacing="1.25">FAKE NEWS</text></g></g></g><g class="showcase-left"><g transform="translate(222 166) rotate(-8)"><path d="m13 13 19 24" stroke="#482f3d" stroke-width="13" stroke-linecap="round"/>
+    <path d="m14 14 18 23" stroke="#a85a52" stroke-width="6" stroke-linecap="round"/>
+    <circle r="22" fill="#fff6d2" fill-opacity=".29" stroke="#482f3d" stroke-width="6"/>
+    <circle r="21" fill="none" stroke="#ffce91" stroke-width="2.5"/>
+    <path d="M-13 0a13 13 0 0 1 10-12" stroke="#fff8e4" fill="none" stroke-width="2.8" stroke-linecap="round"/></g></g><g class="showcase-spark"><path d="M0-10 2.7-2.7 10 0 2.7 2.7 0 10-2.7 2.7-10 0-2.7-2.7Z" transform="translate(305 46) scale(1.02)" fill="#ffd197"/><path d="M0-10 2.7-2.7 10 0 2.7 2.7 0 10-2.7 2.7-10 0-2.7-2.7Z" transform="translate(59 167) scale(0.67)" fill="#ffc1a8"/><path d="M0-10 2.7-2.7 10 0 2.7 2.7 0 10-2.7 2.7-10 0-2.7-2.7Z" transform="translate(290 183) scale(0.6)" fill="#ffd197"/></g>
   </g>
   <g font-family="Arial,sans-serif">
-    <text x="25" y="246" font-size="12" font-weight="700" fill="#ffab92">3–8 jugadores · Engaño y humor</text>
+    <text x="25" y="246" font-size="12" font-weight="700" fill="#ffad96">3–8 jugadores · Engaño y humor</text>
     <text x="24" y="285" font-size="34" font-weight="800" fill="#fbf8fa">Fake News</text>
     <text x="25" y="315" font-size="16" fill="#d2ccd6"><tspan>Escribe una mentira que parezca real.</tspan><tspan x="25" dy="23">Luego descubre qué ocurrió de verdad.</tspan></text>
-    <rect x="24" y="360" width="142" height="40" rx="13" fill="#ffab92"/>
+    <rect x="24" y="360" width="142" height="40" rx="13" fill="#ffad96"/>
     <text x="39" y="385" font-size="14" font-weight="700" fill="#22202a">Jugar ahora</text>
     <path d="m138 385 8-8m-7 0h7v7" fill="none" stroke="#22202a" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
   </g>

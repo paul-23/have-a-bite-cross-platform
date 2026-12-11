@@ -1,21 +1,21 @@
 import { writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
 import { partyCatalog } from '../src/party/catalog.js';
-import { showcases, showcaseSvg } from './showcase-art.mjs';
+import { showcases, showcaseSize, showcaseSvg } from './showcase-art.mjs';
 
 const root = new URL('../', import.meta.url);
 
 function tile(id, x, y, width, height, artSize) {
-  const { ink, light, shade } = showcases[id];
-  const artHeight = artSize * 208 / 360;
+  const { light, shade } = showcases[id];
+  const [canvasWidth, canvasHeight] = showcaseSize;
+  const artHeight = artSize * canvasHeight / canvasWidth;
   return `<defs>
     <radialGradient id="wash" cx="48%" cy="37%" r="73%"><stop stop-color="${light}"/><stop offset="1" stop-color="${shade}"/></radialGradient>
-    <pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M1 1h2m-1-1v2" stroke="white" opacity=".11"/></pattern>
+    <pattern id="stripes" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v20" stroke="white" opacity=".1"/></pattern>
   </defs>
   <rect x="${x}" y="${y}" width="${width}" height="${height}" rx="16" fill="url(#wash)"/>
-  <rect x="${x}" y="${y}" width="${width}" height="${height}" rx="16" fill="url(#grid)"/>
-  <ellipse cx="${x + width / 2}" cy="${y + height * .63}" rx="${Math.min(width, artSize) * .34}" ry="${height * .27}" fill="${ink}" opacity=".085"/>
-  <g transform="translate(${x + (width - artSize) / 2} ${y + (height - artHeight) / 2}) scale(${artSize / 360})">
+  <rect x="${x}" y="${y}" width="${width}" height="${height}" rx="16" fill="url(#stripes)"/>
+  <g transform="translate(${x + (width - artSize) / 2} ${y + (height - artHeight) / 2}) scale(${artSize / canvasWidth})">
     ${showcaseSvg(id).replace(/^<svg[^>]*>|<\/svg>$/g, '')}
   </g>`;
 }
@@ -25,7 +25,7 @@ function card(id, entry) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="420" viewBox="0 0 480 420">
   <title>${entry.title}</title>
   <rect x="1" y="1" width="478" height="418" rx="22" fill="#17191d" stroke="#42464c" stroke-width="2"/>
-  ${tile(id, 10, 10, 460, 209, 328)}
+  ${tile(id, 10, 10, 460, 209, 350)}
   <g font-family="Arial,sans-serif">
     <text x="25" y="246" font-size="12" font-weight="700" fill="${ink}">${entry.players} · ${entry.genre}</text>
     <text x="24" y="285" font-size="34" font-weight="800" fill="#fbf8fa">${entry.title}</text>

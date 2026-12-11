@@ -146,8 +146,9 @@ footer {
     border-color 0.25s,
     box-shadow 0.25s;
 }
-.game:hover,
-.game:focus-within {
+.game:not(.preview-focus):hover,
+.game:focus-within,
+.preview-focus:is(.has-mouse-hover, :active) {
   transform: translateY(-5px);
   border-color: var(--accent);
   box-shadow: 0 15px 40px #0005;
@@ -626,14 +627,20 @@ body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
 .game.spark { --accent: #9ef3ce; --party-art: #357c6a; --party-shadow: #153f45; }
 .game.clue { --accent: #ffb999; --party-art: #af5966; --party-shadow: #572f4a; }
 .game.orbit { --accent: #c4b8ff; --party-art: #8d68bf; --party-shadow: #493478; }
-.game.bite-chaos { --accent: #ffbea6; --party-art: #934d72; --party-shadow: #321f43; }
-.game.codicia { --accent: #ffdc91; --party-art: #875739; --party-shadow: #38242e; }
-.game.bite-party { --accent: #ddfa84; --party-art: #617544; --party-shadow: #332847; }
-.game.fake-news { --accent: #ffab92; --party-art: #954d51; --party-shadow: #392637; }
+.game.bite-chaos { --accent: #ffbe92; --party-art: #824987; --party-shadow: #382553; }
+.game.codicia { --accent: #ffdb8d; --party-art: #776047; --party-shadow: #302b32; }
+.game.bite-party { --accent: #dcfa86; --party-art: #6961a2; --party-shadow: #38315f; }
+.game.fake-news { --accent: #ffad96; --party-art: #a65b66; --party-shadow: #54303f; }
 .party-preview .art {
   display: grid;
   place-items: center;
   background: radial-gradient(ellipse at 50% 42%, var(--party-art), var(--party-shadow) 80%);
 }
 .party-preview .party-art { width: min(91%, 295px); }
-.party-preview .party-art--showcase { width: min(94%, 338px); }
+.party-preview .party-art--showcase { width: min(100%, 350px); }
+.preview-focus { -webkit-tap-highlight-color: transparent; }
+.preview-focus:focus { outline: none; }
+.preview-focus .play:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 4px #242133;
+}

@@ -2,43 +2,43 @@
   <title>Bite Chaos</title>
   <rect x="1" y="1" width="478" height="418" rx="22" fill="#17191d" stroke="#42464c" stroke-width="2"/>
   <defs>
-    <radialGradient id="wash" cx="48%" cy="37%" r="73%"><stop stop-color="#934d72"/><stop offset="1" stop-color="#321f43"/></radialGradient>
-    <pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M1 1h2m-1-1v2" stroke="white" opacity=".11"/></pattern>
+    <radialGradient id="wash" cx="48%" cy="37%" r="73%"><stop stop-color="#824987"/><stop offset="1" stop-color="#382553"/></radialGradient>
+    <pattern id="stripes" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v20" stroke="white" opacity=".1"/></pattern>
   </defs>
   <rect x="10" y="10" width="460" height="209" rx="16" fill="url(#wash)"/>
-  <rect x="10" y="10" width="460" height="209" rx="16" fill="url(#grid)"/>
-  <ellipse cx="240" cy="141.67" rx="111.52000000000001" ry="56.43000000000001" fill="#ffbea6" opacity=".085"/>
-  <g transform="translate(76 19.74444444444444) scale(0.9111111111111111)">
-    <path d="M32 130 106 40M266 172l66-76m-98 92 43-48M72 180l26-30" stroke="#ffd0b299" stroke-width="2" stroke-dasharray="4 7" stroke-linecap="round"/>
-    <path d="M52 81 110 17l-15 58 54-3-93 99 23-63-42 9Z" fill="#ff889455"/>
-    <path d="M266 39 303 24l-8 32 27-9-53 72 12-45-24 6Z" fill="#bca3ff60"/>
-    <g class="showcase-left"><g transform="translate(56 54) rotate(-17 43 48)">
-    <rect x="4" y="5" width="84" height="96" rx="14" fill="#4666a0" stroke="#241b34" stroke-width="2.5" stroke-linejoin="round"/>
-    <rect width="84" height="96" rx="14" fill="#8deafa" stroke="#241b34" stroke-width="2.5" stroke-linejoin="round"/>
-    <rect x="10" y="10" width="64" height="76" rx="8" fill="#abefff" stroke="#4aa5bd"/>
-    <path d="M19 48H65M42 25v47" stroke="#4aa5bd" stroke-dasharray="2 4"/>
-    <circle cx="42" cy="48" r="20" fill="#6ec7d9" stroke="#1b607d" stroke-width="2"/>
-    <circle cx="42" cy="48" r="9" fill="#eaffb8" stroke="#1b607d" stroke-width="2"/></g></g><g class="showcase-right"><g transform="translate(226 48) rotate(13 39 51)">
-    <rect x="5" y="5" width="79" height="102" rx="15" fill="#674e9c" stroke="#241b34" stroke-width="2.5" stroke-linejoin="round"/>
-    <rect width="79" height="102" rx="15" fill="#ccafff" stroke="#241b34" stroke-width="2.5" stroke-linejoin="round"/>
-    <rect x="9" y="9" width="61" height="84" rx="8" fill="#d9c3ff" stroke="#8c6cc9"/>
-    <path d="m20 49 19-21 20 21H47v24H32V49Z" fill="#7355ab" stroke="#462f72" stroke-width="2" stroke-linejoin="round"/>
-    <path d="M26 81h26" stroke="#997abf" stroke-width="2" stroke-linecap="round"/></g></g><g class="showcase-main"><g transform="translate(118 31) rotate(-4 62 70)">
-    <rect x="5" y="8" width="124" height="145" rx="22" fill="#ac576b" stroke="#241b34" stroke-width="2.5" stroke-linejoin="round"/>
-    <rect width="124" height="145" rx="22" fill="#ffb59e" stroke="#241b34" stroke-width="2.5" stroke-linejoin="round"/>
-    <path d="M17 33V20q0-5 5-5h13m54 0h13q5 0 5 5v13m0 79v13q0 5-5 5H89m-54 0H22q-5 0-5-5v-13" fill="none" stroke="#9e4f66" stroke-width="2"/>
-    <circle cx="62" cy="67" r="36" fill="#32263f" stroke="#6b4256" stroke-width="3"/>
-    <circle cx="62" cy="67" r="27" fill="none" stroke="#ffcf8f" stroke-width="3" stroke-dasharray="69 110" transform="rotate(-90 62 67)"/>
-    <g class="showcase-hand"><path d="M62 50v17l11 8" fill="none" stroke="#ffecbd" stroke-width="3.5" stroke-linecap="round"/><circle cx="62" cy="67" r="4" fill="#ffecbd"/></g>
-    <path d="m68 100-21 17h13l-5 14 22-18H64Z" fill="#fff0b2" stroke="#6e4656" stroke-width="1.7" stroke-linejoin="round"/></g></g>
-    <g class="showcase-spark"><path d="M0-10 2.8-2.8 10 0 2.8 2.8 0 10-2.8 2.8-10 0-2.8-2.8Z" fill="#faffab" transform="translate(61 43) scale(0.8)"/><path d="M0-10 2.8-2.8 10 0 2.8 2.8 0 10-2.8 2.8-10 0-2.8-2.8Z" fill="#faffab" transform="translate(310 144) scale(1)"/><path d="M0-10 2.8-2.8 10 0 2.8 2.8 0 10-2.8 2.8-10 0-2.8-2.8Z" fill="#9deaff" transform="translate(96 167) scale(0.48)"/><path d="M0-10 2.8-2.8 10 0 2.8 2.8 0 10-2.8 2.8-10 0-2.8-2.8Z" fill="#ffc8d4" transform="translate(300 41) scale(0.48)"/></g>
-    <circle cx="43" cy="137" r="4" fill="#ffadbe"/><circle cx="322" cy="89" r="4" fill="#a3efff"/>
+  <rect x="10" y="10" width="460" height="209" rx="16" fill="url(#stripes)"/>
+  <g transform="translate(65 -2.1666666666666714) scale(0.9722222222222222)">
+    <g class="showcase-left"><g transform="translate(37 64) rotate(-18)"><rect x="1" y="6" width="99" height="132" rx="10" fill="#14111b" opacity=".34"/>
+    <rect width="99" height="132" rx="10" fill="#86e5f3" stroke="#cefbff" stroke-width="2"/>
+    <g fill="#194760">
+    <text x="49" y="18" font-family="system-ui, sans-serif" font-size="9.5" font-weight="850" fill="#194760" text-anchor="middle" letter-spacing="1.25">PULSA</text>
+    <circle cx="49" cy="68" r="30" fill="#4ab7ce"/>
+    <circle cx="49" cy="68" r="21" fill="none" stroke="#dcfbff" stroke-width="2"/>
+    <circle cx="49" cy="68" r="11" fill="#eaff8e" stroke="#194760" stroke-width="2"/>
+    <path d="M49 32v9m0 54v9M13 68h9m54 0h9" fill="none" stroke="#226b81" stroke-width="2" stroke-linecap="round"/>
+    <path d="M17 114h14m-14 5h9" stroke="#226b81" stroke-width="2" stroke-linecap="round"/></g></g></g><g class="showcase-right"><g transform="translate(231 30) rotate(18)"><rect x="1" y="6" width="100" height="133" rx="10" fill="#14111b" opacity=".34"/>
+    <rect width="100" height="133" rx="10" fill="#c5a5fa" stroke="#f0dfff" stroke-width="2"/>
+    <g fill="#342352">
+    <text x="50" y="18" font-family="system-ui, sans-serif" font-size="9.5" font-weight="850" fill="#342352" text-anchor="middle" letter-spacing="1.25">DESLIZA</text>
+    <path d="M16 45h68v49H16z" fill="#a88ae1" opacity=".64"/>
+    <path d="m22 69 25-24v14h31v20H47v14Z" stroke="#d8c0ff" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M64 57h18m-15 26h15" stroke="#e9ddff" stroke-width="2" stroke-linecap="round"/>
+    <path d="M70 114h14m-9 5h9" stroke="#5d427e" stroke-width="2" stroke-linecap="round"/></g></g></g><g class="showcase-main"><g transform="translate(116 35) rotate(-5)"><rect x="1" y="6" width="114" height="152" rx="10" fill="#14111b" opacity=".34"/>
+    <rect width="114" height="152" rx="10" fill="#ffb37c" stroke="#ffe4b2" stroke-width="2"/>
+    <g fill="#332033">
+    <rect x="8" y="8" width="98" height="136" rx="6" fill="none" stroke="#9e553d" opacity=".55"/>
+    <text x="57" y="25" font-family="system-ui, sans-serif" font-size="9.5" font-weight="850" fill="#562c33" text-anchor="middle" letter-spacing="1.25">BITE CHAOS</text>
+    <circle cx="57" cy="77" r="35" fill="#332038"/>
+    <circle cx="57" cy="77" r="29" fill="none" stroke="#ffd394" stroke-width="2.5" stroke-dasharray="137 46" transform="rotate(-90 57 77)"/>
+    <g class="showcase-hand"><path d="M57 77V53" stroke="#ffedac" stroke-width="3" stroke-linecap="round"/></g>
+    <circle cx="57" cy="77" r="3.5" fill="#ffedac"/>
+    <path d="m60 111-12 13h8l-3 10 14-14h-8Z" fill="#3c2234"/></g></g></g><g class="showcase-spark"><path d="M0-10 2.7-2.7 10 0 2.7 2.7 0 10-2.7 2.7-10 0-2.7-2.7Z" transform="translate(302 45) scale(1.2)" fill="#ffd796"/><path d="M0-10 2.7-2.7 10 0 2.7 2.7 0 10-2.7 2.7-10 0-2.7-2.7Z" transform="translate(49 180) scale(0.7)" fill="#c5f8ff"/><path d="M0-10 2.7-2.7 10 0 2.7 2.7 0 10-2.7 2.7-10 0-2.7-2.7Z" transform="translate(305 176) scale(0.55)" fill="#eab9ff"/></g>
   </g>
   <g font-family="Arial,sans-serif">
-    <text x="25" y="246" font-size="12" font-weight="700" fill="#ffbea6">1–8 jugadores · 20 microjuegos</text>
+    <text x="25" y="246" font-size="12" font-weight="700" fill="#ffbe92">1–8 jugadores · 20 microjuegos</text>
     <text x="24" y="285" font-size="34" font-weight="800" fill="#fbf8fa">Bite Chaos</text>
     <text x="25" y="315" font-size="16" fill="#d2ccd6"><tspan>Reflejos, memoria y supervivencia.</tspan><tspan x="25" dy="23">Veinte microjuegos en 3–5 minutos.</tspan></text>
-    <rect x="24" y="360" width="142" height="40" rx="13" fill="#ffbea6"/>
+    <rect x="24" y="360" width="142" height="40" rx="13" fill="#ffbe92"/>
     <text x="39" y="385" font-size="14" font-weight="700" fill="#22202a">Jugar ahora</text>
     <path d="m138 385 8-8m-7 0h7v7" fill="none" stroke="#22202a" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
   </g>

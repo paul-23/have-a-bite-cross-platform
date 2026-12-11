@@ -2,40 +2,34 @@
   <title>Bite Party</title>
   <rect x="1" y="1" width="478" height="418" rx="22" fill="#17191d" stroke="#42464c" stroke-width="2"/>
   <defs>
-    <radialGradient id="wash" cx="48%" cy="37%" r="73%"><stop stop-color="#617544"/><stop offset="1" stop-color="#332847"/></radialGradient>
-    <pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M1 1h2m-1-1v2" stroke="white" opacity=".11"/></pattern>
+    <radialGradient id="wash" cx="48%" cy="37%" r="73%"><stop stop-color="#6961a2"/><stop offset="1" stop-color="#38315f"/></radialGradient>
+    <pattern id="stripes" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v20" stroke="white" opacity=".1"/></pattern>
   </defs>
   <rect x="10" y="10" width="460" height="209" rx="16" fill="url(#wash)"/>
-  <rect x="10" y="10" width="460" height="209" rx="16" fill="url(#grid)"/>
-  <ellipse cx="240" cy="141.67" rx="111.52000000000001" ry="56.43000000000001" fill="#e1fa93" opacity=".085"/>
-  <g transform="translate(76 19.74444444444444) scale(0.9111111111111111)">
-    <path d="M82 34Q155 2 225 33M56 157q92 50 176 25m33-6q38-19 56-46" fill="none" stroke="#e1fab286" stroke-width="2" stroke-dasharray="3 7" stroke-linecap="round"/>
-    <g class="showcase-left"><g transform="translate(53 59) rotate(-19 46 53)">
-    <rect x="4" y="6" width="92" height="110" rx="14" fill="#9d5262" stroke="#241b34" stroke-width="2.5" stroke-linejoin="round"/>
-    <rect width="92" height="110" rx="14" fill="#ffab97" stroke="#241b34" stroke-width="2.5" stroke-linejoin="round"/>
-    <rect x="9" y="9" width="74" height="92" rx="8" fill="#ffc9a9" stroke="#b66c73"/>
-    <path d="M22 30h47a6 6 0 0 1 6 6v26a6 6 0 0 1-6 6H49L35 81V68H22a6 6 0 0 1-6-6V36a6 6 0 0 1 6-6Z" fill="#a54e68"/>
-    <circle cx="32" cy="48" r="3" fill="#ffdfae"/><circle cx="46" cy="48" r="3" fill="#ffdfae"/><circle cx="60" cy="48" r="3" fill="#ffdfae"/></g></g><g class="showcase-right"><g transform="translate(221 60) rotate(17 43 50)">
-    <rect x="4" y="6" width="88" height="108" rx="14" fill="#675094" stroke="#241b34" stroke-width="2.5" stroke-linejoin="round"/>
-    <rect width="88" height="108" rx="14" fill="#d3acf6" stroke="#241b34" stroke-width="2.5" stroke-linejoin="round"/>
-    <rect x="9" y="9" width="70" height="90" rx="8" fill="#e8c2f9" stroke="#946caf"/>
-    <path d="m26 68 18-32 19 32Z" fill="#9c71bf" stroke="#5d447c" stroke-width="2"/>
-    <circle cx="44" cy="64" r="7" fill="#fbe193"/><path d="M23 79h42" stroke="#895da6" stroke-width="2" stroke-linecap="round"/></g></g><g class="showcase-main"><g transform="translate(117 33) rotate(-5 61 74)">
-    <rect x="5" y="7" width="123" height="144" rx="22" fill="#7d963e" stroke="#241b34" stroke-width="2.5" stroke-linejoin="round"/>
-    <rect width="123" height="144" rx="22" fill="#d8f780" stroke="#241b34" stroke-width="2.5" stroke-linejoin="round"/>
-    <rect x="10" y="10" width="103" height="124" rx="14" fill="#ebffa3" stroke="#9aab52"/>
-    <path d="M29 49q30-21 67 0l-4 31q-15 29-31 31-20-4-30-31Z" fill="#2a3d37" stroke="#23352f" stroke-width="2"/>
-    <path d="M37 67q8-11 18 1m16 0q8-13 18-2" fill="none" stroke="#edffb9" stroke-width="3" stroke-linecap="round"/>
-    <path d="M46 78q15 8 32-1-2 14-17 15-12-1-15-14Z" fill="#ffd69c"/>
-    <path d="m23 32 6-9 4 10 11 1-8 7m51 68 9 1 5 8 4-9 9-2" fill="none" stroke="#819b42" stroke-width="2" stroke-linecap="round"/>
-    <path d="M0-10 2.8-2.8 10 0 2.8 2.8 0 10-2.8 2.8-10 0-2.8-2.8Z" fill="#dc9a66" transform="translate(62 33) scale(0.62)"/></g></g>
-    <g class="showcase-spark"><path d="M0-10 2.8-2.8 10 0 2.8 2.8 0 10-2.8 2.8-10 0-2.8-2.8Z" fill="#ffd07d" transform="translate(79 45) scale(0.88)"/><path d="M0-10 2.8-2.8 10 0 2.8 2.8 0 10-2.8 2.8-10 0-2.8-2.8Z" fill="#f8baf2" transform="translate(302 81) scale(0.73)"/><path d="M0-10 2.8-2.8 10 0 2.8 2.8 0 10-2.8 2.8-10 0-2.8-2.8Z" fill="#ffe188" transform="translate(262 177) scale(0.73)"/><path d="m45 100 8-7 5 6-7 7Zm248-57 8-2 3 10-7 2ZM84 172l10-4 3 7-10 4Z" fill="#94e9e2"/></g>
+  <rect x="10" y="10" width="460" height="209" rx="16" fill="url(#stripes)"/>
+  <g transform="translate(65 -2.1666666666666714) scale(0.9722222222222222)">
+    <g class="showcase-left"><g transform="translate(45 59) rotate(-16)"><rect x="1" y="6" width="114" height="152" rx="10" fill="#14111b" opacity=".34"/>
+    <rect width="114" height="152" rx="10" fill="#f4aced" stroke="#ffe3f7" stroke-width="2"/>
+    <g fill="#472246">
+    <text x="57" y="22" font-family="system-ui, sans-serif" font-size="9.5" font-weight="850" fill="#65315d" text-anchor="middle" letter-spacing="1.25">BITE PARTY</text>
+    <path d="M15 39h82v63H58l-15 11v-11H15Z" fill="#fae3f3" stroke="#b96ba7" stroke-width="1.3" stroke-linejoin="round"/>
+    <text x="23" y="58" font-family="system-ui, sans-serif" font-size="12" font-weight="850" fill="#472246" >¿Quién</text>
+    <text x="23" y="75" font-family="system-ui, sans-serif" font-size="12" font-weight="850" fill="#472246" >es más</text>
+    <text x="23" y="92" font-family="system-ui, sans-serif" font-size="12" font-weight="850" fill="#472246" >probable?</text>
+    <circle cx="42" cy="133" r="3" fill="#7e4679"/><circle cx="57" cy="133" r="3" fill="#7e4679"/><circle cx="72" cy="133" r="3" fill="#7e4679"/></g></g></g><g class="showcase-main"><g transform="translate(162 34) rotate(13)"><rect x="1" y="6" width="118" height="157" rx="10" fill="#14111b" opacity=".34"/>
+    <rect width="118" height="157" rx="10" fill="#d7fa76" stroke="#f4ffce" stroke-width="2"/>
+    <g fill="#283429">
+    <path d="M11 33V14h19m57 0h19v19m0 91v19H87m-57 0H11v-19" fill="none" stroke="#657a35" stroke-width="1.8"/>
+    <text x="59" y="27" font-family="system-ui, sans-serif" font-size="9.5" font-weight="850" fill="#384827" text-anchor="middle" letter-spacing="1.25">BITE PARTY</text>
+    <text x="59" y="102" font-family="system-ui, sans-serif" font-size="74" font-weight="850" fill="#252e2b" text-anchor="middle">5</text>
+    <text x="59" y="128" font-family="system-ui, sans-serif" font-size="9.5" font-weight="850" fill="#384827" text-anchor="middle" letter-spacing="1.25">SEGUNDOS</text>
+    <path d="M0-10 2.7-2.7 10 0 2.7 2.7 0 10-2.7 2.7-10 0-2.7-2.7Z" transform="translate(27 62) scale(0.55)" fill="#536d31"/><path d="M0-10 2.7-2.7 10 0 2.7 2.7 0 10-2.7 2.7-10 0-2.7-2.7Z" transform="translate(94 89) scale(0.65)" fill="#536d31"/></g></g></g><g class="showcase-spark"><path d="M0-10 2.7-2.7 10 0 2.7 2.7 0 10-2.7 2.7-10 0-2.7-2.7Z" transform="translate(278 42) scale(1.12)" fill="#fff29f"/><path d="M0-10 2.7-2.7 10 0 2.7 2.7 0 10-2.7 2.7-10 0-2.7-2.7Z" transform="translate(54 186) scale(0.87)" fill="#f4c7ff"/><path d="m303 115 3-10 4 2-3 10Zm-16 51 9-5 2 4-9 5ZM84 29l8 3-2 4-8-3Z" fill="#a8f3da"/></g>
   </g>
   <g font-family="Arial,sans-serif">
-    <text x="25" y="246" font-size="12" font-weight="700" fill="#e1fa93">2–12 jugadores · 14 minijuegos</text>
+    <text x="25" y="246" font-size="12" font-weight="700" fill="#dcfa86">2–12 jugadores · 14 minijuegos</text>
     <text x="24" y="285" font-size="34" font-weight="800" fill="#fbf8fa">Bite Party</text>
     <text x="25" y="315" font-size="16" fill="#d2ccd6"><tspan>Catorce maneras de animar la mesa.</tspan><tspan x="25" dy="23">Jugad a uno o barajad todos.</tspan></text>
-    <rect x="24" y="360" width="142" height="40" rx="13" fill="#e1fa93"/>
+    <rect x="24" y="360" width="142" height="40" rx="13" fill="#dcfa86"/>
     <text x="39" y="385" font-size="14" font-weight="700" fill="#22202a">Jugar ahora</text>
     <path d="m138 385 8-8m-7 0h7v7" fill="none" stroke="#22202a" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
   </g>

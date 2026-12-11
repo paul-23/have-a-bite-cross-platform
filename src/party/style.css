@@ -278,11 +278,11 @@ summary { color: var(--accent); cursor: pointer; font-weight: 730; }
 .codicia-choice .codicia-risk[data-risk=danger] { background: #d07d6c26; color: #ffd1c2; }
 .codicia-tally .codicia-loss { color: #ffb6a5; }
 @media (prefers-reduced-motion: no-preference) {
-  .codicia-pot .showcase-lid { animation: codicia-opening .7s cubic-bezier(.22,.84,.27,1) both; }
+  .codicia-pot .showcase-right { animation: codicia-opening .7s cubic-bezier(.22,.84,.27,1) both; }
   .codicia-pot--bust .showcase-main { animation: codicia-rattle .48s ease-out both; }
-  .codicia-pot--bust .showcase-lid { animation: none; }
+  .codicia-pot--bust .showcase-right { animation: none; }
 }
-@keyframes codicia-opening { 45% { transform: translate(-3px,-7px); } }
+@keyframes codicia-opening { 45% { transform: translate(4px,-10px) rotate(7deg); } }
 @keyframes codicia-rattle {
   23%, 65% { transform: translateX(4px) rotate(2deg); }
   42%, 83% { transform: translateX(-3px) rotate(-2deg); }
