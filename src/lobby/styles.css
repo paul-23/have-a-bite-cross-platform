@@ -146,9 +146,8 @@ footer {
     border-color 0.25s,
     box-shadow 0.25s;
 }
-.game:not(.preview-focus):hover,
-.game:focus-within,
-.preview-focus:is(.has-mouse-hover, :active) {
+.game:hover,
+.game:focus-within {
   transform: translateY(-5px);
   border-color: var(--accent);
   box-shadow: 0 15px 40px #0005;
@@ -638,9 +637,3 @@ body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
 }
 .party-preview .party-art { width: min(91%, 295px); }
 .party-preview .party-art--showcase { width: min(100%, 350px); }
-.preview-focus { -webkit-tap-highlight-color: transparent; }
-.preview-focus:focus { outline: none; }
-.preview-focus .play:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 4px #242133;
-}

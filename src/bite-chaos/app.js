@@ -1,6 +1,7 @@
-import { cloneShowcase, enableArtworkHover } from '../party/art-motion.js';
-import { button, makeBoard, node } from './boards.js';
-import { durations, games, playMs } from './microgames.js';
+import { enableArtworkHover } from '../party/art-motion.js';
+import { button, makeBoard, node, tileFace } from './boards.js';
+import { icon, symbolNames } from './icons.js';
+import { colors, directions, durations, games, introMs, playMs, revealMs, traceLimits } from './microgames.js';
 
 enableArtworkHover();
 
@@ -105,71 +106,116 @@ function lobby(s) {
 
 function elapsed() { return Math.floor(performance.now() + serverOffset - state.playAt); }
 
+const challengeKinds = {
+  color: ['Reflejos', 'bolt'], odd: ['Observación', '◆'], dodge: ['Esquiva', 'ship'],
+  memory: ['Memoria', '✦'], zero: ['Precisión', 'clock'], opposite: ['Dirección', 'arrow'],
+  sort: ['Orden', '▲'], bar: ['Precisión', 'clock'], maze: ['Movimiento', 'door'],
+  freeze: ['Autocontrol', 'bolt'], math: ['Cálculo', '✚'], wire: ['Reflejos', 'cable'],
+  stack: ['Equilibrio', 'blocks'], catch: ['Atrapa', 'basket'], missing: ['Memoria', '☾'],
+  count: ['Observación', '✦'], parity: ['Cálculo', '✚'], pairs: ['Observación', '⬟'],
+  signal: ['Reflejos', '●'], pulse: ['Ritmo', '✦']
+};
+
+function header(s) {
+  const game = games[s.challenge];
+  const [category, mark] = challengeKinds[s.challenge];
+  const heading = node('header', undefined, 'chaos-challenge');
+  const label = node('span', undefined, 'chaos-category');
+  const art = icon(mark, 'chaos-challenge-art');
+  const clock = node('span', undefined, 'chaos-time');
+  const fill = node('div', undefined, 'chaos-clock-fill');
+  clock.setAttribute('aria-hidden', 'true');
+  label.append(icon(mark), node('span', category));
+  heading.append(art, label, clock, node('h2', game.name), node('p', game.instruction), fill);
+  return { heading, clock, fill };
+}
+
 function activeRound(s) {
   const game = games[s.challenge];
   const scene = node('section', undefined, 'chaos-scene');
   scene.dataset.color = game.color;
-  const heading = node('div', undefined, 'chaos-challenge');
+  const { heading, clock, fill } = header(s);
+  const stage = node('div', undefined, 'chaos-stage');
+  const overlay = node('div', undefined, 'chaos-ready');
+  const preview = node('strong');
+  overlay.setAttribute('aria-hidden', 'true');
+  overlay.append(icon(challengeKinds[s.challenge][1]), node('span', 'Prepárate', 'chaos-caption'), preview);
   const message = node('p', undefined, 'chaos-message');
-  const clock = node('span', undefined, 'chaos-time');
-  clock.setAttribute('aria-hidden', 'true');
-  heading.append(cloneShowcase(), node('h2', game.name), node('p', game.instruction), clock);
-  const fill = node('div', undefined, 'chaos-clock-fill');
-  heading.append(fill);
-  scene.append(heading);
   const trace = [];
-  let sent = s.submitted, expired = false;
-  const submitted = () => sent || state.submitted;
-  const record = value => {
+  let sealed = s.submitted, inFlight = false, fault = '', retryAt = 0;
+  const stopped = () => sealed || state.submitted;
+  function record(value) {
     const at = elapsed();
-    if (submitted() || at < 0 || at > playMs || trace.length >= 24) return false;
-    trace.push({ at: Math.max(at, trace[trace.length - 1]?.at || 0), value });
+    if (stopped() || at < 0 || at > playMs || trace.length >= traceLimits[game.kind]) return false;
+    trace.push({ at: Math.max(at, trace.at(-1)?.at ?? 0), value });
     mobile.feedback('select');
     return true;
-  };
-  const submit = () => {
-    if (submitted() || !socket.connected) return;
-    sent = true;
-    const match = state.match, round = state.round;
-    socket.timeout(4500).emit('lock', { match, round, trace }, (error, result) => {
+  }
+  function flush() {
+    if (!sealed || state.submitted || inFlight || fault || !socket.connected || performance.now() < retryAt) return;
+    inFlight = true;
+    const { match, round } = s;
+    socket.timeout(1300).emit('lock', { match, round, trace }, (error, result) => {
       if (state?.match !== match || state.round !== round || state.phase !== 'play') return;
-      if (error && elapsed() < playMs) {
-        sent = false;
-        toast('No se pudo confirmar. Comprueba la conexión.');
-      } else if (result && !result.ok && elapsed() < playMs) {
-        sent = false;
-        toast(result.error);
+      if (error) {
+        inFlight = false;
+        retryAt = performance.now() + 180;
+      } else if (!result?.ok && !state.submitted) {
+        fault = result?.error || 'No se pudo registrar el reto.';
       }
     });
-  };
-  const board = makeBoard(s.challenge, s.card, { trace, record, submit, submitted });
-  scene.append(board.root, message);
+  }
+  function submit() {
+    sealed = true;
+    flush();
+  }
+  const board = makeBoard(s.challenge, s.card, { trace, record, submit });
+  stage.append(board.root, overlay, message);
+  scene.append(heading, stage);
+
+  let lastBlocked, lastReady;
   function update() {
     if (state.phase !== 'play' || state.round !== s.round || state.match !== s.match) return;
     const time = elapsed();
-    const playing = time >= 0 && time <= playMs;
-    if (!expired && time >= playMs && board.waitForEnd && document.visibilityState === 'visible' && socket.connected) {
-      expired = true;
-      submit();
+    const ready = time < 0;
+    const playing = !ready && time <= playMs;
+    if (time >= playMs && board.waitForEnd && !sealed && document.visibilityState === 'visible') submit();
+    if (time < revealMs - introMs) flush();
+    const blocked = !playing || stopped();
+    if (blocked !== lastBlocked) {
+      board.root.inert = blocked;
+      board.root.classList.toggle('chaos-submitted', stopped());
+      lastBlocked = blocked;
     }
-    const blocked = !playing || submitted();
-    board.root.inert = blocked;
-    board.root.classList.toggle('chaos-get-ready', time < 0);
-    const countdown = time < 0 ? 'Prepárate' : Math.ceil(Math.max(0, playMs - time) / 1000) + ' s';
-    if (clock.textContent !== countdown) clock.textContent = countdown;
-    fill.style.setProperty('--chaos-remaining', Math.max(0, 1 - Math.max(0, time) / playMs) * 100 + '%');
-    const status = submitted() ? 'Reto enviado. Esperando el resultado.'
-      : time > playMs ? 'Se acabó el tiempo.' : '';
+    if (ready !== lastReady) {
+      board.root.classList.toggle('chaos-get-ready', ready);
+      overlay.hidden = !ready;
+      lastReady = ready;
+    }
+    if (ready) {
+      const prep = String(Math.ceil(-time / 1000));
+      if (preview.textContent !== prep) preview.textContent = prep;
+    }
+    const seconds = Math.ceil(Math.max(0, playMs - time) / 1000);
+    const countdown = ready ? 'En breve' : seconds + ' s';
+    if (clock.textContent !== countdown) {
+      clock.textContent = countdown;
+      clock.classList.toggle('chaos-urgent', !ready && seconds <= 2);
+    }
+    fill.style.setProperty('--chaos-remaining', String(Math.max(0, 1 - Math.max(0, time) / playMs)));
+    const status = fault || (state.submitted ? 'Registrado · Esperando el resultado'
+      : sealed ? 'Confirmando…' : time > playMs ? 'Se acabó el tiempo' : '');
     if (message.textContent !== status) message.textContent = status;
-    message.hidden = !status;
-    if (playing && !submitted()) board.frame?.(time);
-    if (time < playMs + 650) frame = requestAnimationFrame(update);
+    if (playing && !stopped()) board.frame?.(time);
+    if (time < revealMs - introMs) frame = requestAnimationFrame(update);
   }
   roundView = {
     update,
     keydown(event) {
-      if (submitted() || elapsed() < 0 || elapsed() > playMs
-        || event.defaultPrevented || event.target.closest('input,textarea,select,dialog') || document.querySelector('dialog[open]')) return;
+      const time = elapsed();
+      if (stopped() || time < 0 || time > playMs || event.defaultPrevented
+        || event.altKey || event.ctrlKey || event.metaKey
+        || event.target.closest('input,textarea,select,dialog') || document.querySelector('dialog[open]')) return;
       const direction = directionKeys.indexOf(event.key);
       if (direction >= 0 && board.direction) {
         event.preventDefault();
@@ -177,19 +223,93 @@ function activeRound(s) {
       } else if (event.code === 'Space' && board.tap && !event.target.closest('button')) {
         event.preventDefault();
         if (!event.repeat) board.tap();
+      } else if (board.choice && /^[1-9]$/.test(event.key) && s.card.options.length <= 9 && !event.repeat) {
+        event.preventDefault();
+        board.choice(Number(event.key) - 1);
       }
     }
   };
   return scene;
 }
 
+function resultNote(s) {
+  const { challenge, card, solution, count } = s;
+  if (typeof count === 'number') {
+    if (challenge === 'dodge') return 'Chatarra esquivada · ' + count + '/' + card.objects.length;
+    if (challenge === 'catch') return 'Estrellas atrapadas · ' + count + '/4 necesarias';
+    return 'Bloques con apoyo · ' + count + '/3';
+  }
+  if (challenge === 'wire' || challenge === 'color') {
+    return solution === undefined ? '' : 'Color correcto · ' + colors[solution].name;
+  }
+  if (challenge === 'opposite') {
+    return 'Dirección correcta · ' + directions[(card.direction + 2) % 4];
+  }
+  if (typeof solution === 'number' && challenge !== 'odd') return 'Respuesta correcta · ' + solution;
+  if (!s.attempted && !s.passed) return 'El tiempo terminó antes de registrar una respuesta.';
+  if (!s.passed && (games[challenge].kind === 'timing' || challenge === 'pulse')) {
+    return 'La pulsación quedó fuera de la zona de acierto.';
+  }
+  return '';
+}
+
+function resultPreview(s) {
+  const label = node('span', undefined, 'chaos-caption');
+  let values;
+  if (s.challenge === 'memory') {
+    label.textContent = 'Secuencia correcta';
+    values = s.card.sequence;
+  }
+  if (s.challenge === 'missing' && s.solution) {
+    label.textContent = 'El símbolo que faltaba';
+    values = [s.solution];
+  }
+  if (s.challenge === 'odd' && Number.isInteger(s.solution)) {
+    label.textContent = 'El símbolo distinto';
+    values = [s.card.options[s.solution]];
+  }
+  if (s.challenge === 'pairs') {
+    label.textContent = 'La pareja';
+    const match = s.card.options.find((value, i, all) => all.indexOf(value) !== i);
+    values = [match, match];
+  }
+  if (s.challenge === 'sort') {
+    label.textContent = 'Orden correcto';
+    values = s.card.options.slice().sort((a, b) => a - b);
+  }
+  if (!values) return null;
+  const summary = node('div', undefined, 'chaos-review');
+  const tiles = node('div', undefined, 'chaos-review-tiles');
+  for (const value of values) {
+    const slot = node('span', undefined, 'chaos-review-tile');
+    slot.setAttribute('aria-label', String(symbolNames[value] ?? value));
+    slot.append(tileFace(value));
+    tiles.append(slot);
+  }
+  summary.append(label, tiles);
+  return summary;
+}
+
 function result(s) {
   const panel = node('section', undefined, 'chaos-result game-panel');
+  const me = s.players.find(player => player.id === s.me);
   if (s.phase !== 'finished') {
     panel.classList.toggle('chaos-cleared', s.passed === true);
-    panel.append(node('div', s.passed ? '✦' : '↯', 'chaos-result-mark'),
-      node('h2', s.passed ? 'Reto superado' : 'Reto fallido'),
-      node('p', s.passed ? '+100 puntos' : 'Siguiente reto en unos segundos.'));
+    const mark = node('span', undefined, 'chaos-result-mark');
+    mark.append(icon(s.passed ? 'check' : 'bolt'));
+    const number = node('span', s.passed ? '+100' : '+0', 'chaos-result-points');
+    const info = node('div');
+    info.append(node('h2', s.passed ? '¡Reto superado!' : 'Reto fallido'));
+    const note = resultNote(s);
+    if (note) info.append(node('p', note));
+    const breakdown = resultPreview(s);
+    if (breakdown) info.append(breakdown);
+    panel.append(mark, info, number);
+    const footer = node('div', undefined, 'chaos-result-footer');
+    footer.append(node('span', 'Total · ' + (me?.score ?? 0) + ' pts'));
+    if (me?.streak > 1) footer.append(node('span', 'Racha · ' + me.streak + ' seguidos', 'chaos-streak'));
+    footer.append(node('span', 'Preparando el siguiente reto…'));
+    panel.append(footer);
     return panel;
   }
   panel.classList.add('chaos-final');
@@ -202,7 +322,10 @@ function result(s) {
   [...s.players].sort((a, b) => b.score - a.score).forEach(p => {
     const item = node('li');
     if (s.champions.includes(p.id)) item.classList.add('chaos-champion');
-    item.append(mobile.avatar(p.profile || p), node('strong', p.name), node('b', p.score + ' pts'));
+    const detail = node('div', undefined, 'chaos-score-player');
+    detail.append(node('strong', p.name));
+    if (p.bestStreak) detail.append(node('small', 'Mejor racha · ' + p.bestStreak));
+    item.append(mobile.avatar(p.profile || p), detail, node('b', p.score + ' pts'));
     table.append(item);
   });
   panel.append(table);
@@ -224,7 +347,7 @@ function roster(s) {
 function render(s) {
   if (s.serverNow) {
     const estimate = s.serverNow - performance.now();
-    serverOffset = s.round === state?.round && s.match === state?.match
+    serverOffset = s.match === state?.match && Number.isFinite(serverOffset)
       ? Math.max(serverOffset, estimate) : estimate;
   }
   const key = [s.code, s.match, s.round, s.phase, s.matchClosed,
@@ -232,12 +355,14 @@ function render(s) {
   state = s;
   $('home').hidden = true;
   $('room').hidden = false;
+  $('room-intro').hidden = s.phase !== 'lobby';
   $('room').classList.toggle('chaos-live', s.phase === 'play' || s.phase === 'result');
   const code = document.querySelector('[data-room-code]');
   if (code.textContent !== s.code) code.textContent = s.code;
   roster(s);
+  const score = s.players.find(player => player.id === s.me)?.score ?? 0;
   const status = s.phase === 'lobby' ? 'Preparad la mesa'
-    : s.matchClosed ? 'Partida cerrada' : 'Reto ' + s.round + ' de ' + s.rounds;
+    : s.matchClosed ? 'Partida cerrada' : 'Reto ' + s.round + ' de ' + s.rounds + ' · ' + score + ' pts';
   if ($('game-status').textContent !== status) $('game-status').textContent = status;
   if (key !== stageKey) {
     stageKey = key;
@@ -255,6 +380,7 @@ function render(s) {
       mobile.feedback('deal');
       roundView.update();
     }
+    if (s.phase === 'result' && s.passed) mobile.feedback('win');
   }
   if (s.phase === 'lobby' && $('chaos-start')) $('chaos-start').disabled = !canStart(s);
 }

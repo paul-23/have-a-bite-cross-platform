@@ -1,9 +1,9 @@
 import { randomInt } from 'node:crypto';
 import { check } from '../party/rules.js';
-import { durations, games, introMs, makeCard, passes, playMs, revealMs, roundMs, shuffle } from '../../src/bite-chaos/microgames.js';
+import { durations, games, introMs, laneHits, makeCard, passes, playMs, revealMs, roundMs, shuffle, tower, traceLimits } from '../../src/bite-chaos/microgames.js';
 
 const ids = Object.keys(games);
-const maxTrace = { choice: 1, direction: 1, timing: 1, sequence: 8, maze: 40, lanes: 24, stack: 3, freeze: 1, pulse: 2 };
+const timingGraceMs = 650;
 
 function begin(room, startAt) {
   if (!room.deck.length) {
@@ -20,9 +20,11 @@ function begin(room, startAt) {
 
 function finishRound(room) {
   for (const player of room.players) {
-    const passed = room.results[player.id]?.passed === true;
-    room.results[player.id] = { passed };
-    if (passed) player.score += 100;
+    const result = room.results[player.id] ?? { passed: false };
+    room.results[player.id] = result;
+    player.streak = result.passed ? (player.streak ?? 0) + 1 : 0;
+    player.bestStreak = Math.max(player.bestStreak ?? 0, player.streak);
+    if (result.passed) player.score += 100;
   }
   room.phase = 'result';
   room.deadline = room.challenge.endAt;
@@ -41,7 +43,7 @@ function replay(room, player, { trace }, receivedAt) {
   const { kind } = games[id];
   check(room.phase === 'play' && elapsed >= -150 && receivedAt < room.deadline, 'Este reto ya está cerrado.');
   check(!Object.hasOwn(room.results, player.id), 'Ya has registrado este reto.');
-  check(Array.isArray(trace) && trace.length <= maxTrace[kind], 'Registro de movimientos no válido.');
+  check(Array.isArray(trace) && trace.length <= traceLimits[kind], 'Registro de movimientos no válido.');
   if (kind === 'lanes' || kind === 'freeze' && !trace.length) {
     check(elapsed >= playMs - 450, 'El reto todavía está en marcha.');
   }
@@ -53,8 +55,16 @@ function replay(room, player, { trace }, receivedAt) {
     if (kind === 'lanes') check(Number.isInteger(move.value) && move.value >= 0 && move.value <= 2);
     previous = move.at;
   }
-  if (kind === 'timing' && trace.length) trace = [{ ...trace[0], at: elapsed }];
-  room.results[player.id] = { passed: passes(id, card, trace) };
+  if (kind === 'timing' && trace.length) {
+    check(elapsed - trace[0].at <= timingGraceMs, 'La pulsación llegó demasiado tarde.');
+  }
+  const result = { passed: passes(id, card, trace), attempted: true };
+  if (kind === 'lanes') {
+    const hits = laneHits(card, trace);
+    result.count = id === 'dodge' ? card.objects.length - hits : hits;
+  }
+  if (kind === 'stack') result.count = tower(card, trace).levels.length - 1;
+  room.results[player.id] = result;
 }
 
 function publicCard(id, card) {
@@ -68,7 +78,7 @@ export const biteChaos = {
   minPlayers: 1, maxPlayers: 8,
   start(room, { minutes = 4 }) {
     check(durations.includes(minutes), 'Elige una duración de 3, 4 o 5 minutos.');
-    for (const player of room.players) player.score = 0;
+    for (const player of room.players) Object.assign(player, { score: 0, streak: 0, bestStreak: 0 });
     Object.assign(room, { rounds: minutes * 60_000 / roundMs, round: 0, deck: [], champions: [], challenge: null });
     begin(room, Date.now());
   },
@@ -84,14 +94,20 @@ export const biteChaos = {
   },
   keepPlayingAfterLeave: true,
   actions: { lock: replay },
-  playerView: player => ({ score: player.score }),
+  playerView: ({ score, streak, bestStreak }) => ({ score, streak, bestStreak }),
   view(room, player) {
     const { id, card, playAt, endAt } = room.challenge;
+    const revealed = room.phase !== 'play';
+    const result = room.results[player.id];
+    const solution = revealed && Object.hasOwn(card, 'answer') ? card.answer : undefined;
     return {
       round: room.round, rounds: room.rounds, challenge: id,
       card: publicCard(id, card), playAt, endAt, serverNow: Date.now(),
       submitted: Object.hasOwn(room.results, player.id),
-      passed: room.phase === 'play' ? undefined : room.results[player.id]?.passed,
+      passed: revealed ? result?.passed : undefined,
+      attempted: revealed ? result?.attempted : undefined,
+      count: revealed ? result?.count : undefined,
+      solution,
       champions: room.champions
     };
   },

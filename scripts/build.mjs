@@ -1,7 +1,6 @@
 import { partyCatalog, partyIds } from '../src/party/catalog.js';
 import { gameShareDetails } from '../src/mobile-utils.js';
 import { partyArt } from './party-art.mjs';
-import { showcases } from './showcase-art.mjs';
 import { buildMobileUpdate } from './mobile-update.mjs';
 import { build, transform } from 'esbuild';
 import { createHash } from 'node:crypto';
@@ -114,8 +113,7 @@ await writeFile(at('www', 'invite.html'), invitePage(null, lobbyShareTitle, lobb
 const lobbyIndex = at('www', 'index.html');
 const cards = partyIds.map(id => {
   const game = textFields(partyCatalog[id]);
-  const focusable = Object.hasOwn(showcases, id);
-  return `<article class="game party-preview ${id}${focusable ? ' preview-focus' : ''}"${focusable ? ' tabindex="-1"' : ''}>
+  return `<article class="game party-preview ${id}">
     <div class="art">${partyArt(id, 'party/')}</div>
     <div class="content">
       <div class="tags"><span>${game.players}</span><span>${game.genre}</span></div>

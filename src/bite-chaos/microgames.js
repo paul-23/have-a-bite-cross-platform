@@ -3,6 +3,8 @@ export const introMs = 1_500;
 export const playMs = 8_300;
 export const revealMs = 10_500;
 export const durations = [3, 4, 5];
+export const traceLimits = { choice: 1, direction: 1, timing: 1, sequence: 8, maze: 40, lanes: 24, stack: 3, freeze: 1, pulse: 2 };
+export const timingWindows = { zero: 430, bar: 14, signal: 950, pulse: 450 };
 
 export const colors = {
   amber: { name: 'Ámbar', fill: '#ffcb65' }, cyan: { name: 'Cian', fill: '#82e9fb' },
@@ -87,7 +89,7 @@ export const games = {
     return { options, sequence: Array.from({ length: 4 }, () => options[random(options.length)]) };
   }, { reveal: 2_300 }),
   zero: definition('A cero', 'Pulsa justo cuando el contador llegue a cero.', 'timing', 'amber', random => ({ target: 3_300 + random(2_701) })),
-  opposite: definition('Al revés', 'Desliza en la dirección contraria a la flecha.', 'direction', 'cyan', random => ({ direction: random(4) })),
+  opposite: definition('Al revés', 'Desliza o pulsa en la dirección contraria a la flecha.', 'direction', 'cyan', random => ({ direction: random(4) })),
   sort: definition('Orden exprés', 'Toca los números de menor a mayor.', 'sequence', 'amber', random => ({
     options: shuffle(Array.from({ length: 30 }, (_, i) => i + 1), random).slice(0, 6)
   })),
@@ -160,6 +162,10 @@ export function laneAt(trace, elapsed) {
   return 1;
 }
 
+export function laneHits(card, trace) {
+  return card.objects.filter(object => laneAt(trace, object.at) === object.lane).length;
+}
+
 export function passes(id, card, trace) {
   const { kind } = games[id];
   const values = trace.map(input => input.value);
@@ -177,15 +183,15 @@ export function passes(id, card, trace) {
         && card.options[values[0]] === card.options[values[1]];
     case 'timing':
       if (trace.length !== 1) return false;
-      if (id === 'bar') return Math.abs(sweep(first.at, card.period) - card.target) <= 14;
-      if (id === 'signal') return first.at >= card.target && first.at <= card.target + 950;
-      return Math.abs(first.at - card.target) <= 430;
-    case 'pulse': return trace.length === 2 && trace.every(({ at }, i) => Math.abs(at - card.beats[i]) <= 450);
+      if (id === 'bar') return Math.abs(sweep(first.at, card.period) - card.target) <= timingWindows.bar;
+      if (id === 'signal') return first.at >= card.target && first.at <= card.target + timingWindows.signal;
+      return Math.abs(first.at - card.target) <= timingWindows.zero;
+    case 'pulse': return trace.length === 2 && trace.every(({ at }, i) => Math.abs(at - card.beats[i]) <= timingWindows.pulse);
     case 'maze': return values.reduce((position, move) => stepMaze(card, position, move), 0) === card.exit;
     case 'freeze': return trace.length === 0;
     case 'stack': return trace.length === 3 && !tower(card, trace).dropped;
     case 'lanes': {
-      const hits = card.objects.filter(object => laneAt(trace, object.at) === object.lane).length;
+      const hits = laneHits(card, trace);
       return id === 'dodge' ? hits === 0 : hits >= 4;
     }
     default: return false;

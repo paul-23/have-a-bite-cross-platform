@@ -176,11 +176,11 @@
   .showcase-art :is(.showcase-main, .showcase-left, .showcase-right, .showcase-spark, .showcase-hand) {
     transition: transform .35s var(--art-curve);
   }
-  .preview-focus:is(.has-mouse-hover, :focus-within, :active) .showcase-main { transform: var(--preview-main, translateY(-9px) rotate(4deg)); }
-  .preview-focus:is(.has-mouse-hover, :focus-within, :active) .showcase-left { transform: var(--preview-left, translate(-12px, -5px) rotate(-7deg)); }
-  .preview-focus:is(.has-mouse-hover, :focus-within, :active) .showcase-right { transform: var(--preview-right, translate(13px, -7px) rotate(8deg)); }
-  .preview-focus:is(.has-mouse-hover, :focus-within, :active) .showcase-spark { transform: translateY(-3px) scale(1.09); }
-  .preview-focus:is(.has-mouse-hover, :focus-within, :active) .showcase-hand { transform: rotate(92deg); }
+  .game:is(:hover, :focus-within) .showcase-main { transform: var(--preview-main, translateY(-9px) rotate(4deg)); }
+  .game:is(:hover, :focus-within) .showcase-left { transform: var(--preview-left, translate(-12px, -5px) rotate(-7deg)); }
+  .game:is(:hover, :focus-within) .showcase-right { transform: var(--preview-right, translate(13px, -7px) rotate(8deg)); }
+  .game:is(:hover, :focus-within) .showcase-spark { transform: translateY(-3px) scale(1.09); }
+  .game:is(:hover, :focus-within) .showcase-hand { transform: rotate(92deg); }
   .game-hero:not([hidden]) .showcase-main { animation: showcase-drift 5s ease-in-out infinite; }
   .game-hero:not([hidden]) .showcase-left { animation: showcase-side 5.2s ease-in-out -.8s infinite; --drift-x: var(--drift-left); --drift-turn: -4deg; }
   .game-hero:not([hidden]) .showcase-right { animation: showcase-side 5.8s ease-in-out -1.5s infinite; --drift-x: var(--drift-right); --drift-turn: 6deg; }

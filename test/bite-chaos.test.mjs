@@ -114,6 +114,36 @@ test('La sala puntúa una vez por ronda y cada jugador registra su reto sin espe
   assert.equal(room.host, players[1].id);
 });
 
+test('Bite Chaos compensa el retraso de red en reflejos y oculta el repaso hasta el resultado', () => {
+  const { room, game, act, view } = setup(2);
+  const started = room.challenge.playAt;
+  room.challenge = { ...room.challenge, id: 'zero', card: { target: 3600 } };
+  act(0, 'lock', { trace: moves([0], 3500) }, started + 4040);
+  assert.throws(() => act(1, 'lock', { trace: moves([0], 3200) }, started + 4040), /demasiado tarde/);
+  assert.equal(view(0).attempted, undefined);
+  assert.equal(view(0).passed, undefined);
+  game.tick(room, room.deadline);
+  assert.equal(view(0).passed, true);
+  assert.equal(view(0).attempted, true);
+  assert.equal(view(0).players[0].bestStreak, 1);
+  assert.equal(view(1).players[1].score, 0);
+
+  game.tick(room, room.deadline);
+  const next = room.challenge.playAt;
+  room.challenge = { ...room.challenge, id: 'math', card: { expression: '2 × 3', options: [5,6,7], answer: 6 } };
+  act(0, 'lock', { trace: moves([6]) }, next + 3000);
+  assert.equal(view(1).solution, undefined);
+  game.tick(room, room.deadline);
+  assert.equal(view(1).solution, 6);
+  assert.equal(view(0).players[0].streak, 2);
+  assert.equal(view(0).players[0].bestStreak, 2);
+
+  game.tick(room, room.deadline);
+  game.tick(room, room.deadline);
+  assert.equal(view(0).players[0].streak, 0);
+  assert.equal(view(0).players[0].bestStreak, 2);
+});
+
 test('El temporizador dura 3, 4 o 5 minutos y baraja sin repetir hasta agotar el mazo', () => {
   for (const duration of durations) {
     const { game, room } = setup(1, duration);

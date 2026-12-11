@@ -1,5 +1,5 @@
-export function enableArtworkHover(panels = document.querySelectorAll('.game-hero')) {
-  for (const panel of panels) {
+export function enableArtworkHover() {
+  for (const panel of document.querySelectorAll('.game-hero')) {
     panel.addEventListener('pointerenter', event => {
       panel.classList.toggle('has-mouse-hover', event.pointerType === 'mouse');
     });

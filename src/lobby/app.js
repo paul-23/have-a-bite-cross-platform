@@ -1,6 +1,5 @@
 import QRCode from 'qrcode';
 import { createPanelMotion } from './panel-motion.js';
-import { enableArtworkHover } from '../party/art-motion.js';
 import { partyCatalog } from '../party/catalog.js';
 
 const mobile = window.mobile;
@@ -23,19 +22,6 @@ shareLobby.addEventListener('click', async () => {
   } finally {
     shareLobby.disabled = false;
   }
-});
-
-const previews = document.querySelectorAll('.preview-focus');
-enableArtworkHover(previews);
-for (const preview of previews) {
-  preview.addEventListener('click', event => {
-    if (event.button === 0 && !event.target.closest('a, button')) preview.focus({ preventScroll: true });
-  });
-}
-document.addEventListener('pointerup', event => {
-  const active = document.activeElement;
-  const preview = active?.closest('.preview-focus');
-  if (event.button === 0 && preview && !preview.contains(event.target)) active.blur();
 });
 
 const prefetched = new Set();
