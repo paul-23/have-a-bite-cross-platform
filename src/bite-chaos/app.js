@@ -297,7 +297,7 @@ function result(s) {
     panel.classList.toggle('chaos-cleared', s.passed === true);
     const mark = node('span', undefined, 'chaos-result-mark');
     mark.append(icon(s.passed ? 'check' : 'bolt'));
-    const number = node('span', s.passed ? '+100' : '+0', 'chaos-result-points');
+    const number = node('span', '+' + (s.points ?? (s.passed ? 100 : 0)), 'chaos-result-points');
     const info = node('div');
     info.append(node('h2', s.passed ? '¡Reto superado!' : 'Reto fallido'));
     const note = resultNote(s);
@@ -307,6 +307,7 @@ function result(s) {
     panel.append(mark, info, number);
     const footer = node('div', undefined, 'chaos-result-footer');
     footer.append(node('span', 'Total · ' + (me?.score ?? 0) + ' pts'));
+    if (s.place) footer.append(node('span', s.place + '.º en terminar' + (s.tied ? ' · Empate' : ''), 'chaos-placement'));
     if (me?.streak > 1) footer.append(node('span', 'Racha · ' + me.streak + ' seguidos', 'chaos-streak'));
     footer.append(node('span', 'Preparando el siguiente reto…'));
     panel.append(footer);

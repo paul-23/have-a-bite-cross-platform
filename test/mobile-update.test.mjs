@@ -47,9 +47,9 @@ test('el paquete es reproducible, incluye todos los archivos y se firma como esp
   await assert.rejects(readFile(join(output, 'v1', 'manifest.json')), { code: 'ENOENT' });
 });
 
-function setup({ release = manifest, blocked = [], downloaded = [], next = null, fail = false } = {}) {
+function setup({ release = manifest, blocked = [], downloaded = [], next = null, fail = false, beforeInstall } = {}) {
   const events = [];
-  let time = 0;
+  let time = 0, idle = true, reloadError;
   const plugin = {
     async ready() { events.push('ready'); },
     async getNextBundle() { return { bundleId: next }; },
@@ -58,8 +58,13 @@ function setup({ release = manifest, blocked = [], downloaded = [], next = null,
     async downloadBundle(details) {
       events.push(details);
       if (fail) throw Error('No se pudo verificar el paquete.');
+      await beforeInstall?.();
     },
-    async setNextBundle({ bundleId }) { events.push('next:' + bundleId); next = bundleId; }
+    async setNextBundle({ bundleId }) { events.push('next:' + bundleId); next = bundleId; },
+    async reload() {
+      events.push('reload');
+      if (reloadError) throw reloadError;
+    }
   };
   const request = async (url, options) => {
     assert.equal(url.href, origin + '/mobile-updates/v1/manifest.json');
@@ -69,31 +74,65 @@ function setup({ release = manifest, blocked = [], downloaded = [], next = null,
     events.push('check');
     return { ok: true, json: async () => release };
   };
-  return { events, advance: () => { time += 5 * 60_000; },
-    updates: createMobileUpdates({ plugin, origin, build: localId, request, now: () => time }) };
+  return {
+    events, setIdle: value => { idle = value; }, failReload: error => { reloadError = error; },
+    updates: createMobileUpdates({ plugin, origin, build: localId, request, now: () => time, canReload: () => idle })
+  };
 }
 
-test('la actualización verifica primero el arranque, descarga una vez y queda preparada sin recargar', async () => {
-  const { events, advance, updates } = setup();
+test('la actualización verifica el arranque, descarga una vez y recarga el lobby', async () => {
+  const { events, updates } = setup();
   const first = updates.check();
   assert.equal(updates.check(), first);
   await first;
   assert.deepEqual(events, ['ready', 'check', {
     bundleId: remoteId, checksum, signature: manifest.signature, url: origin + '/mobile-updates/v1/' + checksum + '.zip'
-  }, 'next:' + remoteId]);
+  }, 'next:' + remoteId, 'reload']);
   await updates.check();
-  assert.equal(events.length, 4);
-  advance();
-  await updates.check();
-  assert.equal(events.at(-1), 'check');
   assert.equal(events.length, 5);
+});
+
+test('la actualización espera si se abre una partida durante la descarga y se aplica al volver', async () => {
+  let resumeDownload, downloadStarted;
+  const started = new Promise(resolve => { downloadStarted = resolve; });
+  const slow = new Promise(resolve => { resumeDownload = resolve; });
+  const fixture = setup({ beforeInstall: () => { downloadStarted(); return slow; } });
+  const checking = fixture.updates.check();
+  await started;
+  fixture.setIdle(false);
+  resumeDownload();
+  await checking;
+  assert.equal(fixture.events.at(-1), 'next:' + remoteId);
+  await fixture.updates.check();
+  assert.equal(fixture.events.includes('reload'), false);
+  fixture.setIdle(true);
+  await Promise.all([fixture.updates.check(), fixture.updates.check()]);
+  assert.equal(fixture.events.filter(event => event === 'check').length, 1);
+  assert.equal(fixture.events.filter(event => event === 'reload').length, 1);
+});
+
+test('aplica una actualización preparada y puede reintentar si la recarga falla', async () => {
+  const fixture = setup({ next: remoteId });
+  fixture.failReload(Error('Recarga interrumpida.'));
+  await assert.rejects(fixture.updates.check(), /interrumpida/);
+  fixture.failReload(null);
+  await fixture.updates.check();
+  assert.deepEqual(fixture.events, ['ready', 'check', 'reload', 'reload']);
+});
+
+test('volver al primer plano permite comprobar de nuevo aunque el último chequeo sea reciente', async () => {
+  const { events, updates } = setup({ release: { ...manifest, bundleId: localId } });
+  await updates.check();
+  await updates.check();
+  await updates.check(true);
+  assert.deepEqual(events, ['ready', 'check', 'check']);
 });
 
 test('la actualización omite paquetes incompatibles, actuales o revertidos y conserva la versión si falla', async () => {
   const skipped = [
     { release: { ...manifest, version: 2 } }, { release: { ...manifest, checksum: '../file' } },
     { release: { ...manifest, signature: '' } }, { release: { ...manifest, bundleId: localId } },
-    { blocked: [remoteId] }, { next: remoteId }
+    { blocked: [remoteId], next: remoteId }
   ];
   for (const details of skipped) {
     const { events, updates } = setup(details);
@@ -102,9 +141,10 @@ test('la actualización omite paquetes incompatibles, actuales o revertidos y co
   }
   const cached = setup({ downloaded: [remoteId] });
   await cached.updates.check();
-  assert.deepEqual(cached.events, ['ready', 'check', 'next:' + remoteId]);
+  assert.deepEqual(cached.events, ['ready', 'check', 'next:' + remoteId, 'reload']);
 
   const failure = setup({ fail: true });
   await assert.rejects(failure.updates.check(), /verificar/);
   assert.equal(failure.events.some(event => typeof event === 'string' && event.startsWith('next:')), false);
+  assert.equal(failure.events.includes('reload'), false);
 });

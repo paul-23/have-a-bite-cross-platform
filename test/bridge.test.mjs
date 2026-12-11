@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {createMobileUpdates} from '../src/mobile-update.js';
 const src=new URL('../src/',import.meta.url);
 const source=readFileSync(new URL('mobile-utils.js',src),'utf8').replace(/export function/g,'function')+'\n'+readFileSync(new URL('bridge.js',src),'utf8').replace(/^import .*?;\n/gm,'');
 const games={hdp:'https://hdp-online.onrender.com/',virus:'https://virus-online-3hni.onrender.com/',dobble:'https://dobble-online-wb3s.onrender.com/',mind:'https://the-mind-9y2n.onrender.com/',stop:'https://alto-el-lapiz.onrender.com/'};
@@ -9,11 +10,11 @@ function emitter(){const handlers=new Map();return {on(name,fn){if(!handlers.has
 function element(tag='div'){
  const events=emitter(),classes=new Set(),el={tagName:tag.toUpperCase(),children:[],dataset:{},style:{setProperty(key,value){this[key]=value}},clientWidth:390,isConnected:true,hidden:false,textContent:'',open:false,className:'',classList:{add(x){classes.add(x)},remove(x){classes.delete(x)},contains(x){return classes.has(x)}},append(...nodes){for(const n of nodes){n.parentElement=el;el.children.push(n);}},prepend(n){n.parentElement=el;el.children.unshift(n)},setAttribute(key,value){if(key==='open')el.open=true;el[key]=value},addEventListener:events.on,setPointerCapture(){},focus(){},matches(){return false},remove(){el.isConnected=false;if(el.parentElement)el.parentElement.children=el.parentElement.children.filter(x=>x!==el)},showModal(){el.open=true},close(value){el.returnValue=value;el.open=false;events.fire('close')},fire:events.fire};return el;
 }
-function setup(game,{rejectShare=false,ack=true,started=false,platform='android',reducedMotion=true,parentHost=null,legacyFrame=false,safeTop=0}={}){
+function setup(game,{rejectShare=false,ack=true,started=false,platform='android',reducedMotion=true,parentHost=null,legacyFrame=false,safeTop=0,ota}={}){
  const body=element('body'),html=element('html'),status=element('span'),docEvents=emitter(),winEvents=emitter(),storage=new Map(),session=new Map(),shares=[],emits=[],paths=[],appEvents={},barStyles=[];
  if(started)session.set('hab-started','1');if(legacyFrame)session.set(platform==='ios'?'hab-ios-no-frame':'hab-android-no-frame','1');
  const active=()=>body.children.find(e=>e.tagName==='DIALOG'&&e.open);
- const document={body,documentElement:html,readyState:'loading',activeElement:body,createElement:element,querySelector(q){return q==='[data-hab-connection]'?status:q==='dialog[open]'?active():q==='.hab-screen'?body.children.find(e=>e.className==='hab-screen'):null},querySelectorAll(){return []},addEventListener:docEvents.on};
+ const document={body,documentElement:html,readyState:'loading',visibilityState:'visible',activeElement:body,createElement:element,querySelector(q){return q==='[data-hab-connection]'?status:q==='dialog[open]'?active():q==='.hab-screen'?body.children.find(e=>e.className==='hab-screen'):null},querySelectorAll(){return []},addEventListener:docEvents.on};
  const pathname=game?`/${game}/index.html`:'/index.html';
  const location={pathname,protocol:'https:',host:'localhost',href:`https://localhost${pathname}`,origin:'https://localhost',replace(url){paths.push(url)}};
  const navigator={onLine:true};
@@ -22,6 +23,16 @@ function setup(game,{rejectShare=false,ack=true,started=false,platform='android'
  const localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};const sessionStorage={getItem:k=>session.get(k)||null,setItem:(k,v)=>session.set(k,v)};
  const socketEvents=emitter(),manager=emitter();const socket={connected:false,io:manager,on:socketEvents.on,connect(){socket.connected=true;socketEvents.fire('connect');return socket},disconnect(){socket.connected=false;socketEvents.fire('disconnect');return socket},timeout(){return socket},emit(name,data,done){emits.push(name);done(null,{ok:ack});return socket}};
  const context={window,document,location,navigator,localStorage,sessionStorage,URL,Event,innerWidth:390,matchMedia:()=>({matches:reducedMotion}),getComputedStyle:()=>({getPropertyValue:key=>key==='padding-top'?`${safeTop}px`:'0px'}),performance,setTimeout,clearTimeout,requestAnimationFrame:fn=>setTimeout(fn,0),cancelAnimationFrame:clearTimeout,Capacitor:{isNativePlatform:()=>true,getPlatform:()=>platform},SystemBars:{setStyle:async value=>{barStyles.push(value.style)}},SystemBarsStyle:{Light:'LIGHT',Dark:'DARK'},SystemBarType:{StatusBar:'StatusBar'},App:{addListener:(name,fn)=>{appEvents[name]=fn;return Promise.resolve()},getLaunchUrl:()=>Promise.resolve(null),exitApp(){}},Browser:{open:async()=>{}},Share:{share:async data=>{shares.push(data);if(rejectShare)throw Error('Share canceled')}},SplashScreen:{hide:async()=>{}},Clipboard:{write:async()=>{}},io:()=>socket};
+ if(ota){
+  window.HAB_SERVER_ORIGIN='https://have-a-bite.onrender.com';
+  window.HAB_MOBILE_BUILD={enabled:true,bundleId:'a'.repeat(64)};
+  context.Capacitor.isPluginAvailable=()=>true;
+  context.platformClient=()=>({get:()=>null});
+  context.createFeedback=()=>({});
+  context.listenForPush=()=>{};
+  context.LiveUpdate=ota.plugin;
+  context.createMobileUpdates=options=>createMobileUpdates({...options,request:ota.request});
+ }
  vm.runInNewContext(source,context);return {mobile:window.mobile,socket,status,navigator,winEvents,socketEvents,manager,shares,emits,paths,appEvents,active,body,storage,session,docEvents,win:window,html,platform,barStyles};
 }
 for(const game of Object.keys(games))test(`bridge ${game}: conexión y menú nativo de invitación`,async()=>{
@@ -62,6 +73,37 @@ function embedGame(lobby,game,options={}){
  assert.equal(frame.style.visibility,'visible');
  return {frame,child,host};
 }
+test('iOS aplica el paquete preparado cuando se cierra la sala y el lobby vuelve a estar visible',async()=>{
+ const started=Promise.withResolvers(), download=Promise.withResolvers(), staged=Promise.withResolvers();
+ const bundleId='b'.repeat(64), lifecycle=[];
+ const ota={
+  request:async()=>({ok:true,json:async()=>({version:1,bundleId,checksum:'c'.repeat(64),signature:'d'.repeat(342)+'=='})}),
+  plugin:{
+   ready:async()=>{lifecycle.push('ready')},
+   getNextBundle:async()=>({bundleId:null}), getBundles:async()=>({bundleIds:[]}), getBlockedBundles:async()=>({bundleIds:[]}),
+   downloadBundle:async()=>{started.resolve();await download.promise},
+   setNextBundle:async()=>{lifecycle.push('staged');staged.resolve()},
+   reload:async()=>{lifecycle.push('reload')}
+  }
+ };
+ const lobby=setup(null,{platform:'ios',started:true,ota});
+ lobby.mobile.readyLobby();
+ await started.promise;
+ const {child,frame}=embedGame(lobby,'mind');
+ download.resolve();
+ await staged.promise;
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual(lifecycle,['ready','staged']);
+ lobby.appEvents.appStateChange({isActive:false});
+ await child.win.returnToLobby();
+ assert.equal(frame.isConnected,false);
+ assert.deepEqual(lifecycle,['ready','staged']);
+ lobby.appEvents.appStateChange({isActive:true});
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual(lifecycle,['ready','staged','reload']);
+ assert.deepEqual(lobby.paths,[]);
+});
+
 for(const platform of ['ios','android']){
 test(`${platform} conserva el lobby real al abrir y cerrar los cinco juegos`,async()=>{
  const lobby=setup(null,{platform,started:true});

@@ -3,13 +3,14 @@ export const mobileUpdateVersion = 1;
 const digest = /^[a-f0-9]{64}$/u;
 const rsaSignature = /^[A-Za-z0-9+/]{342}==$/u;
 
-export function createMobileUpdates({ plugin, origin, build, request = fetch, now = Date.now }) {
+export function createMobileUpdates({ plugin, origin, build, canReload, request = fetch, now = Date.now }) {
   const cleanOrigin = new URL(origin);
   if (cleanOrigin.protocol !== 'https:' || cleanOrigin.origin !== origin || !digest.test(build)) {
     throw Error('Configuración de actualización móvil no válida.');
   }
   const base = new URL('/mobile-updates/v' + mobileUpdateVersion + '/', cleanOrigin);
   let ready, checking, checkedAt = -Infinity;
+  let prepared = false, reloading = false;
 
   function markReady() {
     ready ??= plugin.ready().catch(error => {
@@ -44,21 +45,36 @@ export function createMobileUpdates({ plugin, origin, build, request = fetch, no
     const [next, blocked, installed] = await Promise.all([
       plugin.getNextBundle(), plugin.getBlockedBundles(), plugin.getBundles()
     ]);
-    if (next.bundleId === bundleId || blocked.bundleIds.includes(bundleId)) return;
-    if (!installed.bundleIds.includes(bundleId)) {
-      await plugin.downloadBundle({
-        bundleId, checksum, signature, url: new URL(checksum + '.zip', base).href
-      });
+    if (blocked.bundleIds.includes(bundleId)) return;
+    if (next.bundleId !== bundleId) {
+      if (!installed.bundleIds.includes(bundleId)) {
+        await plugin.downloadBundle({
+          bundleId, checksum, signature, url: new URL(checksum + '.zip', base).href
+        });
+      }
+      await plugin.setNextBundle({ bundleId });
     }
-    await plugin.setNextBundle({ bundleId });
+    prepared = true;
   }
 
-  function check() {
+  async function applyUpdate() {
+    if (!prepared || reloading || !canReload()) return;
+    reloading = true;
+    try {
+      await plugin.reload();
+    } catch (error) {
+      reloading = false;
+      throw error;
+    }
+  }
+
+  function check(force = false) {
     if (checking) return checking;
+    if (prepared) return applyUpdate();
     const time = now();
-    if (time - checkedAt < 5 * 60_000) return;
+    if (!force && time - checkedAt < 5 * 60_000) return;
     checkedAt = time;
-    checking = prepareUpdate().finally(() => { checking = undefined; });
+    checking = prepareUpdate().then(applyUpdate).finally(() => { checking = undefined; });
     return checking;
   }
 

@@ -144,6 +144,61 @@ test('Bite Chaos compensa el retraso de red en reflejos y oculta el repaso hasta
   assert.equal(view(0).players[0].bestStreak, 2);
 });
 
+test('Bite Chaos ordena solo los aciertos, comparte puestos y publica los puntos al revelar', () => {
+  const { room, game, act, view } = setup(5);
+  const started = room.challenge.playAt;
+  room.challenge = { ...room.challenge, id: 'math', card: { expression: '1 + 1', options: [1,2], answer: 2 } };
+  const finishes = [
+    { value: 2, at: 3400 }, { value: 1, at: 1300 }, { value: 2, at: 2000 },
+    { value: 2, at: 2460 }, { value: 2, at: 2080 }
+  ];
+  for (const [i, finish] of finishes.entries()) {
+    act(i, 'lock', { trace: [finish] }, started + finish.at + 40);
+    assert.equal(view(i).place, undefined);
+    assert.equal(view(i).points, undefined);
+  }
+  game.tick(room, room.deadline);
+  assert.deepEqual(view(0).players.map(p => p.score), [70, 0, 100, 80, 100]);
+  assert.deepEqual(finishes.map((_, i) => view(i).place), [4, undefined, 1, 3, 1]);
+  assert.equal(view(2).tied, true);
+  assert.equal(view(4).tied, true);
+});
+
+test('Cesta cósmica premia la cuarta captura y los retos de aguante conservan puntos iguales', () => {
+  const { room, game, act, view } = setup(2);
+  const started = room.challenge.playAt;
+  room.challenge = { ...room.challenge, id: 'catch', card: {
+    objects: [0, 0, 0, 0, 2, 2].map((lane, i) => ({ lane, at: 1400 + 1000 * i }))
+  } };
+  act(0, 'lock', { trace: [{ at: 1300, value: 0 }] }, started + playMs + 110);
+  act(1, 'lock', { trace: [{ at: 2000, value: 0 }, { at: 5100, value: 2 }] }, started + playMs + 35);
+  game.tick(room, room.deadline);
+  assert.equal(view(0).place, 1);
+  assert.equal(view(1).points, 90);
+
+  for (const id of ['freeze', 'dodge']) {
+    game.tick(room, room.deadline);
+    room.challenge = { ...room.challenge, id, card: { objects: [{ lane: 0, at: 1500 }] } };
+    act(0, 'lock', { trace: [] }, room.challenge.playAt + playMs + 40);
+    act(1, 'lock', { trace: [] }, room.challenge.playAt + playMs + 300);
+    game.tick(room, room.deadline);
+    assert.equal(view(0).points, 100);
+    assert.equal(view(1).points, 100);
+    assert.equal(view(0).place, undefined);
+    assert.equal(view(1).place, undefined);
+  }
+});
+
+test('Bite Chaos mantiene los puntos de los encuentros ya iniciados antes del cambio', () => {
+  const { room, game, act, view } = setup(2);
+  delete room.rankBySpeed;
+  room.challenge = { ...room.challenge, id: 'math', card: { options: [1, 2], answer: 2 } };
+  act(0, 'lock', { trace: moves([2], 1300) }, room.challenge.playAt + 1350);
+  act(1, 'lock', { trace: moves([2], 2500) }, room.challenge.playAt + 2530);
+  game.tick(room, room.deadline);
+  assert.deepEqual(view(0).players.map(p => p.score), [100, 100]);
+});
+
 test('El temporizador dura 3, 4 o 5 minutos y baraja sin repetir hasta agotar el mazo', () => {
   for (const duration of durations) {
     const { game, room } = setup(1, duration);

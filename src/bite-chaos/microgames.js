@@ -162,8 +162,8 @@ export function laneAt(trace, elapsed) {
   return 1;
 }
 
-export function laneHits(card, trace) {
-  return card.objects.filter(object => laneAt(trace, object.at) === object.lane).length;
+export function laneContacts(card, trace) {
+  return card.objects.filter(object => laneAt(trace, object.at) === object.lane);
 }
 
 export function passes(id, card, trace) {
@@ -191,7 +191,7 @@ export function passes(id, card, trace) {
     case 'freeze': return trace.length === 0;
     case 'stack': return trace.length === 3 && !tower(card, trace).dropped;
     case 'lanes': {
-      const hits = laneHits(card, trace);
+      const hits = laneContacts(card, trace).length;
       return id === 'dodge' ? hits === 0 : hits >= 4;
     }
     default: return false;

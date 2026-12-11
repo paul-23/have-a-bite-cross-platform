@@ -20,7 +20,7 @@ export const partyCatalog = {
   'bite-chaos': {
     title: 'Bite Chaos', mark: '↯', players: '1–8 jugadores', genre: '20 microjuegos',
     description: 'Esquiva, memoriza y reacciona. Cada pocos segundos cambia el reto y la mesa vuelve a ponerse a prueba.',
-    rules: 'Jugad de 3 a 5 minutos. Los retos se barajan y cambian automáticamente. Cada reto superado da 100 puntos y gana quien acumule más. Puedes practicar en solitario o jugar con hasta ocho personas. Los retos de dirección admiten deslizar, flechas en pantalla y teclado.'
+    rules: 'Jugad de 3 a 5 minutos. Los retos se barajan y cambian automáticamente. En los retos de velocidad, quien termine primero con acierto gana 100 puntos. Cada puesto posterior da 10 menos y las llegadas casi simultáneas empatan. En ¡Quieto! y en los retos de aguantar hasta el final, cada acierto da 100 puntos. Gana quien acumule más. Puedes practicar en solitario o jugar con hasta ocho personas. Los retos de dirección admiten deslizar, flechas en pantalla y teclado.'
   },
   codicia: {
     title: 'Codicia', mark: '⬢', players: '3–8 jugadores', genre: 'Faroleo',

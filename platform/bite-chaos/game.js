@@ -1,9 +1,13 @@
 import { randomInt } from 'node:crypto';
 import { check } from '../party/rules.js';
-import { durations, games, introMs, laneHits, makeCard, passes, playMs, revealMs, roundMs, shuffle, tower, traceLimits } from '../../src/bite-chaos/microgames.js';
+import { durations, games, introMs, laneContacts, makeCard, passes, playMs, revealMs, roundMs, shuffle, tower, traceLimits } from '../../src/bite-chaos/microgames.js';
 
 const ids = Object.keys(games);
 const timingGraceMs = 650;
+const speedAllowanceMs = 180;
+const tieWindowMs = 100;
+const basePoints = 100;
+const placementStep = 10;
 
 function begin(room, startAt) {
   if (!room.deck.length) {
@@ -18,13 +22,34 @@ function begin(room, startAt) {
   room.results = {};
 }
 
+function rankResults(room) {
+  const { id } = room.challenge;
+  if (!room.rankBySpeed || room.players.length < 2 || id === 'freeze' || id === 'dodge') return;
+  const finishers = room.players.map(player => room.results[player.id])
+    .filter(result => result?.passed && Number.isFinite(result.finishedAt))
+    .sort((a, b) => a.finishedAt - b.finishedAt);
+
+  let groupStart = 0;
+  for (const [index, result] of finishers.entries()) {
+    if (result.finishedAt - finishers[groupStart].finishedAt > tieWindowMs) groupStart = index;
+    result.place = groupStart + 1;
+    result.points = basePoints - groupStart * placementStep;
+    if (groupStart !== index) {
+      result.tied = true;
+      finishers[groupStart].tied = true;
+    }
+  }
+}
+
 function finishRound(room) {
+  rankResults(room);
   for (const player of room.players) {
     const result = room.results[player.id] ?? { passed: false };
     room.results[player.id] = result;
     player.streak = result.passed ? (player.streak ?? 0) + 1 : 0;
     player.bestStreak = Math.max(player.bestStreak ?? 0, player.streak);
-    if (result.passed) player.score += 100;
+    result.points ??= result.passed ? basePoints : 0;
+    player.score += result.points;
   }
   room.phase = 'result';
   room.deadline = room.challenge.endAt;
@@ -60,8 +85,13 @@ function replay(room, player, { trace }, receivedAt) {
   }
   const result = { passed: passes(id, card, trace), attempted: true };
   if (kind === 'lanes') {
-    const hits = laneHits(card, trace);
-    result.count = id === 'dodge' ? card.objects.length - hits : hits;
+    const contacts = laneContacts(card, trace);
+    result.count = id === 'dodge' ? card.objects.length - contacts.length : contacts.length;
+    if (id === 'catch' && result.passed) result.finishedAt = contacts[3].at;
+  } else if (result.passed && kind !== 'freeze') {
+    // Successful taps shortly before a fixed cue do not finish earlier than the cue.
+    const cue = id === 'zero' ? card.target : id === 'pulse' ? card.beats.at(-1) : 0;
+    result.finishedAt = Math.max(cue, trace.at(-1).at, elapsed - speedAllowanceMs);
   }
   if (kind === 'stack') result.count = tower(card, trace).levels.length - 1;
   room.results[player.id] = result;
@@ -79,7 +109,7 @@ export const biteChaos = {
   start(room, { minutes = 4 }) {
     check(durations.includes(minutes), 'Elige una duración de 3, 4 o 5 minutos.');
     for (const player of room.players) Object.assign(player, { score: 0, streak: 0, bestStreak: 0 });
-    Object.assign(room, { rounds: minutes * 60_000 / roundMs, round: 0, deck: [], champions: [], challenge: null });
+    Object.assign(room, { rounds: minutes * 60_000 / roundMs, round: 0, deck: [], champions: [], challenge: null, rankBySpeed: true });
     begin(room, Date.now());
   },
   tick(room, now = Date.now()) {
@@ -107,6 +137,9 @@ export const biteChaos = {
       passed: revealed ? result?.passed : undefined,
       attempted: revealed ? result?.attempted : undefined,
       count: revealed ? result?.count : undefined,
+      points: revealed ? result?.points : undefined,
+      place: revealed ? result?.place : undefined,
+      tied: revealed ? result?.tied : undefined,
       solution,
       champions: room.champions
     };

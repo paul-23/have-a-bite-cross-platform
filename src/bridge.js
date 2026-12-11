@@ -33,8 +33,8 @@ const client=central ? platformClient(central) : null;
 const feedback=client ? createFeedback(client,native,host) : null;
 const mobileBuild = window.HAB_MOBILE_BUILD;
 const updater = persistent && !host && central && mobileBuild?.enabled && Capacitor.isPluginAvailable('LiveUpdate')
- ? createMobileUpdates({ plugin: LiveUpdate, origin: central, build: mobileBuild.bundleId }) : null;
-let lobbyReady = false;
+ ? createMobileUpdates({ plugin: LiveUpdate, origin: central, build: mobileBuild.bundleId, canReload: idleLobby }) : null;
+let lobbyReady = false, nativeActive = true, launchHandled = !updater, updateOnIdle = false;
 let statusScreen=game, statusStyle=null;
 const syncStatusBar=screenName=>{
  if(!android||host)return;
@@ -185,7 +185,7 @@ if(persistent&&!host&&!game&&!sessionStorage.getItem(frameFallbackKey)){
   freezeActive(on){freeze(active,on);},
   animateActive(x,duration){return tween(active,x,duration).then(flushInvite);},
   animate(child,x,duration){return tween(apiFor(child),x,duration);},
-  async close(child){const f=apiFor(child);if(!f||f!==active||f.closing)return;f.closing=true;const x=f.x||0;await tween(f,innerWidth,Math.max(100,Math.min(220,220*(1-x/innerWidth))));if(active!==f)return;active=null;dispose(f);enableLobby();flushInvite();},
+  async close(child){const f=apiFor(child);if(!f||f!==active||f.closing)return;f.closing=true;const x=f.x||0;await tween(f,innerWidth,Math.max(100,Math.min(220,220*(1-x/innerWidth))));if(active!==f)return;active=null;dispose(f);enableLobby();flushInvite();checkMobileUpdate();},
   insets:copyInsets,
   resume(){window.dispatchEvent(new Event('hab-resume'));try{active?.contentWindow.dispatchEvent(new active.contentWindow.Event('hab-resume'));}catch{}},
   get current(){try{return active?.contentWindow.mobile||null;}catch{return null;}},
@@ -228,10 +228,18 @@ function monitor(socket,valid=true){
  window.addEventListener('online',()=>{update(socket.connected?'online':connectedOnce?'reconnecting':'connecting');if(valid&&!socket.connected&&!navigating&&!leaving)socket.connect();});
 }
 function validBase(){if(central)return central+'/'+game;try{const u=new URL(base);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}}
-function checkMobileUpdate() {
- if (lobbyReady && !game && !shell?.current && !shell?.pending && !navigating && !leaving) {
-  void updater?.check()?.catch(() => {});
- }
+function idleLobby() {
+ return lobbyReady && launchHandled && nativeActive && document.visibilityState === 'visible'
+  && !game && !shell?.current && !shell?.pending && !navigating && !leaving
+  && !dialogPromise && !document.querySelector('dialog[open]');
+}
+function checkMobileUpdate(force = false) {
+ if (!updater) return;
+ updateOnIdle ||= force;
+ if (!idleLobby()) return;
+ const refresh = updateOnIdle;
+ updateOnIdle = false;
+ void updater.check(refresh)?.catch(() => {});
 }
 window.io=io;
 window.mobile={
@@ -239,7 +247,11 @@ window.mobile={
   : window.HAB_NATIVE_INVITES?appInvitationUrl(inviteOrigin,game,code,games):invitationUrl(base,code),
  platform:client,isNative:native,feedback:(type)=>feedback?.play(type),avatar:(profile,mode)=>avatarNode(profile,central,mode),
  warmConnection:()=>{if(shell)warmConnection();},
- readyLobby:()=>{lobbyReady=true;checkMobileUpdate();},
+ readyLobby:()=>{
+  lobbyReady=true;
+  void updater?.markReady().catch(() => {});
+  checkMobileUpdate();
+ },
  relayNotice:notice=>shell?.current?.receiveNotice?.(notice)??false,
  receiveNotice:notice=>showGameNotice?.(notice)??false,
  savedRoom:()=>client?storedRoom:storedRoom||(!invitedCode?readSession(keys[game]):null),
@@ -362,9 +374,15 @@ function handleBack(){
 if(native&&!host){
  App.addListener('backButton',()=>{if(gesture){gesture=null;settle();}handleBack();}).catch(()=>{});
  App.addListener('appStateChange',({isActive})=>{
+  const resumed = isActive && !nativeActive;
+  nativeActive = isActive;
   if(isActive&&shell)shell.resume();else if(isActive&&game)window.dispatchEvent(new Event('hab-resume'));else if(!isActive&&gesture){gesture=null;settle();}
-  if (isActive) checkMobileUpdate();
+  if (isActive) checkMobileUpdate(resumed);
  }).catch(()=>{});
+}
+if(updater){
+ document.addEventListener('visibilitychange',()=>checkMobileUpdate());
+ document.addEventListener('close',()=>Promise.resolve().then(()=>checkMobileUpdate()),true);
 }
 if(edge){
  const cancel=()=>{if(!gesture)return;gesture=null;stopFrame();settle();};
@@ -441,7 +459,8 @@ if(native&&!host){
   else void routeInvitation(new URL(path,central).href);
  });
  App.addListener('appUrlOpen',({url})=>onUrl(url)).catch(()=>{});
- App.getLaunchUrl().then(result=>{if(result?.url&&sessionStorage.getItem('hab-launch-url')!==result.url)onUrl(result.url);}).catch(()=>{});
+ App.getLaunchUrl().then(result=>{if(result?.url&&sessionStorage.getItem('hab-launch-url')!==result.url)onUrl(result.url);})
+  .catch(()=>{}).finally(()=>{launchHandled=true;checkMobileUpdate();});
  const startSplash=()=>{
   const first=!navigating&&!sessionStorage.getItem('hab-started');sessionStorage.setItem('hab-started','1');
   if(!first){SplashScreen.hide().catch(()=>{});return;}

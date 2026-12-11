@@ -498,6 +498,7 @@ body[data-screen=bite-chaos] {
 }
 .chaos-result-footer span:last-child { margin-inline-start: auto; }
 .chaos-streak { color: #ffe6a1; }
+.chaos-placement { color: #d3ffbf; }
 .chaos-review { display: grid; gap: 4px; margin-top: 5px; color: #ede1f8; }
 .chaos-review-tiles { display: flex; flex-wrap: wrap; gap: 4px; }
 .chaos-review-tile {
