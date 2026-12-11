@@ -207,8 +207,9 @@ export async function mountRooms(io, store, notify, {
       const events = [game.create, game.join, game.resume, game.leave, 'inviteFriend', 'releaseSeat', ...Object.keys(game.actions)];
       for (const event of events) socket.on(event, (payload, ack) => {
         if (typeof ack !== 'function') return;
-        if (Date.now() - windowStart >= 10_000) {
-          windowStart = Date.now();
+        const receivedAt = Date.now();
+        if (receivedAt - windowStart >= 10_000) {
+          windowStart = receivedAt;
           count = 0;
         }
         if (++count > maxActions) {
@@ -313,11 +314,11 @@ export async function mountRooms(io, store, notify, {
               departed = target;
               game.remove(room, target);
             } else {
-              if (game.tick?.(room)) {
+              if (game.tick?.(room, receivedAt)) {
                 await publish(gameId, room, await transition(gameId, room, 'tick', previousPhase));
                 previousPhase = room.phase;
               }
-              game.actions[event](room, player, data);
+              game.actions[event](room, player, data, receivedAt);
             }
             room.activity = Date.now();
             const options = await transition(gameId, room, event, previousPhase, player, previousTurn, departed).catch(error => {
@@ -372,7 +373,7 @@ export async function mountRooms(io, store, notify, {
         if (failed) return;
         for (const room of game.rooms.values()) {
           const previousPhase = room.phase;
-          if (game.tick(room)) {
+          if (game.tick(room, now)) {
             room.activity = Date.now();
             await publish(gameId, room, await transition(gameId, room, 'tick', previousPhase));
           }

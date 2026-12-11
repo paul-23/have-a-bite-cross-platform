@@ -7,6 +7,7 @@ window.GAME_URLS = Object.freeze({
   spark: 'https://have-a-bite-cross-platform.onrender.com/spark/',
   clue: 'https://have-a-bite-cross-platform.onrender.com/clue/',
   orbit: 'https://have-a-bite-cross-platform.onrender.com/orbit/',
+  'bite-chaos': 'https://have-a-bite-cross-platform.onrender.com/bite-chaos/',
   codicia: 'https://have-a-bite-cross-platform.onrender.com/codicia/',
   'bite-party': 'https://have-a-bite-cross-platform.onrender.com/bite-party/'
 });

@@ -49,6 +49,7 @@
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-spark.html" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-clue.html" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-orbit.html" />
+                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-bite-chaos.html" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-codicia.html" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-bite-party.html" />
             </intent-filter>

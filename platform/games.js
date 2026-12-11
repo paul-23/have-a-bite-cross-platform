@@ -12,6 +12,7 @@ import { orbit } from './party/orbit.js';
 import { codicia } from './party/codicia.js';
 import { check } from './party/rules.js';
 import { biteParty } from './bite-party/game.js';
+import { biteChaos } from './bite-chaos/game.js';
 
 export const gameIds = ['hdp', 'virus', 'dobble', 'mind', 'stop', ...partyIds];
 export const titles = { hdp: 'HDP', virus: 'Virus!', dobble: 'Dobble', mind: 'The Mind', stop: 'Alto el Lápiz',
@@ -49,14 +50,14 @@ function classGame(Game, actions, extra = {}) {
   };
 }
 
-function simpleGame({ maxPlayers, maxName, player, remove, state, actions, winners, competitive }) {
+function simpleGame({ maxPlayers, maxName, player, remove, state, actions, winners, competitive, tick }) {
   const rooms = new Map();
   function newPlayer(name) {
     if (typeof name !== 'string' || !name.trim()) throw Error('Escribe tu nombre.');
     return player(name.trim().slice(0, maxName));
   }
   return {
-    ...standardLifecycle, rooms, closeEvent: 'closed', state, actions, winners, competitive,
+    ...standardLifecycle, rooms, closeEvent: 'closed', state, actions, winners, competitive, tick,
     newRoom(d) {
       const code = roomCode(code => rooms.has(code));
       const p = newPlayer(d.name);
@@ -81,11 +82,11 @@ function simpleGame({ maxPlayers, maxName, player, remove, state, actions, winne
 function partyGame(rules) {
   function run(action, event) {
     const simultaneous = event === 'guess' || event === 'lock';
-    return (room, player, data) => {
+    return (room, player, data, receivedAt = Date.now()) => {
       const currentRound = data.match === room.match?.id && data.round === room.round;
       const current = simultaneous ? currentRound : data.rev === room.rev || (event === 'clue' && currentRound);
       check(current, 'La mesa ha cambiado. Inténtalo de nuevo.');
-      action(room, player, data);
+      action(room, player, data, receivedAt);
       room.rev++;
     };
   }
@@ -96,7 +97,7 @@ function partyGame(rules) {
     remove(room, player) {
       room.players = room.players.filter(item => item !== player);
       if (room.host === player.id) room.host = (room.players.find(item => item.online) || room.players[0]).id;
-      if (room.phase !== 'lobby') room.phase = 'finished';
+      if (room.phase !== 'lobby' && !rules.keepPlayingAfterLeave) room.phase = 'finished';
       room.rev++;
     },
     state(room, player) {
@@ -111,12 +112,13 @@ function partyGame(rules) {
     },
     winners: rules.winners,
     competitive: rules.competitive,
+    tick: rules.tick,
     actions: {
-      start: run((room, player) => {
+      start: run((room, player, data) => {
         check(room.phase === 'lobby' && room.host === player.id);
         check(room.players.length >= rules.minPlayers && room.players.every(item => item.online),
           'Necesitáis al menos ' + rules.minPlayers + ' jugadores conectados.');
-        rules.start(room);
+        rules.start(room, data);
       }),
       reset: run((room, player) => {
         check(room.phase === 'finished' && room.host === player.id);
@@ -156,6 +158,7 @@ export function createGames() {
   return {
     hdp: hdpGame,
     spark: partyGame(spark), clue: partyGame(clue), orbit: partyGame(orbit), codicia: partyGame(codicia),
+    'bite-chaos': partyGame(biteChaos),
     'bite-party': biteParty(simpleGame),
     mind: classGame(mind.Game, {
       start: 'start', ready: 'ready', play: 'play', pause: 'pause', star: 'star', vote: 'vote',

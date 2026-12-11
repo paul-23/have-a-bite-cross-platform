@@ -57,7 +57,13 @@ function bitePartyArt() {
   <div class="art-card art-card--center art-card--party-main"><span class="art-card-caption">Bite</span><strong>✦</strong><span class="art-card-caption">Party</span></div>`;
 }
 
-const artwork = { spark: sparkArt, clue: clueArt, orbit: orbitArt, codicia: codiciaArt, 'bite-party': bitePartyArt };
+function biteChaosArt() {
+  return `<div class="art-card art-card--left art-card--chaos-color"><span class="art-card-caption">Reflejos</span><strong>◆</strong><span class="art-card-caption">Toca</span></div>
+  <div class="art-card art-card--right art-card--chaos-arrow"><span class="art-card-caption">Al revés</span><strong>↑</strong><span class="art-card-caption">Desliza</span></div>
+  <div class="art-card art-card--center art-card--chaos-main"><span class="art-card-caption">Bite</span><strong>↯</strong><span class="art-card-caption">Chaos</span></div>`;
+}
+
+const artwork = { spark: sparkArt, clue: clueArt, orbit: orbitArt, 'bite-chaos': biteChaosArt, codicia: codiciaArt, 'bite-party': bitePartyArt };
 
 export function partyArt(id, assetBase) {
   return `<div class="party-art party-art--${id}" aria-hidden="true">

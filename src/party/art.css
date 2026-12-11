@@ -17,6 +17,7 @@
 .party-art--spark { --art-glow: #5de4be44; }
 .party-art--clue { --art-glow: #ff8c7449; }
 .party-art--orbit { --art-glow: #c493ff58; }
+.party-art--bite-chaos { --art-glow: #ffbaaa69; }
 .party-art--codicia { --art-glow: #ffce7768; }
 .party-art--bite-party { --art-glow: #d3fd6659; }
 .art-card {
@@ -56,6 +57,10 @@
 .art-card--codicia-seal { --card-paper: #b6d2b1; }
 .art-card--codicia-main { --card-paper: #ffe2a1; }
 .art-card--codicia-seal strong { font: 850 clamp(32px, 6vw, 63px)/.84 system-ui; }
+.art-card--chaos-color { --card-paper: #8ce2f2; }
+.art-card--chaos-arrow { --card-paper: #d3b3fa; }
+.art-card--chaos-main { --card-paper: #ffbea6; }
+.party-art--bite-chaos .art-card strong { font: 850 clamp(32px, 6vw, 63px)/.84 system-ui; }
 .art-card--party-quiz { --card-paper: #ffaf73; }
 .art-card--party-meme { --card-paper: #dfabf6; }
 .art-card--party-main { --card-paper: #d5f879; }
