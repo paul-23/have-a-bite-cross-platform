@@ -1,4 +1,5 @@
 import { randomInt } from 'node:crypto';
+import { codiciaPayout } from '../../src/party/codicia-score.js';
 import { check, shuffled } from './rules.js';
 
 const lootSizes = [2, 3, 4, 5, 6, 7];
@@ -22,7 +23,7 @@ export const codicia = {
   playerView: player => ({ score: player.score }),
   view(room, player) {
     return {
-      round: room.round, rounds: lootSizes.length, loot: room.loot,
+      round: room.round, rounds: lootSizes.length, loot: room.loot, quota: Math.floor(room.loot / room.players.length),
       committed: Object.keys(room.claims), selection: room.claims[player.id],
       recap: room.recap, winners: room.winners
     };
@@ -38,13 +39,14 @@ export const codicia = {
 
       const total = Object.values(room.claims).reduce((sum, amount) => sum + amount, 0);
       const bust = total > room.loot;
+      const quota = Math.floor(room.loot / room.players.length);
       const claims = room.players.map(p => {
         const amount = room.claims[p.id];
-        const paid = bust ? 0 : amount;
-        p.score += paid;
-        return { id: p.id, name: p.name, amount, paid };
+        const payout = codiciaPayout(amount, quota, bust);
+        p.score += payout.net;
+        return { id: p.id, name: p.name, amount, ...payout };
       });
-      room.recap = { total, bust, claims };
+      room.recap = { total, bust, quota, claims };
       if (room.round < lootSizes.length) {
         room.phase = 'result';
         return;

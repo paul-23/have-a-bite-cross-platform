@@ -10,6 +10,7 @@ import { spark } from './party/spark.js';
 import { clue } from './party/clue.js';
 import { orbit } from './party/orbit.js';
 import { codicia } from './party/codicia.js';
+import { fakeNews } from './party/fake-news.js';
 import { check } from './party/rules.js';
 import { biteParty } from './bite-party/game.js';
 import { biteChaos } from './bite-chaos/game.js';
@@ -160,6 +161,7 @@ export function createGames() {
     spark: partyGame(spark), clue: partyGame(clue), orbit: partyGame(orbit), codicia: partyGame(codicia),
     'bite-chaos': partyGame(biteChaos),
     'bite-party': biteParty(simpleGame),
+    'fake-news': partyGame(fakeNews),
     mind: classGame(mind.Game, {
       start: 'start', ready: 'ready', play: 'play', pause: 'pause', star: 'star', vote: 'vote',
       next: 'next', blind: 'blind'

@@ -1,4 +1,6 @@
-import { enableArtworkHover } from './art-motion.js';
+import { cloneShowcase, enableArtworkHover } from './art-motion.js';
+import { codiciaPayout } from './codicia-score.js';
+import { newsScene } from './news-board.js';
 import { createDial } from './dial.js';
 
 enableArtworkHover();
@@ -42,7 +44,7 @@ function send(event, data = {}, done) {
   if (pending) return;
   if (!socket.connected) return toast('Reconectando…');
   pending = true;
-  socket.timeout(5500).emit(event, { ...data, rev: state?.rev, round: state?.round, match: state?.match }, (error, result) => {
+  socket.timeout(5500).emit(event, { ...data, rev: state?.rev, round: state?.round, match: state?.match, phase: state?.phase }, (error, result) => {
     pending = false;
     if (error || !result?.ok) return toast(result?.error || 'Sin respuesta del servidor.');
     done?.(result);
@@ -136,6 +138,9 @@ function renderRoster(s) {
     if (typeof player.hull === 'number') detail = '↯ ' + player.score + ' · ' + player.hull + ' fusibles';
     if (game === 'codicia' && typeof player.score === 'number') {
       detail = coins(player.score) + (s.phase === 'claim' && s.committed.includes(player.id) ? ' · Sellado' : '');
+    } else if (game === 'fake-news' && typeof player.score === 'number') {
+      detail = player.score + (player.score === 1 ? ' punto' : ' puntos');
+      if (s.committed.includes(player.id)) detail += s.phase === 'write' ? ' · Respondió' : ' · Votó';
     } else if (s.committed?.includes(player.id)) detail = 'Posición fijada';
     info.append(node('small', player.online ? detail : 'Sin conexión'));
     item.append(mobile.avatar(player.profile || player), info);
@@ -235,7 +240,7 @@ function orbitBoard(s) {
 
 function coins(amount) { return amount + (amount === 1 ? ' moneda' : ' monedas'); }
 
-function codiciaSelector(loot) {
+function codiciaSelector(loot, quota) {
   const form = node('form', undefined, 'codicia-choice');
   const slider = node('input');
   slider.type = 'range';
@@ -250,10 +255,19 @@ function codiciaSelector(loot) {
   const increment = node('button', '+');
   increment.type = 'button';
   increment.setAttribute('aria-label', 'Añadir una moneda');
+  const risk = node('p', undefined, 'codicia-risk');
+  risk.id = 'codicia-risk';
+  slider.setAttribute('aria-describedby', risk.id);
   const update = () => {
-    amount.value = coins(slider.valueAsNumber);
-    decrement.disabled = slider.valueAsNumber === 0;
-    increment.disabled = slider.valueAsNumber === loot;
+    const value = slider.valueAsNumber;
+    const payout = codiciaPayout(value, quota, false);
+    const bust = codiciaPayout(value, quota, true);
+    amount.value = coins(value);
+    risk.dataset.risk = value <= quota ? 'safe' : value <= quota * 2 ? 'risk' : 'danger';
+    risk.textContent = value <= quota ? 'Dentro de la cuota segura · Sin penalización'
+      : 'Si hay botín, ' + signed(payout.net) + ' netas · Si la mesa se pasa, ' + signed(bust.net) + ' monedas';
+    decrement.disabled = value === 0;
+    increment.disabled = value === loot;
   };
   decrement.onclick = () => { slider.stepDown(); update(); };
   increment.onclick = () => { slider.stepUp(); update(); };
@@ -264,7 +278,7 @@ function codiciaSelector(loot) {
   const confirm = node('button', 'Sellar mi elección', 'primary');
   confirm.type = 'submit';
   confirm.dataset.card = '';
-  form.append(steps, slider, confirm);
+  form.append(steps, slider, risk, confirm);
   form.onsubmit = event => {
     event.preventDefault();
     send('lock', { value: slider.valueAsNumber });
@@ -272,18 +286,22 @@ function codiciaSelector(loot) {
   return form;
 }
 
+function signed(value) { return value > 0 ? '+' + value : String(value).replace('-', '−'); }
+
 function codiciaRecap(s) {
   const { bust, total, claims } = s.recap;
   const box = node('section', undefined, 'game-panel codicia-result');
   box.classList.toggle('codicia-bust', bust);
   const heading = bust ? 'Demasiada codicia' : total === 0 ? 'Botín intacto' : 'Botín repartido';
   box.append(node('h2', heading), node('p', coins(total) + ' pedidas de ' + s.loot + ' disponibles.'
-    + (bust ? ' Nadie cobra.' : ' Cada persona cobra lo que pidió.')));
+    + (bust ? s.recap.quota === undefined ? ' Nadie cobra.' : ' Se protege la cuota segura.'
+      : s.recap.quota === undefined ? '' : ' Se descuentan las penalizaciones.')));
   const list = node('ul', undefined, 'codicia-tally');
   for (const claim of claims) {
     const row = node('li');
     row.append(node('strong', claim.name + (claim.id === s.me ? ' (tú)' : '')),
-      node('span', 'Pidió ' + claim.amount), node('b', '+' + claim.paid));
+      node('span', 'Pidió ' + claim.amount + (claim.penalty ? ' · Penalización −' + claim.penalty : '')),
+      node('b', signed(claim.net ?? claim.paid), (claim.net ?? claim.paid) < 0 ? 'codicia-loss' : undefined));
     list.append(row);
   }
   box.append(list);
@@ -293,7 +311,7 @@ function codiciaRecap(s) {
 function codiciaStandings(s) {
   const panel = node('section', undefined, 'game-panel codicia-standings');
   panel.append(node('h2', 'Marcador final'));
-  let headline = 'El cofre ganó esta vez. Nadie se llevó monedas.';
+  let headline = 'El cofre ganó esta vez. Nadie terminó en positivo.';
   if (s.winners.length === 1) headline = person(s, s.winners[0]) + ' se lleva la victoria.';
   else if (s.winners.length > 1) headline = 'Empate en cabeza. La victoria se comparte.';
   panel.append(node('p', headline));
@@ -315,14 +333,16 @@ function codiciaBoard(s) {
   showScene('codicia:' + JSON.stringify([s.match, s.round, s.phase, s.selection, s.players.length]), () => {
     const board = node('div', undefined, 'codicia-board');
     const pot = node('section', undefined, 'codicia-pot');
-    pot.append(art('treasure'), node('h2', 'Botín de la ronda'), node('p', coins(s.loot)));
+    pot.classList.toggle('codicia-pot--bust', !!s.recap?.bust);
+    pot.append(cloneShowcase(), node('h2', 'Botín de la ronda'), node('p', coins(s.loot)),
+      node('span', 'Cuota segura · ' + coins(s.quota), 'codicia-quota'));
     board.append(pot);
     if (s.recap) board.append(codiciaRecap(s));
     else {
       const panel = node('section', undefined, 'game-panel codicia-result');
       if (s.selection === undefined) {
         panel.append(node('h2', '¿Cuánto te llevas?'), node('p', 'Solo tú ves tu elección hasta que toda la mesa confirme.'),
-          codiciaSelector(s.loot));
+          codiciaSelector(s.loot, s.quota));
       } else {
         panel.append(node('h2', 'Elección sellada'), node('p', 'Has pedido ' + coins(s.selection) + '. Esperando al resto de la mesa.'));
       }
@@ -331,6 +351,19 @@ function codiciaBoard(s) {
     if (s.phase === 'finished') board.append(codiciaStandings(s));
     return board;
   });
+  return s.phase === 'result' ? nextButtons(s) : [];
+}
+
+function newsBoard(s) {
+  const writing = s.phase === 'write';
+  const voting = s.phase === 'vote';
+  const label = 'Ronda ' + s.round + ' de ' + s.rounds;
+  const status = writing || voting ? label + ' · ' + s.committed.length + '/' + s.players.length
+    + (writing ? ' respuestas' : ' votos') : label;
+  if ($('game-status').textContent !== status) $('game-status').textContent = status;
+  const key = JSON.stringify([s.match, s.round, s.phase, s.committed.includes(s.me), s.players.length]);
+  showScene('news:' + key, () => newsScene(s, value => send('lock', { value })));
+  if (s.canClosePhase) return [action(writing ? 'Abrir votación' : 'Revelar la noticia', 'closePhase', undefined, true)];
   return s.phase === 'result' ? nextButtons(s) : [];
 }
 
@@ -374,7 +407,7 @@ function render(s) {
   let controls = [];
   $('room-intro').hidden = s.phase !== 'lobby';
   if (s.phase === 'lobby') {
-    const min = game === 'clue' || game === 'codicia' ? 3 : 2;
+    const min = ['clue', 'codicia', 'fake-news'].includes(game) ? 3 : 2;
     $('game-status').textContent = s.players.length < min ? 'Hacen falta ' + min + ' jugadores.' : 'La mesa está preparada.';
     showScene('lobby', () => document.createDocumentFragment());
     if (s.host === s.me) controls.push(action('Empezar partida', 'start', undefined, true,
@@ -384,8 +417,8 @@ function render(s) {
     showScene('closed', () => node('p', 'Podéis volver a la sala para empezar otra partida.', 'game-panel'));
   } else {
     controls = game === 'spark' && s.phase === 'finished' ? []
-      : { spark: sparkBoard, clue: clueBoard, orbit: orbitBoard, codicia: codiciaBoard }[game](s);
-    if (s.phase === 'finished' && game !== 'codicia') {
+      : { spark: sparkBoard, clue: clueBoard, orbit: orbitBoard, codicia: codiciaBoard, 'fake-news': newsBoard }[game](s);
+    if (s.phase === 'finished' && !['codicia', 'fake-news'].includes(game)) {
       $('game-status').textContent = game === 'spark' ? person(s, s.winner) + ' gana la expedición.'
         : (s.won ? '¡Objetivo cumplido!' : 'Objetivo pendiente') + ' · ' + s.points + '/' + s.goal + ' puntos';
       if (game === 'spark') showScene('spark-finished', () => {

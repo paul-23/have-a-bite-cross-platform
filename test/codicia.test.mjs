@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { codiciaPayout } from '../src/party/codicia-score.js';
 import { createGames } from '../platform/games.js';
 import { parseDeepLink, sharePayload } from '../src/mobile-utils.js';
 
@@ -28,7 +29,7 @@ test('Codicia admite de tres a ocho jugadores y solo el anfitrión puede empezar
   assert.equal(full.view(0).phase, 'claim');
 });
 
-test('Codicia oculta los importes, acepta elecciones simultáneas y paga cero cuando el botín no alcanza', () => {
+test('Codicia oculta los importes, acepta elecciones simultáneas y protege las cuotas seguras cuando el botín no alcanza', () => {
   const { room, start, act, view } = setup();
   start();
   const rev = room.rev, loot = room.loot;
@@ -47,7 +48,10 @@ test('Codicia oculta los importes, acepta elecciones simultáneas y paga cero cu
   assert.equal(room.phase, 'result');
   assert.equal(view(2).recap.bust, true);
   assert.equal(view(2).recap.total, loot + 1);
-  assert.deepEqual(view(2).recap.claims.map(p => p.paid), [0, 0, 0]);
+  assert.deepEqual(view(2).recap.claims.map(p => p.paid), [0, 1, 0]);
+  assert.ok(view(2).players[0].score < 0);
+  assert.equal(view(2).players[1].score, 1);
+  assert.equal(view(2).players[2].score, 0);
 });
 
 test('Codicia paga lo pedido cuando la suma alcanza el botín exacto y bloquea eventos antiguos', () => {
@@ -59,7 +63,9 @@ test('Codicia paga lo pedido cuando la suma alcanza el botín exacto y bloquea e
   act(1, 'lock', { value: 2 });
   act(2, 'lock', { value: loot - 2 });
   assert.equal(view(0).recap.bust, false);
-  assert.deepEqual(view(0).players.map(p => p.score), [0, 2, loot - 2]);
+  const quota = view(0).quota;
+  assert.deepEqual(view(0).recap.claims.map(p => p.paid), [0, 2, loot - 2]);
+  assert.deepEqual(view(0).players.map(p => p.score), [0, 2, codiciaPayout(loot - 2, quota, false).net]);
 
   assert.throws(() => act(1, 'next'), /disponible/);
   act(0, 'next');
@@ -83,6 +89,28 @@ test('Codicia cierra la sexta ronda y comparte la victoria cuando hay empate en 
   start();
   assert.equal(view(0).round, 1);
   assert.deepEqual(view(0).players.map(p => p.score), [0, 0, 0]);
+});
+
+test('Codicia siempre cobra el intento de acapararlo todo y sí recompensa el riesgo moderado', () => {
+  for (let players = 3; players <= 8; players++) {
+    for (let quota = 2; quota <= 7; quota++) {
+      for (let remainder = 0; remainder < players; remainder++) {
+        const loot = players * quota + remainder;
+        assert.ok(codiciaPayout(loot, quota, false).net < 0);
+        assert.ok(codiciaPayout(loot, quota, true).net < 0);
+      }
+      assert.equal(codiciaPayout(quota, quota, true).net, quota);
+      assert.equal(codiciaPayout(quota + 2, quota, false).net, quota + 1);
+      assert.equal(codiciaPayout(quota + 2, quota, true).net, -3);
+    }
+  }
+  const { start, act, room, view } = setup();
+  start();
+  act(0, 'lock', { value: room.loot });
+  act(1, 'lock', { value: 0 });
+  act(2, 'lock', { value: 0 });
+  assert.equal(view(0).recap.bust, false);
+  assert.ok(view(0).recap.claims[0].net < 0);
 });
 
 test('Codicia se abre desde una invitación y tiene identidad propia al compartir', () => {

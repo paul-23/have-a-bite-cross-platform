@@ -1,9 +1,9 @@
 <div align="center">
   <h1><a><img src="docs/readme/brand.svg" width="390" alt="Have a Bite" /></a></h1>
   <p><strong>TU GRUPO. TUS REGLAS. TU MESA.</strong></p>
-  <p>Nueve juegos y 34 retos entre Bite Party y Bite Chaos. Una mesa virtual para jugar otra ronda.</p>
+  <p>Doce juegos, con 34 minijuegos repartidos entre Bite Party y Bite Chaos. Una mesa virtual para jugar otra ronda.</p>
   <p><a href="https://have-a-bite-cross-platform.onrender.com/"><img src="docs/readme/play.svg" width="260" alt="Jugar ahora" /></a></p>
-  <p><a><img src="https://img.shields.io/badge/9_juegos_y_34_retos-181818?style=flat-square" alt="9 juegos y 34 retos" /></a> <a><img src="https://img.shields.io/badge/Multijugador-online-BAFF39?style=flat-square" alt="Multijugador online" /></a> <a><img src="https://img.shields.io/badge/Web_%C2%B7_Android_%C2%B7_iOS-181818?style=flat-square" alt="Multiplataforma" /></a></p>
+  <p><a><img src="https://img.shields.io/badge/12_juegos_y_34_minijuegos-181818?style=flat-square" alt="12 juegos y 34 minijuegos" /></a> <a><img src="https://img.shields.io/badge/Multijugador-online-BAFF39?style=flat-square" alt="Multijugador online" /></a> <a><img src="https://img.shields.io/badge/Web_%C2%B7_Android_%C2%B7_iOS-181818?style=flat-square" alt="Multiplataforma" /></a></p>
 </div>
 
 ---
@@ -34,11 +34,12 @@ No importa si sois de cartas, reflejos, palabras o estrategia: elegid vuestra pr
 <td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/orbit/index.html"><img src="docs/readme/orbita.svg" width="480" alt="Órbita — 2–8 jugadores · Intuición · Original. Interpretad una pista, ajustad cada uno vuestro dial e intentad acercar la estimación del grupo al objetivo secreto durante cinco rondas. Jugar ahora" /></a></td>
 </tr>
 <tr>
-<td colspan="2" align="center"><a href="https://have-a-bite-cross-platform.onrender.com/bite-chaos/"><img src="docs/readme/bite-chaos.svg" width="480" alt="Bite Chaos — 1–8 jugadores · 20 microjuegos de reflejos, memoria y supervivencia. Partidas de 3 a 5 minutos. Jugar ahora" /></a></td>
+<td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/bite-chaos/"><img src="docs/readme/bite-chaos.svg" width="480" alt="Bite Chaos — 1–8 jugadores · 20 microjuegos de reflejos, memoria y supervivencia. Partidas de 3 a 5 minutos. Jugar ahora" /></a></td>
+<td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/codicia/"><img src="docs/readme/codicia.svg" width="480" alt="Codicia — 3–8 jugadores · Faroleo. Pedid monedas en secreto. La cuota segura está protegida y el exceso se penaliza. Gana quien acumule más monedas en seis rondas. Jugar ahora" /></a></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/codicia/"><img src="docs/readme/codicia.svg" width="480" alt="Codicia — 3–8 jugadores · Faroleo. Pedid monedas en secreto. Si las peticiones superan el botín, nadie cobra. Gana quien acumule más monedas en seis rondas. Jugar ahora" /></a></td>
 <td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/bite-party/"><img src="docs/readme/bite-party.svg" width="480" alt="Bite Party — 2–12 jugadores · 14 minijuegos. Elegid un juego o alternad entre rondas con Mezcla Party. Tono picante opcional. Jugar ahora" /></a></td>
+<td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/fake-news/"><img src="docs/readme/fake-news.svg" width="480" alt="Fake News — 3–8 jugadores · Engaño y humor. Completa noticias reales con mentiras creíbles y descubre la respuesta auténtica. Jugar ahora" /></a></td>
 </tr>
 </table>
 

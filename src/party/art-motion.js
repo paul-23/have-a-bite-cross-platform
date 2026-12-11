@@ -8,3 +8,9 @@ export function enableArtworkHover() {
     });
   }
 }
+
+export function cloneShowcase() {
+  const picture = document.querySelector('#room-intro .showcase-art').cloneNode(true);
+  picture.setAttribute('aria-hidden', 'true');
+  return picture;
+}

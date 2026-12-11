@@ -1,4 +1,4 @@
-import { enableArtworkHover } from '../party/art-motion.js';
+import { cloneShowcase, enableArtworkHover } from '../party/art-motion.js';
 import { modes, modeGroups, roundCounts, truthCategories, truthLevels } from './catalog.js';
 
 enableArtworkHover();
@@ -558,7 +558,7 @@ function playScene(s) {
   label.append(modeIcon(mode), node('span', mode.title));
   if (s.tone === 'spicy') label.append(node('span', 'Picante', 'party-badge'));
   if (s.truthType) label.append(node('span', s.truthType === 'truth' ? 'Verdad' : 'Reto', 'party-badge'));
-  card.append(label);
+  card.append(cloneShowcase(), label);
   if (s.deadline) {
     const clock = node('div', undefined, 'party-clock');
     clock.id = 'party-clock';

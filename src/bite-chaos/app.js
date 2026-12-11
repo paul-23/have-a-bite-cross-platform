@@ -1,4 +1,4 @@
-import { enableArtworkHover } from '../party/art-motion.js';
+import { cloneShowcase, enableArtworkHover } from '../party/art-motion.js';
 import { button, makeBoard, node } from './boards.js';
 import { durations, games, playMs } from './microgames.js';
 
@@ -113,7 +113,7 @@ function activeRound(s) {
   const message = node('p', undefined, 'chaos-message');
   const clock = node('span', undefined, 'chaos-time');
   clock.setAttribute('aria-hidden', 'true');
-  heading.append(node('h2', game.name), node('p', game.instruction), clock);
+  heading.append(cloneShowcase(), node('h2', game.name), node('p', game.instruction), clock);
   const fill = node('div', undefined, 'chaos-clock-fill');
   heading.append(fill);
   scene.append(heading);

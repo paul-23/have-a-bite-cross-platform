@@ -100,7 +100,8 @@ test('un servidor conserva salas y datos privados de los juegos tras reiniciar',
     spark: { events: ['create', 'join', 'start', 'resume'], phase: 'play', count: 2 },
     clue: { events: ['create', 'join', 'start', 'resume'], phase: 'clue', count: 3 },
     orbit: { events: ['create', 'join', 'start', 'resume'], phase: 'clue', count: 2 },
-    'bite-party': { events: ['create', 'join', 'start', 'resume'], phase: 'vote', count: 3 }
+    'bite-party': { events: ['create', 'join', 'start', 'resume'], phase: 'vote', count: 3 },
+    'fake-news': { events: ['create', 'join', 'start', 'resume'], phase: 'write', count: 3 }
   };
   const rooms = await Promise.all(Object.entries(games).map(async ([game, { events, phase, count }]) => {
     const [create, join, start] = events;
@@ -135,6 +136,7 @@ test('un servidor conserva salas y datos privados de los juegos tras reiniciar',
     if (snapshot.mine) assert.deepEqual(restored.mine, snapshot.mine);
     if (snapshot.private) assert.deepEqual(restored.private, snapshot.private);
     if (game === 'bite-party') assert.equal(restored.prompt, snapshot.prompt);
+    if (game === 'fake-news') assert.equal(restored.headline, snapshot.headline);
     if (game === 'stop') assert.ok(restored.deadline > Date.now());
   }
 });

@@ -53,18 +53,6 @@
 .art-card--cell { --card-paper: #a4ead2; }
 .art-card--core { --card-paper: #f5cb92; }
 .art-card--surge { --card-paper: #dbb5f6; }
-.art-card--codicia-coin { --card-paper: #efad77; }
-.art-card--codicia-seal { --card-paper: #b6d2b1; }
-.art-card--codicia-main { --card-paper: #ffe2a1; }
-.art-card--codicia-seal strong { font: 850 clamp(32px, 6vw, 63px)/.84 system-ui; }
-.art-card--chaos-color { --card-paper: #8ce2f2; }
-.art-card--chaos-arrow { --card-paper: #d3b3fa; }
-.art-card--chaos-main { --card-paper: #ffbea6; }
-.party-art--bite-chaos .art-card strong { font: 850 clamp(32px, 6vw, 63px)/.84 system-ui; }
-.art-card--party-quiz { --card-paper: #ffaf73; }
-.art-card--party-meme { --card-paper: #dfabf6; }
-.art-card--party-main { --card-paper: #d5f879; }
-.party-art--bite-party .art-card strong { font: 850 clamp(32px, 6vw, 63px)/.84 system-ui; }
 .art-card svg {
   display: block;
   width: 87%;
@@ -148,3 +136,55 @@
   from { opacity: 0; transform: translateY(9px) scale(.96); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
+
+.party-art--showcase { aspect-ratio: 360 / 208; }
+.party-art--fake-news { --art-glow: #ff9a8370; }
+.showcase-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 11px 9px #1a102a63);
+}
+.showcase-art :is(.showcase-main, .showcase-left, .showcase-right, .showcase-spark) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.showcase-hand { transform-origin: 62px 67px; }
+.party-art--bite-chaos { --drift-main: -4px; --drift-left: -6px; --drift-right: 5px; }
+.party-art--codicia { --drift-main: -2px; --drift-left: -8px; --drift-right: 9px; }
+.party-art--bite-party { --drift-main: -5px; --drift-left: -9px; --drift-right: 8px; }
+.party-art--fake-news { --drift-main: -3px; --drift-left: -4px; --drift-right: 6px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .showcase-art :is(.showcase-main, .showcase-left, .showcase-right, .showcase-spark, .showcase-hand, .showcase-lid) {
+    transition: transform .48s cubic-bezier(.15,.83,.3,1), opacity .36s ease;
+  }
+  .party-preview:is(:focus-within,:active) .showcase-main { transform: translateY(-7px) rotate(3deg); }
+  .party-preview:is(:focus-within,:active) .showcase-left { transform: translate(-13px,-3px) rotate(-8deg); }
+  .party-preview:is(:focus-within,:active) .showcase-right { transform: translate(13px,-7px) rotate(8deg); }
+  .party-preview:is(:focus-within,:active) .showcase-spark { transform: scale(1.13) rotate(6deg); }
+  .party-preview:is(:focus-within,:active) .showcase-hand { transform: rotate(100deg); }
+  .party-preview:is(:focus-within,:active) .showcase-lid { transform: translate(0,-5px); }
+  .game-hero:not([hidden]) .showcase-main { animation: showcase-drift 5s ease-in-out infinite; }
+  .game-hero:not([hidden]) .showcase-left { animation: showcase-side 5.2s ease-in-out -.8s infinite; --drift-x: var(--drift-left); --drift-turn: -4deg; }
+  .game-hero:not([hidden]) .showcase-right { animation: showcase-side 5.8s ease-in-out -1.5s infinite; --drift-x: var(--drift-right); --drift-turn: 6deg; }
+  .game-hero:not([hidden]) .showcase-spark { animation: showcase-glint 4.8s ease-in-out infinite; }
+  .game-hero:not([hidden]) .showcase-hand { animation: showcase-clock 5s cubic-bezier(.32,.68,.39,.99) infinite; }
+  .game-hero.has-mouse-hover .showcase-art { transform: translateY(-2px) scale(1.04); }
+  .game-hero .showcase-art { transition: transform .45s var(--art-curve); }
+
+  @media (hover: hover) {
+    .party-preview:hover .showcase-main { transform: translateY(-7px) rotate(3deg); }
+    .party-preview:hover .showcase-left { transform: translate(-13px,-3px) rotate(-8deg); }
+    .party-preview:hover .showcase-right { transform: translate(13px,-7px) rotate(8deg); }
+    .party-preview:hover .showcase-spark { transform: scale(1.13) rotate(6deg); }
+    .party-preview:hover .showcase-hand { transform: rotate(100deg); }
+    .party-preview:hover .showcase-lid { transform: translate(0,-5px); }
+  }
+}
+
+@keyframes showcase-drift { 50% { transform: translateY(var(--drift-main)) rotate(2deg); } }
+@keyframes showcase-side { 50% { transform: translate(var(--drift-x),-6px) rotate(var(--drift-turn)); } }
+@keyframes showcase-glint { 50% { transform: scale(.9); opacity: .68; } }
+@keyframes showcase-clock { 50%, 100% { transform: rotate(360deg); } }

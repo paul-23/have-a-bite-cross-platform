@@ -291,3 +291,20 @@ button.party-mode[aria-pressed=true] {
 @media (prefers-reduced-motion: reduce) {
   .party-prompt, .party-chart li::before { animation: none; }
 }
+
+.party-prompt .showcase-art {
+  position: absolute;
+  z-index: -1;
+  right: -8px;
+  bottom: 1px;
+  width: clamp(112px, 38%, 220px);
+  opacity: .49;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 7px #34283d4a);
+}
+.party-prompt h2, .party-prompt p { text-shadow: 0 0 9px var(--mode-paper); }
+@media (prefers-reduced-motion: no-preference) {
+  .party-prompt .showcase-main { animation: party-deal .54s cubic-bezier(.15,.83,.3,1) both; }
+  .party-prompt .showcase-right { animation: party-deal .62s cubic-bezier(.15,.83,.3,1) both; }
+}
+@keyframes party-deal { from { transform: translate(15px,12px) rotate(12deg); opacity: 0; } }

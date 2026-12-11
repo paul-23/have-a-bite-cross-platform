@@ -626,12 +626,14 @@ body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
 .game.spark { --accent: #9ef3ce; --party-art: #357c6a; --party-shadow: #153f45; }
 .game.clue { --accent: #ffb999; --party-art: #af5966; --party-shadow: #572f4a; }
 .game.orbit { --accent: #c4b8ff; --party-art: #8d68bf; --party-shadow: #493478; }
-.game.bite-chaos { --accent: #ffbea6; --party-art: #bb6f86; --party-shadow: #462940; }
-.game.codicia { --accent: #ffdc91; --party-art: #8a6344; --party-shadow: #3c332c; }
-.game.bite-party { --accent: #ddfa84; --party-art: #616d39; --party-shadow: #36223f; }
+.game.bite-chaos { --accent: #ffbea6; --party-art: #934d72; --party-shadow: #321f43; }
+.game.codicia { --accent: #ffdc91; --party-art: #875739; --party-shadow: #38242e; }
+.game.bite-party { --accent: #ddfa84; --party-art: #617544; --party-shadow: #332847; }
+.game.fake-news { --accent: #ffab92; --party-art: #954d51; --party-shadow: #392637; }
 .party-preview .art {
   display: grid;
   place-items: center;
   background: radial-gradient(ellipse at 50% 42%, var(--party-art), var(--party-shadow) 80%);
 }
 .party-preview .party-art { width: min(91%, 295px); }
+.party-preview .party-art--showcase { width: min(94%, 338px); }

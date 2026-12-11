@@ -1,3 +1,5 @@
+import { showcases, showcaseSvg } from './showcase-art.mjs';
+
 function icon(base, name) {
   return `<svg viewBox="0 0 120 120" focusable="false"><use href="${base}cards.svg#${name}"></use></svg>`;
 }
@@ -45,27 +47,12 @@ function orbitArt() {
   </svg>`;
 }
 
-function codiciaArt(base) {
-  return `<div class="art-card art-card--left art-card--codicia-coin"><span class="art-card-caption">Monedas</span>${icon(base, 'coin')}<span class="art-card-caption">Pide</span></div>
-  <div class="art-card art-card--right art-card--codicia-seal"><span class="art-card-caption">Secreto</span><strong>?</strong><span class="art-card-caption">Sella</span></div>
-  <div class="art-card art-card--center art-card--codicia-main"><span class="art-card-caption">Codicia</span>${icon(base, 'treasure')}<span class="art-card-caption">Botín</span></div>`;
-}
-
-function bitePartyArt() {
-  return `<div class="art-card art-card--left art-card--party-quiz"><span class="art-card-caption">Quiz</span><strong>ϟ</strong><span class="art-card-caption">A · B · C</span></div>
-  <div class="art-card art-card--right art-card--party-meme"><span class="art-card-caption">Memes</span><strong>☺</strong><span class="art-card-caption">Vota</span></div>
-  <div class="art-card art-card--center art-card--party-main"><span class="art-card-caption">Bite</span><strong>✦</strong><span class="art-card-caption">Party</span></div>`;
-}
-
-function biteChaosArt() {
-  return `<div class="art-card art-card--left art-card--chaos-color"><span class="art-card-caption">Reflejos</span><strong>◆</strong><span class="art-card-caption">Toca</span></div>
-  <div class="art-card art-card--right art-card--chaos-arrow"><span class="art-card-caption">Al revés</span><strong>↑</strong><span class="art-card-caption">Desliza</span></div>
-  <div class="art-card art-card--center art-card--chaos-main"><span class="art-card-caption">Bite</span><strong>↯</strong><span class="art-card-caption">Chaos</span></div>`;
-}
-
-const artwork = { spark: sparkArt, clue: clueArt, orbit: orbitArt, 'bite-chaos': biteChaosArt, codicia: codiciaArt, 'bite-party': bitePartyArt };
+const artwork = { spark: sparkArt, clue: clueArt, orbit: orbitArt };
 
 export function partyArt(id, assetBase) {
+  if (Object.hasOwn(showcases, id)) {
+    return `<div class="party-art party-art--showcase party-art--${id}" aria-hidden="true">${showcaseSvg(id)}</div>`;
+  }
   return `<div class="party-art party-art--${id}" aria-hidden="true">
     ${artwork[id](assetBase)}
     <span class="art-spark art-spark--one">✦</span><span class="art-spark art-spark--two">✧</span>

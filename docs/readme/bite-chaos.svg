@@ -1,38 +1,45 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="480" height="420" viewBox="0 0 480 420">
   <title>Bite Chaos</title>
   <rect x="1" y="1" width="478" height="418" rx="22" fill="#17191d" stroke="#42464c" stroke-width="2"/>
-  <svg x="10" y="10" width="460" height="210" viewBox="0 0 480 220">
-    <defs><pattern id="dots" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="white" opacity=".1"/></pattern></defs>
-    <rect width="480" height="220" rx="22" fill="#54384e"/>
-    <rect width="480" height="220" rx="22" fill="url(#dots)"/>
-    <circle cx="240" cy="110" r="86" fill="#ffbea6" opacity=".13"/>
-    <g font-family="Arial,sans-serif" font-weight="700" fill="#332641">
-      <text x="46" y="45" font-size="26" fill="#ffbea6" text-anchor="middle">✦</text>
-      <text x="435" y="185" font-size="33" fill="#ffbea6" text-anchor="middle">✧</text>
-      <g transform="translate(124 54) rotate(-17 47 61)">
-        <rect width="94" height="122" rx="11" fill="#8ce2f2" stroke="#ffffffb3" stroke-width="2"/>
-        <text x="47" y="21" font-size="10" text-anchor="middle">REFLEJOS</text>
-        <path d="m47 38 24 27-24 27-24-27z"/>
-      </g>
-      <g transform="translate(262 56) rotate(16 47 61)">
-        <rect width="94" height="122" rx="11" fill="#d3b3fa" stroke="#ffffffb3" stroke-width="2"/>
-        <text x="47" y="21" font-size="10" text-anchor="middle">AL REVÉS</text>
-        <path d="M47 93V40m-20 21 20-21 20 21" fill="none" stroke="#332641" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-      </g>
-      <g transform="translate(193 42) rotate(-4 47 61)">
-        <rect width="94" height="122" rx="11" fill="#ffbea6" stroke="#ffffffb3" stroke-width="2"/>
-        <text x="47" y="21" font-size="10" text-anchor="middle">BITE CHAOS</text>
-        <path d="m53 36-26 37h19l-7 27 28-40H49z"/>
-      </g>
-    </g>
-  </svg>
+  <defs>
+    <radialGradient id="wash" cx="48%" cy="37%" r="73%"><stop stop-color="#934d72"/><stop offset="1" stop-color="#321f43"/></radialGradient>
+    <pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M1 1h2m-1-1v2" stroke="white" opacity=".11"/></pattern>
+  </defs>
+  <rect x="10" y="10" width="460" height="209" rx="16" fill="url(#wash)"/>
+  <rect x="10" y="10" width="460" height="209" rx="16" fill="url(#grid)"/>
+  <ellipse cx="240" cy="141.67" rx="111.52000000000001" ry="56.43000000000001" fill="#ffbea6" opacity=".085"/>
+  <g transform="translate(76 19.74444444444444) scale(0.9111111111111111)">
+    <path d="M32 130 106 40M266 172l66-76m-98 92 43-48M72 180l26-30" stroke="#ffd0b299" stroke-width="2" stroke-dasharray="4 7" stroke-linecap="round"/>
+    <path d="M52 81 110 17l-15 58 54-3-93 99 23-63-42 9Z" fill="#ff889455"/>
+    <path d="M266 39 303 24l-8 32 27-9-53 72 12-45-24 6Z" fill="#bca3ff60"/>
+    <g class="showcase-left"><g transform="translate(56 54) rotate(-17 43 48)">
+    <rect x="4" y="5" width="84" height="96" rx="14" fill="#4666a0" stroke="#241b34" stroke-width="2.5" stroke-linejoin="round"/>
+    <rect width="84" height="96" rx="14" fill="#8deafa" stroke="#241b34" stroke-width="2.5" stroke-linejoin="round"/>
+    <rect x="10" y="10" width="64" height="76" rx="8" fill="#abefff" stroke="#4aa5bd"/>
+    <path d="M19 48H65M42 25v47" stroke="#4aa5bd" stroke-dasharray="2 4"/>
+    <circle cx="42" cy="48" r="20" fill="#6ec7d9" stroke="#1b607d" stroke-width="2"/>
+    <circle cx="42" cy="48" r="9" fill="#eaffb8" stroke="#1b607d" stroke-width="2"/></g></g><g class="showcase-right"><g transform="translate(226 48) rotate(13 39 51)">
+    <rect x="5" y="5" width="79" height="102" rx="15" fill="#674e9c" stroke="#241b34" stroke-width="2.5" stroke-linejoin="round"/>
+    <rect width="79" height="102" rx="15" fill="#ccafff" stroke="#241b34" stroke-width="2.5" stroke-linejoin="round"/>
+    <rect x="9" y="9" width="61" height="84" rx="8" fill="#d9c3ff" stroke="#8c6cc9"/>
+    <path d="m20 49 19-21 20 21H47v24H32V49Z" fill="#7355ab" stroke="#462f72" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M26 81h26" stroke="#997abf" stroke-width="2" stroke-linecap="round"/></g></g><g class="showcase-main"><g transform="translate(118 31) rotate(-4 62 70)">
+    <rect x="5" y="8" width="124" height="145" rx="22" fill="#ac576b" stroke="#241b34" stroke-width="2.5" stroke-linejoin="round"/>
+    <rect width="124" height="145" rx="22" fill="#ffb59e" stroke="#241b34" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M17 33V20q0-5 5-5h13m54 0h13q5 0 5 5v13m0 79v13q0 5-5 5H89m-54 0H22q-5 0-5-5v-13" fill="none" stroke="#9e4f66" stroke-width="2"/>
+    <circle cx="62" cy="67" r="36" fill="#32263f" stroke="#6b4256" stroke-width="3"/>
+    <circle cx="62" cy="67" r="27" fill="none" stroke="#ffcf8f" stroke-width="3" stroke-dasharray="69 110" transform="rotate(-90 62 67)"/>
+    <g class="showcase-hand"><path d="M62 50v17l11 8" fill="none" stroke="#ffecbd" stroke-width="3.5" stroke-linecap="round"/><circle cx="62" cy="67" r="4" fill="#ffecbd"/></g>
+    <path d="m68 100-21 17h13l-5 14 22-18H64Z" fill="#fff0b2" stroke="#6e4656" stroke-width="1.7" stroke-linejoin="round"/></g></g>
+    <g class="showcase-spark"><path d="M0-10 2.8-2.8 10 0 2.8 2.8 0 10-2.8 2.8-10 0-2.8-2.8Z" fill="#faffab" transform="translate(61 43) scale(0.8)"/><path d="M0-10 2.8-2.8 10 0 2.8 2.8 0 10-2.8 2.8-10 0-2.8-2.8Z" fill="#faffab" transform="translate(310 144) scale(1)"/><path d="M0-10 2.8-2.8 10 0 2.8 2.8 0 10-2.8 2.8-10 0-2.8-2.8Z" fill="#9deaff" transform="translate(96 167) scale(0.48)"/><path d="M0-10 2.8-2.8 10 0 2.8 2.8 0 10-2.8 2.8-10 0-2.8-2.8Z" fill="#ffc8d4" transform="translate(300 41) scale(0.48)"/></g>
+    <circle cx="43" cy="137" r="4" fill="#ffadbe"/><circle cx="322" cy="89" r="4" fill="#a3efff"/>
+  </g>
   <g font-family="Arial,sans-serif">
-    <text x="24" y="246" font-size="14" fill="#ffbea6" font-weight="700">1–8 jugadores · 20 microjuegos</text>
-    <text x="24" y="281" font-size="27" fill="#f5f5f5" font-weight="700">Bite Chaos</text>
-    <text x="24" y="306" font-size="15" fill="#c9cdd2">Esquivad, memorizad y reaccionad antes de que</text>
-    <text x="24" y="324" font-size="15" fill="#c9cdd2">cambie el reto. Practica en solitario o compite con</text>
-    <text x="24" y="342" font-size="15" fill="#c9cdd2">la mesa en partidas de 3 a 5 minutos.</text>
-    <rect x="24" y="374" width="432" height="32" rx="9" fill="#ffbea6"/>
-    <text x="240" y="395" text-anchor="middle" font-size="14" font-weight="700" fill="#151719">JUGAR AHORA ↗</text>
+    <text x="25" y="246" font-size="12" font-weight="700" fill="#ffbea6">1–8 jugadores · 20 microjuegos</text>
+    <text x="24" y="285" font-size="34" font-weight="800" fill="#fbf8fa">Bite Chaos</text>
+    <text x="25" y="315" font-size="16" fill="#d2ccd6"><tspan>Reflejos, memoria y supervivencia.</tspan><tspan x="25" dy="23">Veinte microjuegos en 3–5 minutos.</tspan></text>
+    <rect x="24" y="360" width="142" height="40" rx="13" fill="#ffbea6"/>
+    <text x="39" y="385" font-size="14" font-weight="700" fill="#22202a">Jugar ahora</text>
+    <path d="m138 385 8-8m-7 0h7v7" fill="none" stroke="#22202a" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
   </g>
 </svg>

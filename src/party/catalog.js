@@ -24,13 +24,18 @@ export const partyCatalog = {
   },
   codicia: {
     title: 'Codicia', mark: '⬢', players: '3–8 jugadores', genre: 'Faroleo',
-    description: 'Un botín y muchas manos. Elegid en secreto cuánto os lleváis. Si entre todos pedís demasiado, nadie cobra.',
-    rules: 'Jugad seis rondas. En cada una, elige en secreto cuántas monedas quieres, incluso cero. Cuando toda la mesa confirme, se revelan las cantidades. Si la suma supera el botín, nadie cobra. Si alcanza o queda por debajo del límite, cada persona cobra lo que pidió. Gana quien acumule más monedas; si hay empate en cabeza, se comparte la victoria.'
+    description: 'Un botín y muchas manos. Pide en secreto, decide cuánto arriesgas y evita que la avaricia te cueste monedas.',
+    rules: 'Jugad seis rondas. Puedes pedir hasta la cuota segura sin coste. Al superarla pagas una moneda por cada dos de exceso, redondeando hacia arriba, y tres más por cada moneda por encima del doble de la cuota. Si la suma supera el botín, quienes se pasaron pierden el cobro y pagan una moneda adicional por cada moneda de exceso. La cuota segura siempre se respeta. Gana quien acabe con más monedas en positivo.'
   },
   'bite-party': {
     title: 'Bite Party', mark: '✦', players: '2–12 jugadores', genre: '14 minijuegos',
     description: 'Una sala para leer la mesa, improvisar, reírse y descubrir quién conoce mejor al grupo.',
     rules: 'Crea una sala y comparte el código. Elegid un minijuego o Mezcla Party para ir cambiando entre rondas. Hay partidas desde dos personas y algunos juegos necesitan al menos tres. El contenido picante es opcional; puedes pasar cualquier verdad o reto.'
+  },
+  'fake-news': {
+    title: 'Fake News', mark: '▤', players: '3–8 jugadores', genre: 'Engaño y humor',
+    description: 'Una noticia real, un hueco y muchas mentiras creíbles. Inventa la tuya y descubre qué pasó de verdad.',
+    rules: 'Jugad cinco rondas. Completad el titular por separado con una respuesta falsa. Luego votad cuál creéis que es la auténtica. Ganáis dos puntos por acertar y uno por cada persona que pique con vuestra mentira. Al revelar podéis consultar la fuente. Las respuestas duplicadas o iguales a la verdadera se retiran. Gana quien sume más puntos.'
   }
 };
 

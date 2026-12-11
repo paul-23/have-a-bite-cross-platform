@@ -213,3 +213,20 @@ body[data-screen=bite-chaos] {
 @media (prefers-reduced-motion: reduce) {
   .chaos-challenge, .chaos-result { animation: none; }
 }
+
+.chaos-challenge .showcase-art {
+  position: absolute;
+  z-index: -1;
+  right: -17px;
+  bottom: -7px;
+  width: clamp(95px, 42%, 186px);
+  opacity: .43;
+  pointer-events: none;
+  filter: saturate(.64) drop-shadow(0 6px 6px #4021394a);
+}
+.chaos-challenge h2, .chaos-challenge p { padding-right: min(45px, 11%); text-shadow: 0 0 10px var(--chaos-highlight); }
+@media (prefers-reduced-motion: no-preference) {
+  .chaos-challenge .showcase-main { animation: chaos-deal .43s cubic-bezier(.15,.83,.3,1) both; }
+  .chaos-challenge .showcase-hand { animation: showcase-clock 8.3s linear both; }
+}
+@keyframes chaos-deal { from { transform: translate(11px,12px) rotate(14deg); } }
