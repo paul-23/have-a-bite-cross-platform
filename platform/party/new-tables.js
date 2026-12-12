@@ -1,0 +1,237 @@
+import { randomInt } from 'node:crypto';
+import { tableCatalog, families, runes, spectrum } from '../../src/table/catalog.js';
+import { check, shuffled } from './rules.js';
+
+function competitive(room) {
+  const first = room.players[0]?.score ?? 0;
+  return room.players.some(player => player.score > 0 || player.score !== first);
+}
+
+function setup(name, rounds, begin) {
+  const { min, max } = tableCatalog[name];
+  return {
+    minPlayers: min,
+    maxPlayers: max,
+    start(room) {
+      room.round = 0;
+      for (const player of room.players) player.score = 0;
+      begin(room, Date.now());
+    },
+    playerView: player => ({ score: player.score }),
+    winners(room) {
+      if (room.phase !== 'finished' || !competitive(room)) return [];
+      const best = Math.max(...room.players.map(player => player.score));
+      return room.players.filter(player => player.score === best).map(player => player.id);
+    },
+    competitive,
+    tick(room, now) {
+      if (!room.deadline || now < room.deadline || room.phase === 'finished') return false;
+      if (room.phase !== 'result') return false;
+      if (room.round >= rounds) {
+        room.phase = 'finished';
+        room.deadline = null;
+      } else begin(room, now);
+      room.rev++;
+      return true;
+    }
+  };
+}
+
+function endRound(room, now, reveal = 3000) {
+  room.phase = 'result';
+  room.deadline = now + reveal;
+}
+
+const motitaRounds = 4;
+const turnTime = 24_000;
+
+function motitaTurn(room, now) {
+  room.phase = 'collect';
+  room.deadline = now + turnTime;
+  room.deck = shuffled(Array.from({ length: 32 }, (_, i) => i % 8 + 1));
+  room.drawn = [];
+}
+
+function startMotitas(room, now) {
+  room.round++;
+  room.order = room.players.map((_, i) => room.players[(i + room.round - 1) % room.players.length].id);
+  room.turn = 0;
+  room.harvest = [];
+  motitaTurn(room, now);
+}
+
+function motitaPoints(drawn) {
+  const familyBonus = new Set(drawn.map(value => value % families.length)).size === families.length ? 5 : 0;
+  return drawn.reduce((sum, value) => sum + value, familyBonus);
+}
+
+function settleMotitas(room, reason, now) {
+  const id = room.order[room.turn];
+  const player = room.players.find(item => item.id === id);
+  const points = reason === 'repeat' ? 0 : motitaPoints(room.drawn);
+  player.score += points;
+  room.harvest.push({ id, drawn: room.drawn, points, reason });
+  if (++room.turn === room.order.length) endRound(room, now, 3500);
+  else motitaTurn(room, now);
+}
+
+const motitaGame = setup('motitas', motitaRounds, startMotitas);
+
+export const motitas = {
+  ...motitaGame,
+  actions: {
+    draw(room, player, _data, now) {
+      check(room.phase === 'collect' && room.order[room.turn] === player.id && now < room.deadline);
+      const value = room.deck.pop();
+      const repeat = room.drawn.includes(value);
+      room.drawn.push(value);
+      if (repeat) settleMotitas(room, 'repeat', now);
+    },
+    bank(room, player, _data, now) {
+      check(room.phase === 'collect' && room.order[room.turn] === player.id && now < room.deadline);
+      check(room.drawn.length > 0, 'Roba una carta primero.');
+      settleMotitas(room, 'bank', now);
+    }
+  },
+  view(room) {
+    return {
+      round: room.round, rounds: motitaRounds, actor: room.order[room.turn],
+      drawn: room.drawn, available: motitaPoints(room.drawn), harvest: room.harvest,
+      deadline: room.deadline, serverNow: Date.now()
+    };
+  },
+  tick(room, now) {
+    if (room.phase === 'collect' && now >= room.deadline) {
+      settleMotitas(room, 'time', now);
+      room.rev++;
+      return true;
+    }
+    return motitaGame.tick(room, now);
+  }
+};
+
+const totemRounds = 28;
+const duelIntro = 2200;
+const duelMs = 6500;
+
+function startDuel(room, now) {
+  room.round++;
+  const symbols = shuffled(runes.map((_, i) => i)).slice(0, room.players.length);
+  if (randomInt(5) !== 0) {
+    const [a, b] = shuffled(room.players.map((_, i) => i));
+    symbols[b] = symbols[a];
+  }
+  room.symbols = Object.fromEntries(room.players.map((player, index) => [player.id, symbols[index]]));
+  room.presses = {};
+  room.claimed = null;
+  room.phase = 'prepare';
+  room.deadline = now + duelIntro;
+}
+
+const totemGame = setup('totem-relampago', totemRounds, startDuel);
+
+export const totemRelampago = {
+  ...totemGame,
+  actions: {
+    lock(room, player, _data, now) {
+      check(room.phase === 'duel' && now < room.deadline && !room.claimed);
+      check(!Object.hasOwn(room.presses, player.id), 'Ya has pulsado en este duelo.');
+      const hasTwin = room.players.some(other => other.id !== player.id && room.symbols[other.id] === room.symbols[player.id]);
+      if (hasTwin) {
+        player.score += 3;
+        room.claimed = player.id;
+        endRound(room, now, 2400);
+      } else {
+        player.score--;
+      }
+      room.presses[player.id] = hasTwin;
+    }
+  },
+  view(room, player) {
+    return {
+      round: room.round, rounds: totemRounds, symbols: room.phase === 'prepare' ? undefined : room.symbols,
+      pressed: Object.hasOwn(room.presses, player.id), claimed: room.claimed,
+      deadline: room.deadline, serverNow: Date.now()
+    };
+  },
+  tick(room, now) {
+    if (room.phase === 'finished' || now < room.deadline) return false;
+    if (room.phase === 'prepare') {
+      room.phase = 'duel';
+      room.deadline = now + duelMs;
+    } else if (room.phase === 'duel') {
+      endRound(room, now, 2400);
+    } else return totemGame.tick(room, now);
+    room.rev++;
+    return true;
+  }
+};
+
+const prismRounds = 9;
+const pickMs = 22_000;
+
+function startPrism(room, now) {
+  if (!room.round) {
+    for (const player of room.players) player.colors = [];
+    room.highlights = shuffled(spectrum.map((_, i) => i));
+  }
+  if (!room.highlights.length) room.highlights = shuffled(spectrum.map((_, i) => i));
+  room.highlight = room.highlights.pop();
+  room.round++;
+  room.picks = {};
+  room.recap = null;
+  room.phase = 'choose';
+  room.deadline = now + pickMs;
+}
+
+function resolvePrism(room, now) {
+  const choices = Object.values(room.picks);
+  room.recap = room.players.map(player => {
+    const color = room.picks[player.id] ?? null;
+    const collision = color !== null && choices.filter(choice => choice === color).length > 1;
+    let points = 0;
+    let complete = false;
+    if (color !== null && !collision) {
+      player.colors.push(color);
+      complete = player.colors.length === spectrum.length;
+      points = color + 1 + (color === room.highlight ? 3 : 0) + (complete ? 16 : 0);
+      if (complete) player.colors = [];
+      player.score += points;
+    }
+    return { id: player.id, color, collision, points, complete };
+  });
+  endRound(room, now, 3800);
+}
+
+const prismGame = setup('espectro-7', prismRounds, startPrism);
+
+export const espectro = {
+  ...prismGame,
+  playerView: player => ({ score: player.score, collected: player.colors.length }),
+  actions: {
+    lock(room, player, { color }, now) {
+      check(room.phase === 'choose' && now < room.deadline);
+      check(!Object.hasOwn(room.picks, player.id), 'Ya has sellado tu elección.');
+      check(color === null || Number.isInteger(color) && color >= 0 && color < spectrum.length
+        && !player.colors.includes(color), 'Elige un color que todavía no tengas.');
+      room.picks[player.id] = color;
+      if (Object.keys(room.picks).length === room.players.length) resolvePrism(room, now);
+    }
+  },
+  view(room, player) {
+    return {
+      round: room.round, rounds: prismRounds, colors: player.colors,
+      highlight: room.highlight, selection: room.picks[player.id],
+      committed: Object.keys(room.picks).length, recap: room.recap,
+      deadline: room.deadline, serverNow: Date.now()
+    };
+  },
+  tick(room, now) {
+    if (room.phase === 'choose' && now >= room.deadline) {
+      resolvePrism(room, now);
+      room.rev++;
+      return true;
+    }
+    return prismGame.tick(room, now);
+  }
+};

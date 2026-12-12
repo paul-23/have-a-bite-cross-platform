@@ -1,3 +1,5 @@
+import { creatureColors, motitaShape, prismColors, prismShape, runeShape, totemShape } from '../src/table/figures.js';
+
 export const showcaseSize = [360, 240];
 
 const font = 'system-ui, sans-serif';
@@ -118,7 +120,43 @@ function news() {
     + piece('spark', spark(305, 46, 1.02, '#ffd197') + spark(59, 167, .67, '#ffc1a8') + spark(290, 183, .6, '#ffd197'));
 }
 
+function motitas() {
+  const dust = (number, family, name) => card(105, 140, creatureColors[family], '#fff0d6', '#4b3152',
+    label(52, 23, '#4b3152', name) + '<g transform="translate(15 31) scale(.63)">' + motitaShape(family)
+    + '</g>' + centered(52, 124, 26, '#4b3152', number));
+  return piece('left', place(45, 70, -18, dust(2, 2, 'CHISPA')))
+    + piece('right', place(224, 51, 15, dust(4, 1, 'BRIZNA')))
+    + piece('main', place(122, 34, -6, dust(6, 0, 'NUBE')))
+    + piece('spark', spark(302, 43, 1.12, '#ffc58f') + spark(63, 191, .77, '#eabfff'));
+}
+
+function totem() {
+  const signal = (ink, face) => card(113, 141, face, '#f1f0ff', ink,
+    label(56, 23, ink, 'RELÁMPAGO') + '<g transform="translate(18 38) scale(.64)">' + runeShape(8)
+    + '</g>' + label(56, 125, ink, 'RAYO'));
+  return piece('left', place(52, 64, -17, signal('#423663', '#c8b3fa')))
+    + piece('right', place(201, 49, 17, signal('#214759', '#a0ebde')))
+    + piece('main', place(112, 52, -2, '<g color="#b4fde1" transform="scale(1.12)">' + totemShape + '</g>'))
+    + piece('spark', spark(296, 50, 1.05, '#e2ffb5') + spark(62, 197, .8, '#b7eee0'));
+}
+
+function prism() {
+  const shard = (number, name) => card(102, 144, '#292949', prismColors[number - 1], '#f3e8fa',
+    label(51, 22, '#f3e8fa', name) + '<g transform="translate(17 33) scale(.57)">' + prismShape(prismColors[number - 1])
+    + '</g>' + centered(51, 124, 24, '#f3e8fa', number));
+  return piece('left', place(54, 66, -17, shard(3, 'ORO')))
+    + piece('right', place(220, 49, 16, shard(5, 'CIAN')))
+    + piece('main', place(126, 40, -5, shard(7, 'ORQUÍDEA')))
+    + piece('spark', spark(298, 43, 1.04, '#fcda86') + spark(63, 189, .77, '#e6bdf8') + spark(293, 183, .6, '#aaffef'));
+}
+
 export const showcases = {
+  motitas: { draw: motitas, ink: '#f5cda2', light: '#935e77', shade: '#4b394e',
+    lines: ['Roba motitas y guárdalas a tiempo.', 'Un número repetido vacía el turno.'] },
+  'totem-relampago': { draw: totem, ink: '#b2f9dc', light: '#4b7f91', shade: '#303151',
+    lines: ['Busca el gemelo de tu símbolo.', 'Quien reaccione primero gana el duelo.'] },
+  'espectro-7': { draw: prism, ink: '#e0b0fc', light: '#6964a3', shade: '#342743',
+    lines: ['Elige colores en secreto.', 'Completa los siete y enciende el prisma.'] },
   'bite-chaos': { draw: chaos, ink: '#ffbe92', light: '#824987', shade: '#382553',
     lines: ['Reflejos, memoria y supervivencia.', 'Veinte microjuegos en 3–5 minutos.'] },
   codicia: { draw: codicia, ink: '#ffdb8d', light: '#776047', shade: '#302b32',

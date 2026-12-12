@@ -18,7 +18,7 @@ export function parseDeepLink(value, origin, games) {
     const code = (url.searchParams.get('room') || '').toUpperCase();
     if (!pattern.test(code) || url.searchParams.getAll('room').length !== 1) return null;
     if (url.origin === home.origin) {
-      const match = url.pathname.match(/^\/invite-(hdp|virus|dobble|mind|stop|spark|clue|orbit|bite-chaos|codicia|bite-party|fake-news)\.html$/);
+      const match = url.pathname.match(/^\/invite-(hdp|virus|dobble|mind|stop|spark|clue|orbit|bite-chaos|codicia|bite-party|fake-news|motitas|totem-relampago|espectro-7)\.html$/);
       const game = match?.[1] || (url.pathname === '/invite.html' ? url.searchParams.get('game') : null);
       const fields = url.searchParams.getAll('game');
       if (game && Object.hasOwn(games, game) && games[game] && (match ? fields.length === 0 : fields.length === 1)) return {game, code};
@@ -56,7 +56,10 @@ const shareInfo=Object.freeze({
  'bite-chaos':['⚡','Bite Chaos','¡A ver cuánto aguantas en Bite Chaos!','Veinte microjuegos de reflejos, memoria y supervivencia.'],
  codicia:['🪙','Codicia','¡Tenemos un botín que repartir!','Elige cuánto pedir en secreto. Aquí la avaricia cuesta monedas.'],
  'bite-party':['✦','Bite Party','¡Tenemos sitio en la mesa!','Catorce minijuegos para reírse, improvisar y conocer mejor a tus amigos.'],
- 'fake-news':['🗞️','Fake News','¿Te crees este titular?','Inventa una respuesta falsa y encuentra la noticia verdadera.']
+ 'fake-news':['🗞️','Fake News','¿Te crees este titular?','Inventa una respuesta falsa y encuentra la noticia verdadera.'],
+ motitas:['✸','Motitas','¡Ven a recoger motitas!','Roba cartas y guárdalas antes de que salga un número repetido.'],
+ 'totem-relampago':['⚡','Tótem Relámpago','¡Te reto al tótem!','Busca el símbolo gemelo y gana el duelo.'],
+ 'espectro-7':['✦','Espectro 7','¿Encendemos el prisma?','Reúne siete colores esquivando las elecciones de tus rivales.']
 });
 export function gameShareDetails(game){
  const [,title,,description]=shareInfo[game];

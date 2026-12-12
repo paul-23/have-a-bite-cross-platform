@@ -46,14 +46,15 @@ function share(id, entry) {
     <path d="M64 99 79 73l15 26Z" stroke="#d8fb89" stroke-width="3" fill="none" stroke-linejoin="round"/>
     <text x="108" y="98" font-size="22" font-weight="700" fill="#f3f1f5">have a bite.</text>
     <text x="64" y="254" font-size="19" font-weight="700" fill="${ink}">${entry.players} · ${entry.genre}</text>
-    <text x="62" y="342" font-size="71" font-weight="800" letter-spacing="-2" fill="#fff9f9">${entry.title}</text>
+    <text x="62" y="342" font-size="${entry.title.length > 14 ? 53 : 71}" font-weight="800" letter-spacing="-2" fill="#fff9f9">${entry.title}</text>
     <text x="65" y="403" font-size="24" fill="#ddd7e0"><tspan>${lines[0]}</tspan><tspan x="65" dy="34">${lines[1]}</tspan></text>
     <path d="M64 541h64" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>
   </g>
 </svg>`;
 }
 
-await Promise.all(Object.keys(showcases).map(async id => {
+const selected = process.argv.slice(2);
+await Promise.all((selected.length ? selected : Object.keys(showcases)).map(async id => {
   const entry = partyCatalog[id];
   const target = new URL(`link-site/previews/${id}.png`, root);
   const png = await sharp(Buffer.from(share(id, entry))).png({ palette: true, quality: 95 }).toBuffer();

@@ -1,3 +1,4 @@
+import { tableIds } from '../src/table/catalog.js';
 import { partyCatalog, partyIds } from '../src/party/catalog.js';
 import { gameShareDetails } from '../src/mobile-utils.js';
 import { partyArt } from './party-art.mjs';
@@ -90,15 +91,19 @@ for (const id of partyIds) {
     ? escape(entry.title.slice(0, titleEnd)) + ' <em>' + escape(entry.title.slice(titleEnd + 1)) + '</em>'
     : '<em>' + escape(entry.title) + '</em>';
   const standalone = standalonePartyApps.includes(id);
+  const table = tableIds.includes(id);
   const values = {
     id, ...textFields(entry), heroTitle: title, heroArt: partyArt(id, '../party/'),
-    appPath: standalone ? id : 'party',
-    extraStyle: standalone ? '<link rel="stylesheet" href="style.css">' : '',
+    appPath: table ? 'table' : standalone ? id : 'party',
+    extraStyle: table ? '<link rel="stylesheet" href="../table/style.css">'
+      : standalone ? '<link rel="stylesheet" href="style.css">' : '',
     homeExtra: id === 'bite-party' ? '<section id="party-catalog" aria-labelledby="party-catalog-title"></section>' : ''
   };
   await writeFile(at('www', id, 'index.html'), shell.replace(/\{\{(\w+)\}\}/g, (_mark, name) => values[name]));
 }
 await Promise.all(standalonePartyApps.map(id => cp(at('src', id, 'style.css'), at('www', id, 'style.css'))));
+await mkdir(at('www', 'table'));
+await cp(at('src', 'table', 'style.css'), at('www', 'table', 'style.css'));
 await cp(at('src', 'bite-party', 'meme-art.svg'), at('www', 'bite-party', 'meme-art.svg'));
 await Promise.all([...games, ...partyIds].map(async id => {
   const { title, description } = gameShareDetails(id);
@@ -111,7 +116,7 @@ await Promise.all([...games, ...partyIds].map(async id => {
 }));
 await writeFile(at('www', 'invite.html'), invitePage(null, lobbyShareTitle, lobbyShareDescription));
 const lobbyIndex = at('www', 'index.html');
-const cards = partyIds.map(id => {
+const cards = ids => ids.map(id => {
   const game = textFields(partyCatalog[id]);
   return `<article class="game party-preview ${id}">
     <div class="art">${partyArt(id, 'party/')}</div>
@@ -123,8 +128,10 @@ const cards = partyIds.map(id => {
   </article>`;
 }).join('\n');
 const lobbyHtml = await readFile(lobbyIndex, 'utf8');
-await writeFile(lobbyIndex, lobbyHtml.replace('<!-- party-games -->', cards)
+await writeFile(lobbyIndex, lobbyHtml.replace('<!-- table-games -->', cards(tableIds))
+  .replace('<!-- party-games -->', cards(partyIds.filter(id => !tableIds.includes(id))))
   .replace('</head>', `${shareMetadata('lobby', lobbyShareTitle, lobbyShareDescription)}\n</head>`));
+await build({entryPoints:[at('src','table','app.js')],outfile:at('www','table','app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
 await build({entryPoints:[at('src','party','app.js')],outfile:at('www','party','app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
 await Promise.all(standalonePartyApps.map(id => build({entryPoints:[at('src',id,'app.js')],outfile:at('www',id,'app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'})));
 await build({entryPoints:[at('src','bridge.js')],outfile:at('www','bridge.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});

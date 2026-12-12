@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="420" viewBox="0 0 480 420">
+  <title>Tótem Relámpago</title>
+  <rect x="1" y="1" width="478" height="418" rx="22" fill="#17191d" stroke="#42464c" stroke-width="2"/>
+  <defs>
+    <radialGradient id="wash" cx="48%" cy="37%" r="73%"><stop stop-color="#4b7f91"/><stop offset="1" stop-color="#303151"/></radialGradient>
+    <pattern id="stripes" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v20" stroke="white" opacity=".1"/></pattern>
+  </defs>
+  <rect x="10" y="10" width="460" height="209" rx="16" fill="url(#wash)"/>
+  <rect x="10" y="10" width="460" height="209" rx="16" fill="url(#stripes)"/>
+  <g transform="translate(65 -2.1666666666666714) scale(0.9722222222222222)">
+    <g class="showcase-left"><g transform="translate(52 64) rotate(-17)"><rect x="1" y="6" width="113" height="141" rx="10" fill="#14111b" opacity=".34"/>
+    <rect width="113" height="141" rx="10" fill="#c8b3fa" stroke="#f1f0ff" stroke-width="2"/>
+    <g fill="#423663"><text x="56" y="23" font-family="system-ui, sans-serif" font-size="9.5" font-weight="850" fill="#423663" text-anchor="middle" letter-spacing="1.25">RELÁMPAGO</text><g transform="translate(18 38) scale(.64)"><circle cx="60" cy="60" r="51" fill="currentColor" opacity=".08"/>
+    <circle cx="60" cy="60" r="46" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 6" opacity=".55"/>
+    <path d="M68 20 33 65h24l-5 35 36-49H64Z" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></g><text x="56" y="125" font-family="system-ui, sans-serif" font-size="9.5" font-weight="850" fill="#423663" text-anchor="middle" letter-spacing="1.25">RAYO</text></g></g></g><g class="showcase-right"><g transform="translate(201 49) rotate(17)"><rect x="1" y="6" width="113" height="141" rx="10" fill="#14111b" opacity=".34"/>
+    <rect width="113" height="141" rx="10" fill="#a0ebde" stroke="#f1f0ff" stroke-width="2"/>
+    <g fill="#214759"><text x="56" y="23" font-family="system-ui, sans-serif" font-size="9.5" font-weight="850" fill="#214759" text-anchor="middle" letter-spacing="1.25">RELÁMPAGO</text><g transform="translate(18 38) scale(.64)"><circle cx="60" cy="60" r="51" fill="currentColor" opacity=".08"/>
+    <circle cx="60" cy="60" r="46" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 6" opacity=".55"/>
+    <path d="M68 20 33 65h24l-5 35 36-49H64Z" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></g><text x="56" y="125" font-family="system-ui, sans-serif" font-size="9.5" font-weight="850" fill="#214759" text-anchor="middle" letter-spacing="1.25">RAYO</text></g></g></g><g class="showcase-main"><g transform="translate(112 52) rotate(-2)"><g color="#b4fde1" transform="scale(1.12)"><path d="m34 103 9-16V37l-7-13 12-13h24l13 13-8 13v50l10 16-15 9H49Z" fill="#30375b" stroke="#aeccfa" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M44 28h32M44 96h33" stroke="#d7ddff" stroke-width="4" stroke-linecap="round"/>
+  <path d="m64 32-17 28h11l-2 24 18-32H62Z" fill="#d2ffe3"/>
+  <path d="M20 42v34m80-34v34M11 54v10m98-10v10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></g></g></g><g class="showcase-spark"><path d="M0-10 2.7-2.7 10 0 2.7 2.7 0 10-2.7 2.7-10 0-2.7-2.7Z" transform="translate(296 50) scale(1.05)" fill="#e2ffb5"/><path d="M0-10 2.7-2.7 10 0 2.7 2.7 0 10-2.7 2.7-10 0-2.7-2.7Z" transform="translate(62 197) scale(0.8)" fill="#b7eee0"/></g>
+  </g>
+  <g font-family="Arial,sans-serif">
+    <text x="25" y="246" font-size="12" font-weight="700" fill="#b2f9dc">2–8 jugadores · ≈5 minutos</text>
+    <text x="24" y="285" font-size="34" font-weight="800" fill="#fbf8fa">Tótem Relámpago</text>
+    <text x="25" y="315" font-size="16" fill="#d2ccd6"><tspan>Busca el gemelo de tu símbolo.</tspan><tspan x="25" dy="23">Quien reaccione primero gana el duelo.</tspan></text>
+    <rect x="24" y="360" width="142" height="40" rx="13" fill="#b2f9dc"/>
+    <text x="39" y="385" font-size="14" font-weight="700" fill="#22202a">Jugar ahora</text>
+    <path d="m138 385 8-8m-7 0h7v7" fill="none" stroke="#22202a" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+</svg>

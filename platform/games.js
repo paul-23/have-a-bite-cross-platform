@@ -1,3 +1,4 @@
+import { motitas, totemRelampago, espectro } from './party/new-tables.js';
 import { randomInt, randomUUID } from 'node:crypto';
 import hdp from '../server/game.js';
 import mind from '../servers/mind/game.js';
@@ -162,6 +163,7 @@ export function createGames() {
     'bite-chaos': partyGame(biteChaos),
     'bite-party': biteParty(simpleGame),
     'fake-news': partyGame(fakeNews),
+    motitas: partyGame(motitas), 'totem-relampago': partyGame(totemRelampago), 'espectro-7': partyGame(espectro),
     mind: classGame(mind.Game, {
       start: 'start', ready: 'ready', play: 'play', pause: 'pause', star: 'star', vote: 'vote',
       next: 'next', blind: 'blind'

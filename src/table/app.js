@@ -1,0 +1,323 @@
+import { enableArtworkHover } from '../party/art-motion.js';
+import { tableCatalog, families, runes, spectrum } from './catalog.js';
+import { creatureColors, motitaShape, prismColors, prismShape, runeColors, runeShape, totemShape } from './figures.js';
+
+enableArtworkHover();
+
+const mobile = window.mobile;
+const socket = mobile.connect();
+const gameId = document.body.dataset.screen;
+const definition = tableCatalog[gameId];
+const $ = id => document.getElementById(id);
+let session = mobile.savedRoom(), state, pending = false, toastTimer, sceneKey, serverOffset = 0;
+
+function node(tag, value, classes) {
+  const item = document.createElement(tag);
+  if (value !== undefined) item.textContent = value;
+  if (classes) item.className = classes;
+  return item;
+}
+
+function figure(markup) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 120 120');
+  svg.setAttribute('focusable', 'false');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.innerHTML = markup;
+  return svg;
+}
+
+function toast(message) {
+  $('toast').textContent = message;
+  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3500);
+}
+
+function send(event, data = {}, complete) {
+  if (pending) return;
+  if (!socket.connected) return toast('Reconectando…');
+  pending = true;
+  socket.timeout(6000).emit(event, { ...data, rev: state?.rev, match: state?.match, round: state?.round }, (error, response) => {
+    pending = false;
+    if (error || !response?.ok) return toast(response?.error || 'No se pudo completar la acción.');
+    if (['draw', 'bank', 'lock'].includes(event)) mobile.feedback('select');
+    complete?.(response);
+  });
+}
+
+function action(label, event, data = {}, primary = false, disabled = false) {
+  const button = node('button', label, primary ? 'primary' : undefined);
+  button.type = 'button';
+  button.disabled = disabled;
+  button.onclick = () => send(event, data);
+  return button;
+}
+
+function invitation(code) {
+  $('create').hidden = !!code;
+  $('join').elements.code.value = code || '';
+  $('join').elements.code.readOnly = !!code;
+}
+
+function enter(result) {
+  session = { code: result.code, token: result.token };
+  mobile.saveRoom(session);
+}
+
+function reset() {
+  pending = false;
+  state = session = sceneKey = null;
+  mobile.saveRoom(null);
+  mobile.clearRoomQuery();
+  invitation(null);
+  $('home').hidden = false;
+  $('room').hidden = true;
+}
+
+invitation(new URL(location.href).searchParams.get('room')?.toUpperCase());
+for (const event of ['create', 'join']) $(event).onsubmit = submission => {
+  submission.preventDefault();
+  send(event, Object.fromEntries(new FormData(submission.target)), enter);
+};
+$('share').onclick = () => mobile.shareRoom(state?.code);
+$('leave').onclick = async () => {
+  if (await mobile.confirmExit(false)) send('leave', {}, reset);
+};
+
+mobile.bindResume(socket, 'resume', enter, reset, toast);
+socket.on('closed', error => { reset(); toast(error?.message || error); });
+socket.on('disconnect', reason => {
+  pending = false;
+  if (reason !== 'io client disconnect') toast('Conexión perdida. Reconectando…');
+});
+
+function name(s, id) { return s.players.find(player => player.id === id)?.name || 'Jugador'; }
+
+function roster(s) {
+  $('players').replaceChildren(...s.players.map(player => {
+    const item = node('li', undefined, player.id === s.actor ? 'active' : undefined);
+    const info = node('div');
+    info.append(node('strong', player.name + (player.id === s.me ? ' (tú)' : '')));
+    let detail = 'En sala';
+    if (s.phase !== 'lobby') detail = player.score + ' pts' + (s.colors ? ' · ' + player.collected + '/7' : '');
+    if (!player.online) detail = 'Sin conexión';
+    info.append(node('small', detail));
+    item.append(mobile.avatar(player.profile || player), info);
+    return item;
+  }));
+}
+
+function smallCard(label, picture, tint, value, classes = '') {
+  const card = node('div', undefined, ('table-card ' + classes).trim());
+  card.style.setProperty('--card-tint', tint);
+  card.append(node('strong', value, 'table-card-value'), picture, node('span', label, 'table-card-label'));
+  return card;
+}
+
+function recapRows(s, rows, content) {
+  const list = node('ul', undefined, 'table-recap');
+  for (const row of rows) {
+    const item = node('li', undefined, row.collision || row.reason === 'repeat' ? 'table-collision' : undefined);
+    item.append(node('strong', name(s, row.id)), node('span', content(row)), node('b', '+' + row.points));
+    list.append(item);
+  }
+  return list;
+}
+
+function harvestScene(s) {
+  const panel = node('section', undefined, 'game-panel table-stage');
+  const collecting = s.phase === 'collect';
+  const recent = s.harvest.at(-1);
+  if (!collecting) {
+    panel.append(node('h2', 'Recuento de motitas'), recapRows(s, s.harvest,
+      row => row.reason === 'repeat' ? 'Número repetido' : row.drawn.length + ' cartas guardadas'));
+    return panel;
+  }
+  const yourTurn = s.actor === s.me;
+  panel.append(node('h2', yourTurn ? 'Tu turno' : 'Turno de ' + name(s, s.actor)));
+  const cards = node('div', undefined, 'table-card-row table-harvest');
+  if (s.drawn.length) {
+    s.drawn.forEach((value, i) => {
+      const family = value % families.length;
+      const card = smallCard(families[family], figure(motitaShape(family)), creatureColors[family], value,
+        i === s.drawn.length - 1 ? 'table-deal' : '');
+      cards.append(card);
+    });
+  } else {
+    const deck = node('div', 'Mazo', 'table-card table-back');
+    deck.prepend(figure(motitaShape(0)));
+    cards.append(deck);
+  }
+  panel.append(cards, node('p', s.drawn.length ? 'En juego · ' + s.available + ' pts' : 'Las cartas aparecerán al robar.', 'table-note'));
+  if (recent) {
+    const repeated = recent.reason === 'repeat';
+    const note = repeated ? ' repitió el ' + recent.drawn.at(-1) + ' y perdió el turno.'
+      : ' guardó ' + recent.points + ' puntos.';
+    panel.append(node('p', name(s, recent.id) + note, repeated ? 'table-alert table-shake' : 'table-note'));
+  }
+  if (yourTurn) {
+    const controls = node('div', undefined, 'table-actions');
+    controls.append(action('Robar carta', 'draw', {}, true),
+      action(s.drawn.length ? 'Guardar ' + s.available + ' pts' : 'Plantarse', 'bank', {}, false, !s.drawn.length));
+    panel.append(controls);
+  }
+  return panel;
+}
+
+function duelScene(s) {
+  const panel = node('section', undefined, 'game-panel table-stage table-arena');
+  const preview = s.phase === 'prepare';
+  const revealed = s.phase === 'duel';
+  let heading = preview ? 'Prepara el pulgar' : 'Busca tu símbolo gemelo';
+  if (!preview && !revealed) {
+    const values = Object.values(s.symbols);
+    const twin = values.find((value, index) => values.indexOf(value) !== index);
+    heading = s.claimed ? name(s, s.claimed) + ' se lleva el duelo'
+      : twin === undefined ? 'No había pareja' : 'El tótem quedó libre';
+  }
+  panel.append(node('h2', heading));
+  const arena = node('div', undefined, 'table-duel');
+  const totem = action(undefined, 'lock', {}, false, !revealed || s.pressed);
+  totem.id = 'table-totem';
+  totem.className = 'table-totem';
+  totem.setAttribute('aria-keyshortcuts', 'Space');
+  totem.setAttribute('aria-label', 'Pulsar el tótem');
+  totem.append(figure(totemShape), node('strong', preview ? 'Oculto' : 'Toca el tótem'));
+  if (s.claimed) totem.classList.add('table-claimed');
+  const cards = node('div', undefined, 'table-duel-cards');
+  for (const [seat, player] of s.players.entries()) {
+    const value = s.symbols?.[player.id];
+    const cell = node('div', undefined, 'table-seat');
+    const card = value === undefined
+      ? node('div', '✦', 'table-card table-back')
+      : smallCard(runes[value], figure(runeShape(value)), runeColors[(seat + s.round) % runeColors.length], undefined, revealed ? 'table-flip' : '');
+    if (player.id === s.me) card.classList.add('table-mine');
+    cell.append(card, node('span', player.name + (player.id === s.me ? ' (tú)' : '')));
+    cards.append(cell);
+  }
+  arena.append(totem, cards);
+  panel.append(arena);
+  if (preview) panel.append(node('p', 'Las cartas se revelan a la vez.', 'table-note'));
+  else if (revealed) panel.append(node('p', s.pressed ? 'Tu pulsación no tenía pareja · −1 punto' : 'En el teclado puedes usar Espacio.', s.pressed ? 'table-alert' : 'table-note'));
+  else if (s.claimed) panel.append(node('p', '+3 puntos', 'table-note'));
+  return panel;
+}
+
+function spectrumScene(s) {
+  const panel = node('section', undefined, 'game-panel table-stage');
+  const choosing = s.phase === 'choose';
+  const committed = s.selection !== undefined;
+  panel.append(node('h2', choosing ? 'Elige una carta para tu prisma' : 'Revelación de colores'));
+  const prism = node('ol', undefined, 'table-spectrum');
+  prism.setAttribute('aria-label', 'Tu colección');
+  for (const [index, color] of spectrum.entries()) {
+    const owned = s.colors.includes(index);
+    const shard = node('li', String(index + 1), owned ? 'table-filled' : undefined);
+    shard.style.setProperty('--card-tint', prismColors[index]);
+    shard.setAttribute('aria-label', color + (owned ? ', conseguido' : ', pendiente'));
+    prism.append(shard);
+  }
+  panel.append(prism);
+  if (choosing) {
+    const cards = node('div', undefined, 'table-prism-cards');
+    for (const [index, color] of spectrum.entries()) {
+      const bonus = index === s.highlight;
+      const owned = s.colors.includes(index);
+      const points = index + 1 + (bonus ? 3 : 0);
+      const pick = action(undefined, 'lock', { color: index }, false, committed || owned);
+      pick.className = 'table-pick';
+      pick.classList.toggle('table-picked', s.selection === index);
+      pick.setAttribute('aria-label', color + ' · ' + points + ' puntos' + (owned ? ' · conseguido' : ''));
+      const card = smallCard(color, figure(prismShape(prismColors[index])), prismColors[index], index + 1,
+        bonus ? 'table-bonus' : '');
+      if (bonus) card.append(node('span', '+3', 'table-bonus-label'));
+      pick.append(card);
+      cards.append(pick);
+    }
+    panel.append(cards);
+    if (!committed) {
+      const dec = node('div', undefined, 'table-actions');
+      dec.append(action('Reservarme', 'lock', { color: null }));
+      panel.append(dec);
+    } else panel.append(node('p', 'Elección sellada', 'table-note'));
+  } else {
+    panel.append(recapRows(s, s.recap, row => row.complete ? 'Prisma completo · ' + spectrum[row.color]
+      : row.color === null ? 'Pasó' : (row.collision ? 'Chocó · ' : '') + spectrum[row.color]));
+    if (s.recap.some(row => row.complete)) panel.classList.add('table-prism-flare');
+  }
+  return panel;
+}
+
+function scoreboard(s) {
+  const panel = node('section', undefined, 'game-panel table-stage');
+  panel.append(node('h2', 'Marcador final'));
+  const list = node('ol', undefined, 'table-recap');
+  const sorted = [...s.players].sort((a, b) => b.score - a.score);
+  const leaders = sorted.filter(player => player.score === sorted[0].score);
+  const headline = leaders.length === sorted.length && leaders[0].score <= 0 ? 'Sin ganador'
+    : leaders.length === 1 ? 'Gana ' + leaders[0].name : 'Empate en cabeza';
+  panel.append(node('p', headline, 'table-note'));
+  for (const player of sorted) {
+    const row = node('li');
+    row.append(node('strong', player.name), node('b', player.score + ' pts'));
+    list.append(row);
+  }
+  panel.append(list);
+  return panel;
+}
+
+const scenes = { motitas: harvestScene, 'totem-relampago': duelScene, 'espectro-7': spectrumScene };
+
+function clock() {
+  if (!state?.deadline) return;
+  const seconds = Math.max(0, Math.ceil((state.deadline - performance.now() - serverOffset) / 1000));
+  const progress = state.phase === 'choose' ? state.committed + '/' + state.players.length + ' · ' : '';
+  const label = 'Ronda ' + state.round + '/' + state.rounds + ' · ' + progress + seconds + ' s';
+  if ($('game-status').textContent !== label) $('game-status').textContent = label;
+}
+
+function render(s) {
+  state = s;
+  if (s.serverNow) serverOffset = s.serverNow - performance.now();
+  $('home').hidden = true;
+  $('room').hidden = false;
+  document.querySelector('[data-room-code]').textContent = s.code;
+  $('room-intro').hidden = s.phase !== 'lobby';
+  roster(s);
+  clock();
+  const key = JSON.stringify([s.match, s.round, s.phase, s.matchClosed, s.host, s.players.length,
+    s.players.every(player => player.online), s.drawn?.length, s.harvest?.length, s.selection, s.pressed]);
+  if (sceneKey === key) return;
+  sceneKey = key;
+  const controls = $('controls');
+  controls.replaceChildren();
+  if (s.phase === 'lobby') {
+    const enough = s.players.length >= definition.min;
+    const online = s.players.every(player => player.online);
+    $('game-status').textContent = enough ? online ? 'Todo listo para jugar' : 'Esperando conexión' : 'Se necesitan al menos dos jugadores.';
+    $('scene').replaceChildren();
+    if (s.host === s.me) controls.append(action('Empezar partida', 'start', {}, true, !enough || !online));
+    return;
+  }
+  if (s.matchClosed || s.phase === 'finished') {
+    $('game-status').textContent = s.matchClosed ? 'Partida cerrada' : 'Partida terminada';
+    $('scene').replaceChildren(s.matchClosed ? node('p', 'Alguien salió de la mesa.', 'game-panel') : scoreboard(s));
+    if (s.host === s.me) controls.append(action('Volver a la sala', 'reset', {}, true));
+    return;
+  }
+  $('scene').replaceChildren(scenes[gameId](s));
+}
+
+document.addEventListener('keydown', event => {
+  if (gameId !== 'totem-relampago' || event.code !== 'Space' || event.repeat || event.defaultPrevented
+    || event.target.closest('button,a,input,textarea,select,dialog') || document.querySelector('dialog[open]')) return;
+  const totem = $('table-totem');
+  if (!totem || totem.disabled) return;
+  event.preventDefault();
+  totem.click();
+});
+setInterval(clock, 200);
+socket.on('state', render);
+window.returnToLobby = () => mobile.leaveToLobby(socket, session, 'leave', () => mobile.saveRoom(null));
+mobile.bindGame(socket, window.returnToLobby);
