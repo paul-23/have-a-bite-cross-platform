@@ -126,8 +126,17 @@ function treatmentCard(data, front) {
   back.id = 'treatment-' + data.id;
   back.append(el('strong', '', names[data.type]), el('p', '', treatments[data.type]));
   const info = el('button', 'treatment-info');
-  const symbol = el('span', '', 'i');
+  const symbol = el('span');
   symbol.setAttribute('aria-hidden', 'true');
+  const icon = document.createElementNS(svgNS, 'svg');
+  icon.setAttribute('viewBox', '0 0 16 16');
+  icon.setAttribute('fill', 'none');
+  icon.setAttribute('stroke', 'currentColor');
+  icon.setAttribute('stroke-width', '1.8');
+  icon.setAttribute('stroke-linecap', 'round');
+  const path = document.createElementNS(svgNS, 'path');
+  icon.append(path);
+  symbol.append(icon);
   info.type = 'button';
   info.dataset.treatmentInfo = data.id;
   info.setAttribute('aria-controls', back.id);
@@ -143,7 +152,7 @@ function treatmentCard(data, front) {
     back.setAttribute('aria-hidden', String(!open));
     info.setAttribute('aria-expanded', String(open));
     info.setAttribute('aria-label', (open ? 'Ocultar efecto de ' : 'Ver efecto de ') + names[data.type]);
-    symbol.textContent = open ? '×' : 'i';
+    path.setAttribute('d', open ? 'M4.6 4.6l6.8 6.8m0-6.8-6.8 6.8' : 'M8 7v5m0-8v.1');
   }
 
   info.onclick = () => {

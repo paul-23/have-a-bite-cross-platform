@@ -141,14 +141,18 @@ test('Espectro reparte tres cartas privadas y permite arriesgar una cuarta con o
     assert.equal(view(index).hands, undefined);
     assert.equal(view(index).deck, undefined);
   }
-  assert.equal(room.deck.length, 10);
+  assert.equal(room.deck.length, 24);
+  assert.equal(Object.values(room.powers).length, 6);
+  assert.equal(view(0).powers, undefined);
+  assert.equal(view(0).power, room.powers[players[0].id]);
+  room.powers[players[1].id] = 'seal';
   room.hands[players[0].id] = [0, 1, 2];
   room.hands[players[1].id] = [3, 4, 5];
   room.deck = [4, 6];
   assert.throws(() => act(0, 'lock', { color: 6 }), /mano/);
   act(0, 'lock', { move: 'draw' });
   assert.equal(view(0).hand.length, 4);
-  assert.deepEqual(view(0).extra, { color: 6, bust: false });
+  assert.deepEqual(view(0).extra, { color: 6, drawn: [6], bust: false, saved: false });
   assert.equal(view(1).extra, undefined);
   assert.throws(() => act(0, 'lock', { move: 'draw' }), /una vez/);
   act(1, 'lock', { move: 'draw' });
@@ -157,6 +161,63 @@ test('Espectro reparte tres cartas privadas y permite arriesgar una cuarta con o
   assert.throws(() => act(1, 'lock', { color: 3 }), /sellado/);
   act(0, 'lock', { color: 6 });
   assert.equal(view(0).selection, 6);
+});
+
+test('Espectro gasta Vida extra al repetir y Roba tres se corta al saturar la mano', () => {
+  const { room, players: [a, b], start, act, view } = setup('espectro-7');
+  start();
+  room.hands = { [a.id]: [0, 1, 2], [b.id]: [0, 1, 2] };
+  room.powers = { [a.id]: 'life', [b.id]: 'triple' };
+  room.deck = [6, 2, 4, 1];
+  assert.throws(() => act(0, 'lock', { move: 'triple' }), /Roba tres/);
+  act(0, 'lock', { move: 'draw' });
+  assert.equal(view(0).extra.saved, true);
+  assert.equal(view(0).selection, undefined);
+  assert.deepEqual(view(0).hand, [0, 1, 2]);
+  assert.equal(view(1).extra, undefined);
+  act(1, 'lock', { move: 'triple' });
+  assert.deepEqual(view(1).extra.drawn, [4, 2]);
+  assert.deepEqual(view(1).hand, [0, 1, 2, 4]);
+  assert.deepEqual(room.deck, [6]);
+  assert.equal(view(1).selection, null);
+  act(0, 'lock', { color: 0 });
+  assert.equal(view(0).recap[0].saved, true);
+  assert.equal(view(0).recap[1].bust, true);
+});
+
+test('Espectro roba tres cartas distintas en orden y Eco premia a un color vecino', () => {
+  const { room, players: [a, b], start, act, view } = setup('espectro-7');
+  start();
+  room.hands = { [a.id]: [0, 1, 2], [b.id]: [0, 1, 2] };
+  room.powers = { [a.id]: 'triple', [b.id]: 'echo' };
+  room.highlight = 3;
+  room.deck = [5, 6, 3];
+  act(0, 'lock', { move: 'triple' });
+  assert.deepEqual(view(0).extra.drawn, [3, 6, 5]);
+  assert.deepEqual(view(0).hand, [0, 1, 2, 3, 6, 5]);
+  assert.throws(() => act(0, 'lock', { move: 'draw' }), /una vez/);
+  act(0, 'lock', { color: 5 });
+  act(1, 'lock', { color: 2 });
+  assert.deepEqual(view(0).recap.map(result => result.points), [6, 5]);
+});
+
+test('Espectro solo protege contra choques cuando el bloqueo es único', () => {
+  const { game, room, players: [a, b], start, act, view } = setup('espectro-7');
+  start();
+  room.hands = { [a.id]: [0, 1, 2], [b.id]: [0, 1, 2] };
+  room.powers = { [a.id]: 'seal', [b.id]: 'triple' };
+  assert.throws(() => act(1, 'lock', { move: 'seal', color: 0 }), /Bloqueo/);
+  act(0, 'lock', { move: 'seal', color: 0 });
+  assert.equal(view(1).seals, undefined);
+  assert.equal(view(1).recap, null);
+  act(1, 'lock', { color: 0 });
+  assert.deepEqual(view(0).recap.map(result => result.collision), [false, true]);
+  game.tick(room, room.deadline);
+  room.hands = { [a.id]: [0, 1, 2], [b.id]: [0, 1, 2] };
+  room.powers = { [a.id]: 'seal', [b.id]: 'seal' };
+  act(0, 'lock', { move: 'seal', color: 1 }, room.deadline - 20);
+  act(1, 'lock', { move: 'seal', color: 1 }, room.deadline - 10);
+  assert.deepEqual(view(0).recap.map(result => result.collision), [true, true]);
 });
 
 test('Las tres mesas avanzan y cierran una partida aunque haya desconexiones', () => {

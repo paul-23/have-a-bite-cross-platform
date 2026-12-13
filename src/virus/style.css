@@ -54,6 +54,7 @@
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
+.hand .card:disabled { opacity: 1; }
 .hand .treatment-front b { align-self: stretch; padding-right: 17px; }
 .hand .treatment-front:is(:hover, .selected) { transform: none; }
 .hand .treatment-back {
@@ -86,6 +87,7 @@
   color: #221e32;
 }
 .hand .treatment-info:hover:not(:disabled) { transform: none; background: transparent; }
+.hand .treatment-info:focus { outline: none; }
 .treatment-info span {
   display: grid;
   place-items: center;
@@ -94,6 +96,6 @@
   border: 1px solid currentColor;
   border-radius: 50%;
   background: #e2cff8;
-  font: 850 11px/1 system-ui;
 }
-.treatment-info:hover span { background: #fff3ff; }
+.treatment-info svg { width: 12px; height: 12px; }
+.treatment-info:is(:hover, :focus-visible) span { background: #fff3ff; }

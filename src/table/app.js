@@ -1,5 +1,5 @@
 import { enableArtworkHover } from '../party/art-motion.js';
-import { tableCatalog, families, runes, spectrum } from './catalog.js';
+import { tableCatalog, families, runes, spectrum, prismBonus } from './catalog.js';
 import { creatureColors, motitaShape, prismColors, prismShape, runeColors, runeShape, totemShape } from './figures.js';
 
 enableArtworkHover();
@@ -216,6 +216,17 @@ function duelScene(s) {
   return panel;
 }
 
+const prismPowers = {
+  life: { name: 'Vida extra', symbol: '✚', tint: '#bdf7cc',
+    effect: 'Descarta automáticamente el primer color repetido que robes.' },
+  seal: { name: 'Bloqueo', symbol: '◇', tint: '#d8b5ff',
+    effect: 'Protege tu color de un choque, salvo si alguien bloquea ese mismo color.' },
+  triple: { name: 'Roba tres', symbol: 'Ⅲ', tint: '#ffe1a3',
+    effect: 'Roba tres cartas seguidas. Si repites un color, se corta el robo y pierdes la ronda.' },
+  echo: { name: 'Eco', symbol: '+2', tint: '#aee9ff',
+    effect: 'Si consigues un color vecino al destacado en el prisma, ganas dos puntos extra.' }
+};
+
 function spectrumScene(s) {
   const panel = node('section', undefined, 'game-panel table-stage');
   const choosing = s.phase === 'choose';
@@ -234,35 +245,77 @@ function spectrumScene(s) {
   if (choosing) {
     const cards = node('div', undefined, 'table-prism-cards');
     const available = s.hand ?? spectrum.map((_, index) => index);
+    let seal = false;
     if (s.hand) panel.append(node('p', 'Color destacado · ' + spectrum[s.highlight] + ' gana +3', 'table-note'));
     for (const index of available) {
       const color = spectrum[index];
-      const bonus = index === s.highlight;
+      const bonus = prismBonus(index, s.highlight, s.power);
       const owned = s.colors.includes(index);
-      const points = index + 1 + (bonus ? 3 : 0);
-      const pick = action(undefined, 'lock', { color: index }, false, committed || owned);
+      const points = index + 1 + bonus;
+      const pick = action(undefined, 'lock', {}, false, committed || owned);
+      pick.onclick = () => send('lock', { color: index, move: seal ? 'seal' : undefined });
       pick.className = 'table-pick';
       pick.classList.toggle('table-picked', s.selection === index);
       pick.setAttribute('aria-label', color + ' · ' + points + ' puntos' + (owned ? ' · conseguido' : ''));
+      const justDrawn = s.extra && (s.extra.drawn ?? [s.extra.color]).includes(index) && !s.extra.bust;
       const card = smallCard(color, figure(prismShape(prismColors[index])), prismColors[index], index + 1,
-        [bonus ? 'table-bonus' : '', s.extra?.color === index && !s.extra.bust ? 'table-deal' : ''].join(' '));
-      if (bonus) card.append(node('span', '+3', 'table-bonus-label'));
+        [bonus ? 'table-bonus' : '', justDrawn ? 'table-deal' : ''].join(' '));
+      if (bonus) card.append(node('span', '+' + bonus, 'table-bonus-label'));
       pick.append(card);
       cards.append(pick);
     }
     panel.append(cards);
+    const power = prismPowers[s.power];
+    if (power && !committed) {
+      const row = node('div', undefined, 'table-power');
+      const badge = node('div', power.symbol, 'table-power-card');
+      badge.setAttribute('aria-hidden', 'true');
+      row.style.setProperty('--power-tint', power.tint);
+      const content = node('div', undefined, 'table-power-copy');
+      content.append(node('strong', power.name));
+      const spent = s.power === 'life' && s.extra?.saved;
+      const message = node('p', spent ? 'Vida usada. Tu prisma sigue en juego.' : power.effect);
+      message.setAttribute('aria-live', 'polite');
+      content.append(message);
+      if (s.power === 'seal') {
+        const button = node('button', 'Activar bloqueo');
+        button.type = 'button';
+        button.setAttribute('aria-pressed', 'false');
+        button.onclick = () => {
+          seal = !seal;
+          button.setAttribute('aria-pressed', String(seal));
+          button.textContent = seal ? 'Cancelar bloqueo' : 'Activar bloqueo';
+          cards.classList.toggle('table-sealing', seal);
+          message.textContent = seal ? 'Ahora elige el color que quieres proteger.' : power.effect;
+        };
+        content.append(button);
+      } else if (s.power === 'triple' && !s.extra) {
+        content.append(action('Usar Roba tres', 'lock', { move: 'triple' }));
+      }
+      row.append(badge, content);
+      panel.append(row);
+    }
+    if (s.extra?.drawn?.length > 1) {
+      const draws = node('p', 'Del mazo · ' + s.extra.drawn.map(color => spectrum[color]).join(', '), 'table-note');
+      panel.append(draws);
+    }
     if (!committed) {
       const dec = node('div', undefined, 'table-actions');
       if (s.hand && !s.extra) dec.append(action('Arriesgar una carta', 'lock', { move: 'draw' }, true));
       dec.append(action('Reservarme', 'lock', { color: null }));
       panel.append(dec);
-      if (s.hand && !s.extra) panel.append(node('p', 'Si repites un color de tu mano al robar, pierdes esta ronda.', 'table-note'));
+      if (s.hand && !s.extra && s.power !== 'life') panel.append(node('p', 'Si repites un color de tu mano al robar, pierdes esta ronda.', 'table-note'));
     } else if (s.extra?.bust) {
       panel.append(node('p', 'Salió de nuevo ' + spectrum[s.extra.color] + ' · Prisma saturado', 'table-alert table-shake'));
     } else panel.append(node('p', 'Elección sellada', 'table-note'));
   } else {
-    panel.append(recapRows(s, s.recap, row => row.complete ? 'Prisma completo · ' + spectrum[row.color]
-      : row.bust ? 'Prisma saturado' : row.color === null ? 'Pasó' : (row.collision ? 'Chocó · ' : '') + spectrum[row.color]));
+    panel.append(recapRows(s, s.recap, row => {
+      if (row.complete) return 'Prisma completo · ' + spectrum[row.color];
+      if (row.bust) return 'Prisma saturado';
+      const result = row.color === null ? 'Pasó'
+        : (row.collision ? 'Chocó · ' : row.sealed ? 'Protegido · ' : '') + spectrum[row.color];
+      return row.saved ? result + ' · Vida extra' : result;
+    }));
     if (s.recap.some(row => row.complete)) panel.classList.add('table-prism-flare');
   }
   return panel;
@@ -306,7 +359,7 @@ function render(s) {
   roster(s);
   clock();
   const key = JSON.stringify([s.match, s.round, s.phase, s.matchClosed, s.host, s.players.length,
-    s.players.every(player => player.online), s.drawn?.length, s.harvest?.length, s.selection, s.pressed, s.dropped, s.extra]);
+    s.players.every(player => player.online), s.drawn?.length, s.harvest?.length, s.selection, s.pressed, s.dropped, s.extra, s.power]);
   if (sceneKey === key) return;
   sceneKey = key;
   const controls = $('controls');

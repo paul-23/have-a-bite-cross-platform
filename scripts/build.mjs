@@ -39,6 +39,12 @@ const shell = await readFile(at('src', 'party', 'shell.html'), 'utf8');
 const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 const escape = value => String(value).replace(/[&<>"]/g, char => entities[char]);
 const textFields = fields => Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, escape(value)]));
+function gameTitleMarkup(title) {
+  const split = title.lastIndexOf(' ');
+  return split < 0
+    ? escape(title) + `<span aria-hidden="true">.</span>`
+    : escape(title.slice(0, split + 1)) + `<span>${escape(title.slice(split + 1))}</span>`;
+}
 const previewWidth = 1200, previewHeight = 630;
 const lobbyShareTitle = 'Have a Bite';
 const lobbyShareDescription = 'Reúne a tus amigos y juega en línea, desde los clásicos hasta los 14 minijuegos de Bite Party.';
@@ -93,7 +99,7 @@ for (const id of partyIds) {
   const standalone = standalonePartyApps.includes(id);
   const table = tableIds.includes(id);
   const values = {
-    id, ...textFields(entry), heroTitle: title, heroArt: partyArt(id, '../party/'),
+    id, ...textFields(entry), navTitle: gameTitleMarkup(entry.title), heroTitle: title, heroArt: partyArt(id, '../party/'),
     appPath: table ? 'table' : standalone ? id : 'party',
     extraStyle: table ? '<link rel="stylesheet" href="../table/style.css">'
       : standalone ? '<link rel="stylesheet" href="style.css">' : '',
@@ -122,7 +128,7 @@ const cards = ids => ids.map(id => {
     <div class="art">${partyArt(id, 'party/')}</div>
     <div class="content">
       <div class="tags"><span>${game.players}</span><span>${game.genre}</span></div>
-      <h3>${game.title}</h3><p>${game.description}</p>
+      <h3>${gameTitleMarkup(partyCatalog[id].title)}</h3><p>${game.description}</p>
       <a class="play" data-game="${id}" href="./${id}/index.html">Jugar ahora <span>↗</span></a>
     </div>
   </article>`;

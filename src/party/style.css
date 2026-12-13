@@ -21,7 +21,12 @@ body[data-screen=codicia] {
   --surface: #28252c;
   --hab-bar: #211b22;
 }
-header .brand { color: var(--ink); text-decoration: none; }
+header .brand {
+  color: var(--ink);
+  font-weight: 900;
+  text-decoration: none;
+}
+header .brand span { color: var(--accent); }
 main { width: min(100%, 1120px); margin: 0 auto; padding: 18px clamp(14px, 4vw, 42px) 28px; }
 .game-hero {
   isolation: isolate;

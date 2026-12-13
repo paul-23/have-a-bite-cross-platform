@@ -13,8 +13,8 @@ export const tableCatalog = {
   },
   'espectro-7': {
     title: 'Espectro 7', mark: '✦', players: '2–6 jugadores', genre: 'Colección y faroleo',
-    description: 'Recibe una mano de colores, decide si arriesgarte a robar y elige una carta en secreto para completar tu prisma.',
-    rules: 'Jugad nueve rondas. Se reparten tres cartas en secreto a cada persona. Puedes robar una cuarta, pero si repite un color de tu mano quedas fuera de esa ronda. Elige un color que aún no tenga tu prisma o reserva tu turno. Si dos personas eligen el mismo color, sus cartas se anulan. El color destacado vale tres puntos extra. Completar los siete colores da 16 puntos y deja el prisma listo para otra colección.',
+    description: 'Recibe tres colores y un poder secreto. Arriesga con el mazo o protege tu elección para completar el prisma.',
+    rules: 'Jugad nueve rondas. Cada persona recibe tres colores distintos y una carta de poder. Puedes robar una vez por ronda. Si repites un color de tu mano, saturas el prisma y te quedas sin puntuar esa ronda. Vida extra descarta el primer repetido. Roba tres te da hasta tres cartas seguidas y se detiene si saturas el prisma. Elige en secreto un color que aún te falte. Las elecciones del mismo color se anulan, salvo si solo una lleva Bloqueo. El color destacado vale tres puntos extra. Eco da dos puntos extra a los colores contiguos al destacado en el prisma. Completar los siete colores da 16 puntos y reinicia tu colección.',
     min: 2, max: 6
   }
 };
@@ -25,3 +25,8 @@ export const runes = ['Faro', 'Cometa', 'Marea', 'Hoja', 'Órbita', 'Corona', 'T
 export const spectrum = [
   'Granate', 'Ámbar', 'Oro', 'Jade', 'Cian', 'Añil', 'Orquídea'
 ];
+
+export function prismBonus(color, highlight, power) {
+  if (color === highlight) return 3;
+  return power === 'echo' && Math.abs(color - highlight) === 1 ? 2 : 0;
+}

@@ -210,6 +210,44 @@ body[data-screen=espectro-7] { --accent: #e0b0fc; --wash: #403055; --surface: #2
 }
 .table-stage .table-pick:not(:disabled):hover { background: transparent; transform: translateY(-4px); }
 .table-pick.table-picked:disabled { opacity: 1; outline: 2px solid var(--accent); outline-offset: 3px; }
+.table-sealing .table-pick:not(:disabled) {
+  outline: 1px solid #d8b5ff;
+  outline-offset: 3px;
+}
+.table-power {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  max-width: 410px;
+  width: 100%;
+  margin-inline: auto;
+  padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, var(--power-tint) 26%, transparent);
+  border-radius: 14px;
+  background: #ffffff06;
+}
+.table-power-card {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 55px;
+  border: 1px solid currentColor;
+  border-radius: 9px;
+  color: var(--power-tint);
+  background: radial-gradient(ellipse at 30% 15%, #ffffff20, transparent), #202035;
+  box-shadow: 0 3px 9px #0e0c234d;
+  font-size: 1.24rem;
+  font-weight: 850;
+  transform: rotate(-5deg);
+}
+.table-power-copy strong { color: var(--power-tint); }
+.table-power-copy p { margin: 0; color: var(--muted); font-size: .84rem; }
+.table-power-copy button { margin-top: 6px; }
+.table-power-copy button[aria-pressed=true] {
+  border-color: var(--power-tint);
+  color: var(--power-tint);
+}
 .table-recap {
   display: grid;
   gap: 6px;

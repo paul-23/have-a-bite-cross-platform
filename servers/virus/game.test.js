@@ -1,6 +1,49 @@
 const test=require('node:test'),assert=require('node:assert/strict'),g=require('./game');
 test('mazo y reparto',()=>{assert.equal(g.deck().length,68);const r={players:[{id:'a'},{id:'b'}]};g.start(r);assert.equal(r.deck.length,62);assert.equal(r.players[0].hand.length,3)});
-test('multicolor neutraliza la capa correcta',()=>{const p={id:'a',name:'A',hand:[],body:[]},q={id:'b',name:'B',hand:[],body:[{id:'o',type:'organ',color:'red',layers:[{type:'medicine',color:'wild'}]}]};assert.equal(g.targets({players:[p,q]},p,{type:'virus',color:'blue'}).length,1)});
+test('una vacuna multicolor conserva el color del órgano al elegir objetivos', () => {
+  const vaccine = {id:'m', type:'medicine', color:'wild'};
+  const organ = {id:'o', type:'organ', color:'red', layers:[vaccine]};
+  const blue = {id:'v1', type:'virus', color:'blue'};
+  const red = {id:'v2', type:'virus', color:'red'};
+  const wild = {id:'v3', type:'virus', color:'wild'};
+  const a = {id:'a', name:'Ana', body:[], hand:[blue, red, wild]};
+  const b = {id:'b', name:'Beto', body:[organ], hand:[{id:'other'}]};
+  const room = {players:[a, b], phase:'play', turn:0, seq:0, deck:[{id:'draw'}], discard:[]};
+  assert.deepEqual(g.targets(room, a, blue), []);
+  assert.throws(() => g.play(room, a, blue.id, 0), /no válida/);
+  assert.deepEqual(organ.layers, [vaccine]);
+  assert.equal(g.targets(room, a, wild).length, 1);
+  assert.equal(g.targets(room, a, red).length, 1);
+  g.play(room, a, red.id, 0);
+  assert.deepEqual(organ.layers, []);
+  assert.deepEqual(room.discard, [vaccine, red]);
+});
+
+test('ningún virus puede atacar un órgano inmune aunque se fuerce la jugada', () => {
+  const medicines = [{type:'medicine', color:'red'}, {type:'medicine', color:'wild'}];
+  const organ = {id:'immune', type:'organ', color:'red', layers:[...medicines]};
+  const hand = ['red', 'green', 'blue', 'yellow', 'wild'].map(color => ({id:color, type:'virus', color}));
+  const a = {id:'a', name:'Ana', body:[], hand};
+  const b = {id:'b', name:'Beto', body:[organ], hand:[]};
+  const room = {players:[a, b], phase:'play', turn:0, deck:[], discard:[]};
+  for (const virus of hand) {
+    assert.deepEqual(g.targets(room, a, virus), []);
+    assert.throws(() => g.play(room, a, virus.id, 0), /no válida/);
+  }
+  assert.deepEqual(organ.layers, medicines);
+  assert.equal(a.hand.length, 5);
+  assert.deepEqual(room.discard, []);
+});
+
+test('en un órgano multicolor vacunado se respeta el color de la medicina', () => {
+  const organ = {id:'o', type:'organ', color:'wild', layers:[{type:'medicine', color:'green'}]};
+  const a = {id:'a', body:[]};
+  const b = {id:'b', name:'Beto', body:[organ]};
+  const room = {players:[a, b]};
+  assert.deepEqual(g.targets(room, a, {type:'virus', color:'blue'}), []);
+  assert.equal(g.targets(room, a, {type:'virus', color:'green'}).length, 1);
+  assert.equal(g.targets(room, a, {type:'virus', color:'wild'}).length, 1);
+});
 test('descarte repone y pasa turno',()=>{const r={players:[{id:'a'},{id:'b'}]};g.start(r);const p=r.players[0];g.discard(r,p,[p.hand[0].id]);assert.equal(p.hand.length,3);assert.equal(r.turn,1)});
 
 test('la inmunidad protege al órgano individual y se conserva al intercambiar cuerpos', () => {

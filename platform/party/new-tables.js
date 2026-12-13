@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import { tableCatalog, families, runes, spectrum } from '../../src/table/catalog.js';
+import { tableCatalog, families, runes, spectrum, prismBonus } from '../../src/table/catalog.js';
 import { check, shuffled } from './rules.js';
 
 function competitive(room) {
@@ -191,9 +191,12 @@ export const totemRelampago = {
 
 const prismRounds = 9;
 const pickMs = 22_000;
+const powers = ['life', 'seal', 'triple', 'echo'];
 
 function dealPrism(room) {
-  room.deck = shuffled(Array.from({ length: 28 }, (_, index) => index % spectrum.length));
+  room.deck = shuffled(Array.from({ length: 6 * spectrum.length }, (_, index) => index % spectrum.length));
+  const powerDeck = shuffled([...powers, ...powers]);
+  room.powers = Object.fromEntries(room.players.map(player => [player.id, powerDeck.pop()]));
   room.hands = Object.fromEntries(room.players.map(player => [player.id, []]));
   room.extra = {};
   for (let turn = 0; turn < 3; turn++) {
@@ -214,6 +217,7 @@ function startPrism(room, now) {
   room.round++;
   if (room.dealt) dealPrism(room);
   room.picks = {};
+  room.seals = {};
   room.recap = null;
   room.phase = 'choose';
   room.deadline = now + pickMs;
@@ -221,21 +225,46 @@ function startPrism(room, now) {
 
 function resolvePrism(room, now) {
   const choices = Object.values(room.picks);
+  const sealedColors = Object.values(room.seals ?? {});
   room.recap = room.players.map(player => {
     const color = room.picks[player.id] ?? null;
-    const collision = color !== null && choices.filter(choice => choice === color).length > 1;
+    const sealed = Object.hasOwn(room.seals ?? {}, player.id);
+    const protectedPick = sealed && sealedColors.filter(choice => choice === color).length === 1;
+    const collision = color !== null && !protectedPick && choices.filter(choice => choice === color).length > 1;
     let points = 0;
     let complete = false;
     if (color !== null && !collision) {
       player.colors.push(color);
       complete = player.colors.length === spectrum.length;
-      points = color + 1 + (color === room.highlight ? 3 : 0) + (complete ? 16 : 0);
+      points = color + 1 + prismBonus(color, room.highlight, room.powers?.[player.id]) + (complete ? 16 : 0);
       if (complete) player.colors = [];
       player.score += points;
     }
-    return { id: player.id, color, collision, points, complete, bust: room.extra?.[player.id]?.bust };
+    const extra = room.extra?.[player.id];
+    return { id: player.id, color, collision, points, complete, sealed, bust: extra?.bust, saved: extra?.saved };
   });
   endRound(room, now, 3800);
+}
+
+function drawPrism(room, player, hand, count) {
+  check(hand && !Object.hasOwn(room.extra, player.id), 'Solo puedes robar una vez por ronda.');
+  check(room.deck.length >= count, 'No quedan suficientes cartas en el mazo.');
+  const extra = { drawn: [], bust: false, saved: false };
+  for (let i = 0; i < count; i++) {
+    const color = room.deck.pop();
+    extra.drawn.push(color);
+    if (!hand.includes(color)) {
+      hand.push(color);
+    } else if (room.powers?.[player.id] === 'life' && !extra.saved) {
+      extra.saved = true;
+    } else {
+      extra.bust = true;
+      room.picks[player.id] = null;
+      break;
+    }
+  }
+  extra.color = extra.drawn.at(-1);
+  room.extra[player.id] = extra;
 }
 
 const prismGame = setup('espectro-7', prismRounds, startPrism);
@@ -252,16 +281,17 @@ export const espectro = {
       check(room.phase === 'choose' && now < room.deadline);
       check(!Object.hasOwn(room.picks, player.id), 'Ya has sellado tu elección.');
       const hand = room.dealt ? room.hands[player.id] : undefined;
-      if (move === 'draw') {
-        check(hand && !Object.hasOwn(room.extra, player.id), 'Solo puedes robar una vez por ronda.');
-        const drawn = room.deck.pop();
-        const bust = hand.includes(drawn);
-        room.extra[player.id] = { color: drawn, bust };
-        if (bust) room.picks[player.id] = null;
-        else hand.push(drawn);
+      if (move === 'draw' || move === 'triple') {
+        if (move === 'triple') check(room.powers?.[player.id] === 'triple', 'No tienes la carta Roba tres.');
+        drawPrism(room, player, hand, move === 'triple' ? 3 : 1);
       } else {
+        check(move === undefined || move === 'seal');
         check(color === null || Number.isInteger(color) && color >= 0 && color < spectrum.length
           && !player.colors.includes(color) && (!hand || hand.includes(color)), 'Elige un color de tu mano que todavía no tengas.');
+        if (move === 'seal') {
+          check(color !== null && room.powers?.[player.id] === 'seal', 'Necesitas la carta Bloqueo y un color para proteger.');
+          room.seals[player.id] = color;
+        }
         room.picks[player.id] = color;
       }
       if (Object.keys(room.picks).length === room.players.length) resolvePrism(room, now);
@@ -273,6 +303,7 @@ export const espectro = {
       highlight: room.highlight, selection: room.picks[player.id],
       hand: room.dealt ? room.hands[player.id] : undefined,
       extra: room.dealt ? room.extra[player.id] : undefined,
+      power: room.powers?.[player.id],
       committed: Object.keys(room.picks).length, recap: room.recap,
       deadline: room.deadline, serverNow: Date.now()
     };
