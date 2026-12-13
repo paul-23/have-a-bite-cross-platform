@@ -97,6 +97,17 @@ summary { color: var(--accent); cursor: pointer; font-weight: 730; }
 .game-status { margin: 12px 0; color: var(--accent); font-weight: 750; }
 .game-controls, .game-command { display: flex; flex-wrap: wrap; align-items: end; gap: 9px; margin-top: 10px; }
 .game-command input { flex: 1 1 185px; width: auto; }
+@media (max-width: 670px) {
+  .game-command--clue {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    width: 100%;
+    align-items: stretch;
+    gap: 7px;
+  }
+  .game-command--clue input { width: 100%; }
+  .game-command--clue :is(input, button) { min-height: 48px; }
+}
 .game-toast { position: fixed; z-index: 55; left: 50%; bottom: max(12px,env(safe-area-inset-bottom)); width: max-content; max-width: calc(100vw - 28px); margin: 0; padding: 11px 14px; transform: translateX(-50%); border-radius: 10px; background: var(--accent); color: #14171b; box-shadow: 0 10px 30px #0008; }
 .spark-board { display: grid; gap: 12px; }
 .spark-cards { display: grid; grid-template-columns: repeat(3,minmax(0, 142px)); gap: 8px; }

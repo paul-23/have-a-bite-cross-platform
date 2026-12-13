@@ -7,14 +7,14 @@ export const tableCatalog = {
   },
   'totem-relampago': {
     title: 'Tótem Relámpago', mark: '⚡', players: '2–8 jugadores', genre: '≈5 minutos',
-    description: 'La mesa revela todos los símbolos a la vez. Si el tuyo tiene un gemelo, toca el tótem antes que tu rival.',
-    rules: 'Hay 28 duelos. Cada duelo se revela una carta por persona y puede haber una pareja o ninguna. Si la tuya tiene un gemelo, el primero de los dos en tocar el tótem suma tres puntos. Si pulsas sin pareja, pierdes un punto y agotas tu intento de ese duelo. Gana quien termine con más puntos.',
+    description: 'Baja tu carta y espera la revelación. Si tu símbolo tiene un gemelo, corre a por el tótem.',
+    rules: 'Hay 28 duelos. Cada persona baja su carta boca abajo. Cuando todos la hayan bajado o se agote la cuenta atrás, se revelan a la vez. Si tu símbolo tiene un gemelo, el primero de los dos en tocar el tótem suma tres puntos. Una llegada casi simultánea da dos puntos a cada uno. Pulsar sin pareja resta un punto y agota tu intento del duelo.',
     min: 2, max: 8
   },
   'espectro-7': {
     title: 'Espectro 7', mark: '✦', players: '2–6 jugadores', genre: 'Colección y faroleo',
-    description: 'Elige un color en secreto. Si alguien quiere el mismo, se rompe. Completa los siete colores para encender el prisma.',
-    rules: 'Jugad nueve rondas. Cada persona elige en secreto una de las siete cartas de color que aún no tiene o se reserva. Si hay una sola elección de ese color, esa persona se lleva la carta y sus puntos. Dos o más elecciones chocan y se anulan. El color destacado de la ronda vale tres puntos extra. Completar los siete colores da 16 puntos y deja el prisma listo para otra colección.',
+    description: 'Recibe una mano de colores, decide si arriesgarte a robar y elige una carta en secreto para completar tu prisma.',
+    rules: 'Jugad nueve rondas. Se reparten tres cartas en secreto a cada persona. Puedes robar una cuarta, pero si repite un color de tu mano quedas fuera de esa ronda. Elige un color que aún no tenga tu prisma o reserva tu turno. Si dos personas eligen el mismo color, sus cartas se anulan. El color destacado vale tres puntos extra. Completar los siete colores da 16 puntos y deja el prisma listo para otra colección.',
     min: 2, max: 6
   }
 };

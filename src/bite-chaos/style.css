@@ -532,6 +532,8 @@ body[data-screen=bite-chaos] {
 }
 @media (max-width: 670px) {
   .chaos-scene, .chaos-setup { grid-template-columns: minmax(0,1fr); }
+  .chaos-setup label { width: 100%; max-width: none; }
+  .chaos-setup select { width: 100%; min-height: 54px; padding-inline: 12px; }
   [data-screen=bite-chaos] .chaos-live .game-roster { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); margin-block: 7px; }
   .chaos-challenge { gap: 4px 7px; }
   .chaos-challenge-art { right: 2%; }

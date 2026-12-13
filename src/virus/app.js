@@ -4,10 +4,17 @@ const names = {
   organ: 'Órgano', virus: 'Virus', medicine: 'Medicina', transplant: 'Trasplante',
   thief: 'Ladrón de órganos', contagion: 'Contagio', glove: 'Guante de látex', error: 'Error médico'
 };
+const treatments = {
+  transplant: 'Intercambia dos órganos de personas distintas. Los inmunes quedan protegidos.',
+  thief: 'Roba a un rival un órgano no inmune de un color que aún no tengas.',
+  contagion: 'Pasa tus virus a órganos limpios de los rivales y de color compatible.',
+  glove: 'Los rivales descartan su mano. Roban al llegar su turno y lo pierden.',
+  error: 'Intercambia tu cuerpo entero con el de un rival, incluidos los órganos inmunes.'
+};
 const organs = { red: 'Corazón', green: 'Estómago', blue: 'Cerebro', yellow: 'Hueso', wild: 'Multicolor' };
 const colors = { red: 'rojo', green: 'verde', blue: 'azul', yellow: 'amarillo', wild: 'multicolor' };
 const svgNS = 'http://www.w3.org/2000/svg';
-let state, pending = false, session = window.mobile.savedRoom(), recent = new Set();
+let state, pending = false, session = window.mobile.savedRoom(), recent = new Set(), openTreatment = null;
 const selected = new Set(), handCards = new Map(), tableCards = new Map(), tablePlayers = new Map();
 
 const invite = new URL(location.href).searchParams.get('room');
@@ -47,6 +54,7 @@ function reset() {
   state = null;
   selected.clear();
   recent.clear();
+  openTreatment = null;
   window.mobile.saveRoom(null);
   window.mobile.clearRoomQuery();
   $('create-form').hidden = false;
@@ -110,6 +118,44 @@ function card(data, button = false) {
     node.append(badge);
   }
   return node;
+}
+function treatmentCard(data, front) {
+  const wrapper = el('div', 'treatment-card');
+  const flip = el('div', 'treatment-flip');
+  const back = el('div', 'card treatment-back');
+  back.id = 'treatment-' + data.id;
+  back.append(el('strong', '', names[data.type]), el('p', '', treatments[data.type]));
+  const info = el('button', 'treatment-info');
+  const symbol = el('span', '', 'i');
+  symbol.setAttribute('aria-hidden', 'true');
+  info.type = 'button';
+  info.dataset.treatmentInfo = data.id;
+  info.setAttribute('aria-controls', back.id);
+  info.append(symbol);
+  front.classList.add('treatment-front');
+  flip.append(front, back);
+  wrapper.append(flip, info);
+
+  function update() {
+    const open = openTreatment === data.id;
+    wrapper.classList.toggle('is-flipped', open);
+    front.inert = open;
+    back.setAttribute('aria-hidden', String(!open));
+    info.setAttribute('aria-expanded', String(open));
+    info.setAttribute('aria-label', (open ? 'Ocultar efecto de ' : 'Ver efecto de ') + names[data.type]);
+    symbol.textContent = open ? '×' : 'i';
+  }
+
+  info.onclick = () => {
+    const old = openTreatment && openTreatment !== data.id
+      ? document.getElementById('treatment-' + openTreatment)?.closest('.treatment-card') : null;
+    openTreatment = openTreatment === data.id ? null : data.id;
+    old?.updateTreatment();
+    update();
+  };
+  wrapper.updateTreatment = update;
+  update();
+  return wrapper;
 }
 function playerName(player) {
   return (player.avatar ? player.avatar + ' ' : '') + player.name;
@@ -236,6 +282,8 @@ function render() {
   }
   $('table').replaceChildren(table);
   $('handpanel').hidden = state.phase !== 'play';
+  const focusedInfo = document.activeElement?.dataset.treatmentInfo;
+  if (!state.hand.some(item => item.id === openTreatment)) openTreatment = null;
   $('hand').replaceChildren();
   handCards.clear();
   for (const item of state.hand) {
@@ -247,7 +295,9 @@ function render() {
       renderSelection();
     };
     handCards.set(item.id, node);
-    $('hand').append(node);
+    const handCard = Object.hasOwn(treatments, item.type) ? treatmentCard(item, node) : node;
+    $('hand').append(handCard);
+    if (item.id === focusedInfo) handCard.querySelector('.treatment-info')?.focus({ preventScroll: true });
   }
   renderSelection();
 }

@@ -58,29 +58,57 @@ test('Motitas guarda las tres familias con un bono y el número repetido elimina
   assert.equal(players[1].score, 6);
 });
 
-test('Tótem oculta las cartas, penaliza un falso reflejo y solo cobra el primer acierto', () => {
+test('Tótem espera a todas las cartas, penaliza el falso reflejo y reconoce un único acierto', () => {
   const { game, room, players, start, act, view } = setup('totem-relampago', 3);
   start();
   room.symbols = { [players[0].id]: 3, [players[1].id]: 3, [players[2].id]: 1 };
+  const dropAt = room.deadline - 500;
+  assert.throws(() => act(1, 'lock', {}, dropAt), /disponible/);
+  act(0, 'lock', { move: 'drop' }, dropAt);
+  assert.deepEqual(view(1).dropped, [players[0].id]);
   assert.equal(view(1).symbols, undefined);
-  assert.throws(() => act(1, 'lock'), /disponible/);
-  game.tick(room, room.deadline);
+  assert.throws(() => act(0, 'lock', { move: 'drop' }, dropAt), /bajado/);
+  act(1, 'lock', { move: 'drop' }, dropAt + 5);
+  assert.equal(view(0).symbols, undefined);
+  act(2, 'lock', { move: 'drop' }, dropAt + 10);
+  assert.equal(view(0).phase, 'duel');
+  assert.equal(view(1).symbols[players[0].id], 3);
+  const openDeadline = view(0).deadline;
   const now = room.deadline - 1000;
   act(2, 'lock', {}, now);
   assert.equal(players[2].score, -1);
   assert.throws(() => act(2, 'lock', {}, now + 1), /pulsado/);
   act(1, 'lock', {}, now + 10);
+  assert.equal(view(0).claimed, null);
+  assert.equal(view(0).deadline, openDeadline);
+  assert.throws(() => act(0, 'lock', {}, room.deadline), /disponible/);
+  game.tick(room, room.deadline);
   assert.equal(view(0).claimed, players[1].id);
   assert.equal(players[1].score, 3);
-  assert.throws(() => act(0, 'lock', {}, now + 11), /disponible/);
   game.tick(room, room.deadline);
   assert.equal(view(1).round, 2);
   assert.throws(() => act(0, 'lock', { round: 1 }), /cambiado/);
 });
 
+test('Tótem baja las cartas pendientes al vencer el plazo y comparte pulsaciones casi simultáneas', () => {
+  const { game, room, players, start, act, view } = setup('totem-relampago');
+  start();
+  room.symbols = { [players[0].id]: 5, [players[1].id]: 5 };
+  game.tick(room, room.deadline);
+  assert.deepEqual(view(0).dropped, players.map(player => player.id));
+  const now = room.deadline - 1000;
+  act(1, 'lock', {}, now);
+  act(0, 'lock', {}, now + 70);
+  game.tick(room, room.deadline);
+  assert.deepEqual(view(0).duelWinners, players.map(player => player.id));
+  assert.deepEqual(players.map(player => player.score), [2, 2]);
+});
+
 test('Espectro resuelve elecciones simultáneas sin mostrar las ajenas y premia el prisma completo', () => {
   const { game, room, players, start, act, view } = setup('espectro-7', 3);
   start();
+  room.hands[players[0].id] = [1, 2, 3];
+  room.hands[players[1].id] = [2, 4, 5];
   act(0, 'lock', { color: 2 });
   assert.equal(view(0).selection, 2);
   assert.equal(view(1).selection, undefined);
@@ -94,6 +122,7 @@ test('Espectro resuelve elecciones simultáneas sin mostrar las ajenas y premia 
   game.tick(room, room.deadline);
   players[0].colors = [0, 1, 2, 3, 4, 5];
   room.highlight = 6;
+  room.hands[players[0].id] = [4, 5, 6];
   assert.throws(() => act(0, 'lock', { color: 2 }, room.deadline - 5), /color/);
   act(0, 'lock', { color: 6 }, room.deadline - 5);
   game.tick(room, room.deadline);
@@ -101,6 +130,33 @@ test('Espectro resuelve elecciones simultáneas sin mostrar las ajenas y premia 
   assert.equal(result.complete, true);
   assert.equal(result.points, 26);
   assert.deepEqual(view(0).colors, []);
+});
+
+test('Espectro reparte tres cartas privadas y permite arriesgar una cuarta con opción de saturación', () => {
+  const { room, players, start, act, view } = setup('espectro-7', 6);
+  start();
+  for (const [index, player] of players.entries()) {
+    assert.equal(new Set(view(index).hand).size, 3);
+    assert.deepEqual(view(index).hand, room.hands[player.id]);
+    assert.equal(view(index).hands, undefined);
+    assert.equal(view(index).deck, undefined);
+  }
+  assert.equal(room.deck.length, 10);
+  room.hands[players[0].id] = [0, 1, 2];
+  room.hands[players[1].id] = [3, 4, 5];
+  room.deck = [4, 6];
+  assert.throws(() => act(0, 'lock', { color: 6 }), /mano/);
+  act(0, 'lock', { move: 'draw' });
+  assert.equal(view(0).hand.length, 4);
+  assert.deepEqual(view(0).extra, { color: 6, bust: false });
+  assert.equal(view(1).extra, undefined);
+  assert.throws(() => act(0, 'lock', { move: 'draw' }), /una vez/);
+  act(1, 'lock', { move: 'draw' });
+  assert.equal(view(1).extra.bust, true);
+  assert.equal(view(1).selection, null);
+  assert.throws(() => act(1, 'lock', { color: 3 }), /sellado/);
+  act(0, 'lock', { color: 6 });
+  assert.equal(view(0).selection, 6);
 });
 
 test('Las tres mesas avanzan y cierran una partida aunque haya desconexiones', () => {

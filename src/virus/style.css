@@ -29,3 +29,71 @@
 .virus-forms small{font-size:.72rem;color:var(--lime);font-weight:750;letter-spacing:.13em}
 .virus-forms button{align-self:stretch;margin-top:auto;min-height:44px}
 @media (max-width:570px){.virus-forms{grid-template-columns:1fr}}
+
+.treatment-card {
+  position: relative;
+  flex: 0 0 auto;
+  width: clamp(92px,25vw,155px);
+  aspect-ratio: 2.5 / 3.5;
+  perspective: 700px;
+  animation: deal .35s ease both;
+}
+.treatment-flip {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform .42s cubic-bezier(.2,.8,.24,1);
+}
+.treatment-card.is-flipped .treatment-flip { transform: rotateY(180deg); }
+.hand .treatment-card .card {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: none;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.hand .treatment-front b { align-self: stretch; padding-right: 17px; }
+.hand .treatment-front:is(:hover, .selected) { transform: none; }
+.hand .treatment-back {
+  display: block;
+  padding: clamp(5px,1.4vw,11px) clamp(6px,1.2vw,10px) 25px;
+  color: #f4e9ff;
+  background: radial-gradient(ellipse at 38% 0, #644a85, #282137 76%);
+  border-color: #dac5f28c;
+  text-align: left;
+  transform: rotateY(180deg);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  cursor: default;
+}
+.treatment-back strong { display: block; font-size: clamp(.62rem,2.1vw,.89rem); line-height: 1.05; }
+.treatment-back p { margin: 4px 0 0; font-size: clamp(.6rem,1.8vw,.79rem); line-height: 1.13; }
+.hand .treatment-info {
+  position: absolute;
+  z-index: 1;
+  right: 3px;
+  bottom: 3px;
+  display: grid;
+  place-items: end;
+  width: 33px;
+  height: 33px;
+  padding: 3px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #221e32;
+}
+.hand .treatment-info:hover:not(:disabled) { transform: none; background: transparent; }
+.treatment-info span {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: #e2cff8;
+  font: 850 11px/1 system-ui;
+}
+.treatment-info:hover span { background: #fff3ff; }

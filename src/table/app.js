@@ -118,7 +118,7 @@ function smallCard(label, picture, tint, value, classes = '') {
 function recapRows(s, rows, content) {
   const list = node('ul', undefined, 'table-recap');
   for (const row of rows) {
-    const item = node('li', undefined, row.collision || row.reason === 'repeat' ? 'table-collision' : undefined);
+    const item = node('li', undefined, row.collision || row.bust || row.reason === 'repeat' ? 'table-collision' : undefined);
     item.append(node('strong', name(s, row.id)), node('span', content(row)), node('b', '+' + row.points));
     list.append(item);
   }
@@ -169,22 +169,26 @@ function duelScene(s) {
   const panel = node('section', undefined, 'game-panel table-stage table-arena');
   const preview = s.phase === 'prepare';
   const revealed = s.phase === 'duel';
-  let heading = preview ? 'Prepara el pulgar' : 'Busca tu símbolo gemelo';
+  const landed = s.dropped.includes(s.me);
+  const tie = s.duelWinners.length > 1;
+  let heading = preview ? 'Carta boca abajo' : 'Busca tu símbolo gemelo';
   if (!preview && !revealed) {
     const values = Object.values(s.symbols);
     const twin = values.find((value, index) => values.indexOf(value) !== index);
-    heading = s.claimed ? name(s, s.claimed) + ' se lleva el duelo'
+    heading = tie ? 'Empate en el tótem' : s.claimed ? name(s, s.claimed) + ' se lleva el duelo'
       : twin === undefined ? 'No había pareja' : 'El tótem quedó libre';
   }
   panel.append(node('h2', heading));
   const arena = node('div', undefined, 'table-duel');
-  const totem = action(undefined, 'lock', {}, false, !revealed || s.pressed);
-  totem.id = 'table-totem';
-  totem.className = 'table-totem';
-  totem.setAttribute('aria-keyshortcuts', 'Space');
-  totem.setAttribute('aria-label', 'Pulsar el tótem');
-  totem.append(figure(totemShape), node('strong', preview ? 'Oculto' : 'Toca el tótem'));
-  if (s.claimed) totem.classList.add('table-claimed');
+  const label = preview ? 'Bajar mi carta' : 'Pulsar el tótem';
+  const control = action(undefined, 'lock', { move: preview ? 'drop' : 'grab' }, false, preview ? landed : !revealed || s.pressed);
+  control.id = 'table-totem';
+  control.className = 'table-totem';
+  control.setAttribute('aria-keyshortcuts', 'Space');
+  control.setAttribute('aria-label', label);
+  const image = preview ? figure(runeShape(7)) : figure(totemShape);
+  control.append(image, node('strong', preview && landed ? 'Tu carta está en la mesa' : label));
+  if (s.duelWinners.length) control.classList.add('table-claimed');
   const cards = node('div', undefined, 'table-duel-cards');
   for (const [seat, player] of s.players.entries()) {
     const value = s.symbols?.[player.id];
@@ -192,14 +196,22 @@ function duelScene(s) {
     const card = value === undefined
       ? node('div', '✦', 'table-card table-back')
       : smallCard(runes[value], figure(runeShape(value)), runeColors[(seat + s.round) % runeColors.length], undefined, revealed ? 'table-flip' : '');
+    if (preview) {
+      card.classList.toggle('table-awaiting-drop', !s.dropped.includes(player.id));
+      card.classList.toggle('table-deal', s.dropped.at(-1) === player.id);
+    }
     if (player.id === s.me) card.classList.add('table-mine');
     cell.append(card, node('span', player.name + (player.id === s.me ? ' (tú)' : '')));
     cards.append(cell);
   }
-  arena.append(totem, cards);
+  arena.append(control, cards);
   panel.append(arena);
-  if (preview) panel.append(node('p', 'Las cartas se revelan a la vez.', 'table-note'));
-  else if (revealed) panel.append(node('p', s.pressed ? 'Tu pulsación no tenía pareja · −1 punto' : 'En el teclado puedes usar Espacio.', s.pressed ? 'table-alert' : 'table-note'));
+  if (preview) panel.append(node('p', s.dropped.length + '/' + s.players.length + ' en la mesa · Revelación simultánea', 'table-note'));
+  else if (revealed) {
+    const message = s.pressResult === false ? 'Tu pulsación no tenía pareja · −1 punto'
+      : s.pressed ? 'Pulsación registrada' : 'En el teclado puedes usar Espacio.';
+    panel.append(node('p', message, s.pressResult === false ? 'table-alert' : 'table-note'));
+  } else if (tie) panel.append(node('p', '+2 puntos para cada finalista', 'table-note'));
   else if (s.claimed) panel.append(node('p', '+3 puntos', 'table-note'));
   return panel;
 }
@@ -208,7 +220,7 @@ function spectrumScene(s) {
   const panel = node('section', undefined, 'game-panel table-stage');
   const choosing = s.phase === 'choose';
   const committed = s.selection !== undefined;
-  panel.append(node('h2', choosing ? 'Elige una carta para tu prisma' : 'Revelación de colores'));
+  panel.append(node('h2', choosing ? 'Tu mano para esta ronda' : 'Revelación de colores'));
   const prism = node('ol', undefined, 'table-spectrum');
   prism.setAttribute('aria-label', 'Tu colección');
   for (const [index, color] of spectrum.entries()) {
@@ -221,7 +233,10 @@ function spectrumScene(s) {
   panel.append(prism);
   if (choosing) {
     const cards = node('div', undefined, 'table-prism-cards');
-    for (const [index, color] of spectrum.entries()) {
+    const available = s.hand ?? spectrum.map((_, index) => index);
+    if (s.hand) panel.append(node('p', 'Color destacado · ' + spectrum[s.highlight] + ' gana +3', 'table-note'));
+    for (const index of available) {
+      const color = spectrum[index];
       const bonus = index === s.highlight;
       const owned = s.colors.includes(index);
       const points = index + 1 + (bonus ? 3 : 0);
@@ -230,7 +245,7 @@ function spectrumScene(s) {
       pick.classList.toggle('table-picked', s.selection === index);
       pick.setAttribute('aria-label', color + ' · ' + points + ' puntos' + (owned ? ' · conseguido' : ''));
       const card = smallCard(color, figure(prismShape(prismColors[index])), prismColors[index], index + 1,
-        bonus ? 'table-bonus' : '');
+        [bonus ? 'table-bonus' : '', s.extra?.color === index && !s.extra.bust ? 'table-deal' : ''].join(' '));
       if (bonus) card.append(node('span', '+3', 'table-bonus-label'));
       pick.append(card);
       cards.append(pick);
@@ -238,12 +253,16 @@ function spectrumScene(s) {
     panel.append(cards);
     if (!committed) {
       const dec = node('div', undefined, 'table-actions');
+      if (s.hand && !s.extra) dec.append(action('Arriesgar una carta', 'lock', { move: 'draw' }, true));
       dec.append(action('Reservarme', 'lock', { color: null }));
       panel.append(dec);
+      if (s.hand && !s.extra) panel.append(node('p', 'Si repites un color de tu mano al robar, pierdes esta ronda.', 'table-note'));
+    } else if (s.extra?.bust) {
+      panel.append(node('p', 'Salió de nuevo ' + spectrum[s.extra.color] + ' · Prisma saturado', 'table-alert table-shake'));
     } else panel.append(node('p', 'Elección sellada', 'table-note'));
   } else {
     panel.append(recapRows(s, s.recap, row => row.complete ? 'Prisma completo · ' + spectrum[row.color]
-      : row.color === null ? 'Pasó' : (row.collision ? 'Chocó · ' : '') + spectrum[row.color]));
+      : row.bust ? 'Prisma saturado' : row.color === null ? 'Pasó' : (row.collision ? 'Chocó · ' : '') + spectrum[row.color]));
     if (s.recap.some(row => row.complete)) panel.classList.add('table-prism-flare');
   }
   return panel;
@@ -287,7 +306,7 @@ function render(s) {
   roster(s);
   clock();
   const key = JSON.stringify([s.match, s.round, s.phase, s.matchClosed, s.host, s.players.length,
-    s.players.every(player => player.online), s.drawn?.length, s.harvest?.length, s.selection, s.pressed]);
+    s.players.every(player => player.online), s.drawn?.length, s.harvest?.length, s.selection, s.pressed, s.dropped, s.extra]);
   if (sceneKey === key) return;
   sceneKey = key;
   const controls = $('controls');

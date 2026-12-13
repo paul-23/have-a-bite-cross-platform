@@ -60,7 +60,7 @@ function action(label, event, data, primary = false, disabled = false) {
 }
 
 function command(event, label, placeholder, limit) {
-  const form = node('form', undefined, 'game-command');
+  const form = node('form', undefined, event === 'clue' ? 'game-command game-command--clue' : 'game-command');
   const field = node('input');
   field.type = 'text';
   field.maxLength = limit;

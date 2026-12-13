@@ -111,8 +111,9 @@ export const motitas = {
 };
 
 const totemRounds = 28;
-const duelIntro = 2200;
+const dropMs = 4800;
 const duelMs = 6500;
+const photoFinishMs = 110;
 
 function startDuel(room, now) {
   room.round++;
@@ -122,10 +123,27 @@ function startDuel(room, now) {
     symbols[b] = symbols[a];
   }
   room.symbols = Object.fromEntries(room.players.map((player, index) => [player.id, symbols[index]]));
+  room.dropped = [];
   room.presses = {};
   room.claimed = null;
+  room.duelWinners = [];
   room.phase = 'prepare';
-  room.deadline = now + duelIntro;
+  room.deadline = now + dropMs;
+}
+
+function revealDuel(room, now) {
+  room.dropped = room.players.map(player => player.id);
+  room.phase = 'duel';
+  room.deadline = room.duelEndsAt = now + duelMs;
+}
+
+function settleDuel(room, now) {
+  room.duelWinners = room.players.filter(player => room.presses[player.id] === true).map(player => player.id);
+  room.claimed = room.duelWinners.length === 1 ? room.duelWinners[0] : null;
+  for (const player of room.players) {
+    if (room.presses[player.id] === true) player.score += room.duelWinners.length === 1 ? 3 : 2;
+  }
+  endRound(room, now, 2400);
 }
 
 const totemGame = setup('totem-relampago', totemRounds, startDuel);
@@ -133,35 +151,39 @@ const totemGame = setup('totem-relampago', totemRounds, startDuel);
 export const totemRelampago = {
   ...totemGame,
   actions: {
-    lock(room, player, _data, now) {
-      check(room.phase === 'duel' && now < room.deadline && !room.claimed);
+    lock(room, player, { move = 'grab' }, now) {
+      check(now < room.deadline);
+      if (move === 'drop') {
+        check(room.phase === 'prepare');
+        room.dropped ??= [];
+        check(!room.dropped.includes(player.id), 'Ya has bajado tu carta.');
+        room.dropped.push(player.id);
+        if (room.dropped.length === room.players.length) revealDuel(room, now);
+        return;
+      }
+      check(move === 'grab' && room.phase === 'duel');
       check(!Object.hasOwn(room.presses, player.id), 'Ya has pulsado en este duelo.');
       const hasTwin = room.players.some(other => other.id !== player.id && room.symbols[other.id] === room.symbols[player.id]);
-      if (hasTwin) {
-        player.score += 3;
-        room.claimed = player.id;
-        endRound(room, now, 2400);
-      } else {
-        player.score--;
-      }
+      if (hasTwin) room.deadline = Math.min(room.deadline, now + photoFinishMs);
+      else player.score--;
       room.presses[player.id] = hasTwin;
     }
   },
   view(room, player) {
     return {
       round: room.round, rounds: totemRounds, symbols: room.phase === 'prepare' ? undefined : room.symbols,
-      pressed: Object.hasOwn(room.presses, player.id), claimed: room.claimed,
-      deadline: room.deadline, serverNow: Date.now()
+      dropped: room.dropped ?? [], pressed: Object.hasOwn(room.presses, player.id),
+      pressResult: room.presses[player.id], claimed: room.claimed,
+      duelWinners: room.duelWinners ?? (room.claimed ? [room.claimed] : []),
+      deadline: room.phase === 'duel' ? room.duelEndsAt ?? room.deadline : room.deadline,
+      serverNow: Date.now()
     };
   },
   tick(room, now) {
     if (room.phase === 'finished' || now < room.deadline) return false;
-    if (room.phase === 'prepare') {
-      room.phase = 'duel';
-      room.deadline = now + duelMs;
-    } else if (room.phase === 'duel') {
-      endRound(room, now, 2400);
-    } else return totemGame.tick(room, now);
+    if (room.phase === 'prepare') revealDuel(room, now);
+    else if (room.phase === 'duel') settleDuel(room, now);
+    else return totemGame.tick(room, now);
     room.rev++;
     return true;
   }
@@ -169,6 +191,18 @@ export const totemRelampago = {
 
 const prismRounds = 9;
 const pickMs = 22_000;
+
+function dealPrism(room) {
+  room.deck = shuffled(Array.from({ length: 28 }, (_, index) => index % spectrum.length));
+  room.hands = Object.fromEntries(room.players.map(player => [player.id, []]));
+  room.extra = {};
+  for (let turn = 0; turn < 3; turn++) {
+    for (const hand of Object.values(room.hands)) {
+      const index = room.deck.findLastIndex(color => !hand.includes(color));
+      hand.push(room.deck.splice(index, 1)[0]);
+    }
+  }
+}
 
 function startPrism(room, now) {
   if (!room.round) {
@@ -178,6 +212,7 @@ function startPrism(room, now) {
   if (!room.highlights.length) room.highlights = shuffled(spectrum.map((_, i) => i));
   room.highlight = room.highlights.pop();
   room.round++;
+  if (room.dealt) dealPrism(room);
   room.picks = {};
   room.recap = null;
   room.phase = 'choose';
@@ -198,7 +233,7 @@ function resolvePrism(room, now) {
       if (complete) player.colors = [];
       player.score += points;
     }
-    return { id: player.id, color, collision, points, complete };
+    return { id: player.id, color, collision, points, complete, bust: room.extra?.[player.id]?.bust };
   });
   endRound(room, now, 3800);
 }
@@ -207,14 +242,28 @@ const prismGame = setup('espectro-7', prismRounds, startPrism);
 
 export const espectro = {
   ...prismGame,
+  start(room, data) {
+    room.dealt = true;
+    prismGame.start(room, data);
+  },
   playerView: player => ({ score: player.score, collected: player.colors.length }),
   actions: {
-    lock(room, player, { color }, now) {
+    lock(room, player, { color, move }, now) {
       check(room.phase === 'choose' && now < room.deadline);
       check(!Object.hasOwn(room.picks, player.id), 'Ya has sellado tu elección.');
-      check(color === null || Number.isInteger(color) && color >= 0 && color < spectrum.length
-        && !player.colors.includes(color), 'Elige un color que todavía no tengas.');
-      room.picks[player.id] = color;
+      const hand = room.dealt ? room.hands[player.id] : undefined;
+      if (move === 'draw') {
+        check(hand && !Object.hasOwn(room.extra, player.id), 'Solo puedes robar una vez por ronda.');
+        const drawn = room.deck.pop();
+        const bust = hand.includes(drawn);
+        room.extra[player.id] = { color: drawn, bust };
+        if (bust) room.picks[player.id] = null;
+        else hand.push(drawn);
+      } else {
+        check(color === null || Number.isInteger(color) && color >= 0 && color < spectrum.length
+          && !player.colors.includes(color) && (!hand || hand.includes(color)), 'Elige un color de tu mano que todavía no tengas.');
+        room.picks[player.id] = color;
+      }
       if (Object.keys(room.picks).length === room.players.length) resolvePrism(room, now);
     }
   },
@@ -222,6 +271,8 @@ export const espectro = {
     return {
       round: room.round, rounds: prismRounds, colors: player.colors,
       highlight: room.highlight, selection: room.picks[player.id],
+      hand: room.dealt ? room.hands[player.id] : undefined,
+      extra: room.dealt ? room.extra[player.id] : undefined,
       committed: Object.keys(room.picks).length, recap: room.recap,
       deadline: room.deadline, serverNow: Date.now()
     };

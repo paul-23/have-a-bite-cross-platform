@@ -251,3 +251,10 @@ body[data-screen=espectro-7] { --accent: #e0b0fc; --wash: #403055; --surface: #2
 @media (prefers-reduced-motion: no-preference) {
   .table-recap .table-collision { animation: table-shake .36s ease-out both; }
 }
+
+.table-seat .table-card.table-awaiting-drop {
+  opacity: .44;
+  border-style: dashed;
+  box-shadow: none;
+  rotate: 0deg;
+}
