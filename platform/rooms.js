@@ -195,6 +195,23 @@ export async function mountRooms(io, store, notify, {
     delete socket.data.player;
   }
 
+  // Saca a un jugador de la sala igual que si hubiera pulsado «Salir» (borrado de cuenta, expulsión…).
+  async function depart(gameId, room, player, message) {
+    const game = games[gameId];
+    const previousPhase = room.phase;
+    const previousTurn = turnPlayer(gameId, room)?.id;
+    game.remove(room, player);
+    room.activity = Date.now();
+    const options = await transition(gameId, room, game.leave, previousPhase, null, previousTurn, player);
+    options.deleted = !game.rooms.has(room.code);
+    const peer = sockets.get(player.id);
+    sockets.delete(player.id);
+    if (peer) closePeer(game, peer, message);
+    const notices = await save(gameId, room, options);
+    if (!options.deleted) emitState(gameId, room);
+    notices.forEach(notify);
+  }
+
   async function expire(gameId, room) {
     const game = games[gameId];
     await save(gameId, room, { deleted: true, finish: closedMatch(room) });
@@ -456,6 +473,33 @@ export async function mountRooms(io, store, notify, {
         if (!accept) emitState(gameId, room);
         return { game: gameId, room: room.code };
       });
+    },
+    // Borrado de cuenta: la persona sale de todas sus salas y desaparece de las invitaciones pendientes.
+    async removeProfile(id) {
+      profiles.delete(id);
+      await Promise.all(Object.entries(games).map(([gameId, game]) => enqueue(gameId, async () => {
+        if (failed || stopping) return;
+        for (const room of [...game.rooms.values()]) {
+          let changed = false;
+          if (room.invitations) {
+            changed = Object.hasOwn(room.invitations, id);
+            delete room.invitations[id];
+            for (const sender of Object.keys(room.invitations)) {
+              const kept = room.invitations[sender].filter(friend => friend !== id);
+              changed ||= kept.length !== room.invitations[sender].length;
+              room.invitations[sender] = kept;
+            }
+          }
+          const players = room.players.filter(item => item.profile === id);
+          for (const player of players) {
+            if (game.rooms.has(room.code)) await depart(gameId, room, player, 'Tu cuenta se ha eliminado.');
+          }
+          if (changed && !players.length && game.rooms.has(room.code)) {
+            await save(gameId, room);
+            emitState(gameId, room);
+          }
+        }
+      })));
     },
     updateProfile(profile) {
       // Only cache public fields. A freshly created profile response also contains a device token.

@@ -13,6 +13,7 @@ import { createPush, webSubscription } from './push.js';
 import { webPushReason } from './web-push.js';
 import { createGoogleAuth } from './google-auth.js';
 import { mountRooms } from './rooms.js';
+import { legalConfig, requireConsent, termsVersion } from './legal.js';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -30,7 +31,7 @@ function isPhoto(input) {
 export async function createPlatform({
   filename = process.env.HAB_DB || join(root, 'data/have-a-bite.sqlite'),
   databaseUrl = process.env.TURSO_DATABASE_URL, databaseToken = process.env.TURSO_AUTH_TOKEN,
-  retentionMs, seatGraceMs, tournamentsEnabled = false, onStorageFailure, googleOptions
+  retentionMs, seatGraceMs, tournamentsEnabled = false, onStorageFailure, googleOptions, inactiveAfterDays
 } = {}) {
   const app = express();
   const server = createServer(app);
@@ -104,7 +105,7 @@ export async function createPlatform({
     res.set({ 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' });
     res.type('image/webp').send(Buffer.from(photo.contents));
   }));
-  api.get('/config', (_req, res) => res.json({ avatars, push: push.config, google: !!google }));
+  api.get('/config', (_req, res) => res.json({ avatars, push: push.config, google: !!google, legal: legalConfig() }));
   api.use(asynchronous(async (req, res, next) => {
     const token = req.get('Authorization')?.match(/^Bearer (.+)$/)?.[1];
     req.profile = await store.authenticate(token);
@@ -145,8 +146,10 @@ export async function createPlatform({
   const credentials = async body => ({ email: emailAddress(body.email), password: await makePassword(body.password) });
   api.post('/profile', limitAccount, asynchronous(async (req, res) => {
     const body = req.body || {};
+    // Un alta nueva (con o sin correo) exige aceptar los términos y confirmar la edad mínima.
+    const consent = req.profile ? undefined : requireConsent(body);
     const login = !req.profile && (body.email || body.password) ? await credentials(body) : undefined;
-    const profile = await store.saveProfile(req.profile?.id, body, login);
+    const profile = await store.saveProfile(req.profile?.id, body, login, undefined, consent);
     rooms.updateProfile(profile);
     res.json(login ? { ...profile, email: login.email } : profile);
   }));
@@ -166,11 +169,7 @@ export async function createPlatform({
   }));
   api.post('/profile/logout', asynchronous(async (req, res) => {
     await store.revokeDevice(req.profile.id, req.profileToken);
-    for (const namespace of ['platform', ...gameIds]) {
-      for (const socket of io.of('/' + namespace).sockets.values()) {
-        if (socket.handshake.auth.profileToken === req.profileToken) socket.disconnect();
-      }
-    }
+    disconnectProfile(req.profile.id, req.profileToken);
     res.sendStatus(204);
   }));
   api.post('/profile/photo', asynchronous(async (req, res) => {
@@ -201,10 +200,52 @@ export async function createPlatform({
   }));
   api.get('/profile', asynchronous(async (req, res) => {
     const { id } = req.profile;
-    const [profile, email, stats, active, googleLinked] = await Promise.all([
-      store.profile(id), store.profileEmail(id), store.stats(id), rooms.activeRooms(id), store.profileGoogle(id)
+    const [profile, email, stats, active, googleLinked, consent] = await Promise.all([
+      store.profile(id), store.profileEmail(id), store.stats(id), rooms.activeRooms(id), store.profileGoogle(id), store.consent(id)
     ]);
-    res.json({ ...profile, email, google: !!googleLinked, googleEmail: googleLinked?.email ?? null, stats, rooms: active });
+    res.json({
+      ...profile, email, google: !!googleLinked, googleEmail: googleLinked?.email ?? null, stats, rooms: active,
+      legal: { accepted: consent?.version ?? null, current: termsVersion, adult: !!consent?.adult }
+    });
+  }));
+  // Nueva aceptación cuando cambian los términos (o para cuentas creadas antes de que existieran).
+  api.post('/profile/consent', asynchronous(async (req, res) => {
+    await store.saveConsent(req.profile.id, requireConsent(req.body));
+    res.sendStatus(204);
+  }));
+  api.get('/profile/export', asynchronous(async (req, res) => {
+    const data = await store.exportProfile(req.profile.id);
+    res.set('Content-Disposition', 'attachment; filename="have-a-bite-mis-datos.json"');
+    res.json(data);
+  }));
+  function disconnectProfile(id, token) {
+    for (const namespace of ['platform', ...gameIds]) {
+      for (const socket of io.of('/' + namespace).sockets.values()) {
+        const owner = typeof socket.data.profile === 'string' ? socket.data.profile : socket.data.profile?.id;
+        if (token ? socket.handshake.auth.profileToken === token : owner === id) socket.disconnect();
+      }
+    }
+  }
+  async function deleteAccount(id) {
+    await rooms.removeProfile(id);
+    const { removedInvitations } = await store.deleteProfile(id);
+    for (const { id: notice, profile } of removedInvitations) platform.to(profile).emit('notificationRemoved', notice);
+    disconnectProfile(id);
+  }
+  api.delete('/profile', limitAccount, asynchronous(async (req, res) => {
+    const { id, username, name } = req.profile;
+    const expected = String(username || name).trim().toLowerCase();
+    const typed = typeof req.body?.confirm === 'string' ? req.body.confirm.trim().replace(/^@/, '').toLowerCase() : '';
+    if (!typed || typed !== expected) {
+      return res.status(400).json({ error: 'Escribe tu nombre de usuario para confirmar el borrado.' });
+    }
+    await deleteAccount(id);
+    res.sendStatus(204);
+  }));
+  api.post('/profile/logout-all', asynchronous(async (req, res) => {
+    await store.revokeAllDevices(req.profile.id);
+    disconnectProfile(req.profile.id);
+    res.sendStatus(204);
   }));
   api.get('/friends', asynchronous(async (req, res) => res.json(await store.friends(req.profile.id))));
   api.get('/friends/search', asynchronous(async (req, res) => {
@@ -360,11 +401,28 @@ export async function createPlatform({
     app.get('/' + asset, (_req, res) => res.sendFile(join(root, 'link-site', asset)));
   }
 
+  // Purga opcional de cuentas sin actividad (HAB_INACTIVE_DAYS, desactivada por defecto). Ver AUDITORIA.md, L-22.
+  const inactiveDays = Number(inactiveAfterDays ?? process.env.HAB_INACTIVE_DAYS) || 0;
+  let purging = false;
+  async function purgeInactive() {
+    if (purging || inactiveDays <= 0 || !rooms.healthy) return;
+    purging = true;
+    try {
+      for (const { id } of await store.inactiveProfiles(Date.now() - inactiveDays * 86_400_000)) await deleteAccount(id);
+    } catch {
+      console.warn('Se aplazó la purga de cuentas inactivas.');
+    } finally {
+      purging = false;
+    }
+  }
+  const purge = setInterval(() => void purgeInactive(), 3_600_000).unref();
+
   let closing;
   function close() {
     closing ??= (async () => {
       rooms.stop();
       clearInterval(cleanup);
+      clearInterval(purge);
       try {
         await io.close();
         await rooms.drain();
@@ -374,7 +432,7 @@ export async function createPlatform({
     })();
     return closing;
   }
-  return { app, server, io, close };
+  return { app, server, io, close, purgeInactive };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

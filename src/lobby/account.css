@@ -440,3 +440,20 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
   cursor: pointer;
 }
 .language-row select:focus-visible { outline: 2px solid var(--account-accent); outline-offset: 3px; }
+
+/* Consentimiento, datos personales y enlaces legales (AUDITORIA.md L-10, L-11, L-20, L-21). */
+.platform-form .consent-row { flex-direction: row; align-items: flex-start; gap: 10px; font: 500 .86rem/1.4 system-ui; color: #dedce8; }
+.platform-form .consent-row input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: #baff39; }
+.consent-row a, .legal-links a { color: #d8ff8a; }
+.legal-links { margin: 14px 0 0; font-size: .84rem; color: #b9b4c7; line-height: 1.8; }
+.profile-data-section .hab-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.profile-delete-form p { margin: 0 0 6px; color: #d6d2e2; font-size: .86rem; }
+#platform-dialog .profile-danger { background: #ff6b81; color: #1a0b0f; border-color: transparent; }
+#platform-dialog .profile-danger:not(:disabled):hover { background: #ff8a9b; color: #1a0b0f; }
+.consent-dialog { max-width: 30rem; }
+.consent-dialog h2 { margin-top: 0; }
+.consent-dialog .account-text-button { margin-top: 10px; background: none; border: 0; color: #b9b4c7; text-decoration: underline; cursor: pointer; }
+.consent-error:empty { display: none; }
+.consent-error { color: #ffb9c4; }
+.account-view .profile-delete-form { grid-template-columns: minmax(0, 1fr); }
+.consent-dialog .platform-form { display: grid; gap: 12px; }

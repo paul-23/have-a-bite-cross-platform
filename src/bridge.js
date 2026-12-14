@@ -336,6 +336,13 @@ window.mobile={
   throw Error(tr('No se pudo copiar el enlace.'));
  },
  async open(url){if(native)await nativeAPI.Browser.open({url});else location.assign(url);},
+ // Guarda un archivo de texto: descarga en la web y hoja de compartir en las apps (exportación de datos).
+ async saveFile(name,text){
+  if(native){await nativeAPI.Share.share({title:name,text});return 'shared';}
+  const url=URL.createObjectURL(new Blob([text],{type:'application/json'}));
+  const link=document.createElement('a');link.href=url;link.download=name;link.hidden=true;document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);return 'downloaded';
+ },
  disposeGame(){leaving=true;gameSocket?.disconnect();gameInbox?.disconnect();},
  bindGame(socket,back){
   gameSocket=socket;bindRoomCode();

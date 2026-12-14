@@ -3,89 +3,10 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { setTimeout as delay } from 'node:timers/promises';
 import { once } from 'node:events';
-import { io as connect } from 'socket.io-client';
-import { createPlatform } from '../platform/server.js';
+import { setTimeout as delay } from 'node:timers/promises';
 import { openStore } from '../platform/store.js';
-
-const remoteTestUrl = process.env.HAB_TEST_LIBSQL_HTTP;
-if (remoteTestUrl && !/^http:\/\/127\.0\.0\.1:\d+\/?$/.test(remoteTestUrl)) {
-  throw Error('Usa un servidor libSQL de pruebas en localhost.');
-}
-
-async function fixture(t, options) {
-  const dir = await mkdtemp(join(tmpdir(), 'hab-platform-'));
-  const filename = join(dir, 'database.sqlite');
-  const peers = [];
-  let server, url;
-
-  async function launch() {
-    server = await createPlatform({
-      filename, databaseUrl: remoteTestUrl ?? '', databaseToken: remoteTestUrl ? 'local-test' : '', ...options
-    });
-    server.server.listen(0, '127.0.0.1');
-    await once(server.server, 'listening');
-    url = 'http://127.0.0.1:' + server.server.address().port;
-  }
-  async function stop() {
-    for (const peer of peers.splice(0)) peer.disconnect();
-    await server.close();
-    server = null;
-  }
-
-  await launch();
-  t.after(async () => {
-    if (server) await stop();
-    await rm(dir, { recursive: true, force: true });
-  });
-
-  async function api(route, method = 'GET', body, token, expected = 200) {
-    const headers = token ? { Authorization: 'Bearer ' + token } : {};
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
-    const response = await fetch(url + '/api' + route, {
-      method, headers, body: body === undefined ? undefined : JSON.stringify(body)
-    });
-    assert.equal(response.status, expected);
-    if (response.status !== 204) return response.json();
-  }
-
-  async function peer(game, account, tournament, language) {
-    const socket = connect(url + '/' + game, {
-      autoConnect: false, transports: ['websocket'], auth: { profileToken: account?.token, tournament, language }
-    });
-    socket.on('state', state => { socket.state = state; });
-    peers.push(socket);
-    const connected = once(socket, 'connect');
-    socket.connect();
-    await connected;
-    return socket;
-  }
-
-  return { api, peer, page: path => fetch(url + path), health: async () => (await fetch(url + '/health')).json(), async restart() { await stop(); await launch(); } };
-}
-
-async function action(socket, event, data = {}, ok = true) {
-  const result = await socket.timeout(2500).emitWithAck(event, data);
-  assert.equal(result.ok, ok, result.error);
-  return result;
-}
-async function state(socket, check) {
-  for (let i = 0; i < 80; i++) {
-    if (socket.state && check(socket.state)) return socket.state;
-    await delay(15);
-  }
-  assert.fail('No llegó el estado esperado para ' + socket.nsp);
-}
-const profile = (f, name, avatar = '🍋') => f.api('/profile', 'POST', { name, avatar });
-
-async function acceptFriend(f, sender, recipient, code = recipient.id) {
-  await f.api('/friends', 'POST', { code }, sender.token, 204);
-  const notices = await f.api('/notifications', 'GET', undefined, recipient.token);
-  const request = notices.find(notice => notice.type === 'friend_request' && notice.sender === sender.id);
-  assert.ok(request);
-  await f.api('/friends/requests/' + request.id, 'POST', { accept: true }, recipient.token, 204);
-}
+import { acceptFriend, action, fixture, legal, profile, remoteTestUrl, state } from './support/platform-fixture.mjs';
 
 test('un servidor conserva salas y datos privados de los juegos tras reiniciar', async t => {
   const f = await fixture(t);
@@ -271,7 +192,7 @@ test('el perfil con correo puede iniciar sesión, guardar foto y revocar un solo
   const f = await fixture(t);
   const email = 'ana-' + Date.now() + '@example.test';
   const a = await f.api('/profile', 'POST', {
-    name: 'Ana Martín', email: '  ' + email.toUpperCase() + ' ', password: 'passphrase de prueba'
+    name: 'Ana Martín', email: '  ' + email.toUpperCase() + ' ', password: 'passphrase de prueba', ...legal
   });
   assert.equal(a.avatar, 'initials');
   await f.api('/profile/login', 'POST', { email, password: 'incorrecta' }, undefined, 401);
@@ -321,11 +242,11 @@ test('la URL y el token de Turso deben configurarse juntos', async () => {
 
 test('usuario único, invitaciones persistentes, limpieza de avisos y cierre de sesión por dispositivo', async t => {
   const f = await fixture(t);
-  const a = await f.api('/profile', 'POST', { name: 'Alba', username: 'Alba_23' });
+  const a = await f.api('/profile', 'POST', { name: 'Alba', username: 'Alba_23', ...legal });
   assert.equal(a.username, 'alba_23');
-  const duplicate = await f.api('/profile', 'POST', { name: 'Otra Alba', username: 'ALBA_23' }, undefined, 400);
+  const duplicate = await f.api('/profile', 'POST', { name: 'Otra Alba', username: 'ALBA_23', ...legal }, undefined, 400);
   assert.match(duplicate.error, /ya está en uso/);
-  const b = await f.api('/profile', 'POST', { name: 'Bruno', username: 'bruno_23' });
+  const b = await f.api('/profile', 'POST', { name: 'Bruno', username: 'bruno_23', ...legal });
   assert.equal((await f.api('/friends/search?username=%40BRUNO_23', 'GET', undefined, a.token)).id, b.id);
   await acceptFriend(f, a, b, '@BRUNO_23');
   assert.equal((await f.api('/friends', 'GET', undefined, a.token))[0].username, 'bruno_23');
@@ -414,11 +335,11 @@ test('Google valida la devolución, pide nombre de usuario y permite recuperar e
   }
   const ticket = await googleFlow();
   assert.deepEqual(await f.api('/auth/google/complete', 'POST', { ticket }), { status: 'username', name: 'Usuario Google' });
-  const request = { ticket, username: 'g_test', name: 'Usuario Google' };
+  const request = { ticket, username: 'g_test', name: 'Usuario Google', ...legal };
   const signedIn = await f.api('/auth/google/complete', 'POST', request);
   assert.equal(signedIn.account.username, 'g_test');
   const googleEmail = 'google-account-test@example.test';
-  const registration = { name: 'Duplicado', email: googleEmail, password: 'minueva-pass12' };
+  const registration = { name: 'Duplicado', email: googleEmail, password: 'minueva-pass12', ...legal };
   const duplicate = await f.api('/profile', 'POST', registration, undefined, 400);
   assert.match(duplicate.error, /Entra con Google/);
   const googleProfile = await f.api('/profile', 'GET', undefined, signedIn.account.token);

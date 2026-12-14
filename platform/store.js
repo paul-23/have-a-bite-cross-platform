@@ -84,6 +84,10 @@ const schema = `
       PRIMARY KEY (kind, endpoint)
     );
     CREATE INDEX IF NOT EXISTS subscriptions_profile ON subscriptions(profile);
+    CREATE TABLE IF NOT EXISTS consents (
+      profile TEXT PRIMARY KEY REFERENCES profiles(id), terms_version TEXT NOT NULL,
+      minimum_age INTEGER NOT NULL, accepted INTEGER NOT NULL, adult INTEGER
+    );
 `;
 
 export function usernameOf(value) {
@@ -162,16 +166,21 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
       await exec('PRAGMA foreign_keys = ON');
     }
     await databaseRequest(() => client.executeMultiple(schema));
-    for (const table of ['google_accounts', 'google_flows']) {
-      const hasEmail = async () => (await all('PRAGMA table_info(' + table + ')')).some(column => column.name === 'email');
-      if (!await hasEmail()) {
+    // Columnas añadidas después de la primera versión. ALTER TABLE es idempotente gracias a la comprobación previa.
+    for (const [table, column, type] of [
+      ['google_accounts', 'email', 'TEXT'], ['google_flows', 'email', 'TEXT'],
+      ['profiles', 'created', 'INTEGER'], ['profiles', 'last_seen', 'INTEGER']
+    ]) {
+      const hasColumn = async () => (await all('PRAGMA table_info(' + table + ')')).some(item => item.name === column);
+      if (!await hasColumn()) {
         try {
-          await exec('ALTER TABLE ' + table + ' ADD COLUMN email TEXT');
+          await exec('ALTER TABLE ' + table + ' ADD COLUMN ' + column + ' ' + type);
         } catch (error) {
-          if (!await hasEmail()) throw error;
+          if (!await hasColumn()) throw error;
         }
       }
     }
+    await exec('UPDATE profiles SET last_seen = ? WHERE last_seen IS NULL', Date.now());
     await databaseRequest(() => client.executeMultiple(`
       CREATE UNIQUE INDEX IF NOT EXISTS google_accounts_email ON google_accounts(email);
       CREATE TRIGGER IF NOT EXISTS credentials_email_owner BEFORE INSERT ON profile_credentials
@@ -192,6 +201,9 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
     notice.type, notice.text, notice.game, notice.room, notice.created);
   const inviteByRoom = (game, room) => sql("DELETE FROM notifications WHERE type = 'invite' AND game = ? AND room = ? RETURNING id, profile", game, room);
   const credentialsInsert = 'INSERT INTO profile_credentials VALUES (?, ?, ?)';
+  const consentUpsert = `INSERT INTO consents (profile, terms_version, minimum_age, accepted) VALUES (?, ?, ?, ?)
+    ON CONFLICT(profile) DO UPDATE SET terms_version = excluded.terms_version,
+      minimum_age = excluded.minimum_age, accepted = excluded.accepted`;
 
   const friendCode = value => String(value || '').trim();
   function findFriend(value) {
@@ -295,19 +307,27 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
         removed: removalIndex === undefined ? [] : results[removalIndex].rows
       };
     },
-    authenticate(secret) {
+    async authenticate(secret) {
       if (typeof secret !== 'string' || !/^[a-f0-9]{64}$/.test(secret)) return null;
       const hashed = hash(secret);
-      return get(profileSelect + ` WHERE p.id = COALESCE(
+      const row = await get(profileSelect.replace('SELECT p.id,', 'SELECT p.last_seen AS seen, p.id,') + ` WHERE p.id = COALESCE(
         (SELECT id FROM profiles WHERE secret = ?),
         (SELECT profile FROM profile_devices WHERE secret = ?))`, hashed, hashed);
+      if (!row) return null;
+      const { seen, ...profile } = row;
+      const now = Date.now();
+      // Basta con una precisión de horas para aplicar los plazos de conservación.
+      if (!seen || now - seen > 6 * 3_600_000) {
+        void exec('UPDATE profiles SET last_seen = ? WHERE id = ?', now, profile.id).catch(() => {});
+      }
+      return profile;
     },
     profile: id => get(profileWhere, id),
     profiles(ids) {
       if (!ids.length) return [];
       return all(profileSelect + ' WHERE p.id IN (' + ids.map(() => '?').join(',') + ')', ...ids);
     },
-    async saveProfile(id, { name, avatar = 'initials', username }, credentials, google) {
+    async saveProfile(id, { name, avatar = 'initials', username }, credentials, google, consent) {
       name = typeof name === 'string' ? name.trim() : '';
       if (!name || name.length > 36 || !avatars.includes(avatar)) throw Error('Escribe un nombre de hasta 36 caracteres.');
       if (username !== undefined) username = usernameOf(username);
@@ -316,7 +336,12 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
       const token = existing ? undefined : randomBytes(32).toString('hex');
       const statements = [existing
         ? sql('UPDATE profiles SET name = ?, avatar = ? WHERE id = ?', name, avatar, id)
-        : sql('INSERT INTO profiles VALUES (?, ?, ?, ?)', id, hash(token), name, avatar)];
+        : sql('INSERT INTO profiles (id, secret, name, avatar, created, last_seen) VALUES (?, ?, ?, ?, ?, ?)',
+          id, hash(token), name, avatar, Date.now(), Date.now())];
+      if (!existing) {
+        if (!consent) throw Error('Acepta los Términos y la Política de privacidad para continuar.');
+        statements.push(sql(consentUpsert, id, consent.version, consent.minimumAge, Date.now()));
+      }
       if (username) statements.push(sql(`INSERT INTO profile_handles VALUES (?, ?)
         ON CONFLICT(profile) DO UPDATE SET username = excluded.username`, id, username));
       if (credentials) statements.push(sql(credentialsInsert, id, credentials.email, credentials.password));
@@ -559,7 +584,99 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
     prune: now => batch([
       sql("DELETE FROM notifications WHERE created < ? AND type <> 'invite'", now - 30 * day),
       sql('DELETE FROM profile_links WHERE expires <= ?', now),
-      sql('DELETE FROM google_flows WHERE expires <= ?', now)
-    ])
+      sql('DELETE FROM google_flows WHERE expires <= ?', now),
+      // Las solicitudes de amistad sin respuesta caducan a los 90 días.
+      sql('DELETE FROM friend_requests WHERE created < ?', now - 90 * day)
+    ]),
+
+    consent: id => get('SELECT terms_version AS version, minimum_age AS minimumAge, accepted, adult FROM consents WHERE profile = ?', id),
+    saveConsent: (id, consent) => exec(consentUpsert, id, consent.version, consent.minimumAge, Date.now()),
+    async confirmAdult(id) {
+      const result = await exec('UPDATE consents SET adult = ? WHERE profile = ?', Date.now(), id);
+      if (!result.rowsAffected) throw Error('Acepta los Términos y la Política de privacidad para continuar.');
+    },
+
+    // Cierra la sesión en todos los dispositivos: invalida los tokens de dispositivo y el token original.
+    revokeAllDevices: id => batch([
+      sql('DELETE FROM profile_devices WHERE profile = ?', id),
+      sql('DELETE FROM profile_links WHERE profile = ?', id),
+      sql('UPDATE profiles SET secret = ? WHERE id = ?', hash(randomBytes(32)), id)
+    ]),
+
+    // Perfiles sin actividad desde `before` (para la purga opcional HAB_INACTIVE_DAYS).
+    inactiveProfiles: (before, limit = 20) =>
+      all('SELECT id FROM profiles WHERE last_seen < ? ORDER BY last_seen LIMIT ?', before, limit),
+
+    // Borra la cuenta y todo lo asociado en un único lote. Las claves foráneas no siempre se aplican
+    // (Turso no ejecuta el PRAGMA), así que cada tabla se limpia de forma explícita y en orden.
+    async deleteProfile(id) {
+      const invite = "type = 'invite' AND (key LIKE 'invite:%:%:' || ?1 OR key LIKE 'invite:%:%:' || ?1 || ':%')";
+      const statements = [
+        sql('DELETE FROM notifications WHERE ' + invite + ' RETURNING id, profile', id),
+        sql('DELETE FROM notifications WHERE profile = ?', id),
+        sql('DELETE FROM subscriptions WHERE profile = ?', id),
+        sql('DELETE FROM friend_requests WHERE sender = ?1 OR recipient = ?1', id),
+        sql('DELETE FROM friends WHERE profile = ?1 OR friend = ?1', id),
+        sql('UPDATE matches SET tournament = NULL WHERE tournament IN (SELECT code FROM tournaments WHERE owner = ?)', id),
+        sql('DELETE FROM members WHERE code IN (SELECT code FROM tournaments WHERE owner = ?)', id),
+        sql('DELETE FROM tournaments WHERE owner = ?', id),
+        sql('DELETE FROM members WHERE profile = ?', id),
+        // Las partidas quedan sin los resultados de esta persona; se eliminan las que se quedan vacías.
+        sql(`DELETE FROM matches WHERE id IN (SELECT match FROM results WHERE profile = ?1)
+          AND NOT EXISTS (SELECT 1 FROM results r WHERE r.match = matches.id AND r.profile <> ?1)`, id),
+        sql('DELETE FROM closed_results WHERE profile = ?', id),
+        sql('DELETE FROM results WHERE profile = ?', id),
+        sql('DELETE FROM profile_photos WHERE profile = ?', id),
+        sql('DELETE FROM profile_links WHERE profile = ?', id),
+        sql('DELETE FROM profile_devices WHERE profile = ?', id),
+        sql('DELETE FROM google_flows WHERE profile = ?', id),
+        sql('DELETE FROM google_accounts WHERE profile = ?', id),
+        sql('DELETE FROM profile_credentials WHERE profile = ?', id),
+        sql('DELETE FROM profile_handles WHERE profile = ?', id),
+        sql('DELETE FROM consents WHERE profile = ?', id),
+        sql('DELETE FROM profiles WHERE id = ?', id)
+      ];
+      const results = await batch(statements);
+      if (!results.at(-1).rowsAffected) throw Error('La cuenta ya no existe.');
+      return { removedInvitations: results[0].rows.map(({ id: notice, profile }) => ({ id: notice, profile })) };
+    },
+
+    // Copia de los datos de la cuenta (derecho de acceso y portabilidad). Sin hashes ni tokens.
+    async exportProfile(id) {
+      const [profile, dates, consent, credentials, google, friends, sent, received, stats, notices, subscriptions, tournaments, photo, devices] = await Promise.all([
+        get(profileWhere, id),
+        get('SELECT created, last_seen AS lastSeen FROM profiles WHERE id = ?', id),
+        get('SELECT terms_version AS version, minimum_age AS minimumAge, accepted, adult FROM consents WHERE profile = ?', id),
+        get('SELECT email FROM profile_credentials WHERE profile = ?', id),
+        get('SELECT email FROM google_accounts WHERE profile = ?', id),
+        all(profileSelect + ' JOIN friends fr ON fr.friend = p.id WHERE fr.profile = ? ORDER BY p.name COLLATE NOCASE', id),
+        all('SELECT r.id, r.recipient, r.created FROM friend_requests r WHERE r.sender = ?', id),
+        all('SELECT r.id, r.sender, r.created FROM friend_requests r WHERE r.recipient = ?', id),
+        all(`SELECT m.id AS match, m.game, m.tournament, r.won, r.eligible,
+            EXISTS (SELECT 1 FROM closed_results c WHERE c.match = r.match AND c.profile = r.profile) AS closed
+          FROM results r JOIN matches m ON m.id = r.match WHERE r.profile = ?`, id),
+        all('SELECT id, type, text, game, room, created, read FROM notifications WHERE profile = ? ORDER BY created DESC', id),
+        all('SELECT kind, data FROM subscriptions WHERE profile = ?', id),
+        all('SELECT t.code, t.name, t.owner = ?1 AS organizer, t.ended FROM tournaments t JOIN members m ON m.code = t.code WHERE m.profile = ?1', id),
+        get('SELECT version FROM profile_photos WHERE profile = ?', id),
+        get('SELECT count(*) AS count FROM profile_devices WHERE profile = ?', id)
+      ]);
+      if (!profile) throw Error('La cuenta ya no existe.');
+      return {
+        exportedAt: new Date().toISOString(),
+        profile: { ...profile, created: dates?.created ?? null, lastSeen: dates?.lastSeen ?? null },
+        consent: consent ?? null,
+        email: credentials?.email ?? null,
+        google: google ? { linked: true, email: google.email ?? null } : { linked: false },
+        photo: photo ? { version: photo.version, note: 'Se descarga desde /api/photo/' + id + '/' + photo.version } : null,
+        signedInDevices: devices?.count ?? 0,
+        friends, friendRequests: { sent, received }, matches: stats, notifications: notices,
+        pushSubscriptions: subscriptions.map(({ kind, data }) => {
+          const { language } = JSON.parse(data || '{}');
+          return { kind, language: language ?? null };
+        }),
+        tournaments
+      };
+    }
   };
 }
