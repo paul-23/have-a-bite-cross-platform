@@ -12,6 +12,7 @@ import { openStore, avatars, StorageError } from './store.js';
 import { createPush, webSubscription } from './push.js';
 import { webPushReason } from './web-push.js';
 import { createGoogleAuth } from './google-auth.js';
+import { createAppleAuth } from './apple-auth.js';
 import { mountRooms } from './rooms.js';
 import { legalConfig, requireConsent, termsVersion } from './legal.js';
 import { commonPassword, createLimiter, createLoginGuard, socketAddress } from './limits.js';
@@ -32,13 +33,13 @@ function isPhoto(input) {
 export async function createPlatform({
   filename = process.env.HAB_DB || join(root, 'data/have-a-bite.sqlite'),
   databaseUrl = process.env.TURSO_DATABASE_URL, databaseToken = process.env.TURSO_AUTH_TOKEN,
-  retentionMs, seatGraceMs, tournamentsEnabled = false, onStorageFailure, googleOptions, inactiveAfterDays, adminProfiles
+  retentionMs, seatGraceMs, tournamentsEnabled = false, onStorageFailure, googleOptions, appleOptions, inactiveAfterDays, adminProfiles
 } = {}) {
   const app = express();
   const server = createServer(app);
   const io = new Server(server, { maxHttpBufferSize: 32_768 });
   const store = await openStore(filename, { databaseUrl, databaseToken });
-  let rooms, push, google;
+  let rooms, push, google, apple;
   app.disable('x-powered-by');
   if (process.env.HAB_TRUST_PROXY === '1') app.set('trust proxy', 1);
   else if (process.env.RENDER) {
@@ -86,6 +87,7 @@ export async function createPlatform({
   try {
     push = createPush(store);
     google = createGoogleAuth(store, googleOptions);
+    apple = createAppleAuth(store, appleOptions);
     rooms = await mountRooms(io, store, notify, { retentionMs, seatGraceMs, tournamentsEnabled, onStorageFailure, allowConnection,
       removeNotice: ({ id, profile }) => platform.to(profile).emit('notificationRemoved', id),
       onReport: report => submitReport(report)
@@ -144,12 +146,12 @@ export async function createPlatform({
     res.set({ 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' });
     res.type('image/webp').send(Buffer.from(photo.contents));
   }));
-  api.get('/config', (_req, res) => res.json({ avatars, push: push.config, google: !!google, legal: legalConfig() }));
+  api.get('/config', (_req, res) => res.json({ avatars, push: push.config, google: !!google, apple: !!apple, legal: legalConfig() }));
   api.use(asynchronous(async (req, res, next) => {
     const token = req.get('Authorization')?.match(/^Bearer (.+)$/)?.[1];
     req.profile = await store.authenticate(token);
     req.profileToken = token;
-    if (!req.profile && !(req.method === 'POST' && ['/profile', '/profile/claim', '/profile/login', '/auth/google/start', '/auth/google/complete'].includes(req.path) && !token)) {
+    if (!req.profile && !(req.method === 'POST' && ['/profile', '/profile/claim', '/profile/login', '/auth/google/start', '/auth/google/complete', '/auth/apple/start', '/auth/apple/complete'].includes(req.path) && !token)) {
       return res.status(401).json({ error: 'Necesitas un perfil válido.' });
     }
     if (req.body !== null && (Array.isArray(req.body) || typeof req.body !== 'object')) req.body = {};
@@ -182,14 +184,29 @@ export async function createPlatform({
     if (!google) return res.status(503).json({ error: 'Google aún no está configurado en este servidor.' });
     res.json(await google.complete(req.body || {}, req.profile?.id));
   }));
-  app.get('/auth/google/callback', asynchronous(async (req, res) => {
-    const ok = google && await google.callback(req.query);
-    const message = ok ? 'Google ha confirmado tu identidad.' : 'No se pudo completar el acceso con Google.';
+  function providerPage(res, ok, message) {
     res.status(ok ? 200 : 400).set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
       'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'" }).type('html').send(
       `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
       <title>Have a Bite</title><style>body{margin:8vh auto;padding:24px;max-width:30rem;background:#151322;color:#faf7ff;font:18px system-ui}</style>
       <h1>${message}</h1><p>Cierra esta pestaña y vuelve a Have a Bite.</p></html>`);
+  }
+  app.get('/auth/google/callback', asynchronous(async (req, res) => {
+    const ok = google && await google.callback(req.query);
+    providerPage(res, ok, ok ? 'Google ha confirmado tu identidad.' : 'No se pudo completar el acceso con Google.');
+  }));
+  // Apple devuelve el resultado con un POST de formulario (response_mode=form_post).
+  app.post('/auth/apple/callback', express.urlencoded({ extended: false, limit: '16kb' }), asynchronous(async (req, res) => {
+    const ok = apple && await apple.callback(req.body);
+    providerPage(res, ok, ok ? 'Apple ha confirmado tu identidad.' : 'No se pudo completar el acceso con Apple.');
+  }));
+  api.post('/auth/apple/start', limitAccount, asynchronous(async (req, res) => {
+    if (!apple) return res.status(503).json({ error: 'Apple aún no está configurado en este servidor.' });
+    res.json(await apple.start(req.profile?.id));
+  }));
+  api.post('/auth/apple/complete', asynchronous(async (req, res) => {
+    if (!apple) return res.status(503).json({ error: 'Apple aún no está configurado en este servidor.' });
+    res.json(await apple.complete(req.body || {}, req.profile?.id));
   }));
   const credentials = async body => {
     const email = emailAddress(body.email);
@@ -263,11 +280,13 @@ export async function createPlatform({
   }));
   api.get('/profile', asynchronous(async (req, res) => {
     const { id } = req.profile;
-    const [profile, email, stats, active, googleLinked, consent] = await Promise.all([
-      store.profile(id), store.profileEmail(id), store.stats(id), rooms.activeRooms(id), store.profileGoogle(id), store.consent(id)
+    const [profile, email, stats, active, googleLinked, consent, appleLinked] = await Promise.all([
+      store.profile(id), store.profileEmail(id), store.stats(id), rooms.activeRooms(id), store.profileGoogle(id), store.consent(id),
+      store.profileApple(id)
     ]);
     res.json({
       ...profile, email, google: !!googleLinked, googleEmail: googleLinked?.email ?? null, stats, rooms: active,
+      apple: !!appleLinked, appleEmail: appleLinked?.email ?? null,
       legal: { accepted: consent?.version ?? null, current: termsVersion, adult: !!consent?.adult }
     });
   }));
@@ -295,6 +314,9 @@ export async function createPlatform({
     }
   }
   async function deleteAccount(id) {
+    // Apple exige revocar el acceso de Sign in with Apple al borrar la cuenta (guideline 5.1.1(v)).
+    const appleLinked = apple && await store.profileApple(id);
+    if (appleLinked?.refreshToken) await apple.revoke(appleLinked.refreshToken);
     await rooms.removeProfile(id);
     const { removedInvitations } = await store.deleteProfile(id);
     for (const { id: notice, profile } of removedInvitations) platform.to(profile).emit('notificationRemoved', notice);

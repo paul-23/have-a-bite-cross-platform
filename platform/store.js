@@ -95,6 +95,14 @@ const schema = `
       details TEXT, content TEXT, created INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'open', note TEXT, resolved INTEGER
     );
     CREATE INDEX IF NOT EXISTS reports_status ON reports(status, created);
+    CREATE TABLE IF NOT EXISTS apple_accounts (
+      subject TEXT PRIMARY KEY NOT NULL, profile TEXT UNIQUE NOT NULL REFERENCES profiles(id), email TEXT, refresh_token TEXT
+    );
+    CREATE TABLE IF NOT EXISTS apple_flows (
+      state TEXT PRIMARY KEY, ticket TEXT UNIQUE NOT NULL, nonce TEXT NOT NULL, profile TEXT REFERENCES profiles(id),
+      expires INTEGER NOT NULL, callback INTEGER NOT NULL DEFAULT 0, subject TEXT, name TEXT, email TEXT,
+      refresh_token TEXT, error TEXT
+    );
     CREATE TABLE IF NOT EXISTS consents (
       profile TEXT PRIMARY KEY REFERENCES profiles(id), terms_version TEXT NOT NULL,
       minimum_age INTEGER NOT NULL, accepted INTEGER NOT NULL, adult INTEGER
@@ -354,7 +362,7 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
       if (!ids.length) return [];
       return all(profileSelect + ' WHERE p.id IN (' + ids.map(() => '?').join(',') + ')', ...ids);
     },
-    async saveProfile(id, { name, avatar = 'initials', username }, credentials, google, consent) {
+    async saveProfile(id, { name, avatar = 'initials', username }, credentials, google, consent, linked = () => []) {
       name = typeof name === 'string' ? name.trim() : '';
       if (!name || name.length > 36 || !avatars.includes(avatar)) throw Error('Escribe un nombre de hasta 36 caracteres.');
       requireCleanName(name);
@@ -383,10 +391,54 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
           sql('DELETE FROM google_flows WHERE ticket = ?', ticket)
         );
       }
+      statements.push(...linked(id));
       const result = await saveAccount([...statements, sql(profileWhere, id)], id, credentials, username);
       return { ...result.at(-1).rows[0], ...(token ? { token } : {}) };
     },
     googleAccount: subject => get('SELECT profile FROM google_accounts WHERE subject = ?', subject),
+
+    // Sign in with Apple (AUDITORIA.md T-10). Mismo esquema que Google: flujo de un solo uso y caducidad de 10 minutos.
+    startApple: ({ state, ticket, nonce, profile, expires }) => exec(`
+      INSERT INTO apple_flows (state, ticket, nonce, profile, expires) VALUES (?, ?, ?, ?, ?)`,
+      hash(state), hash(ticket), nonce, profile ?? null, expires),
+    async claimAppleCallback(state) {
+      return (await exec(`UPDATE apple_flows SET callback = 1
+        WHERE state = ? AND callback = 0 AND expires > ? RETURNING nonce`, hash(state), Date.now())).rows[0];
+    },
+    finishAppleCallback: (state, { subject = null, name = null, email = null, refreshToken = null, error = null }) => exec(
+      'UPDATE apple_flows SET subject = ?, name = ?, email = ?, refresh_token = ?, error = ? WHERE state = ?',
+      subject, name, email, refreshToken, error, hash(state)),
+    appleFlow: ticket => get('SELECT profile, subject, name, email, refresh_token AS refreshToken, error FROM apple_flows WHERE ticket = ? AND expires > ?',
+      hash(ticket), Date.now()),
+    appleAccount: subject => get('SELECT profile FROM apple_accounts WHERE subject = ?', subject),
+    profileApple: id => get('SELECT email, refresh_token AS refreshToken FROM apple_accounts WHERE profile = ?', id),
+    // Sentencias para crear la vinculación dentro del mismo lote que el alta del perfil.
+    appleLink: (ticket, { subject, email, refreshToken }) => id => [
+      sql('INSERT INTO apple_accounts (subject, profile, email, refresh_token) VALUES (?, ?, ?, ?)', subject, id, email ?? null, refreshToken ?? null),
+      sql('DELETE FROM apple_flows WHERE ticket = ?', hash(ticket))
+    ],
+    async linkApple(ticket, profile, flow) {
+      const [inserted] = await batch([
+        sql(`INSERT INTO apple_accounts (subject, profile, email, refresh_token)
+          SELECT subject, ?, email, refresh_token FROM apple_flows WHERE ticket = ? AND subject = ? AND expires > ?
+          ON CONFLICT(subject) DO NOTHING`, profile, hash(ticket), flow.subject, Date.now()),
+        sql('DELETE FROM apple_flows WHERE ticket = ?', hash(ticket))
+      ]);
+      if (!inserted.rowsAffected) throw Error('Ese acceso de Apple ya está vinculado a otro perfil.');
+    },
+    async signInApple(ticket, profile, flow) {
+      const secret = randomBytes(32).toString('hex');
+      const [created, , , result] = await batch([
+        sql(`INSERT INTO profile_devices (secret, profile)
+          SELECT ?, ? FROM apple_flows WHERE ticket = ? AND subject = ? AND expires > ?`, hash(secret), profile, hash(ticket), flow.subject, Date.now()),
+        sql('UPDATE apple_accounts SET refresh_token = coalesce(?, refresh_token), email = coalesce(?, email) WHERE subject = ?',
+          flow.refreshToken ?? null, flow.email ?? null, flow.subject),
+        sql('DELETE FROM apple_flows WHERE ticket = ?', hash(ticket)),
+        sql(profileWhere, profile)
+      ]);
+      if (!created.rowsAffected) throw Error('La solicitud de Apple ya se ha usado o ha caducado.');
+      return { ...result.rows[0], token: secret };
+    },
     profileGoogle: id => get('SELECT email FROM google_accounts WHERE profile = ?', id),
     startGoogle: ({ state, ticket, verifier, profile, expires }) => exec(`
       INSERT INTO google_flows (state, ticket, verifier, profile, expires) VALUES (?, ?, ?, ?, ?)`,
@@ -620,6 +672,7 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
       sql("DELETE FROM notifications WHERE created < ? AND type <> 'invite'", now - 30 * day),
       sql('DELETE FROM profile_links WHERE expires <= ?', now),
       sql('DELETE FROM google_flows WHERE expires <= ?', now),
+      sql('DELETE FROM apple_flows WHERE expires <= ?', now),
       // Las solicitudes de amistad sin respuesta caducan a los 90 días.
       sql('DELETE FROM friend_requests WHERE created < ?', now - 90 * day),
       // Los reportes resueltos se conservan un año para poder revisar casos repetidos.
@@ -668,6 +721,8 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
         sql('DELETE FROM profile_devices WHERE profile = ?', id),
         sql('DELETE FROM google_flows WHERE profile = ?', id),
         sql('DELETE FROM google_accounts WHERE profile = ?', id),
+        sql('DELETE FROM apple_flows WHERE profile = ?', id),
+        sql('DELETE FROM apple_accounts WHERE profile = ?', id),
         sql('DELETE FROM profile_credentials WHERE profile = ?', id),
         sql('DELETE FROM profile_handles WHERE profile = ?', id),
         sql('DELETE FROM consents WHERE profile = ?', id),
@@ -767,9 +822,10 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
         get('SELECT version FROM profile_photos WHERE profile = ?', id),
         get('SELECT count(*) AS count FROM profile_devices WHERE profile = ?', id)
       ]);
-      const [blocked, reportsSent] = await Promise.all([
+      const [blocked, reportsSent, apple] = await Promise.all([
         all(profileSelect + ' JOIN blocks b ON b.blocked = p.id WHERE b.profile = ?', id),
-        all('SELECT id, kind, reason, details, created, status FROM reports WHERE reporter = ?', id)
+        all('SELECT id, kind, reason, details, created, status FROM reports WHERE reporter = ?', id),
+        get('SELECT email FROM apple_accounts WHERE profile = ?', id)
       ]);
       if (!profile) throw Error('La cuenta ya no existe.');
       return {
@@ -778,6 +834,7 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
         consent: consent ?? null,
         email: credentials?.email ?? null,
         google: google ? { linked: true, email: google.email ?? null } : { linked: false },
+        apple: apple ? { linked: true, email: apple.email ?? null } : { linked: false },
         photo: photo ? { version: photo.version, note: 'Se descarga desde /api/photo/' + id + '/' + photo.version } : null,
         signedInDevices: devices?.count ?? 0,
         friends, friendRequests: { sent, received }, matches: stats, notifications: notices,

@@ -377,43 +377,50 @@ if (client) {
     connectInbox();
     await render('profile', pendingFriend ? 'friends' : 'activity');
   }
-  async function googleButton(parent, linking = false) {
-    if (!(await setup)?.google || !parent.isConnected) return;
-    const start = button(linking ? tr('Vincular Google') : tr('Continuar con Google'), async () => {
+  // Acceso con Google o con Apple (AUDITORIA.md T-10): el mismo flujo con ticket para los dos proveedores.
+  const providerLabels = {
+    google: { name: 'Google', start: tr('Continuar con Google'), link: tr('Vincular Google'), open: tr('Abrir Google'), done: tr('Google vinculado.'), mark: 'G' },
+    apple: { name: 'Apple', start: tr('Continuar con Apple'), link: tr('Vincular Apple'), open: tr('Abrir Apple'), done: tr('Apple vinculado.'), mark: '' }
+  };
+  const googleButton = (parent, linking = false) => providerButton(parent, 'google', linking);
+  async function providerButton(parent, provider, linking = false) {
+    const labels = providerLabels[provider];
+    if (!(await setup)?.[provider] || !parent.isConnected) return;
+    const start = button(linking ? labels.link : labels.start, async () => {
       const popup = mobile.isNative ? null : window.open('', '_blank', 'popup,width=500,height=680');
       if (popup) popup.opener = null;
       start.disabled = true;
       let flow;
       try {
-        flow = await client.api('/auth/google/start', 'POST');
+        flow = await client.api('/auth/' + provider + '/start', 'POST');
         googleFlow = flow;
         if (mobile.isNative) await mobile.open(flow.url);
         else if (popup) popup.location.replace(flow.url);
         else {
-          const link = element('a', tr('Abrir Google'), 'profile-google-link');
+          const link = element('a', labels.open, 'profile-google-link');
           link.href = flow.url;
           link.target = '_blank';
           link.rel = 'noopener noreferrer';
           start.after(link);
         }
-        status(tr('Completa el acceso en Google y vuelve aquí.'));
+        status(provider === 'apple' ? tr('Completa el acceso en Apple y vuelve aquí.') : tr('Completa el acceso en Google y vuelve aquí.'));
         const deadline = Date.now() + 590_000;
         while (dialog.open && googleFlow === flow && Date.now() < deadline) {
           await new Promise(resolve => setTimeout(resolve, 2200));
           if (!dialog.open || googleFlow !== flow) return;
-          const result = await client.api('/auth/google/complete', 'POST', { ticket: flow.ticket });
+          const result = await client.api('/auth/' + provider + '/complete', 'POST', { ticket: flow.ticket });
           if (result.status === 'pending') continue;
           popup?.close();
           if (result.status === 'linked') {
-            remember({ google: true });
+            remember({ [provider]: true });
             await render('profile', 'account');
-            status(tr('Google vinculado.'));
+            status(labels.done);
           } else if (result.status === 'signed-in') await entered(result.account);
           else {
             const registration = element('div', undefined, 'profile-google-registration');
             registration.append(element('h3', tr('Elige tu nombre de usuario')), form(tr('Terminar registro'),
               [nameField(result.name || ''), handleField(''), ...consentFields()], async data => {
-                const complete = await client.api('/auth/google/complete', 'POST', { ...withConsent(data), ticket: flow.ticket });
+                const complete = await client.api('/auth/' + provider + '/complete', 'POST', { ...withConsent(data), ticket: flow.ticket });
                 await entered(complete.account);
               }));
             const accessPane = parent.closest('.account-view');
@@ -428,8 +435,8 @@ if (client) {
         popup?.close();
         start.disabled = false;
       }
-    }, 'profile-google');
-    const mark = element('span', 'G');
+    }, 'profile-google profile-' + provider);
+    const mark = element('span', labels.mark);
     mark.setAttribute('aria-hidden', 'true');
     start.prepend(mark);
     parent.append(start);
@@ -475,7 +482,7 @@ if (client) {
     parent.classList.add('profile-access');
     parent.append(intro, providers, fields, footer);
     change(mode);
-    void googleButton(providers);
+    void providerButton(providers, 'apple').then(() => googleButton(providers));
   }
   async function enteredFrom(path, data) {
     await entered(await client.api(path, 'POST', data));
@@ -587,6 +594,12 @@ if (client) {
       access.append(provider);
       void googleButton(provider, true);
     }
+    if (account.apple) access.append(element('p', account.appleEmail ? 'Apple · ' + account.appleEmail : tr('Apple vinculado'), 'profile-email'));
+    else {
+      const appleMethod = element('div', undefined, 'account-google-method');
+      access.append(appleMethod);
+      void providerButton(appleMethod, 'apple', true);
+    }
     if (account.email) access.append(element('p', tr('Correo · ') + account.email, 'profile-email'));
     else access.append(details(account.google ? tr('Añadir contraseña') : tr('Vincular un correo'),
       form(tr('Guardar acceso'), [emailField(account.googleEmail || ''), passwordField(true)], async data => {
@@ -610,7 +623,7 @@ if (client) {
     }), pairing));
     showDataControls(parent);
     parent.append(button(tr('Cerrar sesión'), async () => {
-      if (!account.email && !account.google && !window.confirm(
+      if (!account.email && !account.google && !account.apple && !window.confirm(
         tr('Este perfil solo se puede recuperar desde otro dispositivo vinculado. ¿Cerrar sesión en este dispositivo?')
       )) return;
       if (client.get('push')) await mobile.disableNotices().catch(() => {});

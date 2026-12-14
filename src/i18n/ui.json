@@ -1677,5 +1677,18 @@
   "Has creado muchas salas seguidas. Espera unos minutos.": ["Has creat moltes sales seguides. Espera uns minuts.", "You have created many rooms in a row. Wait a few minutes."],
   "Se necesitan todos los jugadores conectados.": ["Cal que tots els jugadors estiguin connectats.", "All players need to be connected."],
   "Despertando el servidor…": ["Despertant el servidor…", "Waking up the server…"],
-  "Despertando el servidor… La primera conexión puede tardar hasta un minuto.": ["Despertant el servidor… La primera connexió pot trigar fins a un minut.", "Waking up the server… The first connection can take up to a minute."]
+  "Despertando el servidor… La primera conexión puede tardar hasta un minuto.": ["Despertant el servidor… La primera connexió pot trigar fins a un minut.", "Waking up the server… The first connection can take up to a minute."],
+  "Continuar con Apple": ["Continua amb Apple", "Continue with Apple"],
+  "Vincular Apple": ["Vincula Apple", "Link Apple"],
+  "Abrir Apple": ["Obre Apple", "Open Apple"],
+  "Apple vinculado.": ["Apple vinculat.", "Apple linked."],
+  "Apple vinculado": ["Apple vinculat", "Apple linked"],
+  "Completa el acceso en Apple y vuelve aquí.": ["Completa l'accés a Apple i torna aquí.", "Finish signing in with Apple and come back here."],
+  "Apple aún no está configurado en este servidor.": ["Apple encara no està configurat en aquest servidor.", "Apple isn't set up on this server yet."],
+  "Solicitud de Apple no válida.": ["Sol·licitud d'Apple no vàlida.", "Invalid Apple request."],
+  "La solicitud de Apple ya se ha usado o ha caducado.": ["La sol·licitud d'Apple ja s'ha fet servir o ha caducat.", "The Apple request has already been used or has expired."],
+  "No se pudo completar el acceso con Apple. Vuelve a intentarlo.": ["No s'ha pogut completar l'accés amb Apple. Torna-ho a provar.", "Signing in with Apple couldn't be completed. Please try again."],
+  "Ese acceso de Apple ya está vinculado a otro perfil.": ["Aquest accés d'Apple ja està vinculat a un altre perfil.", "That Apple sign-in is already linked to another profile."],
+  "Este perfil ya está vinculado a Apple.": ["Aquest perfil ja està vinculat a Apple.", "This profile is already linked to Apple."],
+  "Ese correo ya tiene un perfil. Entra con él y vincula Apple desde Perfil → Cuenta.": ["Aquest correu ja té un perfil. Entra-hi i vincula Apple des de Perfil → Compte.", "That email already has a profile. Sign in with it and link Apple from Profile → Account."]
 }
