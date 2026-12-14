@@ -24,50 +24,62 @@ function score(player) {
   return { base, factor, bonus, rainbow, points };
 }
 
+const turnMs = 24_000;
+const rescueMs = 12_000;
+const recapMs = 6500;
+
 function endRound(room, now) {
   for (const player of room.players) player.score += score(player).points;
   room.phase = 'result';
-  room.deadline = now + 6500;
-  room.pendingCards = [];
+  room.deadline = now + recapMs;
   room.effect = null;
 }
 
-function recipients(room, effect) {
-  return room.players.filter(player => active(player) && (effect !== 'life' || !player.line.includes('life')));
+function advance(room, now) {
+  if (room.phase !== 'deal') return;
+  if (room.effect) {
+    room.deadline = now + rescueMs;
+    return;
+  }
+  if (!room.players.some(active)) return endRound(room, now);
+  while (!active(room.players[room.turn])) room.turn = (room.turn + 1) % room.players.length;
+  room.deadline = now + turnMs;
 }
 
-function assign(room, player) {
-  const { card } = room.effect;
-  room.effect = null;
-  if (card === 'triple') room.pendingCards.unshift({ id: player.id, count: 3 });
-  else if (card === 'freeze') player.out = 'freeze';
-  else player.line.push('life');
-  room.message = actionNames[card] + ' para ' + player.name + '.';
+function repeat(room, player, number) {
+  player.line.push(number);
+  player.out = 'repeat';
+  room.message = player.name + ' repite el ' + number + ' y pierde la ronda.';
 }
 
 function take(room, player, count, now) {
-  const effects = [];
+  const values = [];
   for (let i = 0; i < count; i++) {
     if (!room.stock.length) room.stock = shuffled(room.discard.splice(0));
     const card = room.stock.pop();
+    if (Object.hasOwn(actionNames, card)) {
+      // A held card stays out of the discard pile until it is spent.
+      player.wilds.push(card);
+      values.push('comodín');
+      continue;
+    }
     room.used.push(card);
-    room.message = player.name + ' recibe ' + (actionNames[card] ?? card) + '.';
-    if (card === 'life' && !player.line.includes('life')) {
-      player.line.push(card);
-    } else if (Object.hasOwn(actionNames, card)) {
-      effects.push({ id: player.id, card });
-    } else if (Number.isInteger(card) && player.line.includes(card)) {
+    if (Number.isInteger(card) && player.line.includes(card)) {
       const life = player.line.indexOf('life');
-      if (life < 0) {
-        player.line.push(card);
-        player.out = 'repeat';
-        room.message = player.name + ' repite el ' + card + ' y pierde la ronda.';
+      if (life >= 0) {
+        player.line.splice(life, 1);
+        values.push(card + ' (vida usada)');
+      } else if (player.wilds.includes('life')) {
+        room.effect = { id: player.id, number: card, remaining: count - i - 1 };
+        room.message = player.name + ' ha repetido el ' + card + '.';
+        return;
+      } else {
+        repeat(room, player, card);
         return;
       }
-      player.line.splice(life, 1);
-      room.message = 'Vida extra salva a ' + player.name + ' del ' + card + ' repetido.';
     } else {
       player.line.push(card);
+      values.push(card === 'eco' ? 'Eco' : card);
       if (score(player).rainbow) {
         room.message = player.name + ' completa el espectro y suma 15 puntos extra.';
         endRound(room, now);
@@ -75,29 +87,7 @@ function take(room, player, count, now) {
       }
     }
   }
-  room.pendingCards.unshift(...effects);
-}
-
-// Interleave the initial deal and any chained actions, including a triple within a triple.
-function advance(room, now) {
-  room.deadline = now + 24000;
-  while (room.phase === 'deal' && room.pendingCards.length) {
-    const task = room.pendingCards.shift();
-    const owner = room.players.find(player => player.id === task.id);
-    if (!active(owner)) continue;
-    if (task.count) {
-      take(room, owner, task.count, now);
-      continue;
-    }
-    const options = recipients(room, task.card);
-    if (!options.length) continue;
-    room.effect = task;
-    if (options.length > 1) return;
-    assign(room, options[0]);
-  }
-  if (room.phase === 'result') return;
-  if (!room.players.some(active)) return endRound(room, now);
-  while (!active(room.players[room.turn])) room.turn = (room.turn + 1) % room.players.length;
+  room.message = player.name + ' recibe ' + values.join(' · ') + '.';
 }
 
 function begin(room, now) {
@@ -107,50 +97,112 @@ function begin(room, now) {
   room.round++;
   room.phase = 'deal';
   room.effect = null;
+  room.delivery = null;
   for (const player of room.players) Object.assign(player, { line: [], out: null });
-  room.pendingCards = room.players.map((_, i) => ({
-    id: room.players[(room.turn + i) % room.players.length].id, count: 1
-  }));
+  for (let i = 0; i < room.players.length; i++) {
+    take(room, room.players[(room.turn + i) % room.players.length], 1, now);
+  }
+  room.message = 'Reparto inicial · Una carta por persona';
   advance(room, now);
 }
 
-function decide(room, player, { move, targetId }, now) {
-  check(room.phase === 'deal' && now < room.deadline);
+function spend(room, player, card) {
+  const index = player.wilds.indexOf(card);
+  check(index !== -1, 'Ese comodín ya no está en tu mano.');
+  player.wilds.splice(index, 1);
+  room.used.push(card);
+}
+
+function resolveRepeat(room, player, save, now) {
+  const { number, remaining } = room.effect;
+  if (save) spend(room, player, 'life');
+  room.effect = null;
+  room.delivery = null;
+  if (!save) repeat(room, player, number);
+  else if (remaining) take(room, player, remaining, now);
+  else room.message = player.name + ' usa Vida extra y descarta el ' + number + '.';
+  advance(room, now);
+}
+
+function playWild(room, player, card, targetId, now) {
+  check(typeof card === 'string' && Object.hasOwn(actionNames, card));
+  const recipient = room.players.find(other => other.id === targetId);
+  check(recipient && active(recipient), 'Elige a alguien que siga en juego.');
+  check(card !== 'life' || !recipient.line.includes('life'), 'Ya tiene una vida activa.');
+  spend(room, player, card);
+  room.delivery = { from: player.id, to: targetId, card, at: now };
+  room.message = player.name + ' entrega ' + actionNames[card] + ' a ' + recipient.name + '.';
+  if (card === 'triple') take(room, recipient, 3, now);
+  else if (card === 'freeze') recipient.out = 'freeze';
+  else recipient.line.push('life');
+}
+
+function decide(room, player, { move, card, targetId }, now) {
+  check(room.phase === 'deal' && now < room.deadline && active(player));
   if (room.effect) {
-    check(room.effect.id === player.id && move === 'target');
-    const chosen = recipients(room, room.effect.card).find(item => item.id === targetId);
-    check(chosen, 'Elige a alguien que siga en juego.');
-    assign(room, chosen);
+    check(room.effect.id === player.id && (move === 'save' || move === 'decline'), 'Hay un repetido por resolver.');
+    return resolveRepeat(room, player, move === 'save', now);
+  }
+  const actor = room.players[room.turn];
+  if (move === 'play') {
+    playWild(room, player, card, targetId, now);
+    // An interruption by another player must not restart the active player's clock.
+    if (room.phase === 'deal' && player !== actor && active(actor) && !room.effect) return;
   } else {
-    check(room.players[room.turn] === player && active(player));
-    check(move === 'hit' || move === 'stay' && player.line.length, 'Pide una carta primero.');
+    check(player === actor, 'Espera a tu turno para pedir cartas.');
+    check(move === 'hit' || move === 'stay');
+    room.delivery = null;
     if (move === 'stay') {
       player.out = 'stay';
       room.message = player.name + ' se planta con ' + score(player).points + ' puntos.';
-    } else room.pendingCards.push({ id: player.id, count: 1 });
-    room.turn = (room.turn + 1) % room.players.length;
+    } else take(room, player, 1, now);
   }
   advance(room, now);
+}
+
+// Migrate saved games paused during the automatic distribution of action cards.
+export function restoreDeal(room, now) {
+  if (room.mode !== 'deal' || !room.pendingCards) return;
+  for (const player of room.players) player.wilds = [];
+  const tasks = [room.effect, ...room.pendingCards].filter(Boolean);
+  delete room.pendingCards;
+  room.effect = null;
+  for (const task of tasks) {
+    const owner = room.players.find(player => player.id === task.id);
+    if (!owner || !active(owner)) continue;
+    if (task.count) take(room, owner, task.count, now);
+    else {
+      const index = room.used.indexOf(task.card);
+      if (index < 0) continue;
+      room.used.splice(index, 1);
+      owner.wilds.push(task.card);
+    }
+  }
+  if (tasks.length) {
+    if (room.pausedAt) room.pausedAt = now;
+    room.message = 'Reparto reanudado · Los comodines están en tu mano.';
+    advance(room, now);
+  }
 }
 
 export const spectrumDeal = {
   start(room) {
     Object.assign(room, { round: 0, stock: makeDeck(), discard: [], used: [] });
-    for (const player of room.players) player.score = 0;
+    for (const player of room.players) Object.assign(player, { score: 0, wilds: [] });
     begin(room, Date.now());
   },
   decide,
-  view(room) {
+  view(room, player) {
     return {
       mode: 'deal', round: room.round, target, remaining: room.stock.length, message: room.message,
       actor: room.phase === 'deal' ? room.effect?.id ?? room.players[room.turn].id : null,
-      power: room.effect?.card, targets: room.effect ? recipients(room, room.effect.card).map(item => item.id) : [],
-      rows: room.players.map(player => ({ id: player.id, line: player.line, out: player.out, ...score(player) })),
+      wilds: player.wilds, rescue: room.effect, delivery: room.delivery,
+      rows: room.players.map(item => ({ id: item.id, line: item.line, out: item.out, ...score(item) })),
       deadline: room.deadline, serverNow: Date.now()
     };
   },
   tick(room, now) {
-    if (!room.deadline || now < room.deadline) return false;
+    if (room.pausedAt || !room.deadline || now < room.deadline) return false;
     if (room.phase === 'result') {
       if (room.players.some(player => player.score >= target)) {
         room.phase = 'finished';
@@ -159,13 +211,13 @@ export const spectrumDeal = {
     } else if (room.phase === 'deal') {
       if (room.effect) {
         const owner = room.players.find(player => player.id === room.effect.id);
-        const options = recipients(room, room.effect.card);
-        decide(room, owner, { move: 'target', targetId: (options.find(activePlayer => activePlayer === owner) ?? options[0]).id }, room.deadline - 1);
+        resolveRepeat(room, owner, false, now);
       } else {
         const player = room.players[room.turn];
-        decide(room, player, { move: player.line.length ? 'stay' : 'hit' }, room.deadline - 1);
+        player.out = 'stay';
+        room.message = 'Tiempo agotado · ' + player.name + ' se planta.';
+        advance(room, now);
       }
-      room.deadline = now + (room.phase === 'result' ? 6500 : 24000);
     } else return false;
     room.rev++;
     return true;

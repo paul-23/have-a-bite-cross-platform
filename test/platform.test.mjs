@@ -100,6 +100,7 @@ test('un servidor conserva salas y datos privados de los juegos tras reiniciar',
     spark: { events: ['create', 'join', 'start', 'resume'], phase: 'play', count: 2 },
     clue: { events: ['create', 'join', 'start', 'resume'], phase: 'clue', count: 3 },
     orbit: { events: ['create', 'join', 'start', 'resume'], phase: 'clue', count: 2 },
+    'espectro-7': { events: ['create', 'join', 'start', 'resume'], phase: 'deal', count: 2 },
     'bite-party': { events: ['create', 'join', 'start', 'resume'], phase: 'vote', count: 3 },
     'fake-news': { events: ['create', 'join', 'start', 'resume'], phase: 'write', count: 3 }
   };
@@ -138,6 +139,14 @@ test('un servidor conserva salas y datos privados de los juegos tras reiniciar',
     if (game === 'bite-party') assert.equal(restored.prompt, snapshot.prompt);
     if (game === 'fake-news') assert.equal(restored.headline, snapshot.headline);
     if (game === 'stop') assert.ok(restored.deadline > Date.now());
+    if (game === 'espectro-7') {
+      assert.ok(restored.deadline > snapshot.deadline);
+      assert.equal(restored.actor, snapshot.actor);
+      assert.deepEqual(restored.wilds, snapshot.wilds);
+      assert.deepEqual(restored.rows, snapshot.rows);
+      await action(returning, 'decide', { rev: restored.rev, move: 'hit' });
+      await state(returning, s => s.remaining === snapshot.remaining - 1);
+    }
   }
 });
 

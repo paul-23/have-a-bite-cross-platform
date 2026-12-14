@@ -305,7 +305,7 @@ export const espectro = {
     }
   },
   view(room, player) {
-    if (room.mode === 'deal') return spectrumDeal.view(room);
+    if (room.mode === 'deal') return spectrumDeal.view(room, player);
     return {
       round: room.round, rounds: prismRounds, colors: player.colors,
       highlight: room.highlight, selection: room.picks[player.id],

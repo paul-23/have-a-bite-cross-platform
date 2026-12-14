@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
+import { restoreDeal } from './party/spectrum-deal.js';
 import { createGames, titles } from './games.js';
 
 const endings = new Set(['finished', 'won', 'lost']);
 const openingEvents = new Set(['start', 'startGame', 'blind']);
 const allowsInvitations = (game, phase) => phase === 'lobby' || (game === 'mind' && phase === 'lost');
+const pausesWhenEmpty = (game, room) => game === 'stop' || (game === 'espectro-7' && room.mode === 'deal');
 const codePattern = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
 
 export async function mountRooms(io, store, notify, {
@@ -64,7 +66,7 @@ export async function mountRooms(io, store, notify, {
       player.online = false;
       player.offlineAt ||= Date.now();
     }
-    if (gameId === 'stop') {
+    if (pausesWhenEmpty(gameId, room)) {
       if (room.phase === 'review') {
         room.deadline = null;
         delete room.pausedAt;
@@ -72,6 +74,7 @@ export async function mountRooms(io, store, notify, {
         room.pausedAt ||= Math.min(room.activity ?? Date.now(), room.deadline);
       }
     }
+    if (gameId === 'espectro-7') restoreDeal(room, Date.now());
   }
   for (let offset = 0; offset < expired.length; offset += 100) {
     await store.deleteRooms(expired.slice(offset, offset + 100));
@@ -357,7 +360,7 @@ export async function mountRooms(io, store, notify, {
           player.offlineAt = Date.now();
           game.disconnect?.(room, player);
           room.activity = Date.now();
-          if (gameId === 'stop' && room.deadline && room.players.every(p => !p.online)) {
+          if (pausesWhenEmpty(gameId, room) && room.deadline && room.players.every(p => !p.online)) {
             room.pausedAt = Math.min(room.activity, room.deadline);
           }
           await publish(gameId, room);

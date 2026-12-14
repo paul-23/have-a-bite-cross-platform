@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { restoreDeal } from '../platform/party/spectrum-deal.js';
 import { createGames } from '../platform/games.js';
 import { appInvitationUrl, parseDeepLink } from '../src/mobile-utils.js';
 import { tableCatalog, tableIds } from '../src/table/catalog.js';
@@ -240,12 +241,12 @@ function dealTable(count = 2) {
   const table = setup('espectro-7', count);
   table.start('deal');
   const { room, players } = table;
-  assert.equal(room.stock.length + room.used.length, 96);
+  assert.equal(room.stock.length + room.used.length + players.flatMap(player => player.wilds).length, 96);
   assert.equal(table.view(0).stock, undefined);
   assert.equal(table.view(0).pendingCards, undefined);
-  Object.assign(room, { stock: [], used: [], pendingCards: [], effect: null, turn: 0, phase: 'deal' });
-  for (const [i, player] of players.entries()) Object.assign(player, { line: [i + 1], out: null });
-  return { ...table, decide: (who, move, target) => table.act(who, 'decide', { move, targetId: players[target]?.id }) };
+  Object.assign(room, { stock: [], used: [], effect: null, turn: 0, phase: 'deal' });
+  for (const [i, player] of players.entries()) Object.assign(player, { line: [i + 1], out: null, wilds: [] });
+  return { ...table, decide: (who, move, target, card) => table.act(who, 'decide', { move, card, targetId: players[target]?.id }) };
 }
 
 test('Reparto multiplica los números antes de sumar y un repetido pierde la ronda', () => {
@@ -261,19 +262,44 @@ test('Reparto multiplica los números antes de sumar y un repetido pierde la ron
   assert.deepEqual(players.map(p => p.score), [42, 0]);
 });
 
-test('Reparto resuelve Roba tres, salva un repetido y aplica el bloqueo pendiente', () => {
+test('Espectro permite encadenar robos hasta plantarse y rota el inicio de la ronda', () => {
+  const { room, players, game, decide, view } = dealTable();
+  room.stock = [8, 7, 6, 5, 4, 3];
+  decide(0, 'hit');
+  decide(0, 'hit');
+  assert.equal(view(1).actor, players[0].id);
+  assert.deepEqual(players[0].line, [1, 3, 4]);
+  decide(0, 'stay');
+  assert.equal(view(1).actor, players[1].id);
+  decide(1, 'stay');
+  game.tick(room, room.deadline);
+  assert.deepEqual(players.map(p => p.line), [[6], [5]]);
+  decide(1, 'hit');
+  decide(1, 'hit');
+  assert.deepEqual(players[1].line, [5, 7, 8]);
+  assert.equal(view(0).actor, players[1].id);
+});
+
+test('Roba tres guarda comodines y pausa el robo si hay una vida para salvarse', () => {
   const { room, players, decide, view } = dealTable(3);
   room.stock = [8, 'freeze', 2, 'life', 'triple'];
   decide(0, 'hit');
-  assert.deepEqual(view(0).targets, players.map(p => p.id));
-  assert.throws(() => decide(1, 'target', 2));
-  decide(0, 'target', 1);
+  assert.deepEqual(view(0).wilds, ['triple']);
+  assert.deepEqual(view(1).wilds, []);
+  assert.equal(view(1).players[0].wilds, undefined);
+  assert.throws(() => decide(1, 'play', 2, 'triple'));
+  decide(0, 'play', 1, 'triple');
+  assert.equal(view(1).rescue.number, 2);
+  assert.equal(view(1).actor, players[1].id);
+  assert.deepEqual(room.stock, [8, 'freeze']);
+  assert.throws(() => decide(0, 'hit'));
+  decide(1, 'save');
   assert.deepEqual(players[1].line, [2]);
-  assert.equal(view(0).power, 'freeze');
+  assert.deepEqual(view(1).wilds, ['freeze']);
+  assert.equal(view(0).actor, players[0].id);
+  decide(1, 'play', 0, 'freeze');
+  assert.equal(players[0].out, 'freeze');
   assert.equal(view(0).actor, players[1].id);
-  decide(1, 'target', 1);
-  assert.equal(players[1].out, 'freeze');
-  assert.equal(view(1).actor, players[2].id);
   assert.deepEqual(room.stock, [8]);
 });
 
@@ -283,7 +309,7 @@ test('Reparto cierra al séptimo número, limita el robo y adjudica la victoria 
   players[0].score = 170;
   room.stock = [11, 12, 6, 'triple'];
   decide(0, 'hit');
-  decide(0, 'target', 0);
+  decide(0, 'play', 0, 'triple');
   assert.equal(room.phase, 'result');
   assert.deepEqual(room.stock, [11, 12]);
   assert.equal(view(1).rows[0].points, 59);
@@ -299,16 +325,81 @@ test('Reparto transfiere la segunda vida, respeta el orden inicial y recicla sol
   room.stock = ['life'];
   room.discard = [12];
   decide(0, 'hit');
-  decide(0, 'target', 1);
+  decide(0, 'play', 1, 'life');
   assert.deepEqual(players[1].line, [2, 'life']);
+  decide(0, 'stay');
   decide(1, 'hit');
   assert.deepEqual(players[1].line, [2, 'life', 12]);
   assert.deepEqual(room.used, ['life', 12]);
-  decide(2, 'stay');
-  decide(0, 'stay');
   decide(1, 'stay');
+  decide(2, 'stay');
   room.stock = [7, 6, 5];
   game.tick(room, room.deadline);
   assert.deepEqual(players.map(p => p.line), [[7], [5], [6]]);
   assert.equal(room.turn, 1);
+});
+
+test('Los comodines pueden conservarse durante el recuento y no se vuelven a barajar', () => {
+  const { room, players, decide, view, game } = dealTable();
+  room.stock = [8, 5, 1, 'life', 'freeze'];
+  decide(0, 'hit');
+  decide(0, 'hit');
+  decide(0, 'hit');
+  decide(0, 'decline');
+  assert.deepEqual(view(0).wilds, ['freeze', 'life']);
+  assert.equal(players[0].out, 'repeat');
+  assert.throws(() => decide(0, 'play', 1, 'freeze'));
+  decide(1, 'stay');
+  game.tick(room, room.deadline);
+  assert.deepEqual(room.discard, [1]);
+  assert.deepEqual(view(0).wilds, ['freeze', 'life']);
+  decide(0, 'play', 1, 'freeze');
+  assert.throws(() => decide(0, 'play', 1, 'life'));
+  assert.deepEqual(view(0).wilds, ['life']);
+  decide(0, 'play', 0, 'life');
+  assert.equal(view(0).actor, players[0].id);
+  assert.deepEqual(view(0).wilds, []);
+});
+
+test('El reloj conserva las vidas guardadas y no se reinicia por una intervención ajena', () => {
+  const { room, players, game, decide, view } = dealTable(3);
+  const deadline = room.deadline;
+  players[1].wilds = ['life', 'life'];
+  players[0].wilds = ['life'];
+  decide(1, 'play', 2, 'life');
+  assert.equal(room.deadline, deadline);
+  assert.throws(() => decide(1, 'play', 2, 'life'));
+  assert.deepEqual(view(1).wilds, ['life']);
+  room.stock = [1];
+  decide(0, 'hit');
+  room.pausedAt = room.deadline - 500;
+  assert.equal(game.tick(room, room.deadline + 10000), false);
+  assert.equal(view(0).rescue.number, 1);
+  delete room.pausedAt;
+  game.tick(room, room.deadline);
+  assert.deepEqual(view(0).wilds, ['life']);
+  assert.equal(players[0].out, 'repeat');
+  assert.equal(view(1).actor, players[1].id);
+  game.tick(room, room.deadline);
+  assert.equal(view(1).actor, players[2].id);
+  game.tick(room, room.deadline);
+  assert.equal(room.phase, 'result');
+});
+
+test('Recupera una sala antigua interrumpida por una acción durante el reparto', () => {
+  const { room, players, view } = dealTable();
+  for (const player of players) delete player.wilds;
+  players[0].line = [];
+  players[1].line = [];
+  room.effect = { id: players[0].id, card: 'freeze' };
+  room.pendingCards = [{ id: players[1].id, count: 1 }];
+  room.used = ['freeze'];
+  room.stock = ['triple'];
+  restoreDeal(room, Date.now());
+  restoreDeal(room, Date.now());
+  assert.deepEqual(view(0).wilds, ['freeze']);
+  assert.deepEqual(view(1).wilds, ['triple']);
+  assert.deepEqual(room.used, []);
+  assert.equal(view(0).rescue, null);
+  assert.equal(view(0).actor, players[0].id);
 });

@@ -1,3 +1,5 @@
+import { node, figure } from './elements.js';
+import { dealScene, closePicker } from './deal.js';
 import { enableArtworkHover } from '../party/art-motion.js';
 import { tableCatalog, families, runes, spectrum, prismBonus } from './catalog.js';
 import { creatureColors, motitaShape, prismColors, prismShape, runeColors, runeShape, totemShape } from './figures.js';
@@ -10,22 +12,6 @@ const gameId = document.body.dataset.screen;
 const definition = tableCatalog[gameId];
 const $ = id => document.getElementById(id);
 let session = mobile.savedRoom(), state, pending = false, toastTimer, sceneKey, serverOffset = 0;
-
-function node(tag, value, classes) {
-  const item = document.createElement(tag);
-  if (value !== undefined) item.textContent = value;
-  if (classes) item.className = classes;
-  return item;
-}
-
-function figure(markup) {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '0 0 120 120');
-  svg.setAttribute('focusable', 'false');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.innerHTML = markup;
-  return svg;
-}
 
 function toast(message) {
   $('toast').textContent = message;
@@ -66,6 +52,7 @@ function enter(result) {
 }
 
 function reset() {
+  closePicker();
   pending = false;
   state = session = sceneKey = null;
   mobile.saveRoom(null);
@@ -216,57 +203,6 @@ function duelScene(s) {
   return panel;
 }
 
-const powerLabels = { life: 'Vida extra', freeze: 'Bloqueo', triple: 'Roba tres', eco: 'Eco' };
-const outLabels = { stay: 'Se plantó', repeat: 'Repetido', freeze: 'Bloqueo' };
-
-function dealScene(s) {
-  const panel = node('section', undefined, 'game-panel table-stage');
-  const mine = s.actor === s.me;
-  const recap = s.phase === 'result';
-  const heading = recap ? 'Recuento de la ronda' : mine ? 'Tu turno' : 'Turno de ' + name(s, s.actor);
-  panel.append(node('h2', heading), node('p', s.message, 'table-note'));
-  const rows = [...s.rows].sort((a, b) => Number(b.id === s.me) - Number(a.id === s.me));
-  for (const row of rows) {
-    const strip = node('section', undefined, 'deal-row');
-    strip.classList.toggle('is-turn', row.id === s.actor);
-    strip.classList.toggle('is-out', row.out === 'repeat');
-    const info = node('div', undefined, 'deal-info');
-    const state = outLabels[row.out] || (row.rainbow ? 'Espectro completo' : '');
-    info.append(node('strong', row.id === s.me ? 'Tu fila' : name(s, row.id)),
-      node('span', state), node('b', row.points + ' pts'));
-    const cards = node('div', undefined, 'deal-cards');
-    for (const [index, value] of row.line.entries()) {
-      const number = Number.isInteger(value);
-      const label = powerLabels[value] ?? value;
-      const card = node('div', label, 'deal-card');
-      card.style.setProperty('--tone', number ? prismColors[value % 7] : value === 'life' ? '#a4ffcf' : '#ffe394');
-      if (number) card.prepend(figure(prismShape('currentColor')));
-      else card.classList.add('modifier');
-      if (row.out === 'repeat' && index === row.line.length - 1) card.classList.add('duplicate');
-      cards.append(card);
-    }
-    strip.append(info, cards);
-    if ((row.id === s.me || recap) && row.out !== 'repeat') {
-      const math = [row.base, row.factor > 1 ? '× 2' : '', row.bonus ? '+ ' + row.bonus : '', row.rainbow ? '+ 15' : ''].filter(part => part !== '');
-      if (math.length > 1) strip.append(node('small', math.join(' ') + ' = ' + row.points));
-    }
-    panel.append(strip);
-    if (row.id === s.me && mine) {
-      const buttons = node('div', undefined, 'table-actions');
-      if (s.power) {
-        panel.append(node('p', powerLabels[s.power] + ' · Elige a quién afecta', 'table-note'));
-        for (const id of s.targets) buttons.append(action(id === s.me ? 'A mí' : name(s, id), 'decide', { move: 'target', targetId: id }));
-      } else {
-        buttons.append(action('Pedir carta', 'decide', { move: 'hit' }, true),
-          action('Plantarme · ' + row.points, 'decide', { move: 'stay' }, false, !row.line.length));
-      }
-      panel.append(buttons);
-    }
-  }
-  panel.append(node('p', 'Mazo · ' + s.remaining + ' cartas · Meta ' + s.target + ' pts', 'table-note'));
-  return panel;
-}
-
 const prismPowers = {
   life: { name: 'Vida extra', symbol: '✚', tint: '#bdf7cc',
     effect: 'Descarta automáticamente el primer color repetido que robes.' },
@@ -279,7 +215,6 @@ const prismPowers = {
 };
 
 function spectrumScene(s) {
-  if (s.mode === 'deal') return dealScene(s);
   const panel = node('section', undefined, 'game-panel table-stage');
   const choosing = s.phase === 'choose';
   const committed = s.selection !== undefined;
@@ -402,18 +337,25 @@ function clock() {
 }
 
 function render(s) {
+  const previousState = state;
   state = s;
   if (s.serverNow) serverOffset = s.serverNow - performance.now();
   $('home').hidden = true;
   $('room').hidden = false;
   document.querySelector('[data-room-code]').textContent = s.code;
   $('room-intro').hidden = s.phase !== 'lobby';
-  roster(s);
+  const playingDeal = s.mode === 'deal' && !s.matchClosed && ['deal', 'result'].includes(s.phase);
+  $('players').hidden = playingDeal;
+  if (!playingDeal) {
+    closePicker();
+    roster(s);
+  }
   clock();
   const key = JSON.stringify([s.match, s.round, s.phase, s.matchClosed, s.host, s.players.length,
-    s.players.every(player => player.online), s.drawn?.length, s.harvest?.length, s.selection, s.pressed, s.dropped, s.extra, s.power, s.mode === 'deal' && s.rev]);
+    s.players.every(player => player.online), s.drawn?.length, s.harvest?.length, s.selection, s.pressed, s.dropped, s.extra, s.power, playingDeal && [s.rev, s.players.map(player => player.online)]]);
   if (sceneKey === key) return;
   sceneKey = key;
+  const previous = document.activeElement?.dataset.dealMove;
   const controls = $('controls');
   controls.replaceChildren();
   if (s.phase === 'lobby') {
@@ -433,7 +375,9 @@ function render(s) {
     if (s.host === s.me) controls.append(action('Volver a la sala', 'reset', {}, true));
     return;
   }
-  $('scene').replaceChildren(scenes[gameId](s));
+  const scene = playingDeal ? dealScene(s, send, previousState) : scenes[gameId](s);
+  $('scene').replaceChildren(scene);
+  if (previous === 'hit') $('scene').querySelector('[data-deal-move=hit]')?.focus({ preventScroll: true });
 }
 
 document.addEventListener('keydown', event => {
