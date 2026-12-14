@@ -197,3 +197,10 @@
 .party-art--motitas { --art-glow: #f5bb906c; --drift-main: -4px; --drift-left: -6px; --drift-right: 6px; }
 .party-art--totem-relampago { --art-glow: #8dffe06a; --drift-main: -7px; --drift-left: -7px; --drift-right: 7px; }
 .party-art--espectro-7 { --art-glow: #d98bfa6b; --drift-main: -5px; --drift-left: -9px; --drift-right: 9px; }
+.party-art--michi-club { --art-glow: #ff927555; --drift-main: -6px; --drift-left: -7px; --drift-right: 7px; }
+@media (prefers-reduced-motion: no-preference) {
+  .game-hero .michi-eyes { transform-box: fill-box; transform-origin: center; animation: michi-blink 6s infinite; }
+  .game-hero .showcase-left .michi-eyes { animation-delay: -1.6s; }
+  .game-hero .showcase-right .michi-eyes { animation-delay: -3.2s; }
+  @keyframes michi-blink { 0%, 88%, 93%, 100% { transform: scaleY(1); } 91% { transform: scaleY(.08); } }
+}

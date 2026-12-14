@@ -8,7 +8,7 @@ import { createGames, titles } from './games.js';
 const endings = new Set(['finished', 'won', 'lost']);
 const openingEvents = new Set(['start', 'startGame', 'blind']);
 const allowsInvitations = (game, phase) => phase === 'lobby' || (game === 'mind' && phase === 'lost');
-const pausesWhenEmpty = (game, room) => game === 'stop' || (game === 'espectro-7' && room.mode === 'deal');
+const pausesWhenEmpty = (game, room) => game === 'stop' || game === 'michi-club' || (game === 'espectro-7' && room.mode === 'deal');
 const codePattern = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
 
 export async function mountRooms(io, store, notify, {

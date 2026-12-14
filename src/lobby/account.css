@@ -440,3 +440,4 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
   cursor: pointer;
 }
 .language-row select:focus-visible { outline: 2px solid var(--account-accent); outline-offset: 3px; }
+.profile-game-mark.michi-club { color: #ffba87; background: #d3859b24; }

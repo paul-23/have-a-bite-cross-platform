@@ -1,9 +1,9 @@
 <div align="center">
   <h1><a><img src="docs/readme/brand.svg" width="390" alt="Have a Bite" /></a></h1>
   <p><strong>TU GRUPO. TUS REGLAS. TU MESA.</strong></p>
-  <p>Quince juegos, con 34 minijuegos repartidos entre Bite Party y Bite Chaos. Una mesa virtual para jugar otra ronda.</p>
+  <p>Dieciséis juegos, con 34 minijuegos repartidos entre Bite Party y Bite Chaos. Una mesa virtual para jugar otra ronda.</p>
   <p><a href="https://have-a-bite-cross-platform.onrender.com/"><img src="docs/readme/play.svg" width="260" alt="Jugar ahora" /></a></p>
-  <p><a><img src="https://img.shields.io/badge/15_juegos_y_34_minijuegos-181818?style=flat-square" alt="15 juegos y 34 minijuegos" /></a> <a><img src="https://img.shields.io/badge/Multijugador-online-BAFF39?style=flat-square" alt="Multijugador online" /></a> <a><img src="https://img.shields.io/badge/Web_%C2%B7_Android_%C2%B7_iOS-181818?style=flat-square" alt="Multiplataforma" /></a></p>
+  <p><a><img src="https://img.shields.io/badge/16_juegos_y_34_minijuegos-181818?style=flat-square" alt="16 juegos y 34 minijuegos" /></a> <a><img src="https://img.shields.io/badge/Multijugador-online-BAFF39?style=flat-square" alt="Multijugador online" /></a> <a><img src="https://img.shields.io/badge/Web_%C2%B7_Android_%C2%B7_iOS-181818?style=flat-square" alt="Multiplataforma" /></a></p>
 </div>
 
 ---
@@ -46,7 +46,8 @@ No importa si sois de cartas, reflejos, palabras o estrategia: elegid vuestra pr
 <td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/bite-party/"><img src="docs/readme/bite-party.svg" width="480" alt="Bite Party — 2–12 jugadores · 14 minijuegos. Elegid un juego o alternad entre rondas con Mezcla Party. Tono picante opcional. Jugar ahora" /></a></td>
 </tr>
 <tr>
-<td colspan="2" align="center"><a href="https://have-a-bite-cross-platform.onrender.com/fake-news/"><img src="docs/readme/fake-news.svg" width="480" alt="Fake News — 3–8 jugadores · Engaño y humor. Completa noticias reales con mentiras creíbles y descubre la respuesta auténtica. Jugar ahora" /></a></td>
+<td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/fake-news/"><img src="docs/readme/fake-news.svg" width="480" alt="Fake News — 3–8 jugadores · Engaño y humor. Completa noticias reales con mentiras creíbles y descubre la respuesta auténtica. Jugar ahora" /></a></td>
+<td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/michi-club/"><img src="docs/readme/michi-club.svg" width="480" alt="Michi Club — 1–8 jugadores · Encuentra un gato por fila, columna y color. Resuelve un tablero a tu ritmo o compite en tres rondas entre amigos." /></a></td>
 </tr>
 </table>
 

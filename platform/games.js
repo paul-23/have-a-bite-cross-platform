@@ -14,6 +14,7 @@ import { codicia } from './party/codicia.js';
 import { fakeNews } from './party/fake-news.js';
 import { check } from './party/rules.js';
 import { biteParty } from './bite-party/game.js';
+import { michiClub } from './michi-club/game.js';
 import { biteChaos } from './bite-chaos/game.js';
 
 export const gameIds = ['hdp', 'virus', 'dobble', 'mind', 'stop', ...partyIds];
@@ -99,7 +100,10 @@ function partyGame(rules) {
     remove(room, player) {
       room.players = room.players.filter(item => item !== player);
       if (room.host === player.id) room.host = (room.players.find(item => item.online) || room.players[0]).id;
-      if (room.phase !== 'lobby' && !rules.keepPlayingAfterLeave) room.phase = 'finished';
+      if (room.phase !== 'lobby' && !rules.keepPlayingAfterLeave) {
+        room.phase = 'finished';
+        if (rules.tick) room.deadline = null;
+      }
       room.rev++;
     },
     state(room, player) {
@@ -116,11 +120,11 @@ function partyGame(rules) {
     competitive: rules.competitive,
     tick: rules.tick,
     actions: {
-      start: run((room, player, data) => {
+      start: run((room, player, data, now) => {
         check(room.phase === 'lobby' && room.host === player.id);
         check(room.players.length >= rules.minPlayers && room.players.every(item => item.online),
           'Necesitáis al menos ' + rules.minPlayers + ' jugadores conectados.');
-        rules.start(room, data);
+        rules.start(room, data, now);
       }),
       reset: run((room, player) => {
         check(room.phase === 'finished' && room.host === player.id);
@@ -163,6 +167,7 @@ export function createGames() {
     'bite-chaos': partyGame(biteChaos),
     'bite-party': biteParty(simpleGame),
     'fake-news': partyGame(fakeNews),
+    'michi-club': partyGame(michiClub),
     motitas: partyGame(motitas), 'totem-relampago': partyGame(totemRelampago), 'espectro-7': partyGame(espectro),
     mind: classGame(mind.Game, {
       start: 'start', ready: 'ready', play: 'play', pause: 'pause', star: 'star', vote: 'vote',

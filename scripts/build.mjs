@@ -38,7 +38,7 @@ await writeFile(at('www','config.js'),config);
 await cp(at('src','sw.js'),at('www','sw.js'));
 const partyDir = at('www', 'party');
 await mkdir(partyDir);
-const standalonePartyApps = ['bite-party', 'bite-chaos'];
+const standalonePartyApps = ['bite-party', 'bite-chaos', 'michi-club'];
 await Promise.all(['style.css','art.css','cards.svg'].map(file => cp(at('src','party',file), at('www','party',file))));
 const shell = await readFile(at('src', 'party', 'shell.html'), 'utf8');
 const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };

@@ -1,0 +1,133 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createGames, gameIds } from '../platform/games.js';
+import { puzzle, solutions } from '../platform/michi-club/puzzles.js';
+
+const start = 100000;
+function play(count, size = 5) {
+  const game = createGames()['michi-club'];
+  const { r, p } = game.newRoom({ name: 'Pau' });
+  for (let i = 1; i < count; i++) game.joinRoom(r, { name: 'Amic ' + i });
+  game.actions.start(r, p, { size, rev: r.rev }, start);
+  r.match = { id: 'm1' };
+  const guess = (player, data, now = start + 500) =>
+    game.actions.guess(r, player, { match: r.match.id, round: r.round, ...data }, now);
+  const solve = (player, now) => {
+    for (const cell of r.board.positions) if (!player.found.includes(cell)) guess(player, { cell }, now);
+  };
+  return { game, r, p, guess, solve };
+}
+
+test('Michi Club cierra el catálogo y genera zonas conexas con una única solución visible por deducción', () => {
+  assert.equal(gameIds.at(-1), 'michi-club');
+  assert.throws(() => play(1, 9));
+  for (const n of [5, 6, 7, 8]) {
+    for (let count = 0; count < 50; count++) {
+      const { positions, regions, given } = puzzle(n);
+      const sorted = [...positions].sort((a, b) => a - b);
+      assert.deepEqual(solutions({ n, regions, given }), [sorted]);
+      assert.equal(new Set(sorted.map(cell => cell % n)).size, n);
+      assert.equal(new Set(regions).size, n);
+      assert.equal(new Set(sorted.map(cell => regions[cell])).size, n);
+      assert.ok(given.length < n && given.every(cell => sorted.includes(cell)));
+      for (const [row, cell] of sorted.entries()) {
+        assert.equal(Math.floor(cell / n), row);
+        if (row) assert.ok(Math.abs((cell % n) - (sorted[row - 1] % n)) > 1);
+        const reached = new Set([cell]);
+        for (const i of reached) {
+          for (const j of [i - n, i + n, i - 1, i + 1]) {
+            if (Math.abs(i % n - j % n) <= 1 && regions[i] === regions[j]) reached.add(j);
+          }
+        }
+        assert.equal(reached.size, regions.filter(zone => zone === regions[cell]).length);
+      }
+    }
+  }
+});
+
+test('Solitario sin reloj, una sola pista sin puntos y victoria al terminar', () => {
+  const { game, r, p, guess, solve } = play(1, 8);
+  assert.equal(game.competitive(r), false);
+  assert.equal(r.deadline, null);
+  assert.equal(game.tick(r, start + 900000), false);
+  assert.equal(new Set(r.cats).size, 8);
+  assert.equal(game.state(r, p).solution, undefined);
+  guess(p, { hint: true });
+  assert.equal(p.score, 0);
+  assert.throws(() => guess(p, { hint: true }));
+  assert.throws(() => guess(p, { cell: p.hint }));
+  solve(p);
+  assert.equal(p.score, (7 - r.board.given.length) * 10 + 20);
+  assert.equal(r.phase, 'finished');
+  assert.deepEqual(game.winners(r), [p.id]);
+  assert.deepEqual(game.state(r, p).solution, r.board.positions);
+  game.actions.reset(r, p, { rev: r.rev });
+  assert.equal(r.phase, 'lobby');
+});
+
+test('Un fallo no se cobra dos veces y tres fallos cierran un tablero individual', () => {
+  const { game, r, p, guess } = play(1);
+  const misses = r.board.regions.map((_, i) => i).filter(i => !r.board.positions.includes(i));
+  for (const cell of [-1, 25, 0.1, '1', null]) assert.throws(() => guess(p, { cell }));
+  assert.throws(() => guess(p, { cell: misses[0], match: 'otra' }));
+  assert.equal(p.lives, 3);
+  guess(p, { cell: misses[0] });
+  assert.throws(() => guess(p, { cell: misses[0] }));
+  assert.equal(p.lives, 2);
+  guess(p, { cell: misses[1] });
+  guess(p, { cell: misses[2] });
+  assert.equal(r.phase, 'finished');
+  assert.throws(() => guess(p, { hint: true }));
+  assert.deepEqual(game.winners(r), []);
+});
+
+test('Carrera de ocho con progreso privado, bonificaciones, límite de tiempo y tres rondas', () => {
+  assert.throws(() => play(9));
+  const { game, r, p, guess, solve } = play(8, 6);
+  const [, second, third] = r.players;
+  assert.equal(game.competitive(r), true);
+  assert.equal(r.deadline, start + 100000);
+  const cell = r.board.positions.find(i => !p.found.includes(i));
+  guess(p, { cell });
+  const state = game.state(r, second);
+  assert.equal(state.players[0].count, r.board.given.length + 1);
+  assert.equal(state.players[0].found, undefined);
+  assert.equal(state.positions, undefined);
+  assert.equal(state.solution, undefined);
+  assert.deepEqual(state.found, r.board.given);
+  guess(second, { cell });
+  solve(p, start + 1000);
+  assert.equal(r.deadline, start + 16000);
+  assert.throws(() => guess(p, { hint: true }));
+  solve(second, start + 2000);
+  solve(third, start + 3000);
+  assert.equal(r.deadline, start + 16000);
+  const base = (6 - r.board.given.length) * 10 + 20;
+  assert.deepEqual(r.players.slice(0, 3).map(player => player.score), [base + 10, base + 5, base]);
+  assert.equal(game.tick(r, r.deadline - 1), false);
+  assert.equal(game.tick(r, r.deadline), true);
+  assert.equal(r.phase, 'result');
+  assert.deepEqual(game.state(r, third).solution, r.board.positions);
+  assert.equal(game.tick(r, r.deadline), true);
+  assert.equal(r.round, 2);
+  assert.equal(p.score, base + 10);
+  assert.equal(p.gained, 0);
+  assert.throws(() => guess(second, { round: 1, hint: true }));
+  game.tick(r, r.deadline);
+  game.tick(r, r.deadline);
+  assert.equal(r.round, 3);
+  for (const player of r.players) solve(player, r.deadline - 50);
+  assert.equal(r.phase, 'finished');
+  assert.equal(r.deadline, null);
+  assert.deepEqual(game.winners(r), [p.id]);
+});
+
+test('La carrera respeta la pausa y cancela el reloj si la sala se cierra', () => {
+  const { r, game, p } = play(2);
+  r.pausedAt = start;
+  assert.equal(game.tick(r, r.deadline + 1), false);
+  delete r.pausedAt;
+  game.remove(r, p);
+  assert.equal(r.phase, 'finished');
+  assert.equal(r.deadline, null);
+});

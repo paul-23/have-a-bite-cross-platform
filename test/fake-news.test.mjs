@@ -20,8 +20,8 @@ function setup(count = 3) {
   return { game, room, players, start, act, view: who => game.state(room, players[who]) };
 }
 
-test('Fake News admite de tres a ocho jugadores y abre al final del lobby', () => {
-  assert.equal(gameIds.at(-1), 'fake-news');
+test('Fake News admite de tres a ocho jugadores y aparece después de Bite Party', () => {
+  assert.equal(gameIds[gameIds.indexOf('bite-party') + 1], 'fake-news');
   assert.throws(setup(2).start, /3 jugadores/);
   const full = setup(8);
   assert.throws(() => full.game.joinRoom(full.room, { name: 'Nueve' }), /llena/);
