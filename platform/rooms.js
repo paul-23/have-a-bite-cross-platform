@@ -298,9 +298,9 @@ export async function mountRooms(io, store, notify, {
                 }
                 if (player) throw Error('Sal primero de la sala.');
                 if (event === game.create && game.rooms.size >= 1000) throw Error('Servidor ocupado.');
-              if (event === game.create && !creations.take(gameId + ':' + (profile?.id ?? socketAddress(socket)))) {
-                throw Error('Has creado muchas salas seguidas. Espera unos minutos.');
-              }
+                if (event === game.create && !creations.take(gameId + ':' + (profile?.id ?? socketAddress(socket)))) {
+                  throw Error('Has creado muchas salas seguidas. Espera unos minutos.');
+                }
                 if (event !== game.create) {
                   room = game.rooms.get(code);
                   if (!room || Date.now() - room.activity >= retentionMs) throw Error('Sala no disponible.');
