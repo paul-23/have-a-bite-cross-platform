@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { restoreDeal } from './party/spectrum-deal.js';
 import { adultGames, createGames, legacyGameIds, legacyTitles, roomCode, titles } from './games.js';
 import { maskFields, offensiveCode, requireCleanName } from './moderation.js';
+import { createLimiter, socketAddress } from './limits.js';
 
 const endings = new Set(['finished', 'won', 'lost']);
 const openingEvents = new Set(['start', 'startGame', 'blind']);
@@ -19,8 +20,11 @@ const clip = (value, length) => typeof value === 'string' ? value.trim().slice(0
 
 export async function mountRooms(io, store, notify, {
   retentionMs = 48 * 3_600_000, seatGraceMs = 90_000, tournamentsEnabled = false, onStorageFailure = () => {},
-  removeNotice = () => {}, onReport = () => {}, adultContentInApps = process.env.HAB_APP_ADULT_CONTENT !== '0'
+  removeNotice = () => {}, onReport = () => {}, adultContentInApps = process.env.HAB_APP_ADULT_CONTENT !== '0',
+  allowConnection = () => true
 } = {}) {
+  // Crear salas sin límite permitiría llenar el servidor (AUDITORIA.md M-01): 10 cada 10 minutos por juego y perfil (o IP).
+  const creations = createLimiter({ windowMs: 600_000, max: 10 });
   const games = createGames();
   const sockets = new Map(), profiles = new Map(), queues = new Map();
   let failed = false, stopping = false;
@@ -241,6 +245,7 @@ export async function mountRooms(io, store, notify, {
     const paths = [gameId, ...Object.keys(legacyGameIds).filter(old => legacyGameIds[old] === gameId)];
     for (const namespace of paths.map(path => io.of('/' + path))) {
       namespace.use((socket, next) => {
+        if (!allowConnection(socket)) return next(Error('Demasiadas conexiones. Inténtalo en un minuto.'));
         Promise.resolve(store.authenticate(socket.handshake.auth.profileToken)).then(async profile => {
           socket.data.profile = profile;
           // Mayoría de edad declarada en este dispositivo o guardada en la cuenta.
@@ -293,6 +298,9 @@ export async function mountRooms(io, store, notify, {
                 }
                 if (player) throw Error('Sal primero de la sala.');
                 if (event === game.create && game.rooms.size >= 1000) throw Error('Servidor ocupado.');
+              if (event === game.create && !creations.take(gameId + ':' + (profile?.id ?? socketAddress(socket)))) {
+                throw Error('Has creado muchas salas seguidas. Espera unos minutos.');
+              }
                 if (event !== game.create) {
                   room = game.rooms.get(code);
                   if (!room || Date.now() - room.activity >= retentionMs) throw Error('Sala no disponible.');
@@ -510,7 +518,9 @@ export async function mountRooms(io, store, notify, {
     const tasks = Object.entries(games).map(([gameId, game]) => enqueue(gameId, async () => {
       if (failed) return;
       for (const room of game.rooms.values()) {
-        if (now - room.activity >= retentionMs) await expire(gameId, room);
+        // Las salas que nunca empezaron y se quedaron vacías caducan antes (2 horas).
+        const abandoned = room.phase === 'lobby' && room.players.every(player => !player.online) && now - room.activity >= 2 * 3_600_000;
+        if (abandoned || now - room.activity >= retentionMs) await expire(gameId, room);
       }
     }));
     maintenance = Promise.allSettled(tasks).then(async () => {
@@ -599,6 +609,7 @@ export async function mountRooms(io, store, notify, {
     },
     stop() {
       stopping = true;
+      creations.stop();
       clearInterval(clock);
       clearInterval(cleanup);
     }

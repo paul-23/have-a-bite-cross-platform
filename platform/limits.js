@@ -1,0 +1,66 @@
+// Límites de peticiones en memoria (AUDITORIA.md S-10, S-11, M-01).
+// Bastan con una sola instancia del servidor (ver M-04): se reinician con cada despliegue.
+
+export function createLimiter({ windowMs, max }) {
+  const hits = new Map();
+  const cleanup = setInterval(() => {
+    const now = Date.now();
+    for (const [key, entry] of hits) if (now >= entry.until) hits.delete(key);
+  }, Math.min(windowMs, 60_000)).unref();
+  return {
+    // Cuenta un intento y devuelve false si se ha superado el límite.
+    take(key) {
+      const now = Date.now();
+      let entry = hits.get(key);
+      if (!entry || now >= entry.until) {
+        entry = { count: 0, until: now + windowMs };
+        hits.set(key, entry);
+      }
+      return ++entry.count <= max;
+    },
+    stop: () => clearInterval(cleanup)
+  };
+}
+
+// Fallos de inicio de sesión por correo: espera creciente a partir del quinto fallo (1, 2, 4… hasta 60 minutos).
+export function createLoginGuard({ freeAttempts = 5, maxLockMs = 3_600_000 } = {}) {
+  const failures = new Map();
+  const cleanup = setInterval(() => {
+    const now = Date.now();
+    for (const [key, entry] of failures) if (now - entry.last > maxLockMs) failures.delete(key);
+  }, 60_000).unref();
+  return {
+    lockedFor(key) {
+      const entry = failures.get(key);
+      return entry && entry.until > Date.now() ? entry.until - Date.now() : 0;
+    },
+    fail(key) {
+      const now = Date.now();
+      const entry = failures.get(key) ?? { count: 0, until: 0, last: now };
+      entry.count++;
+      entry.last = now;
+      if (entry.count >= freeAttempts) entry.until = now + Math.min(60_000 * 2 ** (entry.count - freeAttempts), maxLockMs);
+      failures.set(key, entry);
+    },
+    succeed: key => failures.delete(key),
+    stop: () => clearInterval(cleanup)
+  };
+}
+
+// IP del cliente en un socket. Solo se confía en X-Forwarded-For detrás del proxy de Render (HAB_TRUST_PROXY=1).
+export function socketAddress(socket, env = process.env) {
+  const forwarded = env.HAB_TRUST_PROXY === '1' ? socket.handshake.headers['x-forwarded-for'] : undefined;
+  return (typeof forwarded === 'string' && forwarded.split(',')[0].trim()) || socket.handshake.address || 'desconocida';
+}
+
+// Contraseñas demasiado comunes aunque tengan 10 caracteres o más.
+const common = new Set([
+  '1234567890', '0123456789', '12345678910', '123456789a', 'qwertyuiop', 'asdfghjkl1', 'contraseña', 'contrasena',
+  'contraseña1', 'contrasena1', 'password12', 'password123', 'password1!', 'iloveyou12', 'qwerty1234', '1q2w3e4r5t',
+  'abcdefghij', 'aaaaaaaaaa', '1111111111', 'holahola12', 'teamo12345', 'barcelona1', 'realmadrid', 'superman12'
+]);
+export function commonPassword(value, email = '') {
+  const normalized = String(value).toLowerCase();
+  const local = String(email).split('@')[0].toLowerCase();
+  return common.has(normalized) || new Set(normalized).size < 4 || (local.length >= 4 && normalized.includes(local));
+}

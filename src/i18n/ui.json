@@ -1669,5 +1669,11 @@
   "Tengo 18 años o más": ["Tinc 18 anys o més", "I'm 18 or over"],
   "No disponible en la app": ["No disponible a l'app", "Not available in the app"],
   "Este juego solo está disponible en la web.": ["Aquest joc només està disponible al web.", "This game is only available on the web."],
-  "Para el tono picante, todas las personas deben confirmar que son mayores de edad: ": ["Per al to picant, totes les persones han de confirmar que són majors d'edat: ", "For the spicy tone, everyone must confirm they are adults: "]
+  "Para el tono picante, todas las personas deben confirmar que son mayores de edad: ": ["Per al to picant, totes les persones han de confirmar que són majors d'edat: ", "For the spicy tone, everyone must confirm they are adults: "],
+  "Demasiadas conexiones. Inténtalo en un minuto.": ["Massa connexions. Torna-ho a provar d'aquí a un minut.", "Too many connections. Try again in a minute."],
+  "Has hecho demasiadas solicitudes. Inténtalo más tarde.": ["Has fet massa sol·licituds. Torna-ho a provar més tard.", "You have made too many requests. Try again later."],
+  "Esa contraseña es demasiado fácil de adivinar. Elige otra.": ["Aquesta contrasenya és massa fàcil d'endevinar. Tria'n una altra.", "That password is too easy to guess. Choose another one."],
+  "No se pudo completar la solicitud.": ["No s'ha pogut completar la sol·licitud.", "The request could not be completed."],
+  "Has creado muchas salas seguidas. Espera unos minutos.": ["Has creat moltes sales seguides. Espera uns minuts.", "You have created many rooms in a row. Wait a few minutes."],
+  "Se necesitan todos los jugadores conectados.": ["Cal que tots els jugadors estiguin connectats.", "All players need to be connected."]
 }

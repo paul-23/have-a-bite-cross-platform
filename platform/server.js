@@ -14,6 +14,7 @@ import { webPushReason } from './web-push.js';
 import { createGoogleAuth } from './google-auth.js';
 import { mountRooms } from './rooms.js';
 import { legalConfig, requireConsent, termsVersion } from './legal.js';
+import { commonPassword, createLimiter, createLoginGuard, socketAddress } from './limits.js';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -40,10 +41,36 @@ export async function createPlatform({
   let rooms, push, google;
   app.disable('x-powered-by');
   if (process.env.HAB_TRUST_PROXY === '1') app.set('trust proxy', 1);
+  else if (process.env.RENDER) {
+    console.warn('Falta HAB_TRUST_PROXY=1: detrás del proxy de Render todos los usuarios compartirían los límites de peticiones.');
+  }
+
+  // Cabeceras de seguridad (AUDITORIA.md S-12). El código no usa scripts en línea ni eval, así que la CSP es estricta.
+  const contentSecurityPolicy = [
+    "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com", "img-src 'self' data: blob:", "connect-src 'self'", "media-src 'self'",
+    "worker-src 'self'", "manifest-src 'self'", "frame-src 'self'", "frame-ancestors 'self'", "base-uri 'self'",
+    "form-action 'self'", "object-src 'none'"
+  ].join('; ');
+  app.use((req, res, next) => {
+    res.set({
+      'Content-Security-Policy': contentSecurityPolicy,
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'SAMEORIGIN',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()',
+      'Cross-Origin-Opener-Policy': 'same-origin-allow-popups'
+    });
+    if (req.secure) res.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    next();
+  });
+  const connections = createLimiter({ windowMs: 60_000, max: 120 });
+  const allowConnection = socket => connections.take(socketAddress(socket));
 
   io.of('/lobby');
   const platform = io.of('/platform');
   platform.use((socket, next) => {
+    if (!allowConnection(socket)) return next(Error('Demasiadas conexiones. Inténtalo en un minuto.'));
     Promise.resolve(store.authenticate(socket.handshake.auth.profileToken)).then(profile => {
       if (!profile) return next(Error('Perfil no válido.'));
       socket.data.profile = profile.id;
@@ -60,7 +87,7 @@ export async function createPlatform({
   try {
     push = createPush(store);
     google = createGoogleAuth(store, googleOptions);
-    rooms = await mountRooms(io, store, notify, { retentionMs, seatGraceMs, tournamentsEnabled, onStorageFailure,
+    rooms = await mountRooms(io, store, notify, { retentionMs, seatGraceMs, tournamentsEnabled, onStorageFailure, allowConnection,
       removeNotice: ({ id, profile }) => platform.to(profile).emit('notificationRemoved', id),
       onReport: report => submitReport(report)
     });
@@ -129,6 +156,15 @@ export async function createPlatform({
     if (req.body !== null && (Array.isArray(req.body) || typeof req.body !== 'object')) req.body = {};
     next();
   }));
+  // Límites por perfil (y por IP si no hay perfil) para las acciones que se pueden abusar (AUDITORIA.md S-10).
+  const perProfile = (limiter, message) => (req, res, next) =>
+    limiter.take(req.profile?.id ?? req.ip) ? next() : res.status(429).json({ error: message });
+  const limiters = {
+    photo: createLimiter({ windowMs: 3_600_000, max: 10 }), friends: createLimiter({ windowMs: 3_600_000, max: 30 }),
+    search: createLimiter({ windowMs: 3_600_000, max: 120 }), subscriptions: createLimiter({ windowMs: 3_600_000, max: 30 })
+  };
+  const tooMany = 'Has hecho demasiadas solicitudes. Inténtalo más tarde.';
+  const logins = createLoginGuard();
   const limitAccount = (req, res, next) => {
     const now = Date.now(), key = req.ip;
     let limit = accountRequests.get(key);
@@ -156,7 +192,13 @@ export async function createPlatform({
       <title>Have a Bite</title><style>body{margin:8vh auto;padding:24px;max-width:30rem;background:#151322;color:#faf7ff;font:18px system-ui}</style>
       <h1>${message}</h1><p>Cierra esta pestaña y vuelve a Have a Bite.</p></html>`);
   }));
-  const credentials = async body => ({ email: emailAddress(body.email), password: await makePassword(body.password) });
+  const credentials = async body => {
+    const email = emailAddress(body.email);
+    if (typeof body.password === 'string' && commonPassword(body.password, email)) {
+      throw Error('Esa contraseña es demasiado fácil de adivinar. Elige otra.');
+    }
+    return { email, password: await makePassword(body.password) };
+  };
   api.post('/profile', limitAccount, asynchronous(async (req, res) => {
     const body = req.body || {};
     // Un alta nueva (con o sin correo) exige aceptar los términos y confirmar la edad mínima.
@@ -173,10 +215,16 @@ export async function createPlatform({
   }));
   api.post('/profile/login', limitAccount, asynchronous(async (req, res) => {
     if (req.profile) return res.status(409).json({ error: 'Cierra la sesión actual antes de iniciar otra.' });
-    const login = await store.credentials(emailAddress(req.body?.email));
+    const address = emailAddress(req.body?.email);
+    // Fuerza bruta contra una cuenta desde muchas IP: espera creciente por correo (AUDITORIA.md S-11).
+    const wait = logins.lockedFor(address);
+    if (wait) return res.status(429).json({ error: 'Demasiados intentos con este correo. Prueba de nuevo en ' + Math.ceil(wait / 60_000) + ' min.' });
+    const login = await store.credentials(address);
     if (!await checkPassword(req.body?.password, login?.password)) {
+      logins.fail(address);
       return res.status(401).json({ error: 'Correo o contraseña incorrectos.' });
     }
+    logins.succeed(address);
     if (await store.suspended(login.profile)) {
       return res.status(403).json({ error: 'Tu cuenta está suspendida por incumplir las normas.' });
     }
@@ -188,7 +236,7 @@ export async function createPlatform({
     disconnectProfile(req.profile.id, req.profileToken);
     res.sendStatus(204);
   }));
-  api.post('/profile/photo', asynchronous(async (req, res) => {
+  api.post('/profile/photo', perProfile(limiters.photo, tooMany), asynchronous(async (req, res) => {
     const image = req.body?.image;
     if (typeof image !== 'string' || image.length > 128_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(image)) {
       throw Error('Elige una imagen JPG, PNG o WebP.');
@@ -269,14 +317,14 @@ export async function createPlatform({
     res.sendStatus(204);
   }));
   api.get('/friends', asynchronous(async (req, res) => res.json(await store.friends(req.profile.id))));
-  api.get('/friends/search', asynchronous(async (req, res) => {
+  api.get('/friends/search', perProfile(limiters.search, tooMany), asynchronous(async (req, res) => {
     const friend = await store.findFriend(req.query.username);
     if (!friend || friend.id === req.profile.id || await store.blockedBy(req.profile.id, friend.id)) {
       return res.status(404).json({ error: 'No encontramos ese perfil.' });
     }
     res.json({ ...friend, friendship: await store.friendship(req.profile.id, friend.id) });
   }));
-  api.post('/friends', asynchronous(async (req, res) => {
+  api.post('/friends', perProfile(limiters.friends, tooMany), asynchronous(async (req, res) => {
     const notice = await store.requestFriend(req.profile, req.body?.code);
     if (notice) notify(notice);
     res.sendStatus(204);
@@ -380,7 +428,7 @@ export async function createPlatform({
     await store.deleteNotice(req.profile.id, req.params.id);
     res.sendStatus(204);
   }));
-  api.post('/subscriptions', asynchronous(async (req, res) => {
+  api.post('/subscriptions', perProfile(limiters.subscriptions, tooMany), asynchronous(async (req, res) => {
     const { kind, token, subscription } = req.body || {};
     if (!Object.hasOwn(push.config, kind) || kind === 'vapidKey' || !push.config[kind]) {
       throw Error('Las notificaciones de este dispositivo no están disponibles.');
@@ -442,7 +490,13 @@ export async function createPlatform({
       console.error('Error de almacenamiento de Have a Bite.', error.code);
       return res.status(503).json({ error: 'No se pudieron guardar los cambios.' });
     }
-    res.status(400).json({ error: error.type ? 'Solicitud no válida.' : error.message });
+    if (error.type) return res.status(400).json({ error: 'Solicitud no válida.' });
+    // Los mensajes para el usuario se lanzan como Error simple; cualquier otro tipo es un fallo interno.
+    if (error.constructor !== Error) {
+      console.error('Error inesperado en la API.', error);
+      return res.status(500).json({ error: 'No se pudo completar la solicitud.' });
+    }
+    res.status(400).json({ error: error.message });
   });
 
   app.use('/api', api);
@@ -514,6 +568,7 @@ export async function createPlatform({
       rooms.stop();
       clearInterval(cleanup);
       clearInterval(purge);
+      for (const limiter of [connections, logins, ...Object.values(limiters)]) limiter.stop();
       try {
         await io.close();
         await rooms.drain();
@@ -542,6 +597,19 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     for (const signal of ['SIGINT', 'SIGTERM']) {
       process.once(signal, () => { void close().catch(() => { process.exitCode = 1; }); });
     }
+    // Un fallo inesperado se registra y el proceso se cierra ordenadamente para que Render lo reinicie (S-14).
+    let crashing = false;
+    const crash = kind => error => {
+      console.error('Error no controlado (' + kind + ').', error);
+      if (crashing) return;
+      crashing = true;
+      process.exitCode = 1;
+      const timer = setTimeout(() => process.exit(1), 5_000);
+      timer.unref();
+      void close().catch(() => {}).finally(() => process.exit(1));
+    };
+    process.on('unhandledRejection', crash('promesa'));
+    process.on('uncaughtException', crash('excepción'));
   } catch (error) {
     if (error instanceof StorageError) {
       console.error('Have a Bite no pudo abrir la base de datos. Comprueba los ajustes de conexión.', error.code || '');

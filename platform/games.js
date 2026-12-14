@@ -262,6 +262,7 @@ export function createGames() {
       actions: {
         start(d, p) {
           if (d.host !== p.id || !['lobby', 'finished'].includes(d.phase)) throw Error('No autorizado.');
+          if (d.players.some(q => !q.online)) throw Error('Se necesitan todos los jugadores conectados.');
           organos.start(d);
           d.lastActor = null;
         },
