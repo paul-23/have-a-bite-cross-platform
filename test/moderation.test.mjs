@@ -31,7 +31,7 @@ test('los nombres ofensivos se rechazan en perfiles, @usuarios y apodos de sala'
   await f.api('/profile', 'POST', { name: 'Ana', username: 'puto_amo', ...legal }, undefined, 400);
   const ana = await profile(f, 'Ana');
   await f.api('/profile', 'POST', { name: 'Ana la zorra' }, ana.token, 400);
-  const socket = await f.peer('virus', ana);
+  const socket = await f.peer('organos', ana);
   const rejected = await action(socket, 'create', { name: 'MierdaSeca' }, false);
   assert.match(rejected.error, /apodo no está permitido/);
   await action(socket, 'create', { name: 'Ana' });
@@ -63,9 +63,9 @@ test('bloquear corta la amistad, las solicitudes, la búsqueda y la entrada en s
   const blocked = await f.api('/friends', 'POST', { code: bruno.id }, ana.token, 400);
   assert.match(blocked.error, /bloqueado/);
 
-  const owner = await f.peer('virus', ana);
+  const owner = await f.peer('organos', ana);
   const room = await action(owner, 'create', { name: 'Ana' });
-  const guest = await f.peer('virus', bruno);
+  const guest = await f.peer('organos', bruno);
   const denied = await action(guest, 'join', { code: room.code, name: 'Bruno' }, false);
   assert.match(denied.error, /No puedes unirte/);
 
@@ -77,9 +77,9 @@ test('el anfitrión puede expulsar y el perfil expulsado no puede volver', async
   const f = await fixture(t);
   const ana = await profile(f, 'Ana');
   const bruno = await profile(f, 'Bruno');
-  const owner = await f.peer('virus', ana);
+  const owner = await f.peer('organos', ana);
   const room = await action(owner, 'create', { name: 'Ana' });
-  const guest = await f.peer('virus', bruno);
+  const guest = await f.peer('organos', bruno);
   await action(guest, 'join', { code: room.code, name: 'Bruno' });
   const full = await state(owner, s => s.players.length === 2);
   const brunoPlayer = full.players.find(player => player.name === 'Bruno').id;
@@ -91,7 +91,7 @@ test('el anfitrión puede expulsar y el perfil expulsado no puede volver', async
   await action(owner, 'kickPlayer', { player: brunoPlayer });
   assert.match(String((await closed)[0]), /expulsado/);
   await state(owner, s => s.players.length === 1);
-  const again = await f.peer('virus', bruno);
+  const again = await f.peer('organos', bruno);
   const denied = await action(again, 'join', { code: room.code, name: 'Bruno' }, false);
   assert.match(denied.error, /expulsado/);
 });
@@ -109,9 +109,9 @@ test('los reportes llegan a moderación y permiten actuar sobre la cuenta', asyn
 
   await f.restartWith({ adminProfiles: admin.id });
   const adminInbox = await f.peer('platform', admin);
-  const host = await f.peer('virus', victim);
+  const host = await f.peer('organos', victim);
   const room = await action(host, 'create', { name: 'Víctima' });
-  const other = await f.peer('virus', offender);
+  const other = await f.peer('organos', offender);
   await action(other, 'join', { code: room.code, name: 'Molesto' });
   const players = (await state(host, s => s.players.length === 2)).players;
   const target = players.find(player => player.name === 'Molesto');

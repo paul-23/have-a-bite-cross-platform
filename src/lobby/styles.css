@@ -152,10 +152,10 @@ footer {
   border-color: var(--accent);
   box-shadow: 0 15px 40px #0005;
 }
-.virus {
+.organos {
   --accent: #b9ef76;
 }
-.dobble {
+.simbolos {
   --accent: #ffe34e;
 }
 .art {
@@ -164,13 +164,13 @@ footer {
   overflow: hidden;
   isolation: isolate;
 }
-.hdp .art {
+.frases .art {
   background: radial-gradient(circle, #555, #29292b 65%);
 }
-.virus .art {
+.organos .art {
   background: radial-gradient(circle, #4b9d77, #184c40 80%);
 }
-.dobble .art {
+.simbolos .art {
   background: radial-gradient(circle, #9466e8, #5331a3 80%);
 }
 .art:before {
@@ -525,10 +525,10 @@ dialog button {
   }
 }
 
-.mind {
+.secuencia {
   --accent: #e9c579;
 }
-.mind .art {
+.secuencia .art {
   background: radial-gradient(ellipse at 50% 40%, #39476e, #141c36 75%);
 }
 .mind-card {
@@ -563,9 +563,9 @@ dialog button {
 }
 .mind-a { transform: translate(-87%, -53%) rotate(-17deg); }
 .mind-b { transform: translate(-12%, -47%) rotate(13deg); }
-.mind:hover .mind-a { transform: translate(-95%, -60%) rotate(-23deg); }
-.mind:hover .mind-b { transform: translate(0, -53%) rotate(18deg); }
-.mind .decor { color: #e9c579a0; }
+.secuencia:hover .mind-a { transform: translate(-95%, -60%) rotate(-23deg); }
+.secuencia:hover .mind-b { transform: translate(0, -53%) rotate(18deg); }
+.secuencia .decor { color: #e9c579a0; }
 @media (prefers-reduced-motion: reduce) {
   .mind-card { transition: none; }
 }

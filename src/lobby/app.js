@@ -3,6 +3,7 @@ import { noticeText } from '../i18n/notice.js';
 import QRCode from 'qrcode';
 import { createPanelMotion } from './panel-motion.js';
 import { partyCatalog } from '../party/catalog.js';
+import { classicTitles } from '../game-titles.js';
 
 const mobile = window.mobile;
 const client = mobile.platform;
@@ -37,7 +38,7 @@ for (const link of document.querySelectorAll('a[data-legal]')) {
 }
 
 // Decisión D-2: en las apps se puede ocultar el contenido +18 (window.HAB_APP_ADULT_CONTENT = false).
-if (mobile.adultAllowed?.() === false) document.querySelector('article.game.hdp')?.remove();
+if (mobile.adultAllowed?.() === false) document.querySelector('article.game.frases')?.remove();
 
 const prefetched = new Set();
 for (const link of document.querySelectorAll('[data-game]')) {
@@ -62,8 +63,8 @@ for (const link of document.querySelectorAll('[data-game]')) {
 if (client) {
   const $ = id => document.getElementById(id);
   const games = {
-    hdp: ['HDP', '♠'], virus: ['Virus!', '✚'], dobble: ['Dobble', '✿'],
-    mind: ['The Mind', '✧'], stop: ['Alto el Lápiz', '✎'],
+    frases: [classicTitles.frases, '♠'], organos: [classicTitles.organos, '✚'], simbolos: [classicTitles.simbolos, '✿'],
+    secuencia: [classicTitles.secuencia, '✧'], stop: ['Alto el Lápiz', '✎'],
     ...Object.fromEntries(Object.entries(partyCatalog).map(([id, game]) => [id, [game.title, game.mark]]))
   };
   const dialog = $('platform-dialog'), content = $('platform-content');

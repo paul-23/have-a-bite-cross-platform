@@ -8,6 +8,7 @@ import { Clipboard } from '@capacitor/clipboard';
 import { LiveUpdate } from '@capawesome/capacitor-live-update';
 import { io, Manager } from 'socket.io-client';
 import { platformClient } from './platform-client.js';
+import { classicTitles } from './game-titles.js';
 import { createMobileUpdates } from './mobile-update.js';
 import { createFeedback } from './feedback.js';
 import { avatarNode } from './profile-avatar.js';
@@ -23,7 +24,7 @@ const android=native&&platform==='android';
 const persistent=native&&(platform==='ios'||platform==='android');
 const frameFallbackKey=platform==='ios'?'hab-ios-no-frame':'hab-android-no-frame';
 const nativeAPI=host?.api||{Share,Clipboard,Browser};
-const game=location.pathname.match(/\/(hdp|virus|dobble|mind|stop|spark|clue|orbit|bite-chaos|codicia|bite-party|fake-news|motitas|totem-relampago|espectro-7)\/(?:index\.html)?$/)?.[1];
+const game=location.pathname.match(/\/(frases|organos|simbolos|secuencia|stop|spark|clue|orbit|bite-chaos|codicia|bite-party|fake-news|motitas|totem-relampago|espectro-7)\/(?:index\.html)?$/)?.[1];
 const games=window.GAME_URLS||{},base=games[game];
 const params=new URL(location.href).searchParams;
 const legacy=params.get('legacy')==='1';
@@ -32,6 +33,17 @@ const central=legacy ? null : centralOrigin;
 const inviteOrigin=central||window.HAB_INVITE_ORIGIN;
 const client=central ? platformClient(central) : null;
 const feedback=client ? createFeedback(client,native,host) : null;
+// Salas guardadas con los ids anteriores al renombrado (AUDITORIA.md L-03).
+(function migrateLegacyRooms(){
+ try{
+  for(const [old,id] of Object.entries({hdp:'frases',virus:'organos',dobble:'simbolos',mind:'secuencia'})){
+   const session=localStorage.getItem(old+'-session');
+   if(session!==null){if(localStorage.getItem(id+'-session')===null)localStorage.setItem(id+'-session',session);localStorage.removeItem(old+'-session');}
+   const rooms=client?.get('rooms:'+old,null);
+   if(rooms){client.set('rooms:'+id,[...client.get('rooms:'+id,[]),...rooms].slice(0,15));client.set('rooms:'+old,null);}
+  }
+ }catch{}
+})();
 const mobileBuild = window.HAB_MOBILE_BUILD;
 const updater = persistent && !host && central && mobileBuild?.enabled && Capacitor.isPluginAvailable('LiveUpdate')
  ? createMobileUpdates({ plugin: LiveUpdate, origin: central, build: mobileBuild.bundleId, canReload: idleLobby }) : null;
@@ -50,7 +62,7 @@ const syncStatusBar=screenName=>{
 if(android&&!host){window.addEventListener('resize',()=>syncStatusBar(statusScreen),{passive:true});window.addEventListener('orientationchange',()=>syncStatusBar(statusScreen),{passive:true});}
 let gameSocket,gameInbox,showGameNotice;
 const motion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
-const keys={hdp:'hdp-session',virus:'virus-session',dobble:'dobble-session',mind:'mind-session',stop:'altoSession',spark:'spark-session',clue:'clue-session',orbit:'orbit-session','bite-chaos':'bite-chaos-session',codicia:'codicia-session','bite-party':'bite-party-session','fake-news':'fake-news-session',motitas:'motitas-session','totem-relampago':'totem-relampago-session','espectro-7':'espectro-7-session'};
+const keys={frases:'frases-session',organos:'organos-session',simbolos:'simbolos-session',secuencia:'secuencia-session',stop:'altoSession',spark:'spark-session',clue:'clue-session',orbit:'orbit-session','bite-chaos':'bite-chaos-session',codicia:'codicia-session','bite-party':'bite-party-session','fake-news':'fake-news-session',motitas:'motitas-session','totem-relampago':'totem-relampago-session','espectro-7':'espectro-7-session'};
 const options={transports:['websocket'],autoConnect:false,reconnection:true,reconnectionDelay:500,reconnectionDelayMax:5000,timeout:15000};
 let manager, presence;
 const frameChannels=new Map();
@@ -76,7 +88,7 @@ function releaseChannels(owner){
   frameChannels.delete(namespace);
  }
 }
-const titles={hdp:'HDP',virus:'Virus!',dobble:'Dobble',mind:'The Mind',stop:'Alto el Lápiz',spark:'Tripulación Chispa',clue:'Clave Cero',orbit:'Órbita','bite-chaos':'Bite Chaos',codicia:'Codicia','bite-party':'Bite Party','fake-news':'Fake News',motitas:'Motitas','totem-relampago':'Tótem Relámpago','espectro-7':'Espectro 7'};
+const titles={...classicTitles,stop:'Alto el Lápiz',spark:'Tripulación Chispa',clue:'Clave Cero',orbit:'Órbita','bite-chaos':'Bite Chaos',codicia:'Codicia','bite-party':'Bite Party','fake-news':'Fake News',motitas:'Motitas','totem-relampago':'Tótem Relámpago','espectro-7':'Espectro 7'};
 const wordmark=()=>{const el=document.createElement('div');el.className='hab-wordmark';el.setAttribute('aria-label','Have a Bite');el.innerHTML='<span class="hab-mark" aria-hidden="true">△</span><span class="hab-name">have a bite</span><span class="hab-dot" aria-hidden="true">.</span>';return el;};
 let shell=null,screen=document.body,edge=null,underlay=null,navigating=false,leaving=false,sharing=false,dialogPromise=null,offset=0,animation=null,gesture=null,frame=0,queuedX=0;
 const readSession=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
@@ -147,7 +159,7 @@ if(persistent&&!host&&!game&&!sessionStorage.getItem(frameFallbackKey)){
  let active=null,opening=null,queuedInvite=null,returnFocus=null;
  const insetNames=['top','right','bottom','left'];
  const copyInsets=child=>{try{const style=getComputedStyle(probe);for(const side of insetNames)child.document.documentElement.style.setProperty('--hab-safe-'+side,style.getPropertyValue('padding-'+side));}catch{}};
- const validTarget=u=>u.protocol===location.protocol&&u.host===location.host&&!u.username&&!u.password&&/^\/(hdp|virus|dobble|mind|stop|spark|clue|orbit|bite-chaos|codicia|bite-party|fake-news|motitas|totem-relampago|espectro-7)\/(?:index\.html)?$/.test(u.pathname);
+ const validTarget=u=>u.protocol===location.protocol&&u.host===location.host&&!u.username&&!u.password&&/^\/(frases|organos|simbolos|secuencia|stop|spark|clue|orbit|bite-chaos|codicia|bite-party|fake-news|motitas|totem-relampago|espectro-7)\/(?:index\.html)?$/.test(u.pathname);
  const dispose=f=>{if(!f)return;f.motion?.cancel();clearTimeout(f.timer);f.contentWindow?.mobile?.disposeGame?.();releaseChannels(f.contentWindow);f.remove();};
  const move=(f,x)=>{if(!f)return;f.x=x;f.style.transform=x?`translate3d(${x}px,0,0)`:'';};
  const freeze=(f,on)=>{if(!f)return;try{const layer=f.contentWindow.document.querySelector('.hab-screen');if(layer)layer.classList[on?'add':'remove']('hab-moving');}catch{}};
@@ -552,8 +564,8 @@ function bindGameNotices(){
  inbox.connect();
 }
 
-// Mayoría de edad para HDP y el tono picante (AUDITORIA.md L-41).
-function isAdultGame(id){return id==='hdp';}
+// Mayoría de edad para el juego +18 (frases) y el tono picante (AUDITORIA.md L-41).
+function isAdultGame(id){return id==='frases';}
 function adultAllowed(){return !native||window.HAB_APP_ADULT_CONTENT!==false;}
 function adultConfirmed(){try{return !!(client?client.get('adult'):localStorage.getItem('hab:adult'));}catch{return false;}}
 async function confirmAdult(){
@@ -627,7 +639,7 @@ function bindRoomTools(socket,profile) {
  const share=document.querySelector('#share, #share-room');
  if(!share)return;
  const toolbar=share.parentElement;
- if(game!=='hdp'){
+ if(game!=='frases'){
   toolbar.classList.add('hab-room-toolbar');
   toolbar.parentElement.classList.add('hab-room-heading');
   share.textContent=tr('Compartir');
@@ -637,7 +649,7 @@ function bindRoomTools(socket,profile) {
   if(leave)leave.dataset.roomAction='leave';
  }
  share.hidden=true;
- const allowsShare=state=>state.canInvite??(state.phase==='lobby'||game==='mind'&&state.phase==='lost');
+ const allowsShare=state=>state.canInvite??(state.phase==='lobby'||game==='secuencia'&&state.phase==='lost');
  socket.on('state',state=>{share.hidden=!allowsShare(state);});
  const pause=document.createElement('button');
  pause.type='button';
@@ -710,7 +722,7 @@ function bindRoomTools(socket,profile) {
  seats.onclick=async()=>{
   const target=releasable()[0];
   if(!target)return;
-  if(!await ask({title:tr('¿Liberar la plaza de ')+target.name+'?',message:game==='mind'?tr('La persona perderá su plaza y podréis empezar una nueva partida.'):tr('La persona perderá su plaza en esta sala.'),accept:tr('Liberar plaza'),cancel:tr('Esperar'),danger:true}))return;
+  if(!await ask({title:tr('¿Liberar la plaza de ')+target.name+'?',message:game==='secuencia'?tr('La persona perderá su plaza y podréis empezar una nueva partida.'):tr('La persona perderá su plaza en esta sala.'),accept:tr('Liberar plaza'),cancel:tr('Esperar'),danger:true}))return;
   socket.timeout(5000).emit('releaseSeat',{player:target.id},(error,result)=>{
    if(error||!result?.ok)void ask({title:tr('Plaza reservada'),message:result?.error||tr('No se recibió una respuesta.'),accept:tr('Entendido'),cancel:tr('Cerrar')});
   });

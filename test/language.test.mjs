@@ -7,8 +7,8 @@ import { clues, axes } from '../platform/party/decks.js';
 import { normalize } from '../platform/party/rules.js';
 import { headlines } from '../platform/party/fake-news-headlines.js';
 import { quiz } from '../platform/bite-party/challenge-cards.js';
-import deck from '../platform/engines/hdp/cards.json' with { type: 'json' };
-import cards from '../platform/engines/hdp/translations.json' with { type: 'json' };
+import deck from '../platform/engines/frases/cards.json' with { type: 'json' };
+import cards from '../platform/engines/frases/translations.json' with { type: 'json' };
 import messages from '../src/i18n/ui.json' with { type: 'json' };
 import translations from '../platform/translations.json' with { type: 'json' };
 
@@ -35,7 +35,7 @@ test('las traducciones de la vista no alteran las respuestas ni la partida compa
   assert.doesNotThrow(() => localizeState({ mode: 'identity', phase: 'lobby' }, 'ca'));
 });
 
-test('los tres catálogos incluyen ambas variantes y HDP mantiene todos los huecos', () => {
+test('los tres catálogos incluyen ambas variantes y el juego de frases mantiene todos los huecos', () => {
   for (const dictionary of [messages, translations, cards]) {
     for (const [key, variants] of Object.entries(dictionary)) {
       assert.equal(variants.length, 2, key);

@@ -94,12 +94,12 @@ test('borrar la cuenta elimina todo lo asociado en todas las tablas y la saca de
   const second = await f.api('/profile/login', 'POST', { email: 'borra@example.test', password: 'contraseña de prueba' });
 
   // Ana crea una sala, invita a Bruno y Bruno entra en otra sala con ella.
-  const owner = await f.peer('virus', ana);
+  const owner = await f.peer('organos', ana);
   const created = await action(owner, 'create', { name: 'Ana' });
   await action(owner, 'inviteFriend', { friend: bruno.id });
   const inbox = await f.api('/notifications', 'GET', undefined, bruno.token);
   assert.ok(inbox.some(notice => notice.type === 'invite'));
-  const guest = await f.peer('virus', bruno);
+  const guest = await f.peer('organos', bruno);
   await action(guest, 'join', { code: created.code, name: 'Bruno' });
   await state(guest, s => s.players.length === 2);
 

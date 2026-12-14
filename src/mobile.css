@@ -5,10 +5,10 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
 input,textarea,select,[contenteditable]{font-size:max(16px,1em);-webkit-user-select:text;user-select:text}
 button:focus-visible,a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 :is(body,.hab-screen)>header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:58px;height:auto;padding:7px clamp(14px,4vw,36px);max-width:none;letter-spacing:0;border-bottom:1px solid #8883;box-shadow:none;background:var(--hab-bar,#101016);color:var(--hab-ink,#fff)}
-body[data-screen=hdp]{--hab-bar:#111;--hab-ink:#fff}
-body[data-screen=virus]{--hab-bar:#101822}
-body[data-screen=dobble]{--hab-bar:#211044}
-body[data-screen=mind]{--hab-bar:#0b0e1c}
+body[data-screen=frases]{--hab-bar:#111;--hab-ink:#fff}
+body[data-screen=organos]{--hab-bar:#101822}
+body[data-screen=simbolos]{--hab-bar:#211044}
+body[data-screen=secuencia]{--hab-bar:#0b0e1c}
 body[data-screen=stop]{--hab-bar:#fffaf2;--hab-ink:#252039}
 :is(body,.hab-screen)>header .logo,:is(body,.hab-screen)>header .brand{font-size:clamp(19px,4vw,25px);letter-spacing:-.7px;line-height:1.15;white-space:nowrap;min-width:0;margin-right:auto}
 :is(body,.hab-screen)>header .hab-back{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:0;margin:0;border:1px solid #8884;border-radius:14px;background:#8882;color:inherit;box-shadow:none;font:400 36px/1 system-ui;cursor:pointer;transform:none}
@@ -24,13 +24,13 @@ body:not([data-screen=lobby]) > main,body:not([data-screen=lobby]) > .hab-screen
 body:not([data-screen=lobby]) #home .hero{padding-top:8px;padding-bottom:18px;margin-bottom:12px}
 body:not([data-screen=lobby]) #home .hero h1{font-size:clamp(38px,7vw,76px);margin:10px 0 14px;letter-spacing:-.065em}
 body:not([data-screen=lobby]) #home .hero p{margin:10px auto;max-width:460px}
-body[data-screen=mind] .preview{margin-top:0;height:150px}
+body[data-screen=secuencia] .preview{margin-top:0;height:150px}
 body[data-screen=stop] .hero-art{margin-top:0;height:105px}
-body[data-screen=virus] .orb{font-size:48px}
-body[data-screen=dobble] .demo{margin:8px}
+body[data-screen=organos] .orb{font-size:48px}
+body[data-screen=simbolos] .demo{margin:8px}
 body:not([data-screen=lobby]) form button:not([data-step]),body:not([data-screen=lobby]) .room-btn,body:not([data-screen=lobby]) #share,body:not([data-screen=lobby]) #leave{min-height:44px}
-body[data-screen=hdp] #toast,body:not([data-screen=lobby]) #toast{bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 24px);z-index:50}
-@media(max-width:600px){:is(body,.hab-screen)>header{gap:9px;padding-inline:12px}body:not([data-screen=lobby]) > main,body:not([data-screen=lobby]) > .hab-screen > main{padding-inline:14px}body[data-screen=lobby] main{padding-inline:16px}body[data-screen=lobby] .hero{padding-bottom:20px}body:not([data-screen=lobby]) #home .hero h1{font-size:clamp(36px,10vw,54px)}body[data-screen=hdp] #home .hero h1{letter-spacing:-.06em}body[data-screen=hdp] .panel{padding:18px}body[data-screen=hdp] .black-card{padding:20px}body[data-screen=hdp] .game-head{gap:8px;flex-wrap:wrap}body[data-screen=hdp] .room-code-line{overflow-wrap:anywhere}body[data-screen=mind] .preview{height:142px}}
+body[data-screen=frases] #toast,body:not([data-screen=lobby]) #toast{bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 24px);z-index:50}
+@media(max-width:600px){:is(body,.hab-screen)>header{gap:9px;padding-inline:12px}body:not([data-screen=lobby]) > main,body:not([data-screen=lobby]) > .hab-screen > main{padding-inline:14px}body[data-screen=lobby] main{padding-inline:16px}body[data-screen=lobby] .hero{padding-bottom:20px}body:not([data-screen=lobby]) #home .hero h1{font-size:clamp(36px,10vw,54px)}body[data-screen=frases] #home .hero h1{letter-spacing:-.06em}body[data-screen=frases] .panel{padding:18px}body[data-screen=frases] .black-card{padding:20px}body[data-screen=frases] .game-head{gap:8px;flex-wrap:wrap}body[data-screen=frases] .room-code-line{overflow-wrap:anywhere}body[data-screen=secuencia] .preview{height:142px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 :is(body,.hab-screen)>header{top:env(safe-area-inset-top,0px)}
 :is(body,.hab-screen)>header::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:env(safe-area-inset-top,0px);background:inherit;pointer-events:none}
@@ -123,7 +123,7 @@ html.hab-ios .hab-screen.hab-moving{will-change:auto}
 html.hab-ios body[data-screen=lobby] .hab-screen>header{width:100%;max-width:none;align-self:stretch;margin:0;justify-content:flex-start;padding-inline:max(16px,var(--hab-safe-left,env(safe-area-inset-left,0px))) max(16px,var(--hab-safe-right,env(safe-area-inset-right,0px)))}
 html.hab-ios body[data-screen=lobby] .hab-screen>header .logo{font-size:25px;line-height:1.15;letter-spacing:-1px;margin:0 auto 0 0;flex:0 0 auto}
 html.hab-android .hab-screen>header{width:100%;max-width:none;margin-inline:0;height:calc(56px + var(--hab-safe-top,env(safe-area-inset-top,0px)));min-height:calc(56px + var(--hab-safe-top,env(safe-area-inset-top,0px)));padding-top:calc(5px + var(--hab-safe-top,env(safe-area-inset-top,0px)));background:var(--hab-bar,#101016)}
-html.hab-android body[data-screen=hdp]{--hab-bar:#000}
+html.hab-android body[data-screen=frases]{--hab-bar:#000}
 html.hab-android .hab-screen{padding-left:0;padding-right:0}
 html.hab-android .hab-screen>header{padding-left:max(12px,var(--hab-safe-left,env(safe-area-inset-left,0px)));padding-right:max(12px,var(--hab-safe-right,env(safe-area-inset-right,0px)))}
 html.hab-android .hab-screen>main{padding-left:max(14px,var(--hab-safe-left,env(safe-area-inset-left,0px)));padding-right:max(14px,var(--hab-safe-right,env(safe-area-inset-right,0px)))}
@@ -153,7 +153,7 @@ html.hab-android .hab-screen>header{background-color:var(--hab-bar,#101016);back
 .hab-game-notice{display:flex;align-items:center;gap:8px;position:fixed;z-index:90;top:calc(68px + var(--hab-safe-top,env(safe-area-inset-top,0px)));right:10px;left:auto;max-width:min(420px,calc(100vw - 20px));padding:8px 10px;background:#1a1921;border:1px solid #d8fa65;color:#f7f6f2;border-radius:12px;box-shadow:0 6px 20px #0005;font:600 14px/1.3 system-ui}
 .hab-game-notice button{color:#f7f6f2;background:#292832;border-radius:8px;border:1px solid #ffffff30;padding:7px;cursor:pointer}
 
-body[data-screen=hdp] .room-actions{flex-wrap:wrap}
+body[data-screen=frases] .room-actions{flex-wrap:wrap}
 
 
 :is(body,.hab-screen)>header .hab-back svg{display:block;flex:none;transition:transform .18s ease}
@@ -174,7 +174,7 @@ body[data-screen=hdp] .room-actions{flex-wrap:wrap}
 .hab-copy-status:empty{padding:0;box-shadow:none}
 .hab-copy-status:not(:empty){animation:hab-tooltip-in .16s ease-out both}
 @keyframes hab-tooltip-in{from{opacity:0;translate:0 -4px}}
-body[data-screen=hdp] .room-code-line .hab-room-code{font-size:20px;font-family:"Space Grotesk",sans-serif;font-weight:800;margin-left:4px}
+body[data-screen=frases] .room-code-line .hab-room-code{font-size:20px;font-family:"Space Grotesk",sans-serif;font-weight:800;margin-left:4px}
 
 body[data-screen=lobby] .hero{position:relative;padding:clamp(35px,8vw,95px) 0 clamp(28px,6vw,65px)}
 body[data-screen=lobby] .hero h1{font-size:clamp(48px,9vw,108px);margin:12px 0 16px}
@@ -211,7 +211,7 @@ body .hab-room-toolbar button[hidden]{display:none}
 .hab-room-heading .hab-room-toolbar{margin-inline-start:auto}
 body [data-room-action][hidden],body #share[hidden],body #share-room[hidden]{display:none}
 @media (hover:hover){
-  body[data-screen=dobble] .hab-room-toolbar button:not(:disabled):hover{background:#ffffff27;transform:translateY(-2px)}
+  body[data-screen=simbolos] .hab-room-toolbar button:not(:disabled):hover{background:#ffffff27;transform:translateY(-2px)}
   body[data-screen=stop] .hab-room-toolbar button:not(:disabled):hover{background:#ece2f6;transform:translateY(-2px)}
 }
 @media (prefers-reduced-motion:reduce){

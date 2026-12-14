@@ -13,10 +13,10 @@ test('un servidor conserva salas y datos privados de los juegos tras reiniciar',
   assert.equal((await f.health()).storage, remoteTestUrl ? 'turso' : 'sqlite');
   const a = await profile(f, 'Ana', '🌙');
   const games = {
-    hdp: { events: ['createRoom', 'joinRoom', 'startGame', 'resumeRoom'], phase: 'submit', count: 3 },
-    virus: { events: ['create', 'join', 'start', 'resume'], phase: 'play', count: 2 },
-    dobble: { events: ['create', 'join', 'start', 'resume'], phase: 'play', count: 2 },
-    mind: { events: ['create', 'join', 'start', 'resume'], phase: 'focus', count: 2 },
+    frases: { events: ['createRoom', 'joinRoom', 'startGame', 'resumeRoom'], phase: 'submit', count: 3 },
+    organos: { events: ['create', 'join', 'start', 'resume'], phase: 'play', count: 2 },
+    simbolos: { events: ['create', 'join', 'start', 'resume'], phase: 'play', count: 2 },
+    secuencia: { events: ['create', 'join', 'start', 'resume'], phase: 'focus', count: 2 },
     stop: { events: ['create', 'join', 'start', 'resume'], phase: 'write', count: 2 },
     spark: { events: ['create', 'join', 'start', 'resume'], phase: 'play', count: 2 },
     clue: { events: ['create', 'join', 'start', 'resume'], phase: 'clue', count: 3 },
@@ -103,8 +103,8 @@ test('amigos reciben invitaciones y un torneo acumula marcadores de juegos difer
   await f.api('/tournaments/join', 'POST', { code: tournament.code }, b.token);
   const notices = await f.peer('platform', b);
 
-  const first = await f.peer('dobble', a, tournament.code);
-  const second = await f.peer('dobble', b);
+  const first = await f.peer('simbolos', a, tournament.code);
+  const second = await f.peer('simbolos', b);
   const room = await action(first, 'create', { name: a.name });
   const noFriends = await action(first, 'inviteFriend', { friend: c.id }, false);
   assert.match(noFriends.error, /amigo/);
@@ -148,7 +148,7 @@ test('amigos reciben invitaciones y un torneo acumula marcadores de juegos difer
   const board = await f.api('/tournaments/' + tournament.code, 'GET', undefined, a.token);
   assert.deepEqual(board.map(row => [row.name, row.played, row.points]), [['Alba', 2, 4], ['Bruno', 2, 4]]);
   const stats = (await f.api('/profile', 'GET', undefined, b.token)).stats;
-  assert.deepEqual(stats.map(stat => [stat.game, stat.played, stat.wins]), [['dobble', 1, 0], ['stop', 1, 1]]);
+  assert.deepEqual(stats.map(stat => [stat.game, stat.played, stat.wins]), [['simbolos', 1, 0], ['stop', 1, 1]]);
   await f.api('/tournaments/' + tournament.code + '/finish', 'POST', undefined, b.token, 400);
   await f.api('/tournaments/' + tournament.code + '/finish', 'POST', undefined, a.token, 204);
   await f.api('/tournaments/join', 'POST', { code: tournament.code }, c.token, 400);
@@ -158,13 +158,13 @@ test('un perfil vinculado recupera su propia plaza y puede cederla al anfitrión
   const f = await fixture(t, { seatGraceMs: 120 });
   const a = await profile(f, 'Alba');
   const b = await profile(f, 'Bernardo');
-  const owner = await f.peer('virus', a);
-  const original = await f.peer('virus', b);
+  const owner = await f.peer('organos', a);
+  const original = await f.peer('organos', b);
   const room = await action(owner, 'create', { name: a.name });
   await action(original, 'join', { code: room.code, name: b.name });
   const initial = await state(owner, s => s.players.length === 2);
   const person = initial.players.find(p => p.name === b.name);
-  const candidate = await f.peer('virus');
+  const candidate = await f.peer('organos');
   await action(candidate, 'resume', { code: room.code, byProfile: true }, false);
   await action(owner, 'releaseSeat', { player: person.id }, false);
 
@@ -174,7 +174,7 @@ test('un perfil vinculado recupera su propia plaza y puede cederla al anfitrión
   assert.notEqual(linked.token, b.token);
   await f.api('/profile/claim', 'POST', { code: link.code }, undefined, 400);
 
-  const secondDevice = await f.peer('virus', linked);
+  const secondDevice = await f.peer('organos', linked);
   const replacement = once(original, 'closed');
   await action(secondDevice, 'resume', { code: room.code, byProfile: true });
   assert.match((await replacement)[0], /otro dispositivo/);
@@ -184,7 +184,7 @@ test('un perfil vinculado recupera su propia plaza y puede cederla al anfitrión
   await delay(Math.max(0, until - Date.now() + 10));
   await action(owner, 'releaseSeat', { player: person.id });
   await state(owner, s => s.players.length === 1);
-  const moved = await f.peer('virus', linked);
+  const moved = await f.peer('organos', linked);
   await action(moved, 'resume', { code: room.code, byProfile: true }, false);
 });
 
@@ -250,7 +250,7 @@ test('usuario único, invitaciones persistentes, limpieza de avisos y cierre de 
   assert.equal((await f.api('/friends/search?username=%40BRUNO_23', 'GET', undefined, a.token)).id, b.id);
   await acceptFriend(f, a, b, '@BRUNO_23');
   assert.equal((await f.api('/friends', 'GET', undefined, a.token))[0].username, 'bruno_23');
-  const owner = await f.peer('virus', a);
+  const owner = await f.peer('organos', a);
   const room = await action(owner, 'create', { name: a.name });
   await action(owner, 'inviteFriend', { friend: b.id });
   const path = '/notifications';
@@ -262,7 +262,7 @@ test('usuario único, invitaciones persistentes, limpieza de avisos y cierre de 
   assert.equal((await f.api(path, 'GET', undefined, b.token))[0].read, 1);
   await f.api(path, 'DELETE', undefined, b.token, 204);
   await f.restart();
-  const resumed = await f.peer('virus', a);
+  const resumed = await f.peer('organos', a);
   await action(resumed, 'resume', room);
   assert.deepEqual((await state(resumed, s => s.code === room.code)).invitedFriends, [b.id]);
   await action(resumed, 'inviteFriend', { friend: b.id });
@@ -282,15 +282,15 @@ test('una salida cuenta como partida cerrada y las victorias se registran solo a
   const f = await fixture(t, { tournamentsEnabled: true });
   const a = await profile(f, 'Alba');
   const b = await profile(f, 'Bruno');
-  const first = await f.peer('dobble', a);
-  const second = await f.peer('dobble', b);
+  const first = await f.peer('simbolos', a);
+  const second = await f.peer('simbolos', b);
   const room = await action(first, 'create', { name: a.name });
   await action(second, 'join', { code: room.code, name: b.name });
   await action(first, 'start');
   second.disconnect();
   await state(first, s => s.players.some(p => !p.online));
   assert.deepEqual((await f.api('/profile', 'GET', undefined, b.token)).stats, []);
-  const returning = await f.peer('dobble', b);
+  const returning = await f.peer('simbolos', b);
   await action(returning, 'resume', { code: room.code, byProfile: true });
   await action(returning, 'leave');
   const finished = await state(first, s => s.phase === 'finished');
@@ -299,7 +299,7 @@ test('una salida cuenta como partida cerrada y las victorias se registran solo a
   await f.restart();
   for (const account of [a, b]) {
     assert.deepEqual((await f.api('/profile', 'GET', undefined, account.token)).stats,
-      [{ game: 'dobble', played: 1, wins: 0, losses: 0, closed: 1 }]);
+      [{ game: 'simbolos', played: 1, wins: 0, losses: 0, closed: 1 }]);
   }
 });
 
@@ -399,7 +399,7 @@ test('las invitaciones sobreviven a limpiar, permiten rechazar y reenviar, y cad
   const c = await profile(f, 'Celia');
   await acceptFriend(f, a, b);
   const inbox = () => f.api('/notifications', 'GET', undefined, b.token);
-  let sender = await f.peer('virus', a);
+  let sender = await f.peer('organos', a);
   let recipient = await f.peer('platform', b);
   const room = await action(sender, 'create', { name: a.name });
   const invite = async () => {
@@ -418,7 +418,7 @@ test('las invitaciones sobreviven a limpiar, permiten rechazar y reenviar, y cad
   assert.deepEqual((await inbox()).map(notice => notice.id), [first.id]);
   await f.restart();
   assert.deepEqual((await inbox()).map(notice => notice.id), [first.id]);
-  sender = await f.peer('virus', a);
+  sender = await f.peer('organos', a);
   recipient = await f.peer('platform', b);
   await action(sender, 'resume', room);
   await state(sender, s => s.invitedFriends.includes(b.id));
@@ -429,7 +429,7 @@ test('las invitaciones sobreviven a limpiar, permiten rechazar y reenviar, y cad
   const second = await invite();
   assert.notEqual(second.id, first.id);
   await f.api(`/notifications/${first.id}/respond`, 'POST', { accept: true }, b.token, 404);
-  assert.deepEqual(await f.api(`/notifications/${second.id}/respond`, 'POST', { accept: true }, b.token), { game: 'virus', room: room.code });
+  assert.deepEqual(await f.api(`/notifications/${second.id}/respond`, 'POST', { accept: true }, b.token), { game: 'organos', room: room.code });
   assert.deepEqual(await inbox(), []);
   await action(sender, 'leave');
   await action(sender, 'create', { name: a.name });
@@ -441,12 +441,12 @@ test('las invitaciones sobreviven a limpiar, permiten rechazar y reenviar, y cad
   await f.api(`/notifications/${expiring.id}/respond`, 'POST', { accept: true }, b.token, 404);
 });
 
-test('The Mind permite volver a invitar tras perder y empezar con otro jugador', async t => {
+test('Sintonía permite volver a invitar tras perder y empezar con otro jugador', async t => {
   const f = await fixture(t);
   const first = await profile(f, 'Ariadna');
   const friend = await profile(f, 'Berta');
   await acceptFriend(f, first, friend);
-  const a = await f.peer('mind', first), b = await f.peer('mind');
+  const a = await f.peer('secuencia', first), b = await f.peer('secuencia');
   const room = await action(a, 'create', { name: first.name });
   await action(b, 'join', { code: room.code, name: 'Mar' });
   await action(a, 'inviteFriend', { friend: friend.id });
@@ -472,7 +472,7 @@ test('The Mind permite volver a invitar tras perder y empezar con otro jugador',
   await action(a, 'inviteFriend', { friend: friend.id });
   const inbox = await f.api('/notifications', 'GET', undefined, friend.token);
   assert.equal(inbox.filter(notice => notice.type === 'invite' && notice.room === room.code).length, 1);
-  const c = await f.peer('mind', friend);
+  const c = await f.peer('secuencia', friend);
   await action(c, 'join', { code: room.code, name: friend.name });
   await action(a, 'start');
   const next = await state(c, s => s.phase === 'focus');

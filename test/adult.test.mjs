@@ -2,17 +2,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { action, fixture, profile, state } from './support/platform-fixture.mjs';
 
-test('HDP exige confirmar la mayoría de edad y la confirmación de la cuenta sirve en otros dispositivos', async t => {
+test('el juego +18 exige confirmar la mayoría de edad y la confirmación de la cuenta sirve en otros dispositivos', async t => {
   const f = await fixture(t);
   const ana = await profile(f, 'Ana');
-  const minor = await f.peer('hdp', ana, undefined, undefined, { adult: false });
+  const minor = await f.peer('frases', ana, undefined, undefined, { adult: false });
   const denied = await action(minor, 'createRoom', { name: 'Ana' }, false);
   assert.match(denied.error, /mayores de 18/);
   assert.equal((await f.api('/profile', 'GET', undefined, ana.token)).legal.adult, false);
   await f.api('/profile/adult', 'POST', undefined, ana.token, 204);
   assert.equal((await f.api('/profile', 'GET', undefined, ana.token)).legal.adult, true);
   // Otro dispositivo de la misma cuenta ya no necesita declararlo.
-  const other = await f.peer('hdp', ana, undefined, undefined, { adult: false });
+  const other = await f.peer('frases', ana, undefined, undefined, { adult: false });
   await action(other, 'createRoom', { name: 'Ana' });
 });
 
@@ -48,9 +48,9 @@ test('el servidor puede rechazar el contenido +18 en las apps', async t => {
     else process.env.HAB_APP_ADULT_CONTENT = previous;
   });
   const f = await fixture(t);
-  const app = await f.peer('hdp', undefined, undefined, undefined, { platform: 'ios' });
+  const app = await f.peer('frases', undefined, undefined, undefined, { platform: 'ios' });
   const denied = await action(app, 'createRoom', { name: 'Ana' }, false);
   assert.match(denied.error, /no está disponible en la app/);
-  const web = await f.peer('hdp', undefined, undefined, undefined, { platform: 'web' });
+  const web = await f.peer('frases', undefined, undefined, undefined, { platform: 'web' });
   await action(web, 'createRoom', { name: 'Ana' });
 });

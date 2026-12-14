@@ -3,12 +3,12 @@ import { languageOf } from '../src/i18n/language.js';
 import { localizeState, systemText, ui } from './language.js';
 import { randomUUID } from 'node:crypto';
 import { restoreDeal } from './party/spectrum-deal.js';
-import { adultGames, createGames, roomCode, titles } from './games.js';
+import { adultGames, createGames, legacyGameIds, legacyTitles, roomCode, titles } from './games.js';
 import { maskFields, offensiveCode, requireCleanName } from './moderation.js';
 
 const endings = new Set(['finished', 'won', 'lost']);
 const openingEvents = new Set(['start', 'startGame', 'blind']);
-const allowsInvitations = (game, phase) => phase === 'lobby' || (game === 'mind' && phase === 'lost');
+const allowsInvitations = (game, phase) => phase === 'lobby' || (game === 'secuencia' && phase === 'lost');
 const pausesWhenEmpty = (game, room) => game === 'stop' || (game === 'espectro-7' && room.mode === 'deal');
 const codePattern = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
 
@@ -59,6 +59,7 @@ export async function mountRooms(io, store, notify, {
   }
 
   await store.claimRoomWriter();
+  await store.migrateGameIds(legacyGameIds, legacyTitles, titles);
   const expired = [];
   for (const [gameId, room] of await store.loadRooms()) {
     const game = games[gameId];
@@ -137,7 +138,7 @@ export async function mountRooms(io, store, notify, {
     if (game === 'espectro-7' && room.phase === 'deal') {
       return room.effect ? room.players.find(p => p.id === room.effect.id) : room.players[room.turn];
     }
-    if ((game === 'virus' || game === 'spark') && room.phase === 'play') return room.players[room.turn];
+    if ((game === 'organos' || game === 'spark') && room.phase === 'play') return room.players[room.turn];
   }
 
   async function transition(gameId, room, event, previousPhase, player, previousTurn, departed) {
@@ -148,7 +149,7 @@ export async function mountRooms(io, store, notify, {
       room.invitationWindow = randomUUID();
     }
     const add = (profile, key, type, text) => notices.push({ profile, key, type, text, game: gameId, room: room.code });
-    if (openingEvents.has(event) || gameId === 'dobble' && event === 'restart') {
+    if (openingEvents.has(event) || gameId === 'simbolos' && event === 'restart') {
       const eligible = room.tournament && tournamentsEnabled
         ? (await Promise.all(room.players.map(async p => await store.activeMember(p.profile, room.tournament) ? p.profile : null))).filter(Boolean)
         : [];
@@ -236,244 +237,247 @@ export async function mountRooms(io, store, notify, {
   }
 
   for (const [gameId, game] of Object.entries(games)) {
-    const namespace = io.of('/' + gameId);
-    namespace.use((socket, next) => {
-      Promise.resolve(store.authenticate(socket.handshake.auth.profileToken)).then(async profile => {
-        socket.data.profile = profile;
-        // Mayoría de edad declarada en este dispositivo o guardada en la cuenta.
-        socket.data.adult = socket.handshake.auth.adult === true || !!(profile && (await store.consent(profile.id))?.adult);
-        socket.data.app = ['ios', 'android'].includes(socket.handshake.auth.platform);
-        next();
-      }, () => next(Error('No se pudo consultar el perfil. Inténtalo de nuevo.')));
-    });
-    namespace.on('connection', socket => {
-      const profile = socket.data.profile;
-      const language = languageOf(socket.handshake.auth.language);
-      socket.data.language = language;
-      const t = ui(language);
-      const selected = tournamentsEnabled ? socket.handshake.auth.tournament : null;
-      const tournament = typeof selected === 'string' && codePattern.test(selected) ? selected : null;
-      let windowStart = Date.now(), count = 0;
-      const maxActions = { hdp: 45, virus: 45, dobble: 150, mind: 65, stop: 150 }[gameId] ?? 60;
-      const events = [game.create, game.join, game.resume, game.leave, 'inviteFriend', 'releaseSeat', 'kickPlayer', 'reportPlayer',
-        'confirmAdult', ...Object.keys(game.actions)];
-      const adultContentAllowed = () => adultContentInApps || !socket.data.app;
-      for (const event of events) socket.on(event, (payload, ack) => {
-        if (typeof ack !== 'function') return;
-        const receivedAt = Date.now();
-        if (receivedAt - windowStart >= 10_000) {
-          windowStart = receivedAt;
-          count = 0;
-        }
-        if (++count > maxActions) {
-          ack({ ok: false, error: t('Demasiadas acciones. Inténtalo en unos segundos.') });
-          return;
-        }
-        void enqueue(gameId, async () => {
-          if (!socket.connected || stopping) return;
-          try {
-            if (failed) throw Error('Vuelve a conectarte para recuperar la partida.');
-            const data = payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {};
-            const code = typeof data.code === 'string' ? data.code.trim().toUpperCase() : '';
-            let { room, player } = socket.data;
-            if ([game.create, game.join, game.resume].includes(event)) {
-              const authorized = p => (typeof data.token === 'string' && p.token === data.token)
-              || (data.byProfile === true && profile && p.profile === profile.id);
-              if (event !== game.resume && adultGames.has(gameId)) {
-                if (!adultContentAllowed()) throw Error(appBlockedMessage);
-                if (!socket.data.adult) throw Error(adultMessage);
-              }
-              if (player && event === game.resume && room.code === code && authorized(player)) {
-                ack({ ok: true, code, token: player.token });
+    // El id actual y, durante la transición, los ids anteriores (apps instaladas que aún no se han actualizado).
+    const paths = [gameId, ...Object.keys(legacyGameIds).filter(old => legacyGameIds[old] === gameId)];
+    for (const namespace of paths.map(path => io.of('/' + path))) {
+      namespace.use((socket, next) => {
+        Promise.resolve(store.authenticate(socket.handshake.auth.profileToken)).then(async profile => {
+          socket.data.profile = profile;
+          // Mayoría de edad declarada en este dispositivo o guardada en la cuenta.
+          socket.data.adult = socket.handshake.auth.adult === true || !!(profile && (await store.consent(profile.id))?.adult);
+          socket.data.app = ['ios', 'android'].includes(socket.handshake.auth.platform);
+          next();
+        }, () => next(Error('No se pudo consultar el perfil. Inténtalo de nuevo.')));
+      });
+      namespace.on('connection', socket => {
+        const profile = socket.data.profile;
+        const language = languageOf(socket.handshake.auth.language);
+        socket.data.language = language;
+        const t = ui(language);
+        const selected = tournamentsEnabled ? socket.handshake.auth.tournament : null;
+        const tournament = typeof selected === 'string' && codePattern.test(selected) ? selected : null;
+        let windowStart = Date.now(), count = 0;
+        const maxActions = { frases: 45, organos: 45, simbolos: 150, secuencia: 65, stop: 150 }[gameId] ?? 60;
+        const events = [game.create, game.join, game.resume, game.leave, 'inviteFriend', 'releaseSeat', 'kickPlayer', 'reportPlayer',
+          'confirmAdult', ...Object.keys(game.actions)];
+        const adultContentAllowed = () => adultContentInApps || !socket.data.app;
+        for (const event of events) socket.on(event, (payload, ack) => {
+          if (typeof ack !== 'function') return;
+          const receivedAt = Date.now();
+          if (receivedAt - windowStart >= 10_000) {
+            windowStart = receivedAt;
+            count = 0;
+          }
+          if (++count > maxActions) {
+            ack({ ok: false, error: t('Demasiadas acciones. Inténtalo en unos segundos.') });
+            return;
+          }
+          void enqueue(gameId, async () => {
+            if (!socket.connected || stopping) return;
+            try {
+              if (failed) throw Error('Vuelve a conectarte para recuperar la partida.');
+              const data = payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {};
+              const code = typeof data.code === 'string' ? data.code.trim().toUpperCase() : '';
+              let { room, player } = socket.data;
+              if ([game.create, game.join, game.resume].includes(event)) {
+                const authorized = p => (typeof data.token === 'string' && p.token === data.token)
+                || (data.byProfile === true && profile && p.profile === profile.id);
+                if (event !== game.resume && adultGames.has(gameId)) {
+                  if (!adultContentAllowed()) throw Error(appBlockedMessage);
+                  if (!socket.data.adult) throw Error(adultMessage);
+                }
+                if (player && event === game.resume && room.code === code && authorized(player)) {
+                  ack({ ok: true, code, token: player.token });
+                  emitState(gameId, room);
+                  return;
+                }
+                if (player) throw Error('Sal primero de la sala.');
+                if (event === game.create && game.rooms.size >= 1000) throw Error('Servidor ocupado.');
+                if (event !== game.create) {
+                  room = game.rooms.get(code);
+                  if (!room || Date.now() - room.activity >= retentionMs) throw Error('Sala no disponible.');
+                }
+                if (event === game.resume) {
+                  player = room.players.find(authorized);
+                  if (!player) throw Error('Sesión caducada.');
+                } else {
+                  if (profile && room?.players.some(p => p.profile === profile.id)) {
+                    throw Error('Tu perfil ya está en esta sala. Vuelve a abrir la sesión original.');
+                  }
+                  requireCleanName(data.name, 'Ese apodo no está permitido. Elige otro.');
+                  if (room && profile && room.kicked?.includes(profile.id)) throw Error('El anfitrión te ha expulsado de esta sala.');
+                  if (room && profile && await store.blockedAmong(profile.id, room.players.map(p => p.profile))) {
+                    throw Error('No puedes unirte a esta sala.');
+                  }
+                  if (event === game.create && tournament
+                    && !await store.activeMember(profile?.id, tournament)) {
+                    throw Error('El torneo seleccionado ya no está disponible. Cámbialo en el lobby.');
+                  }
+                  const result = event === game.create ? game.newRoom(data) : game.joinRoom(room, data);
+                  room = result.r;
+                  if (event === game.create && offensiveCode(room.code)) {
+                    game.rooms.delete(room.code);
+                    room.code = roomCode(code => game.rooms.has(code));
+                    game.rooms.set(room.code, room);
+                  }
+                  if (event === game.create) {
+                    room.language = language;
+                    if (gameId === 'stop') room.settings.categories = room.settings.categories.map(t);
+                  }
+                  player = result.p;
+                  if (profile) player.profile = profile.id;
+                  if (event === game.create && tournament) {
+                    room.tournament = tournament;
+                  }
+                }
+                if (room.pausedAt && room.deadline) {
+                  room.deadline += Date.now() - room.pausedAt;
+                  delete room.pausedAt;
+                }
+                const previous = sockets.get(player.id);
+                player.adult ||= !!socket.data.adult;
+                player.online = true;
+                delete player.offlineAt;
+                room.activity = Date.now();
+                await save(gameId, room, { joinedProfile: event === game.join ? profile?.id : null });
+                if (profile?.id === player.profile && profile && !profiles.has(profile.id)) profiles.set(profile.id, profile);
+                await loadProfiles(room);
+                if (previous && previous !== socket) closePeer(game, previous, 'Sesión abierta en otro dispositivo.');
+                sockets.set(player.id, socket);
+                Object.assign(socket.data, { room, player });
+                ack({ ok: true, code: room.code, token: player.token });
                 emitState(gameId, room);
                 return;
               }
-              if (player) throw Error('Sal primero de la sala.');
-              if (event === game.create && game.rooms.size >= 1000) throw Error('Servidor ocupado.');
-              if (event !== game.create) {
-                room = game.rooms.get(code);
-                if (!room || Date.now() - room.activity >= retentionMs) throw Error('Sala no disponible.');
+
+              if (!player || sockets.get(player.id) !== socket) throw Error('No estás en una sala.');
+              if (event === 'inviteFriend') {
+                if (!allowsInvitations(gameId, room.phase)) throw Error('Puedes invitar a amigos cuando la sala admite jugadores.');
+                if (!profile || player.profile !== profile.id || typeof data.friend !== 'string'
+                  || !await store.areFriends(profile.id, data.friend)) throw Error('Elige un amigo de tu lista.');
+                const currentProfile = profiles.get(profile.id) ?? profile;
+                const sent = room.invitations?.[profile.id];
+                if (sent?.includes(data.friend)) return ack({ ok: true });
+                room.invitations ??= {};
+                (room.invitations[profile.id] ??= []).push(data.friend);
+                const notices = await save(gameId, room, { notices: [{
+                  profile: data.friend, key: 'invite:' + gameId + ':' + room.code + ':' + profile.id + (room.invitationWindow ? ':' + room.invitationWindow : ''),
+                  type: 'invite', text: currentProfile.name + ' te invita a ' + titles[gameId] + '.',
+                  game: gameId, room: room.code
+                }] });
+                notices.forEach(notify);
+                ack({ ok: true });
+                emitState(gameId, room);
+                return;
               }
-              if (event === game.resume) {
-                player = room.players.find(authorized);
-                if (!player) throw Error('Sesión caducada.');
+
+              if (event === 'confirmAdult') {
+                socket.data.adult = true;
+                player.adult = true;
+                if (profile) await store.confirmAdult(profile.id).catch(() => {});
+                await save(gameId, room);
+                ack({ ok: true });
+                emitState(gameId, room);
+                return;
+              }
+              if (gameId === 'bite-party') {
+                const spicy = event === 'configure' ? data.spicy === true : event === 'start' && room.settings?.spicy;
+                if (spicy && !adultContentAllowed()) throw Error(appBlockedMessage);
+                if (event === 'configure' && spicy && !player.adult) throw Error(adultMessage);
+                const pending = event === 'start' && spicy ? room.players.filter(item => !item.adult) : [];
+                if (pending.length) {
+                  throw Error('Para el tono picante, todas las personas deben confirmar que son mayores de edad: ' + pending.map(item => item.name).join(', ') + '.');
+                }
+              }
+              if (event === 'reportPlayer') {
+                const target = room.players.find(p => p.id === data.player);
+                if (!target || target === player) throw Error('Elige a otro jugador.');
+                const reason = reportReasons.has(data.reason) ? data.reason : 'other';
+                // Se guarda lo que veía quien reporta para que la revisión tenga contexto.
+                const view = games[gameId].state(room, player);
+                await onReport({
+                  reporter: profile?.id ?? null, target: target.profile ?? null, game: gameId, room: room.code,
+                  kind: reason === 'photo' ? 'photo' : 'player', reason, details: clip(data.details, 500),
+                  content: JSON.stringify({ name: target.name, reporterName: player.name, view }).slice(0, 12_000)
+                });
+                ack({ ok: true });
+                return;
+              }
+
+              let previousPhase = room.phase;
+              const previousTurn = turnPlayer(gameId, room)?.id;
+              let departed, kicked;
+              if (event === game.leave) {
+                departed = player;
+                game.remove(room, player);
+              } else if (event === 'releaseSeat') {
+                const target = room.players.find(p => p.id === data.player);
+                if (!target || target.online || Date.now() - target.offlineAt < seatGraceMs) {
+                  throw Error('Esa plaza todavía está reservada.');
+                }
+                if (actingHost(room) !== player) throw Error('Solo el anfitrión puede liberar una plaza.');
+                departed = target;
+                game.remove(room, target);
+              } else if (event === 'kickPlayer') {
+                const target = room.players.find(p => p.id === data.player);
+                if (!target || target === player) throw Error('Elige a otro jugador.');
+                if (actingHost(room) !== player) throw Error('Solo el anfitrión puede expulsar jugadores.');
+                departed = kicked = target;
+                // Un perfil expulsado no puede volver a entrar en esta sala.
+                if (target.profile) (room.kicked ??= []).push(target.profile);
+                game.remove(room, target);
               } else {
-                if (profile && room?.players.some(p => p.profile === profile.id)) {
-                  throw Error('Tu perfil ya está en esta sala. Vuelve a abrir la sesión original.');
+                if (game.tick?.(room, receivedAt)) {
+                  await publish(gameId, room, await transition(gameId, room, 'tick', previousPhase, null, previousTurn));
+                  previousPhase = room.phase;
                 }
-                requireCleanName(data.name, 'Ese apodo no está permitido. Elige otro.');
-                if (room && profile && room.kicked?.includes(profile.id)) throw Error('El anfitrión te ha expulsado de esta sala.');
-                if (room && profile && await store.blockedAmong(profile.id, room.players.map(p => p.profile))) {
-                  throw Error('No puedes unirte a esta sala.');
-                }
-                if (event === game.create && tournament
-                  && !await store.activeMember(profile?.id, tournament)) {
-                  throw Error('El torneo seleccionado ya no está disponible. Cámbialo en el lobby.');
-                }
-                const result = event === game.create ? game.newRoom(data) : game.joinRoom(room, data);
-                room = result.r;
-                if (event === game.create && offensiveCode(room.code)) {
-                  game.rooms.delete(room.code);
-                  room.code = roomCode(code => game.rooms.has(code));
-                  game.rooms.set(room.code, room);
-                }
-                if (event === game.create) {
-                  room.language = language;
-                  if (gameId === 'stop') room.settings.categories = room.settings.categories.map(t);
-                }
-                player = result.p;
-                if (profile) player.profile = profile.id;
-                if (event === game.create && tournament) {
-                  room.tournament = tournament;
-                }
+                // Los textos libres pasan por el filtro de palabras (en los juegos +18 solo se tapa el odio).
+                game.actions[event](room, player, maskFields(data, { adult: adultGames.has(gameId) }), receivedAt);
               }
-              if (room.pausedAt && room.deadline) {
-                room.deadline += Date.now() - room.pausedAt;
-                delete room.pausedAt;
-              }
-              const previous = sockets.get(player.id);
-              player.adult ||= !!socket.data.adult;
-              player.online = true;
-              delete player.offlineAt;
               room.activity = Date.now();
-              await save(gameId, room, { joinedProfile: event === game.join ? profile?.id : null });
-              if (profile?.id === player.profile && profile && !profiles.has(profile.id)) profiles.set(profile.id, profile);
-              await loadProfiles(room);
-              if (previous && previous !== socket) closePeer(game, previous, 'Sesión abierta en otro dispositivo.');
-              sockets.set(player.id, socket);
-              Object.assign(socket.data, { room, player });
-              ack({ ok: true, code: room.code, token: player.token });
-              emitState(gameId, room);
-              return;
-            }
-
-            if (!player || sockets.get(player.id) !== socket) throw Error('No estás en una sala.');
-            if (event === 'inviteFriend') {
-              if (!allowsInvitations(gameId, room.phase)) throw Error('Puedes invitar a amigos cuando la sala admite jugadores.');
-              if (!profile || player.profile !== profile.id || typeof data.friend !== 'string'
-                || !await store.areFriends(profile.id, data.friend)) throw Error('Elige un amigo de tu lista.');
-              const currentProfile = profiles.get(profile.id) ?? profile;
-              const sent = room.invitations?.[profile.id];
-              if (sent?.includes(data.friend)) return ack({ ok: true });
-              room.invitations ??= {};
-              (room.invitations[profile.id] ??= []).push(data.friend);
-              const notices = await save(gameId, room, { notices: [{
-                profile: data.friend, key: 'invite:' + gameId + ':' + room.code + ':' + profile.id + (room.invitationWindow ? ':' + room.invitationWindow : ''),
-                type: 'invite', text: currentProfile.name + ' te invita a ' + titles[gameId] + '.',
-                game: gameId, room: room.code
-              }] });
-              notices.forEach(notify);
-              ack({ ok: true });
-              emitState(gameId, room);
-              return;
-            }
-
-            if (event === 'confirmAdult') {
-              socket.data.adult = true;
-              player.adult = true;
-              if (profile) await store.confirmAdult(profile.id).catch(() => {});
-              await save(gameId, room);
-              ack({ ok: true });
-              emitState(gameId, room);
-              return;
-            }
-            if (gameId === 'bite-party') {
-              const spicy = event === 'configure' ? data.spicy === true : event === 'start' && room.settings?.spicy;
-              if (spicy && !adultContentAllowed()) throw Error(appBlockedMessage);
-              if (event === 'configure' && spicy && !player.adult) throw Error(adultMessage);
-              const pending = event === 'start' && spicy ? room.players.filter(item => !item.adult) : [];
-              if (pending.length) {
-                throw Error('Para el tono picante, todas las personas deben confirmar que son mayores de edad: ' + pending.map(item => item.name).join(', ') + '.');
-              }
-            }
-            if (event === 'reportPlayer') {
-              const target = room.players.find(p => p.id === data.player);
-              if (!target || target === player) throw Error('Elige a otro jugador.');
-              const reason = reportReasons.has(data.reason) ? data.reason : 'other';
-              // Se guarda lo que veía quien reporta para que la revisión tenga contexto.
-              const view = games[gameId].state(room, player);
-              await onReport({
-                reporter: profile?.id ?? null, target: target.profile ?? null, game: gameId, room: room.code,
-                kind: reason === 'photo' ? 'photo' : 'player', reason, details: clip(data.details, 500),
-                content: JSON.stringify({ name: target.name, reporterName: player.name, view }).slice(0, 12_000)
+              const options = await transition(gameId, room, event, previousPhase, player, previousTurn, departed).catch(error => {
+                fail(error);
+                throw error;
               });
+              options.deleted = !game.rooms.has(room.code);
+              const notices = await save(gameId, room, options);
+              if (event === game.leave) {
+                sockets.delete(player.id);
+                delete socket.data.room;
+                delete socket.data.player;
+              }
+              if (kicked) {
+                const peer = sockets.get(kicked.id);
+                sockets.delete(kicked.id);
+                if (peer) closePeer(game, peer, 'El anfitrión te ha expulsado de la sala.');
+              }
               ack({ ok: true });
-              return;
+              if (!options.deleted) emitState(gameId, room);
+              notices.forEach(notify);
+            } catch (error) {
+              ack({ ok: false, error: systemText(error.message, t) });
             }
+          }).catch(fail);
+        });
 
-            let previousPhase = room.phase;
-            const previousTurn = turnPlayer(gameId, room)?.id;
-            let departed, kicked;
-            if (event === game.leave) {
-              departed = player;
-              game.remove(room, player);
-            } else if (event === 'releaseSeat') {
-              const target = room.players.find(p => p.id === data.player);
-              if (!target || target.online || Date.now() - target.offlineAt < seatGraceMs) {
-                throw Error('Esa plaza todavía está reservada.');
-              }
-              if (actingHost(room) !== player) throw Error('Solo el anfitrión puede liberar una plaza.');
-              departed = target;
-              game.remove(room, target);
-            } else if (event === 'kickPlayer') {
-              const target = room.players.find(p => p.id === data.player);
-              if (!target || target === player) throw Error('Elige a otro jugador.');
-              if (actingHost(room) !== player) throw Error('Solo el anfitrión puede expulsar jugadores.');
-              departed = kicked = target;
-              // Un perfil expulsado no puede volver a entrar en esta sala.
-              if (target.profile) (room.kicked ??= []).push(target.profile);
-              game.remove(room, target);
-            } else {
-              if (game.tick?.(room, receivedAt)) {
-                await publish(gameId, room, await transition(gameId, room, 'tick', previousPhase, null, previousTurn));
-                previousPhase = room.phase;
-              }
-              // Los textos libres pasan por el filtro de palabras (en los juegos +18 solo se tapa el odio).
-              game.actions[event](room, player, maskFields(data, { adult: gameId === 'hdp' }), receivedAt);
-            }
+        socket.on('disconnect', () => {
+          void enqueue(gameId, async () => {
+            if (failed || stopping) return;
+            const { room, player } = socket.data;
+            if (!player || sockets.get(player.id) !== socket) return;
+            sockets.delete(player.id);
+            player.online = false;
+            player.offlineAt = Date.now();
+            game.disconnect?.(room, player);
             room.activity = Date.now();
-            const options = await transition(gameId, room, event, previousPhase, player, previousTurn, departed).catch(error => {
-              fail(error);
-              throw error;
-            });
-            options.deleted = !game.rooms.has(room.code);
-            const notices = await save(gameId, room, options);
-            if (event === game.leave) {
-              sockets.delete(player.id);
-              delete socket.data.room;
-              delete socket.data.player;
+            if (pausesWhenEmpty(gameId, room) && room.deadline && room.players.every(p => !p.online)) {
+              room.pausedAt = Math.min(room.activity, room.deadline);
             }
-            if (kicked) {
-              const peer = sockets.get(kicked.id);
-              sockets.delete(kicked.id);
-              if (peer) closePeer(game, peer, 'El anfitrión te ha expulsado de la sala.');
-            }
-            ack({ ok: true });
-            if (!options.deleted) emitState(gameId, room);
-            notices.forEach(notify);
-          } catch (error) {
-            ack({ ok: false, error: systemText(error.message, t) });
-          }
-        }).catch(fail);
+            await publish(gameId, room);
+          }).catch(fail);
+        });
       });
-
-      socket.on('disconnect', () => {
-        void enqueue(gameId, async () => {
-          if (failed || stopping) return;
-          const { room, player } = socket.data;
-          if (!player || sockets.get(player.id) !== socket) return;
-          sockets.delete(player.id);
-          player.online = false;
-          player.offlineAt = Date.now();
-          game.disconnect?.(room, player);
-          room.activity = Date.now();
-          if (pausesWhenEmpty(gameId, room) && room.deadline && room.players.every(p => !p.online)) {
-            room.pausedAt = Math.min(room.activity, room.deadline);
-          }
-          await publish(gameId, room);
-        }).catch(fail);
-      });
-    });
+    }
   }
 
   const timedGames = Object.entries(games).filter(([, game]) => game.tick);

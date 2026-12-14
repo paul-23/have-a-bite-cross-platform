@@ -69,7 +69,7 @@ export async function fixture(t, options) {
     api, peer, filename, page: (path, init) => fetch(url + path, init), get url() { return url; },
     health: async () => (await fetch(url + '/health')).json(),
     purgeInactive: () => server.purgeInactive(),
-    async restart() { await stop(); await launch(); },
+    async restart(between) { await stop(); await between?.(); await launch(); },
     async restartWith(more) { await stop(); current = { ...current, ...more }; await launch(); }
   };
 }

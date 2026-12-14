@@ -7,7 +7,7 @@ import express from 'express';
 import { Server } from 'socket.io';
 import sharp from 'sharp';
 import { checkPassword, emailAddress, makePassword } from './credentials.js';
-import { gameIds } from './games.js';
+import { gameIds, legacyGameIds } from './games.js';
 import { openStore, avatars, StorageError } from './store.js';
 import { createPush, webSubscription } from './push.js';
 import { webPushReason } from './web-push.js';
@@ -18,7 +18,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { CATEGORIES } = require('./engines/stop/game.js');
-const { categories } = require('./engines/hdp/cards.json');
+const { categories } = require('./engines/frases/cards.json');
 const root = fileURLToPath(new URL('../', import.meta.url));
 const pngSignature = Buffer.from('89504e470d0a1a0a', 'hex');
 
@@ -240,7 +240,7 @@ export async function createPlatform({
     res.json(data);
   }));
   function disconnectProfile(id, token) {
-    for (const namespace of ['platform', ...gameIds]) {
+    for (const namespace of ['platform', ...gameIds, ...Object.keys(legacyGameIds)]) {
       for (const socket of io.of('/' + namespace).sockets.values()) {
         const owner = typeof socket.data.profile === 'string' ? socket.data.profile : socket.data.profile?.id;
         if (token ? socket.handshake.auth.profileToken === token : owner === id) socket.disconnect();
@@ -456,7 +456,7 @@ export async function createPlatform({
   app.get('/admin/reports.css', (_req, res) => res.sendFile(join(root, 'platform/admin/reports.css')));
   app.get('/health', (_req, res) =>
     res.status(rooms.healthy ? 200 : 503).json({ ok: rooms.healthy, games: gameIds, storage: store.backend }));
-  app.get('/hdp/categories', (_req, res) => res.json(categories));
+  app.get('/frases/categories', (_req, res) => res.json(categories));
   app.get('/stop/categories', (_req, res) => res.json(CATEGORIES));
   const associated = join(root, 'link-site/.well-known');
   for (const file of ['assetlinks.json', 'apple-app-site-association']) {
@@ -466,6 +466,18 @@ export async function createPlatform({
       res.type('application/json').sendFile(source);
     });
   }
+  // Rutas anteriores al renombrado: redirección permanente conservando la consulta (?room=…).
+  const legacy = Object.keys(legacyGameIds).join('|');
+  const legacyRoute = new RegExp('^/(?:(' + legacy + ')(/.*)?|invite-(' + legacy + ')\\.html|previews/(' + legacy + ')\\.png)$');
+  app.use((req, res, next) => {
+    const match = (req.method === 'GET' || req.method === 'HEAD') && req.path.match(legacyRoute);
+    if (!match) return next();
+    const [, folder, rest, invite, preview] = match;
+    const query = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+    const target = folder ? '/' + legacyGameIds[folder] + (rest || '/')
+      : invite ? '/invite-' + legacyGameIds[invite] + '.html' : '/previews/' + legacyGameIds[preview] + '.png';
+    res.redirect(301, target + query);
+  });
   app.use('/mobile-updates', express.static(join(root, 'mobile-updates'), { index: false, redirect: false,
     setHeaders(res, filename) {
       res.set('Access-Control-Allow-Origin', '*');

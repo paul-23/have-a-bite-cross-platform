@@ -264,6 +264,22 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
       await exec('INSERT OR REPLACE INTO room_writer VALUES (1, ?)', owner);
       writer = owner;
     },
+    // Renombrado de juegos (AUDITORIA.md L-03): mueve salas, partidas y avisos guardados con ids antiguos.
+    // Se ejecuta tras reclamar la escritura de salas para que una instancia antigua no escriba a la vez.
+    migrateGameIds(ids, oldTitles, newTitles) {
+      const statements = [];
+      for (const [old, id] of Object.entries(ids)) {
+        statements.push(
+          sql('UPDATE OR REPLACE rooms SET game = ? WHERE game = ?', id, old),
+          sql('UPDATE matches SET game = ? WHERE game = ?', id, old),
+          sql('UPDATE notifications SET game = ? WHERE game = ?', id, old),
+          sql(`UPDATE OR IGNORE notifications SET key = 'invite:' || ? || substr(key, length(?) + 8)
+            WHERE key LIKE 'invite:' || ? || ':%'`, id, old, old),
+          sql('UPDATE notifications SET text = replace(text, ?, ?) WHERE game = ?', ' ' + oldTitles[old] + '.', ' ' + newTitles[id] + '.', id)
+        );
+      }
+      return roomBatch(statements);
+    },
     async loadRooms() {
       const rooms = [];
       let cursor = 0;

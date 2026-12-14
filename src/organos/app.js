@@ -2,8 +2,8 @@ const tr = window.habLocale.t;
 const $ = id => document.getElementById(id);
 const socket = window.mobile.connect();
 const names = {
-  organ: tr('Órgano'), virus: 'Virus', medicine: tr('Medicina'), transplant: tr('Trasplante'),
-  thief: tr('Ladrón de órganos'), contagion: tr('Contagio'), glove: tr('Guante de látex'), error: tr('Error médico')
+  organ: tr('Órgano'), virus: 'Virus', medicine: tr('Medicina'), transplant: tr('Intercambio'),
+  thief: tr('Saqueo'), contagion: tr('Propagación'), glove: tr('Desinfección'), error: tr('Diagnóstico cruzado')
 };
 const treatments = {
   transplant: tr('Intercambia dos órganos de personas distintas. Los inmunes quedan protegidos.'),

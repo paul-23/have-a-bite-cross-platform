@@ -1,13 +1,14 @@
 import { motitas, totemRelampago, espectro } from './party/new-tables.js';
 import { randomInt, randomUUID } from 'node:crypto';
 import { offensiveCode } from './moderation.js';
-import hdp from './engines/hdp/game.js';
-import mind from './engines/mind/game.js';
+import frases from './engines/frases/game.js';
+import secuencia from './engines/secuencia/game.js';
 import stop from './engines/stop/game.js';
-import dobble from './engines/dobble/game.js';
-import virus from './engines/virus/game.js';
+import simbolos from './engines/simbolos/game.js';
+import organos from './engines/organos/game.js';
 
 import { partyCatalog, partyIds } from '../src/party/catalog.js';
+import { classicTitles } from '../src/game-titles.js';
 import { spark } from './party/spark.js';
 import { clue } from './party/clue.js';
 import { orbit } from './party/orbit.js';
@@ -17,10 +18,14 @@ import { check } from './party/rules.js';
 import { biteParty } from './bite-party/game.js';
 import { biteChaos } from './bite-chaos/game.js';
 
-export const gameIds = ['hdp', 'virus', 'dobble', 'mind', 'stop', ...partyIds];
+export const gameIds = ['frases', 'organos', 'simbolos', 'secuencia', 'stop', ...partyIds];
+// Ids anteriores al renombrado. Se mantienen como alias (rutas, sockets, enlaces y datos guardados).
+export const legacyGameIds = Object.freeze({ hdp: 'frases', virus: 'organos', dobble: 'simbolos', mind: 'secuencia' });
+// Solo para corregir los avisos guardados antes del renombrado. No se muestran en ningún otro sitio.
+export const legacyTitles = Object.freeze({ hdp: 'HDP', virus: 'Virus!', dobble: 'Dobble', mind: 'The Mind' });
 // Juegos solo para mayores de edad (AUDITORIA.md L-41). Bite Party solo lo es con el tono picante.
-export const adultGames = new Set(['hdp']);
-export const titles = { hdp: 'HDP', virus: 'Virus!', dobble: 'Dobble', mind: 'The Mind', stop: 'Alto el Lápiz',
+export const adultGames = new Set(['frases']);
+export const titles = { ...classicTitles, stop: 'Alto el Lápiz',
   ...Object.fromEntries(partyIds.map(id => [id, partyCatalog[id].title])) };
 
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -134,24 +139,24 @@ function partyGame(rules) {
   });
 }
 
-function startDobble(expected) {
+function startSymbols(expected) {
   return (room, player) => {
     if (room.host !== player.id || room.phase !== expected) throw Error('Acción no disponible.');
     if (room.players.length < 2 || room.players.some(p => !p.online)) {
       throw Error('Se necesitan al menos dos jugadores conectados.');
     }
-    dobble.start(room);
+    simbolos.start(room);
   };
 }
 
-function virusAction(room, player, action) {
+function organAction(room, player, action) {
   const result = action();
   room.lastActor = player.id;
   return result;
 }
 
 export function createGames() {
-  const hdpGame = classGame(hdp.Game, {
+  const frasesGame = classGame(frases.Game, {
     configureRoom: 'configure', addCustomCard: 'custom', removeCustomCard: 'removeCustom',
     startGame: 'start', submitCard: 'submit', exchangeCards: 'exchange', vote: 'vote', nextRound: 'next', restartGame: 'restart'
   }, {
@@ -161,13 +166,13 @@ export function createGames() {
   });
 
   return {
-    hdp: hdpGame,
+    frases: frasesGame,
     spark: partyGame(spark), clue: partyGame(clue), orbit: partyGame(orbit), codicia: partyGame(codicia),
     'bite-chaos': partyGame(biteChaos),
     'bite-party': biteParty(simpleGame),
     'fake-news': partyGame(fakeNews),
     motitas: partyGame(motitas), 'totem-relampago': partyGame(totemRelampago), 'espectro-7': partyGame(espectro),
-    mind: classGame(mind.Game, {
+    secuencia: classGame(secuencia.Game, {
       start: 'start', ready: 'ready', play: 'play', pause: 'pause', star: 'star', vote: 'vote',
       next: 'next', blind: 'blind'
     }, {
@@ -194,8 +199,8 @@ export function createGames() {
       },
       winners: room => leading(room.players)
     }),
-    dobble: simpleGame({
-      maxPlayers: 8, maxName: 24, player: dobble.player,
+    simbolos: simpleGame({
+      maxPlayers: 8, maxName: 24, player: simbolos.player,
       state(r, p) {
         return {
           code: r.code, host: r.host, me: p.id, phase: r.phase, rev: r.rev, central: r.central,
@@ -216,21 +221,21 @@ export function createGames() {
         p.cards.forEach((card, index) => r.players[index % r.players.length].cards.push(card));
         r.rev++;
       },
-      actions: { start: startDobble('lobby'), restart: startDobble('finished'), hit: (r, p, d) => dobble.hit(r, p, d) },
+      actions: { start: startSymbols('lobby'), restart: startSymbols('finished'), hit: (r, p, d) => simbolos.hit(r, p, d) },
       winners: room => room.winner ? [room.winner] : []
     }),
-    virus: simpleGame({
+    organos: simpleGame({
       maxPlayers: 6, maxName: 20,
       player: name => ({ id: randomUUID(), token: randomUUID(), name, online: true, hand: [], body: [] }),
       state(r, p) {
         return {
           code: r.code, host: r.host, me: p.id, phase: r.phase, turn: r.players[r.turn]?.id,
           players: r.players.map(q => ({
-            id: q.id, name: q.name, online: q.online, body: q.body, count: q.hand.length, healthy: virus.healthy(q)
+            id: q.id, name: q.name, online: q.online, body: q.body, count: q.hand.length, healthy: organos.healthy(q)
           })),
           hand: p.hand,
           options: r.phase === 'play' && r.players[r.turn] === p
-            ? Object.fromEntries(p.hand.map(c => [c.id, virus.targets(r, p, c)])) : {},
+            ? Object.fromEntries(p.hand.map(c => [c.id, organos.targets(r, p, c)])) : {},
           deck: r.deck?.length || 0, discard: r.discard?.length || 0, winners: r.winners || [],
           log: r.log, seq: r.seq, actor: r.lastActor
         };
@@ -252,16 +257,16 @@ export function createGames() {
         }
         r.turn = current === p ? index % r.players.length : r.players.indexOf(current);
         const next = r.players[r.turn];
-        if (!next.hand.length) virus.draw(r, next);
+        if (!next.hand.length) organos.draw(r, next);
       },
       actions: {
         start(d, p) {
           if (d.host !== p.id || !['lobby', 'finished'].includes(d.phase)) throw Error('No autorizado.');
-          virus.start(d);
+          organos.start(d);
           d.lastActor = null;
         },
-        play: (r, p, d) => virusAction(r, p, () => virus.play(r, p, d.id, d.index)),
-        discard: (r, p, d) => virusAction(r, p, () => virus.discard(r, p, d.ids))
+        play: (r, p, d) => organAction(r, p, () => organos.play(r, p, d.id, d.index)),
+        discard: (r, p, d) => organAction(r, p, () => organos.discard(r, p, d.ids))
       },
       winners: room => room.winners || []
     })
