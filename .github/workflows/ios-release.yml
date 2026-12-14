@@ -1,0 +1,101 @@
+name: Subir compilación de iOS a App Store Connect
+
+# AUDITORIA.md T-12. Archiva con firma automática y sube a App Store Connect (TestFlight) con una clave de la API.
+# Secretos necesarios:
+#   APP_STORE_CONNECT_KEY_ID      Key ID de la clave de la API (App Store Connect → Usuarios y acceso → Integraciones)
+#   APP_STORE_CONNECT_ISSUER_ID   Issuer ID
+#   APP_STORE_CONNECT_API_KEY     contenido del archivo AuthKey_XXXX.p8
+# Variables: APPLE_TEAM_ID y HAB_PUBLIC_ORIGIN.
+# VERIFICAR la versión de Xcode del runner: Apple exige compilar con el SDK de iOS más reciente.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: Versión visible (por ejemplo, 1.0.0)
+        required: true
+        type: string
+      build_number:
+        description: Número de compilación (entero que sube en cada subida)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Comprobar la versión
+        env:
+          VERSION_NAME: ${{ inputs.version_name }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: |
+          [[ "$VERSION_NAME" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || { echo 'version_name debe ser como 1.0.0' >&2; exit 1; }
+          [[ "$BUILD_NUMBER" =~ ^[1-9][0-9]{0,8}$ ]] || { echo 'build_number debe ser un entero positivo' >&2; exit 1; }
+
+      - run: npm ci
+
+      - name: Compilar la web y sincronizar Capacitor
+        env:
+          HAB_PUBLIC_ORIGIN: ${{ vars.HAB_PUBLIC_ORIGIN }}
+          HAB_IOS_PUSH: '1'
+        run: HAB_OTA_PUBLIC_KEY="$(base64 < config/ota-public.pem | tr -d '\r\n')" npm run ios:sync
+
+      - name: Preparar la clave de la API
+        env:
+          APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+        run: printf '%s' "$APP_STORE_CONNECT_API_KEY" > "$RUNNER_TEMP/AuthKey.p8"
+
+      - name: Archivar con firma automática
+        env:
+          TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          VERSION_NAME: ${{ inputs.version_name }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: |
+          xcodebuild archive \
+            -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID" \
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic HAB_APS_ENVIRONMENT=production \
+            MARKETING_VERSION="$VERSION_NAME" CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
+
+      - name: Exportar y subir a App Store Connect
+        env:
+          TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>${TEAM_ID}</string>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"
+
+      - name: Borrar la clave del runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"

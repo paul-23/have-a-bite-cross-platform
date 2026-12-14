@@ -55,8 +55,14 @@
 	<string>Main</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
-		<string>armv7</string>
+		<string>arm64</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Have a Bite usa la cámara solo si eliges hacer una foto para tu perfil.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Have a Bite accede a tus fotos solo para que elijas la imagen de tu perfil.</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>

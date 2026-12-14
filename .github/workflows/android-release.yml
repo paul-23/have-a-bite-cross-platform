@@ -1,0 +1,109 @@
+name: Compilar AAB firmado para Google Play
+
+# AUDITORIA.md T-01. Genera el Android App Bundle de release firmado con la clave de subida.
+# Secretos necesarios (Settings → Secrets and variables → Actions):
+#   ANDROID_KEYSTORE_BASE64      keystore de subida en base64 (base64 -w0 upload.jks)
+#   ANDROID_KEYSTORE_PASSWORD    contraseña del keystore
+#   ANDROID_KEY_ALIAS            alias de la clave
+#   ANDROID_KEY_PASSWORD         contraseña de la clave
+#   ANDROID_GOOGLE_SERVICES_JSON (opcional) google-services.json para las notificaciones push
+# Variable: HAB_PUBLIC_ORIGIN (origen HTTPS del servidor).
+# El AAB se sube a mano en Play Console (Prueba cerrada → Crear versión).
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: Versión visible (por ejemplo, 1.0.0)
+        required: true
+        type: string
+      version_code:
+        description: Número de compilación (entero que sube en cada envío a Play)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  aab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Preparar Android SDK
+        run: |
+          if [[ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" ]]; then
+            sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+          fi
+
+      - name: Comprobar la versión
+        env:
+          VERSION_NAME: ${{ inputs.version_name }}
+          VERSION_CODE: ${{ inputs.version_code }}
+        run: |
+          [[ "$VERSION_NAME" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || { echo 'version_name debe ser como 1.0.0' >&2; exit 1; }
+          [[ "$VERSION_CODE" =~ ^[1-9][0-9]{0,8}$ ]] || { echo 'version_code debe ser un entero positivo' >&2; exit 1; }
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Probar
+        run: npm test
+
+      - name: Configurar Firebase si está disponible
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON }}
+        run: |
+          if [[ -n "$GOOGLE_SERVICES_JSON" ]]; then
+            printf '%s\n' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          fi
+
+      - name: Compilar la web y sincronizar Capacitor
+        env:
+          HAB_PUBLIC_ORIGIN: ${{ vars.HAB_PUBLIC_ORIGIN }}
+        run: HAB_OTA_PUBLIC_KEY="$(base64 < config/ota-public.pem | tr -d '\r\n')" npm run android:sync
+
+      - name: Preparar el keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [[ -z "$ANDROID_KEYSTORE_BASE64" ]]; then echo 'Falta el secreto ANDROID_KEYSTORE_BASE64.' >&2; exit 1; fi
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+
+      - name: Compilar el AAB firmado
+        working-directory: android
+        env:
+          HAB_ANDROID_KEYSTORE: ${{ runner.temp }}/upload.jks
+          HAB_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          HAB_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          HAB_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          HAB_VERSION_NAME: ${{ inputs.version_name }}
+          HAB_VERSION_CODE: ${{ inputs.version_code }}
+        run: bash ./gradlew --no-daemon :app:bundleRelease
+
+      - name: Borrar el keystore del runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: have-a-bite-${{ inputs.version_name }}-${{ inputs.version_code }}.aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14

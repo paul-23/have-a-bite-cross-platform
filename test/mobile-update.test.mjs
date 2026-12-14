@@ -47,11 +47,12 @@ test('el paquete es reproducible, incluye todos los archivos y se firma como esp
   await assert.rejects(readFile(join(output, 'v1', 'manifest.json')), { code: 'ENOENT' });
 });
 
-function setup({ release = manifest, blocked = [], downloaded = [], next = null, fail = false, beforeInstall } = {}) {
+function setup({ release = manifest, blocked = [], downloaded = [], next = null, fail = false, beforeInstall, versionCode = '7' } = {}) {
   const events = [];
   let time = 0, idle = true, reloadError;
   const plugin = {
     async ready() { events.push('ready'); },
+    async getVersionCode() { return { versionCode }; },
     async getNextBundle() { return { bundleId: next }; },
     async getBlockedBundles() { return { bundleIds: blocked }; },
     async getBundles() { return { bundleIds: downloaded }; },
@@ -147,4 +148,13 @@ test('la actualización omite paquetes incompatibles, actuales o revertidos y co
   await assert.rejects(failure.updates.check(), /verificar/);
   assert.equal(failure.events.some(event => typeof event === 'string' && event.startsWith('next:')), false);
   assert.equal(failure.events.includes('reload'), false);
+});
+
+test('un paquete que exige una app nativa más reciente no se descarga en versiones antiguas', async () => {
+  const old = setup({ release: { ...manifest, minNativeBuild: 8 }, versionCode: '7' });
+  await old.updates.check();
+  assert.deepEqual(old.events, ['ready', 'check']);
+  const current = setup({ release: { ...manifest, minNativeBuild: 8 }, versionCode: '8' });
+  await current.updates.check();
+  assert.ok(current.events.some(event => event.bundleId === remoteId));
 });
