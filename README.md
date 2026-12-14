@@ -67,7 +67,9 @@ No importa si sois de cartas, reflejos, palabras o estrategia: elegid vuestra pr
 
 | | Función | Qué puedes hacer |
 | :-- | :-- | :-- |
-| 🔐 | **Tu cuenta** | Crea un perfil local o accede con Google (si está habilitado) o correo y contraseña. Elige tu nombre de usuario. |
+| 🔐 | **Tu cuenta** | Crea un perfil local o accede con Google, Apple (si están habilitados) o correo y contraseña. Elige tu nombre de usuario. |
+| 🛡️ | **Juego seguro** | Reporta o bloquea a cualquier jugador, expulsa de tu sala si eres anfitrión y deja que el filtro de palabras haga su parte. |
+| 🗂️ | **Tus datos** | Descarga una copia de tus datos o borra tu cuenta cuando quieras desde Perfil → Cuenta. |
 | 👤 | **Personalización** | Añade una foto o avatar y consulta tus estadísticas. |
 | 🤝 | **Amigos** | Busca por `@usuario`, comparte enlaces de amistad y acepta solicitudes. |
 | 🔔 | **Notificaciones** | Consulta avisos y solicitudes desde tu perfil; las notificaciones push dependen de la configuración y permisos de cada plataforma. |
@@ -87,6 +89,13 @@ Have a Bite comparte juegos, salas y perfiles entre sus clientes web, Android e 
 | 🍎 iOS | Cliente iOS incluido en el repositorio |
 
 Se necesita conexión a internet para jugar online. Las versiones móviles forman parte del proyecto; aquí no se anuncian descargas de tiendas que no estén verificadas. El acceso con Google requiere que el servicio esté configurado.
+
+## Puesta en marcha
+
+- `npm ci`, `npm run build` y `npm start` (Node 22.13 o superior). `npm test` ejecuta todas las pruebas.
+- Variables de entorno documentadas en [`.env.example`](.env.example). En Render: una sola instancia y `HAB_TRUST_PROXY=1`.
+- Antes de publicar en las tiendas: [`AUDITORIA.md`](AUDITORIA.md) (estado de la revisión de lanzamiento) y [`CHECKLIST_TIENDAS.md`](CHECKLIST_TIENDAS.md) (pasos manuales).
+- Licencias de las dependencias y recursos: [`LICENCIAS_TERCEROS.md`](LICENCIAS_TERCEROS.md).
 
 ## Hagamos que la próxima ronda sea mejor
 

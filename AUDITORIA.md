@@ -62,6 +62,57 @@ Vale la pena decirlo, porque hay mucho trabajo serio detrás:
 
 ---
 
+## Estado tras la fase 2
+
+La fase 2 está hecha en la rama `revision-lanzamiento`, con un commit por tema. `npm test` pasa entero: **205 tests** (antes había 175).
+
+**Leyenda:** ✅ resuelto en el código · 🟡 resuelto en parte · 👤 te toca a ti (los pasos están en `CHECKLIST_TIENDAS.md`) · ⏳ queda para más adelante.
+
+| ID | Estado | Qué se ha hecho / qué queda |
+| :-- | :-- | :-- |
+| L-01 | ✅ 👤 | Juegos renombrados con ids descriptivos y nombres **provisionales** en `src/game-titles.js` (Lengua Suelta, Anticuerpos, Ojo Avizor, Sintonía). 👤 Te toca elegir los nombres definitivos (D-1), borrar los servicios antiguos de Render y retocar la descripción de GitHub. |
+| L-02 | ✅ 👤 | Tratamientos con nombres propios, cartas sin «THE MIND», «¿Cuánto cuesta?» en lugar de «Precio justo» y fuera el enlace al reglamento oficial. 👤 Pendiente: confirmar que los textos de las cartas son propios y decidir qué hacer con Espectro 7 (D-3). |
+| L-03 | ✅ | Redirecciones 301, alias de socket, migración de la base de datos y de `localStorage`, enlaces profundos y service worker. Todo con tests (`test/rename.test.mjs`). |
+| L-04 | ✅ | `LICENCIAS_TERCEROS.md`. |
+| L-10 | ✅ 👤 | `src/legal/` (aviso legal, privacidad, términos, cookies y borrado de cuenta), enlazadas desde el pie, el registro y los Ajustes. 👤 Falta rellenar los marcadores y que lo revise un abogado ⚖️. |
+| L-11 / L-42 | ✅ 👤 | Casillas de edad y de términos en los tres tipos de alta (y en Apple). El servidor las exige y guarda la versión aceptada; si cambian los términos, se piden otra vez. La edad mínima es configurable (`HAB_MIN_AGE`, 16 por defecto). 👤 Decidir la edad (D-4). |
+| L-20 / L-21 | ✅ | Borrado completo (`DELETE /api/profile`) y exportación en JSON desde *Perfil → Cuenta*. Un test comprueba tabla por tabla que no queda nada (`test/account.test.mjs`). |
+| L-22 | ✅ 👤 | Fecha de alta y de última actividad, caducidad de las solicitudes de amistad a los 90 días y purga opcional de cuentas inactivas (`HAB_INACTIVE_DAYS`, desactivada). 👤 Decidir el plazo. |
+| L-23 | 🟡 | Ya se puede cerrar la sesión en todos los dispositivos. Falta que las sesiones caduquen solas. |
+| L-24 | ⏳ | Recuperar la contraseña: necesita un proveedor de correo (D-9). |
+| L-30 / L-31 | ✅ | Política de cookies con cada clave de almacenamiento. Fuentes servidas desde el propio servidor. |
+| L-32 / T-20 | ⏳ | Anuncios: todavía no hay código; los pasos están en `CHECKLIST_TIENDAS.md`, apartado 7. |
+| L-40 / M-02 | ✅ 👤 | Filtro de palabras, bloqueos, reportes (también desde las salas y sin cuenta), panel `/admin/reportes`, suspensión de cuentas y expulsión por el anfitrión (`test/moderation.test.mjs`). 👤 Configurar `HAB_ADMIN_PROFILES` y revisar los reportes en menos de 24 h. |
+| L-41 | ✅ 👤 | Confirmación de mayoría de edad para Lengua Suelta y el tono picante, exigida también por el servidor. Interruptor preparado para la decisión D-2. |
+| L-43 | 🟡 | Ya se puede ampliar con dos dedos. Falta pasar una herramienta automática de contraste y revisar la navegación con teclado dentro de los juegos. |
+| S-02 | 🟡 | fflate actualizado y eliminado `servers/stop` (con sus dependencias vulnerables). Queda `tar`, que solo usa la CLI de Capacitor en desarrollo. |
+| S-10 … S-14, M-01, M-03 | ✅ 👤 | Cabeceras y CSP estricta (comprobada en 19 páginas), límites por perfil o IP, espera creciente en el login, contraseñas comunes rechazadas, mensajes de error limpios y cierre ordenado ante fallos (`test/security.test.mjs`). 👤 Poner `HAB_TRUST_PROXY=1` en Render. |
+| M-04 | 👤 | Mantener una sola instancia (está documentado en `.env.example`). |
+| M-05, S-15, R-03, Q-04 | ⏳ | Mejoras no urgentes: cola por sala, comprobación extra de imágenes, compresión (VERIFICAR si Render ya comprime) y repaso ortográfico completo. |
+| O-01 / O-03 | 👤 | Mover la clave privada de las OTA a CI y aplicar la regla de usar las OTA solo para correcciones. |
+| O-02 | ✅ | Las OTA pueden exigir una versión nativa mínima (`HAB_OTA_MIN_NATIVE_BUILD`). |
+| R-01 | ✅ 👤 | La app reintenta las lecturas y muestra «Despertando el servidor…». 👤 Pasar a un plan de pago antes de la revisión. |
+| R-02 | ✅ | `.env.example` con todas las variables. |
+| MV-01 … MV-04 | ✅ 👤 | Permisos de cámara y fotos en iOS, manifiesto de privacidad, cifrado exento, arm64 y `allowBackup=false`. 👤 Probar «Hacer foto» en un iPhone real y revisar el informe de privacidad de Xcode. |
+| MV-05 | 👤 | Dominio propio (D-6). |
+| Q-01 / Q-02 | ✅ | Servidores antiguos eliminados y motores agrupados en `platform/engines/`. `robots.txt`, `sitemap.xml` y enlaces canónicos. |
+| Q-03 | 🟡 | Las versiones se pasan como entradas de los workflows de release. 👤 Decidir la numeración de la primera versión pública. |
+| T-01 / T-12 | ✅ 👤 | Firma de release y workflows `android-release.yml` (AAB) e `ios-release.yml` (subida a App Store Connect). 👤 Crear las claves y los secretos, y comprobar la versión de Xcode del runner (VERIFICAR). |
+| T-10 / T-11 | ✅ 👤 | Sign in with Apple, con revocación del acceso al borrar la cuenta (`test/apple.test.mjs`). 👤 Darlo de alta en Apple Developer. |
+| T-03, T-04, T-13 … T-15, T-30 | 👤 | Formularios de las tiendas, prueba cerrada, clasificación por edad, notas para la revisión, estado de comerciante y material gráfico. Respuestas y textos de borrador en `CHECKLIST_TIENDAS.md`. |
+
+### Al desplegar esta rama
+
+- **Migración automática:** al arrancar, el servidor pasa las salas, partidas y avisos guardados con los ids antiguos (`hdp`, `virus`, `dobble`, `mind`) a los nuevos. No hay que hacer nada a mano.
+- **Compatibilidad:** las invitaciones y los enlaces antiguos redirigen, y las apps instaladas que aún no se han actualizado siguen conectándose por los namespaces antiguos.
+- **Variables nuevas** (todas opcionales, con valores por defecto seguros):
+  - `HAB_MIN_AGE`, `HAB_ADMIN_PROFILES`, `HAB_INACTIVE_DAYS` y `HAB_APP_ADULT_CONTENT`.
+  - Las de Sign in with Apple: `APPLE_SIGNIN_SERVICE_ID`, `APPLE_SIGNIN_KEY_ID` y `APPLE_SIGNIN_KEY`.
+  - `HAB_OTA_MIN_NATIVE_BUILD`.
+- **Comando de build en Render:** sin cambios (`npm ci && npm run build`). Si quieres generar los archivos de enlaces de las apps, añade `npm run links:prepare`.
+
+---
+
 ## 1. Legal (España/UE)
 
 ### 1.1 Marcas y propiedad intelectual
@@ -971,9 +1022,9 @@ Como persona física, tu domicilio y teléfono saldrán publicados en las tienda
 
 ## 5. Plan por fases
 
-**Fase 1 (esta): auditoría.** ✅ Paro aquí hasta tener tu OK.
+**Fase 1: auditoría.** ✅ Hecha.
 
-**Fase 2: arreglos en la rama `revision-lanzamiento`**, en orden de gravedad. Un commit por tema, `npm test` tras cada bloque y tests nuevos para lo que se añada.
+**Fase 2: arreglos en la rama `revision-lanzamiento`** ✅ Hecha (ver «Estado tras la fase 2»), en orden de gravedad. Un commit por tema, `npm test` tras cada bloque y tests nuevos para lo que se añada.
 
 | Bloque | Contenido | IDs | Depende de |
 | :-- | :-- | :-- | :-- |
@@ -991,7 +1042,7 @@ Fuera de la fase 2, para más adelante: AdMob y CMP (`L-32`, `T-20`), cuando dec
 
 **Fase 3 (👤, con el checklist):** dar de alta las cuentas y rellenar los formularios de las tiendas, configurar Render y el dominio, revisión legal ⚖️, alta en Hacienda ⚖️, prueba cerrada de 14 días y envío a revisión.
 
-### Lo que necesito para la fase 2
+### Lo que se necesitaba para la fase 2 (ya resuelto)
 
 1. **Tu OK** a este plan (o los cambios que quieras).
 2. **Las decisiones D-1 y D-2.** Lo demás puede esperar: los bloques 2.1, 2.2, 2.5, 2.6 y 2.7 no dependen de ellas.
