@@ -115,3 +115,42 @@ test('Órbita revela la mediana aunque toda la mesa juegue con una pista hablada
   act(host, 'next');
   assert.throws(() => act(one, 'clue', { text: 'Ronda anterior', round: 1, rev: room.rev - 1 }), /cambiado/);
 });
+
+test('Las maniobras son privadas, permiten desviar una sobrecarga y conservar energía', () => {
+  const { game, room, host, others: [guest], act } = setup('spark', 2);
+  room.deck = ['cell', 'supply', 'core', 'surge'];
+  host.hand = ['reroute', 'shuffle'];
+  guest.hand = ['reserve'];
+  act(host, 'tool', { kind: 'scan' });
+  assert.deepEqual(game.state(room, host).scan, ['surge', 'core', 'supply']);
+  assert.deepEqual(game.state(room, guest).hand, ['reserve']);
+  assert.equal(game.state(room, guest).scan, null);
+  act(host, 'maneuver', { kind: 'reroute' });
+  assert.equal(room.peek, null);
+  assert.throws(() => act(host, 'maneuver', { kind: 'shuffle' }), /Maniobra/);
+  act(host, 'explore');
+  act(host, 'explore');
+  assert.equal(host.hand.length, 2);
+  act(host, 'bank');
+  act(guest, 'explore');
+  act(guest, 'maneuver', { kind: 'reserve' });
+  act(guest, 'explore');
+  assert.equal(guest.score, 1);
+  assert.equal(guest.hull, 2);
+});
+
+test('Una sobrecarga capturada puede volver al mazo en secreto al guardar', () => {
+  const { game, room, host, others: [guest], act } = setup('spark', 2);
+  room.deck = ['core', 'cell', 'surge'];
+  act(host, 'tool', { kind: 'shield' });
+  act(host, 'explore');
+  assert.equal(host.tools, 1);
+  assert.throws(() => act(host, 'bank', { depth: -1 }), /sobrecarga/);
+  act(host, 'bank', { depth: 1 });
+  assert.equal(host.tools, 2);
+  assert.deepEqual(room.deck, ['core', 'surge', 'cell']);
+  assert.equal(game.state(room, guest).deck, undefined);
+  act(guest, 'explore');
+  assert.throws(() => act(guest, 'bank', { depth: 1 }), /sobrecarga/);
+  assert.equal(guest.score, 0);
+});

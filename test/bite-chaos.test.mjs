@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomInt } from 'node:crypto';
 import { createGames } from '../platform/games.js';
-import { durations, games, makeCard, passes, playMs, roundMs, stepMaze, sweep, tower } from '../src/bite-chaos/microgames.js';
+import { durations, games, makeCard, aligned, passes, playMs, roundMs, stepMaze, sweep, tower } from '../src/bite-chaos/microgames.js';
 import { parseDeepLink, sharePayload } from '../src/mobile-utils.js';
 
 function mazeRoute(card) {
@@ -23,6 +23,16 @@ function mazeRoute(card) {
 const moves = (values, at = 3000) => values.map((value, i) => ({ at: at + i * 120, value }));
 function solution(id, card) {
   switch (id) {
+    case 'stars': return moves([1,2,3,4,5,6].map(n => card.options.indexOf(n)));
+    case 'reactor': return moves(card.rotors.flatMap((angle, i) => Array(4 - angle).fill(i)));
+    case 'sparks': return moves(card.sequence);
+    case 'orbit': {
+      let at = 0;
+      return card.gates.map((_, i) => {
+        while (at < playMs && !aligned(card, at, i)) at++;
+        return { at, value: 0 };
+      });
+    }
     case 'opposite': return moves([(card.direction + 2) % 4]);
     case 'memory': return moves(card.sequence);
     case 'sort': return moves(card.options.slice().sort((a,b) => a-b));
@@ -49,8 +59,8 @@ function solution(id, card) {
   }
 }
 
-test('Los 20 microjuegos generan retos distintos con una solución válida', () => {
-  assert.equal(Object.keys(games).length, 20);
+test('Los 24 microjuegos generan retos distintos con una solución válida', () => {
+  assert.equal(Object.keys(games).length, 24);
   for (const id of Object.keys(games)) {
     for (let i = 0; i < 10; i++) {
       const card = makeCard(id, randomInt);
@@ -210,8 +220,8 @@ test('El temporizador dura 3, 4 o 5 minutos y baraja sin repetir hasta agotar el
     }
     assert.equal(room.challenge.endAt - start, duration * 60_000);
     assert.equal(played.length, duration * 5);
-    assert.equal(new Set(played.slice(0,20)).size, Math.min(20, played.length));
-    if (played.length > 20) assert.notEqual(played[19], played[20]);
+    assert.equal(new Set(played.slice(0,24)).size, Math.min(24, played.length));
+    if (played.length > 24) assert.notEqual(played[23], played[24]);
     assert.deepEqual(game.winners(room), []);
   }
   assert.throws(() => setup(1, 2), /duración/);

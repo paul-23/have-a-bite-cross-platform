@@ -53,13 +53,13 @@ const shareInfo=Object.freeze({
  spark:['⚡','Tripulación Chispa','¡Embarca en mi expedición!','Explora módulos y protege tus fusibles.'],
  clue:['◈','Clave Cero','¡Ayúdame a encontrar la clave!','Encuentra la palabra a partir de las pistas del equipo.'],
  orbit:['◉','Órbita','¡Sintoniza con mi equipo!','Una pista y un dial para encontrar la órbita escondida.'],
- 'bite-chaos':['⚡','Bite Chaos','¡A ver cuánto aguantas en Bite Chaos!','Veinte microjuegos de reflejos, memoria y supervivencia.'],
+ 'bite-chaos':['⚡','Bite Chaos','¡A ver cuánto aguantas en Bite Chaos!','Veinticuatro microjuegos de reflejos, memoria y supervivencia.'],
  codicia:['🪙','Codicia','¡Tenemos un botín que repartir!','Elige cuánto pedir en secreto. Aquí la avaricia cuesta monedas.'],
  'bite-party':['✦','Bite Party','¡Tenemos sitio en la mesa!','Catorce minijuegos para reírse, improvisar y conocer mejor a tus amigos.'],
  'fake-news':['🗞️','Fake News','¿Te crees este titular?','Inventa una respuesta falsa y encuentra la noticia verdadera.'],
  motitas:['✸','Motitas','¡Ven a recoger motitas!','Roba cartas y guárdalas antes de que salga un número repetido.'],
  'totem-relampago':['⚡','Tótem Relámpago','¡Te reto al tótem!','Busca el símbolo gemelo y gana el duelo.'],
- 'espectro-7':['✦','Espectro 7','¿Encendemos el prisma?','Reúne siete colores esquivando las elecciones de tus rivales.']
+ 'espectro-7':['✦','Espectro 7','¿Pides otra o te plantas?','Siete números distintos cierran la ronda. Repetir uno te deja a cero.']
 });
 export function gameShareDetails(game){
  const [,title,,description]=shareInfo[game];

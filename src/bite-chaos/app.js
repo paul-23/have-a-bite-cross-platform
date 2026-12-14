@@ -107,6 +107,7 @@ function lobby(s) {
 function elapsed() { return Math.floor(performance.now() + serverOffset - state.playAt); }
 
 const challengeKinds = {
+  stars: ['Trazo', '✦'], reactor: ['Ingenio', 'bolt'], sparks: ['Reflejos', 'firefly'], orbit: ['Precisión', '●'],
   color: ['Reflejos', 'bolt'], odd: ['Observación', '◆'], dodge: ['Esquiva', 'ship'],
   memory: ['Memoria', '✦'], zero: ['Precisión', 'clock'], opposite: ['Dirección', 'arrow'],
   sort: ['Orden', '▲'], bar: ['Precisión', 'clock'], maze: ['Movimiento', 'door'],
@@ -223,7 +224,7 @@ function activeRound(s) {
       } else if (event.code === 'Space' && board.tap && !event.target.closest('button')) {
         event.preventDefault();
         if (!event.repeat) board.tap();
-      } else if (board.choice && /^[1-9]$/.test(event.key) && s.card.options.length <= 9 && !event.repeat) {
+      } else if (board.choice && /^[1-9]$/.test(event.key) && (s.card.options?.length ?? 0) <= 9 && !event.repeat) {
         event.preventDefault();
         board.choice(Number(event.key) - 1);
       }
@@ -247,7 +248,7 @@ function resultNote(s) {
   }
   if (typeof solution === 'number' && challenge !== 'odd') return 'Respuesta correcta · ' + solution;
   if (!s.attempted && !s.passed) return 'El tiempo terminó antes de registrar una respuesta.';
-  if (!s.passed && (games[challenge].kind === 'timing' || challenge === 'pulse')) {
+  if (!s.passed && (games[challenge].kind === 'timing' || challenge === 'pulse' || challenge === 'orbit')) {
     return 'La pulsación quedó fuera de la zona de acierto.';
   }
   return '';

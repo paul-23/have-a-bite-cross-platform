@@ -111,6 +111,14 @@ export async function mountRooms(io, store, notify, {
     }
   }
 
+  function turnPlayer(game, room) {
+    if (game === 'motitas' && room.phase === 'collect') return room.players.find(p => p.id === room.order[room.turn]);
+    if (game === 'espectro-7' && room.phase === 'deal') {
+      return room.effect ? room.players.find(p => p.id === room.effect.id) : room.players[room.turn];
+    }
+    if ((game === 'virus' || game === 'spark') && room.phase === 'play') return room.players[room.turn];
+  }
+
   async function transition(gameId, room, event, previousPhase, player, previousTurn, departed) {
     const notices = [];
     let finish;
@@ -158,11 +166,9 @@ export async function mountRooms(io, store, notify, {
         if (departed) delete room.match.participants[departed.id];
       }
     }
-    if ((gameId === 'virus' || gameId === 'spark') && room.match && room.phase === 'play') {
-      const active = room.players[room.turn];
-      if (active?.profile && !active.online && active.id !== previousTurn) {
-        add(active.profile, room.match.id + ':turn:' + (room.seq ?? room.rev), 'turn', 'Es tu turno en ' + titles[gameId] + '.');
-      }
+    const active = turnPlayer(gameId, room);
+    if (room.match && active?.profile && !active.online && active.id !== previousTurn) {
+      add(active.profile, room.match.id + ':turn:' + (room.seq ?? room.rev), 'turn', 'Es tu turno en ' + titles[gameId] + '.');
     }
     return { finish, notices, expireInvitations: allowsInvitations(gameId, previousPhase) && room.phase !== previousPhase };
   }
@@ -297,7 +303,7 @@ export async function mountRooms(io, store, notify, {
             }
 
             let previousPhase = room.phase;
-            const previousTurn = gameId === 'virus' || gameId === 'spark' ? room.players[room.turn]?.id : null;
+            const previousTurn = turnPlayer(gameId, room)?.id;
             let departed;
             if (event === game.leave) {
               departed = player;
@@ -315,7 +321,7 @@ export async function mountRooms(io, store, notify, {
               game.remove(room, target);
             } else {
               if (game.tick?.(room, receivedAt)) {
-                await publish(gameId, room, await transition(gameId, room, 'tick', previousPhase));
+                await publish(gameId, room, await transition(gameId, room, 'tick', previousPhase, null, previousTurn));
                 previousPhase = room.phase;
               }
               game.actions[event](room, player, data, receivedAt);
@@ -373,9 +379,10 @@ export async function mountRooms(io, store, notify, {
         if (failed) return;
         for (const room of game.rooms.values()) {
           const previousPhase = room.phase;
+          const previousTurn = turnPlayer(gameId, room)?.id;
           if (game.tick(room, now)) {
             room.activity = Date.now();
-            await publish(gameId, room, await transition(gameId, room, 'tick', previousPhase));
+            await publish(gameId, room, await transition(gameId, room, 'tick', previousPhase, null, previousTurn));
           }
         }
       }).catch(fail).finally(() => ticking.delete(gameId));

@@ -10,7 +10,7 @@ import { platformClient } from './platform-client.js';
 import { createMobileUpdates } from './mobile-update.js';
 import { createFeedback } from './feedback.js';
 import { avatarNode } from './profile-avatar.js';
-import { enablePush, listenForPush, disablePush, dismissInvitationNotice, dismissResolvedInvitations } from './notifications.js';
+import { enablePush, refreshPush, listenForPush, disablePush, dismissInvitationNotice, dismissResolvedInvitations } from './notifications.js';
 import { invitationUrl, roomCodeFromUrl, parseDeepLink, appInvitationUrl, sharePayload, shouldCommitSwipe, connectionLabel } from './mobile-utils.js';
 
 let host=null;
@@ -291,6 +291,7 @@ window.mobile={
   const auth={profileToken:client.get('profile')?.token};
   return shell?channel('/platform',auth):io(central+'/platform',{...options,auth});
  },
+ refreshNotices:push=>refreshPush(client,native,platform,push),
  enableNotices:push=>enablePush(client,native,platform,push),
  disableNotices:()=>disablePush(client,native),
  dismissInvitationNotice:id=>{if(!native)void dismissInvitationNotice(id).catch(()=>{});},

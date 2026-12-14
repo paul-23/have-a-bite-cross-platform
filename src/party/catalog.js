@@ -6,7 +6,13 @@ export const partyCatalog = {
     title: 'Tripulación Chispa', mark: '↯', players: '2–6 jugadores',
     genre: 'Riesgo',
     description: 'Explora módulos, guarda energía y protege tus fusibles de las sobrecargas.',
-    rules: 'Explora de uno a tres módulos por turno. Las celdas y núcleos cargan tu depósito, y puedes guardar la energía después de la primera carta. Una sobrecarga sin escudo vacía el depósito y quita un fusible. Una vez por turno puedes gastar una herramienta para blindarte o ver la próxima carta. Gana quien acumule siete de energía o conserve los últimos fusibles.'
+    rules: [
+      ['La misión', 'Gana al guardar siete de energía o ser el último piloto en vuelo. Empiezas con tres fusibles, dos herramientas y dos maniobras privadas.'],
+      ['Explorar o guardar', 'Descubre de uno a tres módulos. Cada celda da una energía y cada núcleo da dos. Guarda la carga para pasar el turno. Una sobrecarga sin escudo quema un fusible, vacía la carga pendiente y termina tu turno. Al perder el último fusible quedas fuera.'],
+      ['Herramientas', 'Una vez por turno, gasta una herramienta para protegerte de una sobrecarga o ver hasta tres cartas en orden. Solo tú ves el radar. Si el escudo absorbe una sobrecarga, al guardar puedes devolverla en secreto a una de las tres primeras posiciones para recuperar una herramienta.'],
+      ['Maniobras', 'Juega una por turno. Con Desvío mandas la próxima carta al fondo. Remolino baraja el mazo. Reserva guarda la carga y te permite seguir explorando. Prueba a combinar el radar con Desvío.'],
+      ['Suministros y reparación', 'Los suministros reponen una herramienta y una maniobra si tienes espacio. Reparación recupera un fusible, hasta un máximo de tres.']
+    ]
   },
   clue: {
     title: 'Clave Cero', mark: '◈', players: '3–8 jugadores',
@@ -21,7 +27,7 @@ export const partyCatalog = {
     rules: 'En cada una de las cinco rondas, una persona ve el punto objetivo en un eje y da una pista sin cifras, en voz alta o por escrito. Cada compañero mueve el dial y confirma su propia posición. Se revela la mediana del grupo y se ganan hasta tres puntos según la distancia al objetivo. El equipo gana con ocho puntos.'
   },
   'bite-chaos': {
-    title: 'Bite Chaos', mark: '↯', players: '1–8 jugadores', genre: '20 microjuegos',
+    title: 'Bite Chaos', mark: '↯', players: '1–8 jugadores', genre: '24 microjuegos',
     description: 'Esquiva, memoriza y reacciona. Cada pocos segundos cambia el reto y la mesa vuelve a ponerse a prueba.',
     rules: 'Jugad de 3 a 5 minutos. Los retos se barajan y cambian automáticamente. En los retos de velocidad, quien termine primero con acierto gana 100 puntos. Cada puesto posterior da 10 menos y las llegadas casi simultáneas empatan. En ¡Quieto! y en los retos de aguantar hasta el final, cada acierto da 100 puntos. Gana quien acumule más. Puedes practicar en solitario o jugar con hasta ocho personas. Los retos de dirección admiten deslizar, flechas en pantalla y teclado.'
   },

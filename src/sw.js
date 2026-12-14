@@ -17,5 +17,20 @@ self.addEventListener('push', event => {
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   const url = event.notification.data?.url;
-  if (notificationPath(url)) event.waitUntil(clients.openWindow(url));
+  if (notificationPath(url)) event.waitUntil(openNotice(url));
 });
+
+async function openNotice(url) {
+  if (url === '/?notifications=1') {
+    const pages = await self.clients.matchAll({ type: 'window' });
+    const lobby = pages.find(page => ['/', '/index.html'].includes(new URL(page.url).pathname));
+    if (lobby) {
+      try {
+        await lobby.focus();
+        lobby.postMessage({ type: 'hab-open-notifications' });
+        return;
+      } catch { /* A closed tab can disappear between matchAll and focus. */ }
+    }
+  }
+  return self.clients.openWindow(url);
+}

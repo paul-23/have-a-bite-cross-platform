@@ -1,3 +1,4 @@
+import { spectrumDeal } from './spectrum-deal.js';
 import { randomInt } from 'node:crypto';
 import { tableCatalog, families, runes, spectrum, prismBonus } from '../../src/table/catalog.js';
 import { check, shuffled } from './rules.js';
@@ -272,11 +273,17 @@ const prismGame = setup('espectro-7', prismRounds, startPrism);
 export const espectro = {
   ...prismGame,
   start(room, data) {
+    room.mode = data.mode === 'colors' ? 'colors' : 'deal';
+    if (room.mode === 'deal') return spectrumDeal.start(room);
     room.dealt = true;
     prismGame.start(room, data);
   },
-  playerView: player => ({ score: player.score, collected: player.colors.length }),
+  playerView: player => ({ score: player.score, collected: player.colors?.length }),
   actions: {
+    decide(room, player, data, now) {
+      check(room.mode === 'deal');
+      spectrumDeal.decide(room, player, data, now);
+    },
     lock(room, player, { color, move }, now) {
       check(room.phase === 'choose' && now < room.deadline);
       check(!Object.hasOwn(room.picks, player.id), 'Ya has sellado tu elección.');
@@ -298,6 +305,7 @@ export const espectro = {
     }
   },
   view(room, player) {
+    if (room.mode === 'deal') return spectrumDeal.view(room);
     return {
       round: room.round, rounds: prismRounds, colors: player.colors,
       highlight: room.highlight, selection: room.picks[player.id],
@@ -309,6 +317,7 @@ export const espectro = {
     };
   },
   tick(room, now) {
+    if (room.mode === 'deal') return spectrumDeal.tick(room, now);
     if (room.phase === 'choose' && now >= room.deadline) {
       resolvePrism(room, now);
       room.rev++;

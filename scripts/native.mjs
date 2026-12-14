@@ -23,11 +23,12 @@ if(!/^[a-z0-9.-]+$/.test(host))throw Error('Dominio de invitación no válido.')
 const appId=JSON.parse(await readFile(at('capacitor.config.json'),'utf8')).appId;
 const iosIcon='ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png';
 const bg='#101016';
-const logo=await readFile(at('src/brand.svg'));
-const original=await exists(at(iosIcon))?await readFile(at(iosIcon)):null;
-const icon=original||await sharp({create:{width:1024,height:1024,channels:3,background:bg}}).composite([{input:await sharp(logo).resize(680,680).png().toBuffer(),gravity:'centre'}]).png().toBuffer();
+const logo=await readFile(at('src/brand-winter.svg'));
+const icon=await sharp({create:{width:1024,height:1024,channels:3,background:bg}})
+ .composite([{input:await sharp(logo).resize(820,820).png().toBuffer(),gravity:'centre'}])
+ .flatten({background:bg}).png().toBuffer();
 const splash=await sharp({create:{width:2732,height:2732,channels:3,background:bg}}).png().toBuffer();
-const launchMark=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><path d="M64 24L108 103H20Z" fill="none" stroke="#d8fa65" stroke-width="9" stroke-linejoin="round"/></svg>');
+const launchMark=logo;
 if(platform==='android'){
  const dir='android/app/src/main/';
  const manifest=dir+'AndroidManifest.xml';
@@ -60,10 +61,11 @@ if(platform==='android'){
  for(const qualifier of ['values-night','values-v23','values-v27','values-v31','values-night-v31']){
   const file=res+qualifier+'/styles.xml';if(await exists(at(file)))await put(file,applyStatusTheme(await readFile(at(file),'utf8')));
  }
- console.log('Android: App Link y recursos actualizados. '+(original?'Icono iOS reutilizado.':'Icono alternativo incluido.'));
+ console.log('Android: App Link y recursos actualizados.');
 }else if(platform==='ios'){
  const assets='ios/App/App/Assets.xcassets/';
- if(!await exists(at(iosIcon))){await put(iosIcon,await sharp(icon).removeAlpha().png().toBuffer());await put(assets+'AppIcon.appiconset/Contents.json',JSON.stringify({images:[{filename:'AppIcon-512@2x.png',idiom:'universal',platform:'ios',size:'1024x1024'}],info:{author:'xcode',version:1}},null,2));}
+ await put(iosIcon,await sharp(icon).removeAlpha().png().toBuffer());
+ if(!await exists(at(assets+'AppIcon.appiconset/Contents.json'))){await put(assets+'AppIcon.appiconset/Contents.json',JSON.stringify({images:[{filename:'AppIcon-512@2x.png',idiom:'universal',platform:'ios',size:'1024x1024'}],info:{author:'xcode',version:1}},null,2));}
  {for(const name of ['splash-2732x2732-2.png','splash-2732x2732-1.png','splash-2732x2732.png'])await put(assets+'Splash.imageset/'+name,splash);await put(assets+'Splash.imageset/Contents.json',JSON.stringify({images:['splash-2732x2732-2.png','splash-2732x2732-1.png','splash-2732x2732.png'].map((filename,i)=>({filename,idiom:'universal',scale:`${i+1}x`})),info:{author:'xcode',version:1}},null,2));}
  const project='ios/App/App.xcodeproj/project.pbxproj';let pbx=await readFile(at(project),'utf8');
  const current=[...new Set([...pbx.matchAll(/CODE_SIGN_ENTITLEMENTS\s*=\s*"?([^;"\n]+)"?;/g)].map(m=>m[1].trim()))];
@@ -85,5 +87,5 @@ if(platform==='android'){
  if(!current.length){let count=0;pbx=pbx.replace(/(\s*)(PRODUCT_BUNDLE_IDENTIFIER\s*=\s*[^;]+;)/g,(m,space,line)=>{if(!line.includes(appId))return m;count++;return `${space}CODE_SIGN_ENTITLEMENTS = ${relative};${space}${line}`;});if(!count)throw Error('Bundle ID personalizado: asigna el archivo de entitlements en Xcode.');await put(project,pbx);}
  const storyboard='ios/App/App/Base.lproj/LaunchScreen.storyboard';
  if(await exists(at(storyboard))){let xml=await readFile(at(storyboard),'utf8');xml=xml.replace(/<color key="backgroundColor"[^>]*\/>/g,'<color key="backgroundColor" red="0.062745098" green="0.062745098" blue="0.086274510" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>');await put(storyboard,xml);}
- console.log('iOS: Associated Domains configurado; icono conservado y fondo de arranque unificado.');
+ console.log('iOS: Associated Domains configurado; icono y fondo de arranque actualizados.');
 }else throw Error('Usa android o ios.');

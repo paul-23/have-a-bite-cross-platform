@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import { tableIds } from '../src/table/catalog.js';
 import { partyCatalog, partyIds } from '../src/party/catalog.js';
 import { gameShareDetails } from '../src/mobile-utils.js';
@@ -16,7 +17,11 @@ await cp(at('src','lobby'),at('www'),{recursive:true});
 const games=['hdp','virus','dobble','mind','stop'];
 for(const game of games)await cp(at('src',game),at('www',game),{recursive:true});
 await cp(at('src','brand.svg'),at('www','brand.svg'));
-await cp(at('src','favicon.svg'),at('www','favicon.svg'));
+const winterLogo = await readFile(at('src', 'brand-winter.svg'));
+await writeFile(at('www', 'favicon.svg'), winterLogo);
+await sharp(winterLogo).resize(156, 156).extend({
+  top: 18, bottom: 18, left: 18, right: 18, background: '#101016'
+}).flatten({ background: '#101016' }).png().toFile(at('www', 'app-icon.png'));
 await cp(at('src','mobile.css'),at('www','mobile.css'));
 const sourceConfig=await readFile(at('src','config.js'),'utf8');
 const defaultOrigin=sourceConfig.match(/window\.HAB_SERVER_ORIGIN\s*=\s*['"]([^'"]+)['"]/)
@@ -99,7 +104,11 @@ for (const id of partyIds) {
   const standalone = standalonePartyApps.includes(id);
   const table = tableIds.includes(id);
   const values = {
-    id, ...textFields(entry), navTitle: gameTitleMarkup(entry.title), heroTitle: title, heroArt: partyArt(id, '../party/'),
+    id, ...textFields(entry),
+    rulesHtml: Array.isArray(entry.rules)
+      ? entry.rules.map(([title, detail]) => '<p><strong>' + escape(title) + '</strong>' + escape(detail) + '</p>').join('')
+      : '<p>' + escape(entry.rules) + '</p>',
+    navTitle: gameTitleMarkup(entry.title), heroTitle: title, heroArt: partyArt(id, '../party/'),
     appPath: table ? 'table' : standalone ? id : 'party',
     extraStyle: table ? '<link rel="stylesheet" href="../table/style.css">'
       : standalone ? '<link rel="stylesheet" href="style.css">' : '',

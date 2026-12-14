@@ -65,7 +65,8 @@ export function createPush(store, env = process.env) {
       headers: { authorization: 'Bearer ' + await fcmAccess(), 'content-type': 'application/json' },
       body: JSON.stringify({ message: {
         token: endpoint, notification: { title: payload.title, body: payload.body },
-        android: { ttl: '3600s', notification: { tag: payload.tag } }, data: { url: payload.url }
+        android: { priority: 'high', ttl: payload.ttl + 's',
+          notification: { tag: payload.tag, channel_id: 'partidas', default_sound: true } }, data: { url: payload.url }
       } })
     });
     if (response.ok) return false;
@@ -95,7 +96,7 @@ export function createPush(store, env = process.env) {
       const request = client.request({
         ':method': 'POST', ':path': '/3/device/' + endpoint,
         authorization: 'bearer ' + appleToken.value, 'apns-topic': apns.topic, 'apns-push-type': 'alert',
-        'apns-expiration': String(now + 3600), 'apns-collapse-id': payload.tag
+        'apns-expiration': String(now + payload.ttl), 'apns-collapse-id': payload.tag
       });
       let status;
       request.on('response', headers => { status = headers[':status']; });
@@ -112,19 +113,20 @@ export function createPush(store, env = process.env) {
   async function send(subscription, notice) {
     const { kind, endpoint } = subscription;
     if (!config[kind]) return false;
-    const inbox = ['friend_request', 'invite', 'test'].includes(notice.type);
+    const inbox = ['friend_request', 'invite', 'test', 'finish'].includes(notice.type);
     const url = inbox ? '/?notifications=1' : '/invite-' + notice.game + '.html?room=' + notice.room;
     const tag = notice.type === 'invite' ? 'invite-' + notice.id
       : inbox ? notice.id : notice.game + '-' + notice.room + '-' + notice.type;
-    const payload = { title: 'Have a Bite', body: notice.text, url, tag };
+    const ttl = notice.type === 'test' ? 60 : notice.type === 'invite' ? 300 : notice.type === 'turn' ? 24 : 3600;
+    const payload = { title: 'Have a Bite', body: notice.text, url, tag, ttl };
     let expired = false;
     try {
       if (kind === 'android' && fcm) expired = await sendFcm(endpoint, payload);
       if (kind === 'ios' && apns) expired = await sendApns(endpoint, payload);
       if (kind === 'web' && vapid) {
         await webPush.sendNotification(JSON.parse(subscription.data), JSON.stringify(payload), {
-          TTL: notice.type === 'test' ? 60 : notice.type === 'invite' ? 300 : 3600,
-          urgency: inbox ? 'high' : 'normal', timeout: 10_000, vapidDetails: {
+          TTL: ttl,
+          urgency: notice.type === 'finish' ? 'normal' : 'high', timeout: 10_000, vapidDetails: {
             subject: env.VAPID_SUBJECT, publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY
           }
         });

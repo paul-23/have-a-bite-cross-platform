@@ -12,8 +12,8 @@ function setup(name, count = 2) {
   const act = (who, action, data = {}, now = Date.now()) => game.actions[action](room, players[who], {
     rev: room.rev, round: room.round, match: room.match?.id, ...data
   }, now);
-  const start = () => {
-    act(0, 'start');
+  const start = (mode = 'colors') => {
+    act(0, 'start', { mode });
     room.match = { id: 'testing' };
   };
   return { game, room, players, start, act, view: who => game.state(room, players[who]) };
@@ -234,4 +234,81 @@ test('Las tres mesas avanzan y cierran una partida aunque haya desconexiones', (
     act(0, 'reset');
     assert.equal(room.phase, 'lobby');
   }
+});
+
+function dealTable(count = 2) {
+  const table = setup('espectro-7', count);
+  table.start('deal');
+  const { room, players } = table;
+  assert.equal(room.stock.length + room.used.length, 96);
+  assert.equal(table.view(0).stock, undefined);
+  assert.equal(table.view(0).pendingCards, undefined);
+  Object.assign(room, { stock: [], used: [], pendingCards: [], effect: null, turn: 0, phase: 'deal' });
+  for (const [i, player] of players.entries()) Object.assign(player, { line: [i + 1], out: null });
+  return { ...table, decide: (who, move, target) => table.act(who, 'decide', { move, targetId: players[target]?.id }) };
+}
+
+test('Reparto multiplica los números antes de sumar y un repetido pierde la ronda', () => {
+  const { room, players, decide, view } = dealTable();
+  players[0].line = [0, 3, 10, '×2', '+6', 'eco'];
+  room.stock = [2];
+  assert.throws(() => decide(1, 'hit'));
+  decide(0, 'stay');
+  assert.equal(view(1).rows[0].points, 42);
+  decide(1, 'hit');
+  assert.equal(room.phase, 'result');
+  assert.equal(view(0).rows[1].out, 'repeat');
+  assert.deepEqual(players.map(p => p.score), [42, 0]);
+});
+
+test('Reparto resuelve Roba tres, salva un repetido y aplica el bloqueo pendiente', () => {
+  const { room, players, decide, view } = dealTable(3);
+  room.stock = [8, 'freeze', 2, 'life', 'triple'];
+  decide(0, 'hit');
+  assert.deepEqual(view(0).targets, players.map(p => p.id));
+  assert.throws(() => decide(1, 'target', 2));
+  decide(0, 'target', 1);
+  assert.deepEqual(players[1].line, [2]);
+  assert.equal(view(0).power, 'freeze');
+  assert.equal(view(0).actor, players[1].id);
+  decide(1, 'target', 1);
+  assert.equal(players[1].out, 'freeze');
+  assert.equal(view(1).actor, players[2].id);
+  assert.deepEqual(room.stock, [8]);
+});
+
+test('Reparto cierra al séptimo número, limita el robo y adjudica la victoria al puntuar', () => {
+  const { room, players, game, decide, view } = dealTable();
+  players[0].line = [0, 1, 2, 3, 4, 5, '×2', '+2'];
+  players[0].score = 170;
+  room.stock = [11, 12, 6, 'triple'];
+  decide(0, 'hit');
+  decide(0, 'target', 0);
+  assert.equal(room.phase, 'result');
+  assert.deepEqual(room.stock, [11, 12]);
+  assert.equal(view(1).rows[0].points, 59);
+  assert.deepEqual(players.map(p => p.score), [229, 2]);
+  game.tick(room, room.deadline);
+  assert.equal(room.phase, 'finished');
+  assert.deepEqual(game.winners(room), [players[0].id]);
+});
+
+test('Reparto transfiere la segunda vida, respeta el orden inicial y recicla solo descartes', () => {
+  const { room, players, game, decide } = dealTable(3);
+  players[0].line.push('life');
+  room.stock = ['life'];
+  room.discard = [12];
+  decide(0, 'hit');
+  decide(0, 'target', 1);
+  assert.deepEqual(players[1].line, [2, 'life']);
+  decide(1, 'hit');
+  assert.deepEqual(players[1].line, [2, 'life', 12]);
+  assert.deepEqual(room.used, ['life', 12]);
+  decide(2, 'stay');
+  decide(0, 'stay');
+  decide(1, 'stay');
+  room.stock = [7, 6, 5];
+  game.tick(room, room.deadline);
+  assert.deepEqual(players.map(p => p.line), [[7], [5], [6]]);
+  assert.equal(room.turn, 1);
 });

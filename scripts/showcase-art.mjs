@@ -141,12 +141,12 @@ function totem() {
 }
 
 function prism() {
-  const shard = (number, name) => card(102, 144, '#292949', prismColors[number - 1], '#f3e8fa',
+  const shard = (number, name, value = number) => card(102, 144, '#292949', prismColors[number - 1], '#f3e8fa',
     label(51, 22, '#f3e8fa', name) + '<g transform="translate(17 33) scale(.57)">' + prismShape(prismColors[number - 1])
-    + '</g>' + centered(51, 124, 24, '#f3e8fa', number));
-  return piece('left', place(54, 66, -17, shard(3, 'ORO')))
-    + piece('right', place(220, 49, 16, shard(5, 'CIAN')))
-    + piece('main', place(126, 40, -5, shard(7, 'ORQUÍDEA')))
+    + '</g>' + centered(51, 124, 24, '#f3e8fa', value));
+  return piece('left', place(54, 66, -17, shard(3, 'BONO', '+6')))
+    + piece('right', place(220, 49, 16, shard(5, 'DOBLE', '×2')))
+    + piece('main', place(126, 40, -5, shard(7, 'ESPECTRO')))
     + piece('spark', spark(298, 43, 1.04, '#fcda86') + spark(63, 189, .77, '#e6bdf8') + spark(293, 183, .6, '#aaffef'));
 }
 
@@ -156,9 +156,9 @@ export const showcases = {
   'totem-relampago': { draw: totem, ink: '#b2f9dc', light: '#4b7f91', shade: '#303151',
     lines: ['Busca el gemelo de tu símbolo.', 'Quien reaccione primero gana el duelo.'] },
   'espectro-7': { draw: prism, ink: '#e0b0fc', light: '#6964a3', shade: '#342743',
-    lines: ['Elige colores en secreto.', 'Completa los siete y enciende el prisma.'] },
+    lines: ['Pide otra carta o asegura tus puntos.', 'Repetir un número te deja a cero.'] },
   'bite-chaos': { draw: chaos, ink: '#ffbe92', light: '#824987', shade: '#382553',
-    lines: ['Reflejos, memoria y supervivencia.', 'Veinte microjuegos en 3–5 minutos.'] },
+    lines: ['Reflejos, memoria y supervivencia.', '24 microjuegos en 3–5 minutos.'] },
   codicia: { draw: codicia, ink: '#ffdb8d', light: '#776047', shade: '#302b32',
     lines: ['El botín se comparte en secreto.', 'Pedir demasiado te cuesta monedas.'] },
   'bite-party': { draw: party, ink: '#dcfa86', light: '#6961a2', shade: '#38315f',

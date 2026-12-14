@@ -41,7 +41,7 @@ function send(event, data = {}, complete) {
   socket.timeout(6000).emit(event, { ...data, rev: state?.rev, match: state?.match, round: state?.round }, (error, response) => {
     pending = false;
     if (error || !response?.ok) return toast(response?.error || 'No se pudo completar la acción.');
-    if (['draw', 'bank', 'lock'].includes(event)) mobile.feedback('select');
+    if (['draw', 'bank', 'lock', 'decide'].includes(event)) mobile.feedback('select');
     complete?.(response);
   });
 }
@@ -140,7 +140,7 @@ function harvestScene(s) {
   if (s.drawn.length) {
     s.drawn.forEach((value, i) => {
       const family = value % families.length;
-      const card = smallCard(families[family], figure(motitaShape(family)), creatureColors[family], value,
+      const card = smallCard(families[family], figure(motitaShape(family, creatureColors[family], value)), creatureColors[family], value,
         i === s.drawn.length - 1 ? 'table-deal' : '');
       cards.append(card);
     });
@@ -216,6 +216,57 @@ function duelScene(s) {
   return panel;
 }
 
+const powerLabels = { life: 'Vida extra', freeze: 'Bloqueo', triple: 'Roba tres', eco: 'Eco' };
+const outLabels = { stay: 'Se plantó', repeat: 'Repetido', freeze: 'Bloqueo' };
+
+function dealScene(s) {
+  const panel = node('section', undefined, 'game-panel table-stage');
+  const mine = s.actor === s.me;
+  const recap = s.phase === 'result';
+  const heading = recap ? 'Recuento de la ronda' : mine ? 'Tu turno' : 'Turno de ' + name(s, s.actor);
+  panel.append(node('h2', heading), node('p', s.message, 'table-note'));
+  const rows = [...s.rows].sort((a, b) => Number(b.id === s.me) - Number(a.id === s.me));
+  for (const row of rows) {
+    const strip = node('section', undefined, 'deal-row');
+    strip.classList.toggle('is-turn', row.id === s.actor);
+    strip.classList.toggle('is-out', row.out === 'repeat');
+    const info = node('div', undefined, 'deal-info');
+    const state = outLabels[row.out] || (row.rainbow ? 'Espectro completo' : '');
+    info.append(node('strong', row.id === s.me ? 'Tu fila' : name(s, row.id)),
+      node('span', state), node('b', row.points + ' pts'));
+    const cards = node('div', undefined, 'deal-cards');
+    for (const [index, value] of row.line.entries()) {
+      const number = Number.isInteger(value);
+      const label = powerLabels[value] ?? value;
+      const card = node('div', label, 'deal-card');
+      card.style.setProperty('--tone', number ? prismColors[value % 7] : value === 'life' ? '#a4ffcf' : '#ffe394');
+      if (number) card.prepend(figure(prismShape('currentColor')));
+      else card.classList.add('modifier');
+      if (row.out === 'repeat' && index === row.line.length - 1) card.classList.add('duplicate');
+      cards.append(card);
+    }
+    strip.append(info, cards);
+    if ((row.id === s.me || recap) && row.out !== 'repeat') {
+      const math = [row.base, row.factor > 1 ? '× 2' : '', row.bonus ? '+ ' + row.bonus : '', row.rainbow ? '+ 15' : ''].filter(part => part !== '');
+      if (math.length > 1) strip.append(node('small', math.join(' ') + ' = ' + row.points));
+    }
+    panel.append(strip);
+    if (row.id === s.me && mine) {
+      const buttons = node('div', undefined, 'table-actions');
+      if (s.power) {
+        panel.append(node('p', powerLabels[s.power] + ' · Elige a quién afecta', 'table-note'));
+        for (const id of s.targets) buttons.append(action(id === s.me ? 'A mí' : name(s, id), 'decide', { move: 'target', targetId: id }));
+      } else {
+        buttons.append(action('Pedir carta', 'decide', { move: 'hit' }, true),
+          action('Plantarme · ' + row.points, 'decide', { move: 'stay' }, false, !row.line.length));
+      }
+      panel.append(buttons);
+    }
+  }
+  panel.append(node('p', 'Mazo · ' + s.remaining + ' cartas · Meta ' + s.target + ' pts', 'table-note'));
+  return panel;
+}
+
 const prismPowers = {
   life: { name: 'Vida extra', symbol: '✚', tint: '#bdf7cc',
     effect: 'Descarta automáticamente el primer color repetido que robes.' },
@@ -228,6 +279,7 @@ const prismPowers = {
 };
 
 function spectrumScene(s) {
+  if (s.mode === 'deal') return dealScene(s);
   const panel = node('section', undefined, 'game-panel table-stage');
   const choosing = s.phase === 'choose';
   const committed = s.selection !== undefined;
@@ -345,7 +397,7 @@ function clock() {
   if (!state?.deadline) return;
   const seconds = Math.max(0, Math.ceil((state.deadline - performance.now() - serverOffset) / 1000));
   const progress = state.phase === 'choose' ? state.committed + '/' + state.players.length + ' · ' : '';
-  const label = 'Ronda ' + state.round + '/' + state.rounds + ' · ' + progress + seconds + ' s';
+  const label = 'Ronda ' + state.round + (state.rounds ? '/' + state.rounds : '') + ' · ' + progress + seconds + ' s';
   if ($('game-status').textContent !== label) $('game-status').textContent = label;
 }
 
@@ -359,7 +411,7 @@ function render(s) {
   roster(s);
   clock();
   const key = JSON.stringify([s.match, s.round, s.phase, s.matchClosed, s.host, s.players.length,
-    s.players.every(player => player.online), s.drawn?.length, s.harvest?.length, s.selection, s.pressed, s.dropped, s.extra, s.power]);
+    s.players.every(player => player.online), s.drawn?.length, s.harvest?.length, s.selection, s.pressed, s.dropped, s.extra, s.power, s.mode === 'deal' && s.rev]);
   if (sceneKey === key) return;
   sceneKey = key;
   const controls = $('controls');
@@ -369,7 +421,10 @@ function render(s) {
     const online = s.players.every(player => player.online);
     $('game-status').textContent = enough ? online ? 'Todo listo para jugar' : 'Esperando conexión' : 'Se necesitan al menos dos jugadores.';
     $('scene').replaceChildren();
-    if (s.host === s.me) controls.append(action('Empezar partida', 'start', {}, true, !enough || !online));
+    if (s.host === s.me) {
+      controls.append(action('Empezar partida', 'start', {}, true, !enough || !online));
+      if (gameId === 'espectro-7') controls.append(action('Jugar al modo Prisma', 'start', { mode: 'colors' }, false, !enough || !online));
+    }
     return;
   }
   if (s.matchClosed || s.phase === 'finished') {

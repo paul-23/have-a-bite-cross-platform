@@ -3,7 +3,7 @@ export const introMs = 1_500;
 export const playMs = 8_300;
 export const revealMs = 10_500;
 export const durations = [3, 4, 5];
-export const traceLimits = { choice: 1, direction: 1, timing: 1, sequence: 8, maze: 40, lanes: 24, stack: 3, freeze: 1, pulse: 2 };
+export const traceLimits = { choice: 1, direction: 1, timing: 1, sequence: 8, maze: 40, lanes: 24, stack: 3, freeze: 1, pulse: 2, orbit: 3, stars: 6, reactor: 16, sparks: 7 };
 export const timingWindows = { zero: 430, bar: 14, signal: 950, pulse: 450 };
 
 export const colors = {
@@ -80,7 +80,33 @@ function fallingCard(random, count) {
 
 const definition = (name, instruction, kind, color, make, options = {}) => ({ name, instruction, kind, color, make, ...options });
 
+export function orbitAngle(card, ms) {
+  return (card.start + ms * 360 / card.period) % 360;
+}
+
+export function aligned(card, ms, index) {
+  const offset = orbitAngle(card, ms) - card.gates[index];
+  return Math.abs((offset + 540) % 360 - 180) <= 29;
+}
+
+export function reactorTurns(card, values) {
+  const turns = [...card.rotors];
+  for (const index of values) turns[index]++;
+  return turns;
+}
+
 export const games = {
+  orbit: definition('Salto orbital', 'Pulsa tres veces, una al cruzar cada arco luminoso.', 'orbit', 'cyan', random => {
+    const start = random(360);
+    return { start, period: 2100 + random(401), gates: [125, 245, 365].map(angle => (angle + start + random(30)) % 360) };
+  }),
+  stars: definition('Constelación', 'Une las estrellas del 1 al 6 deslizando o tocando en orden.', 'stars', 'plum',
+    random => ({ options: shuffle([1,2,3,4,5,6], random) })),
+  reactor: definition('Reactor polar', 'Gira las cuatro flechas hasta que apunten al centro.', 'reactor', 'amber',
+    random => ({ rotors: shuffle([1, 2, 3, 1 + random(3)], random) })),
+  sparks: definition('Luciérnagas', 'Atrapa siete luciérnagas. Solo vale la que está encendida.', 'sparks', 'rose', random => ({
+    sequence: shuffle(Array.from({ length: 9 }, (_, i) => i), random).slice(0, 7)
+  })),
   color: definition('Color cruzado', 'Toca el color que nombra la palabra.', 'choice', 'rose', colorCard),
   odd: definition('El infiltrado', 'Toca el único símbolo distinto.', 'choice', 'cyan', oddCard),
   dodge: definition('Lluvia de chatarra', 'Cambia de carril y esquiva toda la chatarra.', 'lanes', 'rose', random => fallingCard(random, 5)),
@@ -171,6 +197,11 @@ export function passes(id, card, trace) {
   const values = trace.map(input => input.value);
   const first = trace[0];
   switch (kind) {
+    case 'orbit': return trace.length === 3 && trace.every(({ at }, i) => aligned(card, at, i));
+    case 'stars': return values.length === 6 && values.every((value, i) => card.options[value] === i + 1);
+    case 'sparks': return values.length === card.sequence.length && values.every((value, i) => value === card.sequence[i]);
+    case 'reactor': return values.every(value => Number.isInteger(value) && value >= 0 && value < 4)
+      && reactorTurns(card, values).every(turn => turn % 4 === 0);
     case 'choice': return trace.length === 1 && first.value === card.answer && first.at >= (games[id].reveal || 0);
     case 'direction': return trace.length === 1 && first.value === (card.direction + 2) % 4;
     case 'sequence':

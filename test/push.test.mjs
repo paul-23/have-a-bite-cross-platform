@@ -41,3 +41,16 @@ test('Web Push de Apple conserva las invitaciones como acciones de bandeja y pru
   assert.equal(await push.test('perfil', { kind, endpoint }), false);
   assert.deepEqual(unsubscribed, [[kind, endpoint, 'perfil']]);
 });
+
+test('Los avisos móviles abren las 15 mesas y rechazan destinos externos', async () => {
+  const { notificationPath } = await import('../src/notifications.js');
+  const { createGames } = await import('../platform/games.js');
+  const origin = 'https://example.com';
+  const games = Object.fromEntries(Object.keys(createGames()).map(id => [id, origin + '/' + id + '/']));
+  for (const id of Object.keys(games)) {
+    assert.equal(notificationPath('/invite-' + id + '.html?room=ABC234', origin, games), true);
+  }
+  assert.equal(notificationPath('/?notifications=1', origin, games), true);
+  assert.equal(notificationPath('//other.example.com/invite-mind.html?room=ABC234', origin, games), false);
+  assert.equal(notificationPath('/invite-mind.html?room=ABC234&other=1', origin, games), false);
+});

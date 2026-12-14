@@ -642,6 +642,9 @@ if (client) {
     }));
     if (account) {
       const registered = client.get('push');
+      if (!mobile.isNative && registered && window.Notification?.permission !== 'granted') {
+        parent.append(element('p', 'Los avisos están bloqueados. Permite las notificaciones de este sitio en el navegador y pulsa Probar aviso push.'));
+      }
       actions.append(button(registered ? 'Desactivar avisos push' : 'Activar avisos push', async () => {
         if (registered) await mobile.disableNotices();
         else await mobile.enableNotices(pushSetup);
@@ -1034,13 +1037,19 @@ if (client) {
     void run(() => render('notifications', 'inbox'));
   }
   window.addEventListener('hab-open-notifications', openNotifications);
+  if (!mobile.isNative) navigator.serviceWorker?.addEventListener('message', event => {
+    if (event.data?.type === 'hab-open-notifications') openNotifications();
+  });
   const notificationsUrl = new URL(location.href);
   if (notificationsUrl.searchParams.get('notifications') === '1') {
     notificationsUrl.searchParams.delete('notifications');
     history.replaceState(history.state, '', notificationsUrl);
     openNotifications();
   }
-  if (account) connectInbox();
+  if (account) {
+    connectInbox();
+    void mobile.refreshNotices(pushSetup).catch(() => {});
+  }
   $('platform').hidden = false;
   updateHeader();
   const refreshRecovery = () => {

@@ -35,9 +35,9 @@
     <path d="m60 111-12 13h8l-3 10 14-14h-8Z" fill="#3c2234"/></g></g></g><g class="showcase-spark"><path d="M0-10 2.7-2.7 10 0 2.7 2.7 0 10-2.7 2.7-10 0-2.7-2.7Z" transform="translate(302 45) scale(1.2)" fill="#ffd796"/><path d="M0-10 2.7-2.7 10 0 2.7 2.7 0 10-2.7 2.7-10 0-2.7-2.7Z" transform="translate(49 180) scale(0.7)" fill="#c5f8ff"/><path d="M0-10 2.7-2.7 10 0 2.7 2.7 0 10-2.7 2.7-10 0-2.7-2.7Z" transform="translate(305 176) scale(0.55)" fill="#eab9ff"/></g>
   </g>
   <g font-family="Arial,sans-serif">
-    <text x="25" y="246" font-size="12" font-weight="700" fill="#ffbe92">1–8 jugadores · 20 microjuegos</text>
+    <text x="25" y="246" font-size="12" font-weight="700" fill="#ffbe92">1–8 jugadores · 24 microjuegos</text>
     <text x="24" y="285" font-size="34" font-weight="800" fill="#fbf8fa">Bite Chaos</text>
-    <text x="25" y="315" font-size="16" fill="#d2ccd6"><tspan>Reflejos, memoria y supervivencia.</tspan><tspan x="25" dy="23">Veinte microjuegos en 3–5 minutos.</tspan></text>
+    <text x="25" y="315" font-size="16" fill="#d2ccd6"><tspan>Reflejos, memoria y supervivencia.</tspan><tspan x="25" dy="23">24 microjuegos en 3–5 minutos.</tspan></text>
     <rect x="24" y="360" width="142" height="40" rx="13" fill="#ffbe92"/>
     <text x="39" y="385" font-size="14" font-weight="700" fill="#22202a">Jugar ahora</text>
     <path d="m138 385 8-8m-7 0h7v7" fill="none" stroke="#22202a" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>

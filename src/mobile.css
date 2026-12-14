@@ -262,3 +262,12 @@ body .hab-room-toolbar [data-room-action=leave]{opacity:.85}
   font-variant-numeric: tabular-nums;
 }
 .quick-guide .guide-card svg { width: 29px; height: 29px; }
+
+.logo .logo-icon, .hab-wordmark .hab-mark {
+  display: inline-block;
+  flex: none;
+  width: 1.45em;
+  height: 1.45em;
+  color: transparent;
+  background: url('./favicon.svg') center / contain no-repeat;
+}

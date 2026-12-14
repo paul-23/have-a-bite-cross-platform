@@ -12,9 +12,16 @@ export const tableCatalog = {
     min: 2, max: 8
   },
   'espectro-7': {
-    title: 'Espectro 7', mark: '✦', players: '2–6 jugadores', genre: 'Colección y faroleo',
-    description: 'Recibe tres colores y un poder secreto. Arriesga con el mazo o protege tu elección para completar el prisma.',
-    rules: 'Jugad nueve rondas. Cada persona recibe tres colores distintos y una carta de poder. Puedes robar una vez por ronda. Si repites un color de tu mano, saturas el prisma y te quedas sin puntuar esa ronda. Vida extra descarta el primer repetido. Roba tres te da hasta tres cartas seguidas y se detiene si saturas el prisma. Elige en secreto un color que aún te falte. Las elecciones del mismo color se anulan, salvo si solo una lleva Bloqueo. El color destacado vale tres puntos extra. Eco da dos puntos extra a los colores contiguos al destacado en el prisma. Completar los siete colores da 16 puntos y reinicia tu colección.',
+    title: 'Espectro 7', mark: '✦', players: '2–6 jugadores', genre: 'Riesgo y estrategia',
+    description: 'Pide otra carta o asegura tus puntos. Siete números distintos cierran la ronda. Uno repetido puede costártelo todo.',
+    rules: [
+      ['Pide otra o plántate', 'Cada ronda empieza con una carta boca arriba por persona. En tu turno puedes pedir otra o plantarte para guardar los puntos de tu fila. Si repites un número pierdes los puntos de esa ronda. Si pasan 24 segundos te plantas cuando sea posible.'],
+      ['Cartas especiales', 'Elige a alguien que siga en juego, incluso a ti. Bloqueo obliga a plantarse. Roba tres reparte hasta tres cartas seguidas y resuelve las acciones pendientes al terminar, salvo que se repita un número sin protección. Vida extra anula un repetido y se consume. Si recibes una segunda vida, pásala a alguien que aún no tenga una.'],
+      ['Cómo puntúas', 'Suma los números, aplica el ×2 y después añade las sumas. Cada Eco añade el número más alto de tu fila. Por ejemplo, 3 y 10 con ×2, +6 y Eco dan 42 puntos. Solo los números cuentan para completar el espectro.'],
+      ['Fin de la ronda', 'Siete números distintos cierran la ronda de inmediato y dan 15 extra. También se puntúa cuando todos se han plantado o han repetido. Cuando alguien llega a 200, gana la puntuación más alta al cerrar esa ronda.'],
+      ['Las 96 cartas', 'Hay un cero y tantas copias de cada número del 1 al 12 como indica su valor. Hay tres cartas de cada acción, cinco sumas (+2, +4, +6, +8 y +10), un ×2 y dos Ecos. El primer turno va rotando y solo se barajan los descartes al agotarse el mazo.'],
+      ['Modo Prisma', 'En nueve rondas elige en secreto un color que te falte. Puedes arriesgarte a robar. Si repites un color de tu mano pierdes la ronda. Un choque anula las elecciones salvo un bloqueo único. El destacado suma tres extra y completar la colección suma 16.']
+    ],
     min: 2, max: 6
   }
 };

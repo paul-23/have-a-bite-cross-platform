@@ -150,9 +150,16 @@ function renderRoster(s) {
 
 function person(s, id) { return s.players.find(player => player.id === id)?.name || 'El equipo'; }
 
+const moduleEffects = { cell: '+1 energía', core: '+2 energía', surge: '−1 fusible', supply: '+1 herramienta', repair: '+1 fusible' };
+const maneuvers = {
+  reroute: ['Desvío', 'Manda la siguiente carta al fondo.', 'orbit'],
+  shuffle: ['Remolino', 'Baraja los módulos restantes.', 'signal'],
+  reserve: ['Reserva', 'Guarda la carga y sigue jugando.', 'shield']
+};
+
 function sparkCard(type) {
   const card = node('div', undefined, 'spark-card ' + (type || 'empty'));
-  if (type) card.append(art(type), node('span', names[type] || 'Escudo'));
+  if (type) card.append(art(type), node('span', names[type]), node('small', moduleEffects[type]));
   else card.setAttribute('aria-hidden', 'true');
   return card;
 }
@@ -164,12 +171,32 @@ function sparkBoard(s) {
     + ' · ' + s.charge + ' de energía sin guardar';
   showScene('spark:' + s.rev, () => {
     const board = node('div', undefined, 'game-panel spark-board');
-    board.append(node('h2', 'Módulos de la expedición'));
+    board.append(node('h2', 'Módulos de la expedición'),
+      node('small', s.deckSize + ' en el mazo · Meta de ' + s.target + ' de energía'));
     const cards = node('div', undefined, 'spark-cards');
     for (let i = 0; i < 3; i++) cards.append(sparkCard(revealed[i]));
     board.append(cards);
     if (s.last) board.append(node('div', s.last.text));
-    if (s.peek) board.append(node('div', 'Solo tú ves la siguiente carta · ' + names[s.peek], 'private-hint'));
+    if (s.peek) board.append(node('div', 'Radar privado · ' + (s.scan ?? [s.peek]).map(id => names[id]).join(' → '), 'private-hint'));
+    if (mine && s.captured) {
+      const recycle = node('div', undefined, 'game-controls');
+      const slots = ['Primera', 'Segunda', 'Tercera'];
+      for (let depth = 0; depth <= Math.min(2, s.deckSize); depth++) {
+        recycle.append(action(slots[depth], 'bank', { depth }));
+      }
+      board.append(node('p', 'Guarda la carga y recupera una herramienta devolviendo la sobrecarga. Solo tú sabrás en qué posición.', 'private-hint'), recycle);
+    }
+    if (s.hand?.length) {
+      const row = node('div', undefined, 'spark-maneuvers');
+      for (const kind of s.hand) {
+        const [title, effect, artwork] = maneuvers[kind];
+        const move = action(undefined, 'maneuver', { kind }, false,
+          !mine || s.maneuverUsed || s.revealed.length >= 3 || (kind === 'reserve' && !s.charge));
+        move.append(art(artwork), node('strong', title), node('small', effect));
+        row.append(move);
+      }
+      board.append(node('small', 'Tus maniobras · Una por turno'), row);
+    }
     if (s.shield) board.append(node('div', 'Escudo activo', 'private-hint'));
     return board;
   });
@@ -178,8 +205,8 @@ function sparkBoard(s) {
   return [
     action('Explorar módulo', 'explore', undefined, true, s.revealed.length >= 3),
     action('Guardar energía', 'bank', undefined, false, !s.revealed.length),
-    action('Escudo', 'tool', { kind: 'shield' }, false, !player.tools || s.toolUsed || s.revealed.length >= 3),
-    action('Escanear', 'tool', { kind: 'scan' }, false, !player.tools || s.toolUsed || s.revealed.length >= 3)
+    action('Escudo · ' + player.tools, 'tool', { kind: 'shield' }, false, !player.tools || s.toolUsed || s.revealed.length >= 3),
+    action('Escanear hasta 3', 'tool', { kind: 'scan' }, false, !player.tools || s.toolUsed || s.revealed.length >= 3)
   ];
 }
 

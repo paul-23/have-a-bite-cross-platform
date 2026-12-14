@@ -30,7 +30,7 @@ No importa si sois de cartas, reflejos, palabras o estrategia: elegid vuestra pr
 <td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/totem-relampago/"><img src="docs/readme/totem-relampago.svg" width="480" alt="Tótem Relámpago — Encuentra la pareja de tu símbolo y reacciona primero." /></a></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/espectro-7/"><img src="docs/readme/espectro-7.svg" width="480" alt="Espectro 7 — Elige en secreto y colecciona los siete colores." /></a></td>
+<td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/espectro-7/"><img src="docs/readme/espectro-7.svg" width="480" alt="Espectro 7 — Pide cartas, evita los repetidos y alcanza 200 puntos." /></a></td>
 <td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/stop/index.html"><img src="docs/readme/alto-el-lapiz.svg" width="480" alt="Alto el Lápiz! — 2–12 jugadores · Palabras. Una letra, varias categorías y una carrera por encontrar respuestas antes que los demás. Jugar ahora" /></a></td>
 </tr>
 <tr>
@@ -39,7 +39,7 @@ No importa si sois de cartas, reflejos, palabras o estrategia: elegid vuestra pr
 </tr>
 <tr>
 <td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/orbit/index.html"><img src="docs/readme/orbita.svg" width="480" alt="Órbita — 2–8 jugadores · Intuición · Original. Interpretad una pista, ajustad cada uno vuestro dial e intentad acercar la estimación del grupo al objetivo secreto durante cinco rondas. Jugar ahora" /></a></td>
-<td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/bite-chaos/"><img src="docs/readme/bite-chaos.svg" width="480" alt="Bite Chaos — 1–8 jugadores · 20 microjuegos de reflejos, memoria y supervivencia. Partidas de 3 a 5 minutos. Jugar ahora" /></a></td>
+<td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/bite-chaos/"><img src="docs/readme/bite-chaos.svg" width="480" alt="Bite Chaos — 1–8 jugadores · 24 microjuegos de reflejos, memoria y supervivencia. Partidas de 3 a 5 minutos. Jugar ahora" /></a></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/codicia/"><img src="docs/readme/codicia.svg" width="480" alt="Codicia — 3–8 jugadores · Faroleo. Pedid monedas en secreto. La cuota segura está protegida y el exceso se penaliza. Gana quien acumule más monedas en seis rondas. Jugar ahora" /></a></td>

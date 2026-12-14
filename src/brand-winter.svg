@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="pine" x2="0.35" y2="1">
+      <stop stop-color="#f0ff9c"/><stop offset="1" stop-color="#c5ef50"/>
+    </linearGradient>
+    <linearGradient id="hat" x2=".8" y2=".6">
+      <stop stop-color="#ff7368"/><stop offset="1" stop-color="#cf203f"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M58 31 11 113h94Z" fill="none" stroke="url(#pine)" stroke-width="12"/>
+    <path d="M34 79q15 22 53 7" fill="none" stroke="#3b7751" stroke-width="3"/>
+    <g stroke="#101016" stroke-width="2">
+      <circle cx="43" cy="90" r="6" fill="#ff5968"/><circle cx="65" cy="94" r="6" fill="#ffcf4c"/>
+      <circle cx="86" cy="88" r="6" fill="#7ef3fb"/>
+    </g>
+    <path d="M38 43Q56 3 81 9q21 4 28 30L86 29l-7 21Z" fill="url(#hat)" stroke="#101016" stroke-width="4"/>
+    <path d="M52 32Q62 14 77 15" fill="none" stroke="#ff9685" stroke-width="4"/>
+    <path d="M86 29q-5-7-13-7 6 6 2 17l5 4Z" fill="#a71b37"/>
+    <path d="M38 34q22-4 44 10 9 5 2 14-3 5-11 1-15-9-36-8-7 0-7-8t8-9Z" fill="#fffdf5" stroke="#101016" stroke-width="4"/>
+    <circle cx="109" cy="40" r="11" fill="#fffdf5" stroke="#101016" stroke-width="4"/>
+    <path d="M37 45q23-2 42 9" fill="none" stroke="#d8e5f4" stroke-width="4"/>
+    <path d="M17 51q1 10 10 11-9 1-10 11-1-10-10-11 9-1 10-11M111 62q0 8 8 9-8 1-8 9-1-8-8-9 7-1 8-9" fill="#fff8d2"/>
+  </g>
+</svg>

@@ -10,17 +10,44 @@
   <g transform="translate(65 -2.1666666666666714) scale(0.9722222222222222)">
     <g class="showcase-left"><g transform="translate(45 70) rotate(-18)"><rect x="1" y="6" width="105" height="140" rx="10" fill="#14111b" opacity=".34"/>
     <rect width="105" height="140" rx="10" fill="#ffd894" stroke="#fff0d6" stroke-width="2"/>
-    <g fill="#4b3152"><text x="52" y="23" font-family="system-ui, sans-serif" font-size="9.5" font-weight="850" fill="#4b3152" text-anchor="middle" letter-spacing="1.25">CHISPA</text><g transform="translate(15 31) scale(.63)"><path d="m59 9 10 16 17-8 3 19 20 2-6 17 14 11-16 11 2 17-18-1-9 16-16-13-15 13-10-15-19 2 4-18L5 67l15-11-5-17 19-2 4-19 17 8Z" fill="#ffd894" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
-    <path d="M26 93h10m52 1h12M16 33h5m85 0h6M56 108h8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
-    <g fill="currentColor"><ellipse cx="46" cy="55" rx="3.8" ry="5.6"/><ellipse cx="74" cy="55" rx="3.8" ry="5.6"/><path d="M56 65q4 5 8 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></g></g><text x="52" y="124" font-family="system-ui, sans-serif" font-size="26" font-weight="850" fill="#4b3152" text-anchor="middle">2</text></g></g></g><g class="showcase-right"><g transform="translate(224 51) rotate(15)"><rect x="1" y="6" width="105" height="140" rx="10" fill="#14111b" opacity=".34"/>
+    <g fill="#4b3152"><text x="52" y="23" font-family="system-ui, sans-serif" font-size="9.5" font-weight="850" fill="#4b3152" text-anchor="middle" letter-spacing="1.25">CHISPA</text><g transform="translate(15 31) scale(.63)"><g stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="60" cy="105" rx="35" ry="6" fill="#211332" opacity=".21"/>
+    <path d="M36 89q-9 19 10 13l6-12m16 0 6 12q19 6 10-13" fill="#ffd894" stroke="#432e50" stroke-width="3"/>
+    <path d="m59 9 10 16 17-8 3 19 20 2-6 17 14 11-16 11 2 17-18-1-9 16-16-13-15 13-10-15-19 2 4-18L5 67l15-11-5-17 19-2 4-19 17 8Z" fill="#ffd894" stroke="#432e50" stroke-width="3.5"/>
+    <path d="M23 67q34 34 74 1Q63 115 23 67Z" fill="#743474" opacity=".15"/>
+    <ellipse cx="60" cy="58" rx="34" ry="26" fill="#fff" opacity=".27"/>
+    <path d="m22 57 19-25m39 60 12-19" stroke="#fff8" fill="none" stroke-width="4"/><path d="m52 28 10-14 3 10 9 2-15 12 1-9Z" fill="#ff8661"/>
+    <g fill="#e7718c" opacity=".64"><ellipse cx="29" cy="65" rx="7" ry="4"/><ellipse cx="91" cy="65" rx="7" ry="4"/></g>
+    <ellipse cx="43" cy="54" rx="7" ry="9" fill="#342541"/><circle cx="41" cy="51" r="2.6" fill="white"/><ellipse cx="77" cy="54" rx="7" ry="9" fill="#342541"/><circle cx="75" cy="51" r="2.6" fill="white"/><path d="M53 65q7 7 14 0" stroke="#392740" stroke-width="3" fill="none"/>
+    <path d="M26 80q8-10 17 4M77 84q9-14 17-4" fill="#ffd894" stroke="#493451" stroke-width="2.6"/>
+    <path d="M101 6q0 10 9 11-9 1-9 11-1-10-10-11 9-1 10-11M16 84q0 7 6 8-6 1-6 8 0-7-6-8 6-1 6-8" fill="#fff7c0"/>
+  </g></g><text x="52" y="124" font-family="system-ui, sans-serif" font-size="26" font-weight="850" fill="#4b3152" text-anchor="middle">2</text></g></g></g><g class="showcase-right"><g transform="translate(224 51) rotate(15)"><rect x="1" y="6" width="105" height="140" rx="10" fill="#14111b" opacity=".34"/>
     <rect width="105" height="140" rx="10" fill="#b8e4a6" stroke="#fff0d6" stroke-width="2"/>
-    <g fill="#4b3152"><text x="52" y="23" font-family="system-ui, sans-serif" font-size="9.5" font-weight="850" fill="#4b3152" text-anchor="middle" letter-spacing="1.25">BRIZNA</text><g transform="translate(15 31) scale(.63)"><path d="M28 75Q9 62 23 44L18 21q15 0 23 12 14-9 30-7 12-16 27-16-2 17-11 27 16 7 19 23 2 20-20 27-14 14-34 7-18 1-24-19Z" fill="#b8e4a6" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
-    <path d="M26 93h10m52 1h12M16 33h5m85 0h6M56 108h8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
-    <g fill="currentColor"><ellipse cx="46" cy="55" rx="3.8" ry="5.6"/><ellipse cx="74" cy="55" rx="3.8" ry="5.6"/><path d="M56 65q4 5 8 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></g></g><text x="52" y="124" font-family="system-ui, sans-serif" font-size="26" font-weight="850" fill="#4b3152" text-anchor="middle">4</text></g></g></g><g class="showcase-main"><g transform="translate(122 34) rotate(-6)"><rect x="1" y="6" width="105" height="140" rx="10" fill="#14111b" opacity=".34"/>
+    <g fill="#4b3152"><text x="52" y="23" font-family="system-ui, sans-serif" font-size="9.5" font-weight="850" fill="#4b3152" text-anchor="middle" letter-spacing="1.25">BRIZNA</text><g transform="translate(15 31) scale(.63)"><g stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="60" cy="105" rx="35" ry="6" fill="#211332" opacity=".21"/>
+    <path d="M36 89q-9 19 10 13l6-12m16 0 6 12q19 6 10-13" fill="#b8e4a6" stroke="#432e50" stroke-width="3"/>
+    <path d="M28 75Q9 62 23 44L18 21q15 0 23 12 14-9 30-7 12-16 27-16-2 17-11 27 16 7 19 23 2 20-20 27-14 14-34 7-18 1-24-19Z" fill="#b8e4a6" stroke="#432e50" stroke-width="3.5"/>
+    <path d="M23 67q34 34 74 1Q63 115 23 67Z" fill="#743474" opacity=".15"/>
+    <ellipse cx="60" cy="58" rx="34" ry="26" fill="#fff" opacity=".27"/>
+    <path d="M36 31q-2-22-20-20 1 17 20 20Zm2-1q1-19 18-22-1 16-18 22Z" fill="#7fcb77" stroke="#31594e" stroke-width="2.8"/><path d="m84 32 8-11-3 16" fill="#fff6"/>
+    <g fill="#e7718c" opacity=".64"><ellipse cx="29" cy="65" rx="7" ry="4"/><ellipse cx="91" cy="65" rx="7" ry="4"/></g>
+    <ellipse cx="43" cy="54" rx="7" ry="9" fill="#342541"/><circle cx="41" cy="51" r="2.6" fill="white"/><ellipse cx="77" cy="54" rx="7" ry="9" fill="#342541"/><circle cx="75" cy="51" r="2.6" fill="white"/><path d="M53 65q7 7 14 0" stroke="#392740" stroke-width="3" fill="none"/>
+    <path d="M26 80q8-10 17 4M77 84q9-14 17-4" fill="#b8e4a6" stroke="#493451" stroke-width="2.6"/>
+    <path d="M101 6q0 10 9 11-9 1-9 11-1-10-10-11 9-1 10-11M16 84q0 7 6 8-6 1-6 8 0-7-6-8 6-1 6-8" fill="#fff7c0"/>
+  </g></g><text x="52" y="124" font-family="system-ui, sans-serif" font-size="26" font-weight="850" fill="#4b3152" text-anchor="middle">4</text></g></g></g><g class="showcase-main"><g transform="translate(122 34) rotate(-6)"><rect x="1" y="6" width="105" height="140" rx="10" fill="#14111b" opacity=".34"/>
     <rect width="105" height="140" rx="10" fill="#e5adf3" stroke="#fff0d6" stroke-width="2"/>
-    <g fill="#4b3152"><text x="52" y="23" font-family="system-ui, sans-serif" font-size="9.5" font-weight="850" fill="#4b3152" text-anchor="middle" letter-spacing="1.25">NUBE</text><g transform="translate(15 31) scale(.63)"><path d="M26 74q-17-7-13-24 2-12 15-15-1-12 11-17 12-6 23 4 9-12 22-8 13 4 15 18 14 2 17 16 4 13-9 22-4 18-21 19-9 11-26 7-14 3-23-8-10 0-11-14Z" fill="#e5adf3" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
-    <path d="M26 93h10m52 1h12M16 33h5m85 0h6M56 108h8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
-    <g fill="currentColor"><ellipse cx="46" cy="55" rx="3.8" ry="5.6"/><ellipse cx="74" cy="55" rx="3.8" ry="5.6"/><path d="M56 65q4 5 8 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></g></g><text x="52" y="124" font-family="system-ui, sans-serif" font-size="26" font-weight="850" fill="#4b3152" text-anchor="middle">6</text></g></g></g><g class="showcase-spark"><path d="M0-10 2.7-2.7 10 0 2.7 2.7 0 10-2.7 2.7-10 0-2.7-2.7Z" transform="translate(302 43) scale(1.12)" fill="#ffc58f"/><path d="M0-10 2.7-2.7 10 0 2.7 2.7 0 10-2.7 2.7-10 0-2.7-2.7Z" transform="translate(63 191) scale(0.77)" fill="#eabfff"/></g>
+    <g fill="#4b3152"><text x="52" y="23" font-family="system-ui, sans-serif" font-size="9.5" font-weight="850" fill="#4b3152" text-anchor="middle" letter-spacing="1.25">NUBE</text><g transform="translate(15 31) scale(.63)"><g stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="60" cy="105" rx="35" ry="6" fill="#211332" opacity=".21"/>
+    <path d="M36 89q-9 19 10 13l6-12m16 0 6 12q19 6 10-13" fill="#e5adf3" stroke="#432e50" stroke-width="3"/>
+    <path d="M26 74q-17-7-13-24 2-12 15-15-1-12 11-17 12-6 23 4 9-12 22-8 13 4 15 18 14 2 17 16 4 13-9 22-4 18-21 19-9 11-26 7-14 3-23-8-10 0-11-14Z" fill="#e5adf3" stroke="#432e50" stroke-width="3.5"/>
+    <path d="M23 67q34 34 74 1Q63 115 23 67Z" fill="#743474" opacity=".15"/>
+    <ellipse cx="60" cy="58" rx="34" ry="26" fill="#fff" opacity=".27"/>
+    <path d="M33 29q8-11 17-6m17-2q14-7 19 6" stroke="#fff9" stroke-width="6" fill="none"/><path d="m23 21 7 3 6-5-1 8 6 4-8 1-3 7-3-7-8-1 6-4Z" fill="#ffda75"/>
+    <g fill="#e7718c" opacity=".64"><ellipse cx="29" cy="65" rx="7" ry="4"/><ellipse cx="91" cy="65" rx="7" ry="4"/></g>
+    <ellipse cx="43" cy="54" rx="7" ry="9" fill="#342541"/><circle cx="41" cy="51" r="2.6" fill="white"/><ellipse cx="77" cy="54" rx="7" ry="9" fill="#342541"/><circle cx="75" cy="51" r="2.6" fill="white"/><path d="M53 65q7 7 14 0" stroke="#392740" stroke-width="3" fill="none"/>
+    <path d="M26 80q8-10 17 4M77 84q9-14 17-4" fill="#e5adf3" stroke="#493451" stroke-width="2.6"/>
+    <path d="M101 6q0 10 9 11-9 1-9 11-1-10-10-11 9-1 10-11M16 84q0 7 6 8-6 1-6 8 0-7-6-8 6-1 6-8" fill="#fff7c0"/>
+  </g></g><text x="52" y="124" font-family="system-ui, sans-serif" font-size="26" font-weight="850" fill="#4b3152" text-anchor="middle">6</text></g></g></g><g class="showcase-spark"><path d="M0-10 2.7-2.7 10 0 2.7 2.7 0 10-2.7 2.7-10 0-2.7-2.7Z" transform="translate(302 43) scale(1.12)" fill="#ffc58f"/><path d="M0-10 2.7-2.7 10 0 2.7 2.7 0 10-2.7 2.7-10 0-2.7-2.7Z" transform="translate(63 191) scale(0.77)" fill="#eabfff"/></g>
   </g>
   <g font-family="Arial,sans-serif">
     <text x="25" y="246" font-size="12" font-weight="700" fill="#f5cda2">2–6 jugadores · 5–10 minutos</text>

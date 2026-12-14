@@ -1,6 +1,6 @@
 import { icon, symbolColors, symbolNames } from './icons.js';
 import {
-  colors, directions, games, laneAt, playMs, stepMaze, sweep, timingWindows, tower
+  aligned, colors, directions, games, laneAt, orbitAngle, playMs, reactorTurns, stepMaze, sweep, timingWindows, tower
 } from './microgames.js';
 
 const compass = [0, 1, 2, 3];
@@ -262,6 +262,11 @@ function maze(root, card, api) {
       return;
     }
     if (!api.record(move)) return;
+    if (api.trace.length === 40 && next !== card.exit) {
+      status.textContent = 'Se agotaron los movimientos.';
+      api.submit();
+      return;
+    }
     cells[position].classList.remove('chaos-wall-hit');
     status.textContent = 'Pasos · ' + api.trace.length;
     position = next;
@@ -315,7 +320,13 @@ function lanes(root, id, card, api) {
     return object;
   });
   const piece = icon(dodge ? 'ship' : 'basket', 'chaos-lane-piece');
-  falling.append(piece, node('span', undefined, 'chaos-landing'));
+  const burst = node('span', undefined, 'chaos-burst');
+  for (let i = 0; i < 8; i++) {
+    const ray = node('i');
+    ray.style.rotate = i * 45 + 'deg';
+    burst.append(ray);
+  }
+  falling.append(piece, node('span', undefined, 'chaos-landing'), burst);
   function input(lane) {
     if (lane === current || !api.record(lane)) return;
     controls[current].setAttribute('aria-pressed', 'false');
@@ -357,6 +368,7 @@ function lanes(root, id, card, api) {
         slot.classList.add('chaos-filled');
         showTally();
       }
+      burst.style.setProperty('--lane', object.lane);
       falling.dataset.impact = dodge && caught ? 'crash' : !dodge && caught ? 'catch' : '';
     }
     if (falling.dataset.impact && elapsed - card.objects[resolved - 1].at > 280) falling.dataset.impact = '';
@@ -509,12 +521,141 @@ function freeze(root, api) {
   return { waitForEnd: true, tap };
 }
 
+function orbit(root, card, api) {
+  const ring = node('div', undefined, 'chaos-orbit');
+  const needle = node('div', undefined, 'orbit-needle');
+  const score = node('strong', '0 / 3');
+  ring.append(needle, score);
+  const gates = card.gates.map(angle => {
+    const gate = node('span', undefined, 'orbit-gate');
+    gate.style.rotate = angle + 'deg';
+    ring.append(gate);
+    return gate;
+  });
+  const button = actionButton('Saltar', hit, 'ship');
+  root.append(ring, button);
+  function hit() {
+    if (!api.record(0)) return;
+    const i = api.trace.length - 1;
+    const correct = aligned(card, api.trace[i].at, i);
+    gates[i].classList.add(correct ? 'caught' : 'missed');
+    score.textContent = correct ? (i + 1) + ' / 3' : '¡Fuera!';
+    if (!correct || i === 2) api.submit();
+  }
+  return {
+    tap: hit,
+    frame(ms) {
+      needle.style.rotate = orbitAngle(card, ms) + 'deg';
+      gates.forEach((gate, i) => gate.classList.toggle('current', i === api.trace.length));
+    }
+  };
+}
+
+function constellation(root, card, api) {
+  const sky = node('div', undefined, 'chaos-sky');
+  const lines = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  lines.setAttribute('viewBox', '0 0 100 100');
+  lines.setAttribute('preserveAspectRatio', 'none');
+  const path = document.createElementNS(lines.namespaceURI, 'polyline');
+  lines.append(path);
+  sky.append(lines);
+  const points = [[16,22],[49,14],[84,30],[20,73],[54,59],[82,83]];
+  const keys = card.options.map((number, i) => {
+    const star = button(undefined, () => connect(i), 'sky-star');
+    star.style.left = points[i][0] + '%';
+    star.style.top = points[i][1] + '%';
+    star.append(icon('✦'), node('strong', number));
+    sky.append(star);
+    return star;
+  });
+  function connect(index) {
+    if (card.options[index] !== api.trace.length + 1 || !api.record(index)) return;
+    keys[index].classList.add('caught');
+    path.setAttribute('points', api.trace.map(({ value }) => points[value].join(',')).join(' '));
+    if (api.trace.length === 6) api.submit();
+  }
+  function trail(event) {
+    const key = document.elementFromPoint(event.clientX, event.clientY)?.closest('.sky-star');
+    if (key) connect(keys.indexOf(key));
+  }
+  sky.onpointerdown = event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    sky.setPointerCapture(event.pointerId);
+    trail(event);
+  };
+  sky.onpointermove = event => { if (sky.hasPointerCapture(event.pointerId)) trail(event); };
+  root.append(sky);
+  return { choice: i => connect(card.options.indexOf(i + 1)) };
+}
+
+function reactor(root, card, api) {
+  const panel = node('div', undefined, 'chaos-reactor');
+  const core = icon('bolt', 'reactor-core');
+  panel.append(core);
+  const keys = card.rotors.map((_, i) => {
+    const key = gameButton(undefined, () => {
+      if (!api.record(i)) return;
+      const done = paint();
+      if (done || api.trace.length >= 16) api.submit();
+    }, 'reactor-rotor');
+    key.style.gridArea = ['1 / 2', '2 / 3', '3 / 2', '2 / 1'][i];
+    key.append(icon('arrow'));
+    panel.append(key);
+    return key;
+  });
+  function paint() {
+    const turns = reactorTurns(card, api.trace.map(move => move.value));
+    const done = turns.filter(value => value % 4 === 0).length;
+    keys.forEach((key, i) => {
+      key.firstChild.style.rotate = (turns[i] + i + 2) * 90 + 'deg';
+      key.classList.toggle('caught', turns[i] % 4 === 0);
+      key.setAttribute('aria-label', 'Girar ' + directions[i] + ' · apunta ' + directions[(turns[i] + i + 2) % 4]);
+    });
+    core.style.opacity = .3 + done * .175;
+    return done === 4;
+  }
+  paint();
+  root.append(panel);
+  return { choice: i => keys[i]?.click() };
+}
+
+function fireflies(root, card, api) {
+  const garden = node('div', undefined, 'chaos-garden');
+  const progress = node('p', '0 / 7', 'chaos-assist');
+  const keys = Array.from({ length: 9 }, (_, i) => {
+    const key = gameButton(undefined, () => {
+      if (!api.record(i)) return;
+      if (card.sequence[api.trace.length - 1] !== i) {
+        key.classList.add('missed');
+        api.submit();
+        return;
+      }
+      key.classList.remove('lit');
+      key.classList.add('caught');
+      progress.textContent = api.trace.length + ' / 7';
+      if (api.trace.length === 7) api.submit();
+      else keys[card.sequence[api.trace.length]].classList.add('lit');
+    }, 'garden-fly');
+    key.setAttribute('aria-label', 'Luciérnaga ' + (i + 1));
+    key.append(icon('firefly'));
+    garden.append(key);
+    return key;
+  });
+  keys[card.sequence[0]].classList.add('lit');
+  root.append(garden, progress);
+  return { choice: i => keys[i]?.click() };
+}
+
 export function makeBoard(id, card, api) {
   const root = node('div', undefined, 'chaos-board');
   const { kind } = games[id];
   root.dataset.challenge = id;
   let view;
   switch (kind) {
+    case 'orbit': view = orbit(root, card, api); break;
+    case 'stars': view = constellation(root, card, api); break;
+    case 'reactor': view = reactor(root, card, api); break;
+    case 'sparks': view = fireflies(root, card, api); break;
     case 'choice': case 'sequence': view = choices(root, id, card, api); break;
     case 'direction': view = directional(root, card, api); break;
     case 'maze': view = maze(root, card, api); break;
