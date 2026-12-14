@@ -1,8 +1,8 @@
 import { tr } from '../mobile-utils.js';
 import { node, figure } from '../table/elements.js';
 import { cats, catCard, emblem, portrait } from './cats.js';
+import { paw, stampPaw, eraseCross, sparkle, waveDelay, crownHeading, celebrate } from './effects.js';
 
-const paw = '<g fill="currentColor"><circle cx="25" cy="45" r="10"/><circle cx="44" cy="27" r="10"/><circle cx="73" cy="27" r="10"/><circle cx="94" cy="45" r="10"/><path d="M37 62Q60 28 82 62C106 92 81 99 68 93Q60 90 50 93C31 101 15 85 37 62"/></g>';
 const cross = '<g stroke="currentColor" stroke-width="10" stroke-linecap="round"><path d="M37 37 83 83"/><path d="M83 37 37 83"/></g>';
 const heart = '<path d="M60 106 18 65C-13 30 33-5 60 27C87-5 133 30 102 65Z" fill="currentColor"/>';
 export function button(text, onClick, classes) {
@@ -80,6 +80,7 @@ export function makeBoard(initial, send, storage, feedback) {
       if (e.detail === 0) toggle(i);
     }, 'mc-tile');
     b.dataset.index = i;
+    if (i < n) b.classList.add('mc-top');
     const boundaries = [i < n, i % n === n-1, i >= regions.length-n, i % n === 0];
     const sides = [i-n, i+1, i+n, i-1].map((j, k) =>
       boundaries[k] ? '0' : zone !== regions[j] ? '2px' : '1px');
@@ -141,6 +142,7 @@ export function makeBoard(initial, send, storage, feedback) {
       if (!reduced.matches) cells[i].animate?.([{ opacity: .35 }, { opacity: 1 }], 240);
       return;
     }
+    if (!reduced.matches) stampPaw(cells[i]);
     send('guess', { cell: i });
   }
   function markPath(i) {
@@ -195,7 +197,14 @@ export function makeBoard(initial, send, storage, feedback) {
     pointer = null;
   };
 
-  function paintCell(i) {
+  grid.addEventListener('animationend', event => {
+    if (event.animationName !== 'mc-hint') return;
+    const tile = event.target.closest('.mc-wave');
+    tile?.classList.remove('mc-wave');
+    tile?.style.removeProperty('--wave');
+  });
+
+  function paintCell(i, origins) {
     const b = cells[i], zone = regions[i], id = s.cats[zone];
     const kind = s.found.includes(i) ? 'found' : s.solution?.includes(i) ? 'answer'
       : s.misses.includes(i) ? 'miss' : marks.has(i) ? 'cross'
@@ -203,26 +212,40 @@ export function makeBoard(initial, send, storage, feedback) {
     b.classList.toggle('dim', focus !== -1 && zone !== focus);
     const previous = b.dataset.kind;
     if (previous === kind) return;
-    b.dataset.kind = kind;
-    if (previous === 'cross' && !reduced.matches && (kind === 'empty' || kind === 'excluded')) {
-      b.animate?.([{ filter: 'brightness(1.34)' }, { filter: 'brightness(1)' }], 165);
-    }
     const mark = b.lastElementChild;
+    const reveal = origins?.length > 0 && !reduced.matches;
+    if (kind === 'excluded' && reveal) {
+      b.style.setProperty('--wave', waveDelay(origins, i, n) + 'ms');
+      b.classList.add('mc-wave');
+    } else if (previous === 'excluded') {
+      b.classList.remove('mc-wave');
+      b.style.removeProperty('--wave');
+    }
+    if (previous === 'cross' && !reduced.matches && (kind === 'empty' || kind === 'excluded')) {
+      eraseCross(b, mark.firstElementChild);
+    }
+    b.dataset.kind = kind;
     const labels = { found: tr('Encontrado'), answer: tr('Solución'), miss: tr('Fallo'), cross: tr('Marcada'),
       excluded: tr('Descartada'), empty: tr('Sin marcar') };
     b.setAttribute('aria-label', String.fromCharCode(65 + i%n) + (1 + Math.floor(i/n)) + ' · ' + cats[id][0] + ' · ' + labels[kind]);
     if (kind === 'found' || kind === 'answer') {
       const cat = figure(portrait(id));
-      cat.style.setProperty('--step', ((i % n + Math.floor(i / n)) * 10) + 'ms');
+      if (kind === 'found' && reveal) {
+        b.classList.add('mc-land');
+        sparkle(b);
+      }
       cat.setAttribute('viewBox', '0 0 100 100');
       mark.replaceChildren(cat);
-    } else if (kind === 'miss' || kind === 'cross') mark.replaceChildren(figure(cross));
+    } else if (kind === 'miss' || kind === 'cross' || kind === 'excluded') mark.replaceChildren(figure(cross));
     else mark.replaceChildren();
   }
-  function paint() {
-    cells.forEach((_, i) => paintCell(i));
+  function paint(origins) {
+    cells.forEach((_, i) => paintCell(i, origins));
     cards.forEach((card, zone) => {
       const solved = s.found.some(i => regions[i] === zone);
+      if (solved && origins?.length && !card.classList.contains('caught') && !reduced.matches) {
+        card.classList.add('mc-shine');
+      }
       card.classList.toggle('caught', solved || !!s.solution);
       card.classList.toggle('missed', !solved && !!s.solution);
       card.setAttribute('aria-pressed', String(focus === zone));
@@ -233,6 +256,12 @@ export function makeBoard(initial, send, storage, feedback) {
   }
   function update(next) {
     const gained = next.found.length > s.found.length, missed = next.misses.length > s.misses.length;
+    // The server appends confirmed cats, including those revealed by a hint.
+    // Other players' moves and restored boards must not replay the effects.
+    const starter = next === initial && next.phase === 'play' && saved?.stamp !== stamp &&
+      !next.misses.length && next.given.length === next.found.length;
+    const origins = gained ? next.found.slice(s.found.length) : starter ? next.given : null;
+    const won = next.phase === 'finished' && next.won && s.phase !== 'finished';
     s = next;
     if (gained || missed || !active()) {
       if (gained) feedback('deal');
@@ -246,16 +275,24 @@ export function makeBoard(initial, send, storage, feedback) {
     if (gained && !reduced.matches) {
       progress.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.14)', color: '#ffcb91' },
         { transform: 'scale(1)' }], 360);
-      if (s.found.length === n) grid.classList.add('mc-complete');
+      if (s.found.length === n) {
+        for (const i of s.found) cells[i].style.setProperty('--step', waveDelay(origins, i, n) + 'ms');
+        grid.classList.add('mc-complete');
+      }
     }
     lives.setAttribute('aria-label', 3 - s.misses.length + tr(' vidas'));
     if (zoomed && !active()) setZoom(false);
     tools.hidden = !active();
     grid.classList.toggle('playing', active());
-    heading.textContent = s.found.length === n ? tr('¡Todos a salvo!') : s.misses.length === 3 ? tr('Sin vidas')
+    const title = s.found.length === n ? tr('¡Todos a salvo!') : s.misses.length === 3 ? tr('Sin vidas')
       : s.solution ? tr('Tiempo agotado') : tr('¿Dónde se esconden?');
+    if (heading.textContent !== title) {
+      heading.textContent = title;
+      if (s.found.length === n) crownHeading(heading);
+    }
     describe();
-    paint();
+    paint(origins);
+    if (won && !reduced.matches) celebrate(viewport, s.cats.map(id => cats[id][1]));
   }
   function describe() {
     note.textContent = zoomed ? tr('Desliza para mover el tablero. Vuelve a reducirlo para marcar varias casillas.')

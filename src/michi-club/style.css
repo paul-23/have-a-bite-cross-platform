@@ -80,9 +80,24 @@ body[data-screen=michi-club] {
 .mc-symbol { position: absolute; top: 3%; left: 3%; width: 24%; fill: #26123c; opacity: .43; }
 .mc-tile span { position: absolute; inset: 3%; display: grid; place-items: center; }
 .mc-tile span svg { display: block; width: 100%; height: 100%; position: absolute; }
-.mc-tile[data-kind=excluded] span::after {
-  content: ''; width: 14%; aspect-ratio: 1; border-radius: 50%; background: #22153945;
+.mc-tile[data-kind=excluded] span svg { width: 58%; height: 58%; opacity: .35; }
+.mc-stamp, .mc-erase, .mc-burst { position: absolute; inset: 3%; width: 94%; height: 94%; }
+.mc-stamp { color: #fff9d6; filter: drop-shadow(0 1px 2px #4c193d88); }
+.mc-burst { z-index: 2; }
+.mc-burst svg {
+  position: absolute; width: 31%; margin: -15.5%; color: #fff9be;
+  filter: drop-shadow(0 1px 1px #ad4b21b8);
 }
+.mc-burst svg:nth-child(even) { color: white; width: 22%; margin: -11%; }
+.mc-side h2 svg { width: 1.35em; height: 1.35em; margin-right: .25em; vertical-align: -.28em; }
+.mc-viewport { position: relative; }
+.mc-confetti {
+  position: absolute; inset: -14% -3% -20%; z-index: 3; overflow: hidden;
+  pointer-events: none; contain: strict;
+}
+.mc-confetti > * { position: absolute; top: 83%; width: 6%; }
+.mc-confetti svg { filter: drop-shadow(0 1px 2px #813044a6); }
+.mc-confetti i { width: clamp(5px, 1.6%, 10px); aspect-ratio: .59; border-radius: 2px; background: currentColor; box-shadow: 0 1px 2px #55164c77, inset 0 0 0 1px #fff8; }
 .mc-tile[data-kind=found] .mc-symbol, .mc-tile[data-kind=answer] .mc-symbol { display: none; }
 .mc-tile[data-kind=found] span svg { filter: drop-shadow(0 2px 1px #5127393d); }
 .mc-tile[data-kind=answer] span svg { filter: grayscale(1); opacity: .76; }
@@ -143,27 +158,39 @@ body[data-screen=michi-club] {
   .mc-hud strong { font-size: .92rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .mc-tile[data-kind=found] span svg { animation: mc-pop .46s cubic-bezier(.2,1.52,.4,1) both; }
-  .mc-tile[data-kind=miss] span { animation: mc-wobble .34s; }
   .mc-grid { animation: mc-in .26s ease-out; }
-  .mc-tile[data-kind=cross] span path { stroke-dasharray: 70; animation: mc-draw .12s ease-out both; }
-  .mc-tile[data-kind=cross] span path + path { animation-delay: .065s; }
-  .mc-tile[data-kind=cross] span::after, .mc-tile[data-kind=found] span::after {
+  .mc-tile[data-kind=miss] span { animation: mc-wobble .34s; }
+  .mc-tile[data-kind=cross] span svg { animation: mc-ink .32s ease-out; }
+  .mc-tile[data-kind=cross] span path { stroke-dasharray: 70; animation: mc-draw .13s ease-out backwards; }
+  .mc-tile[data-kind=cross] span path + path { animation-delay: .075s; }
+  .mc-tile[data-kind=cross] span::after, .mc-land span::after {
     content: ''; position: absolute; inset: 3%; border: 2px solid #fff; border-radius: 50%;
-    animation: mc-ring .32s ease-out both;
+    opacity: 0; animation: mc-ring .32s ease-out;
   }
-  .mc-tile[data-kind=found] span::after { border-width: 4px; animation-duration: .5s; }
-  .mc-tile[data-kind=excluded] span::after { animation: mc-dot .17s ease-out both; }
+  .mc-wave span { animation: mc-hint .36s var(--wave) ease-out backwards; }
+  .mc-wave span::before {
+    content: ''; position: absolute; inset: 0; border-radius: 24%; background: #fff;
+    opacity: 0; animation: mc-light-up .36s var(--wave) ease-out;
+  }
+  .mc-top { --leap: 1%; --bounce: 1.04; }
+  .mc-land span svg { animation: mc-pop .59s ease-out backwards; transform-origin: 50% 80%; }
+  .mc-land span::after { border-width: 4px; animation-duration: .53s; }
+  .mc-shine::after {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(118deg, transparent 38%, #fffd 50%, transparent 62%) 100% 0 / 300% 100%;
+    animation: mc-shine .6s .31s ease-out;
+  }
   .mc-complete { position: relative; }
   .mc-complete::after {
     content: ''; position: absolute; inset: 0; pointer-events: none;
     background: linear-gradient(118deg, transparent 33%, #fff8, transparent 66%);
-    animation: mc-flash .8s ease-in-out both;
+    opacity: 0; animation: mc-flash .94s .48s ease-in-out;
   }
   .mc-complete .mc-tile[data-kind=found] .mc-kitten {
     transform-box: fill-box; transform-origin: 50% 90%;
-    animation: mc-cheer .46s calc(.18s + var(--step)) ease-out;
+    animation: mc-cheer .58s calc(.48s + var(--step)) ease-out;
   }
+  .mc-side h2 svg { animation: mc-pop .65s .22s ease-out backwards; }
   .mc-lives .lost { animation: mc-heart .46s ease-out; }
   .mc-results { animation: mc-in .25s ease-out; }
   .mc-tools button:active:not(:disabled), .mc-solo button:active:not(:disabled), .mc-results button:active:not(:disabled) {
@@ -171,15 +198,36 @@ body[data-screen=michi-club] {
   }
   @keyframes mc-draw { from { stroke-dashoffset: 70; } to { stroke-dashoffset: 0; } }
   @keyframes mc-ring { from { opacity: .8; transform: scale(.2); } to { opacity: 0; transform: scale(1.12); } }
-  @keyframes mc-dot { from { opacity: 0; transform: scale(.1); } }
-  @keyframes mc-flash { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+  @keyframes mc-ink {
+    0% { transform: scale(.64) rotate(-12deg); }
+    62% { transform: scale(1.15) rotate(4deg); }
+    84% { transform: scale(.94); }
+  }
+  @keyframes mc-hint {
+    0% { opacity: 0; transform: scale(.18) rotate(-28deg); }
+    45% { opacity: 1; transform: scale(1.36) rotate(7deg); }
+    75% { transform: scale(.93); }
+  }
+  @keyframes mc-light-up { 30% { opacity: .45; } }
+  @keyframes mc-shine { to { background-position: 0 0; } }
+  @keyframes mc-flash {
+    from { opacity: 1; transform: translateX(-100%); }
+    to { opacity: 1; transform: translateX(100%); }
+  }
   @keyframes mc-cheer {
-    20% { transform: scale(1.04,.89); }
-    55% { transform: translateY(-6%) scale(.97,1.04); }
-    82% { transform: scale(1.03,.96); }
+    18% { transform: scale(1.09,.84); }
+    49% { transform: translateY(var(--leap, -13%)) rotate(7deg) scale(.97,1.04); }
+    77% { transform: scale(1.06,.92); }
+    91% { transform: translateY(-3%); }
   }
   @keyframes mc-heart { 0% { color: #ff8096; } 32% { transform: scale(1.5) rotate(-12deg); color: #ff4058; } 68% { transform: scale(.7); } }
-  @keyframes mc-pop { from { opacity: 0; transform: translateY(14%) scale(.36) rotate(-17deg); } }
+  @keyframes mc-pop {
+    0% { opacity: 0; transform: translateY(3%) scale(.12) rotate(-22deg); }
+    18% { opacity: 1; transform: scale(.64,.5) rotate(-10deg); }
+    46% { transform: translateY(var(--leap, -7%)) scale(1.08,var(--bounce, 1.13)) rotate(5deg); }
+    67% { transform: scale(1.08,.88) rotate(-3deg); }
+    83% { transform: translateY(-2%) scale(.98,1.03); }
+  }
   @keyframes mc-wobble { 25%,75% { transform: translateX(6%); } 50% { transform: translateX(-6%); } }
   @keyframes mc-in { from { opacity: .72; transform: translateY(6px); } }
 }

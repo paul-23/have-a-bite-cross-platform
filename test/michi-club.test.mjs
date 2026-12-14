@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGames, gameIds } from '../platform/games.js';
 import { puzzle, solutions } from '../platform/michi-club/puzzles.js';
+import { waveDelay } from '../src/michi-club/effects.js';
 
 const start = 100000;
 function play(count, size = 5) {
@@ -141,4 +142,16 @@ test('Los niveles suben hasta 10×10 y el reto rota de 11×11 a 14×14 a mediano
   const { game, r, p } = play(2, 10);
   assert.equal(game.state(r, p).regions.length, 100);
   assert.equal(new Set(r.cats).size, 10);
+});
+
+test('Las pistas de Michi Club avanzan desde el gato más cercano incluso en el reto de 14×14', () => {
+  for (let n = 5; n <= 14; n++) {
+    const delay = index => waveDelay([0], index, n);
+    assert.equal(delay(1), delay(n));
+    assert.ok(delay(1) < delay(n + 1));
+    assert.ok(delay(n + 1) < delay(2));
+    assert.ok(delay(n - 1) > delay(n));
+    assert.ok(delay(n * n - 1) < 800);
+    assert.equal(waveDelay([0, n * n - 1], n * n - 2, n), delay(1));
+  }
 });
