@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { serialize, deserialize } from 'node:v8';
 import { createClient } from '@libsql/client';
 import { roomCode } from './games.js';
+import { requireCleanName } from './moderation.js';
 
 const hash = secret => createHash('sha256').update(secret).digest('hex');
 const day = 86_400_000;
@@ -84,6 +85,16 @@ const schema = `
       PRIMARY KEY (kind, endpoint)
     );
     CREATE INDEX IF NOT EXISTS subscriptions_profile ON subscriptions(profile);
+    CREATE TABLE IF NOT EXISTS blocks (
+      profile TEXT NOT NULL REFERENCES profiles(id), blocked TEXT NOT NULL REFERENCES profiles(id),
+      created INTEGER NOT NULL, PRIMARY KEY (profile, blocked)
+    );
+    CREATE INDEX IF NOT EXISTS blocks_blocked ON blocks(blocked);
+    CREATE TABLE IF NOT EXISTS reports (
+      id TEXT PRIMARY KEY, reporter TEXT, target TEXT, game TEXT, room TEXT, kind TEXT NOT NULL, reason TEXT NOT NULL,
+      details TEXT, content TEXT, created INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'open', note TEXT, resolved INTEGER
+    );
+    CREATE INDEX IF NOT EXISTS reports_status ON reports(status, created);
     CREATE TABLE IF NOT EXISTS consents (
       profile TEXT PRIMARY KEY REFERENCES profiles(id), terms_version TEXT NOT NULL,
       minimum_age INTEGER NOT NULL, accepted INTEGER NOT NULL, adult INTEGER
@@ -169,7 +180,7 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
     // Columnas añadidas después de la primera versión. ALTER TABLE es idempotente gracias a la comprobación previa.
     for (const [table, column, type] of [
       ['google_accounts', 'email', 'TEXT'], ['google_flows', 'email', 'TEXT'],
-      ['profiles', 'created', 'INTEGER'], ['profiles', 'last_seen', 'INTEGER']
+      ['profiles', 'created', 'INTEGER'], ['profiles', 'last_seen', 'INTEGER'], ['profiles', 'suspended', 'INTEGER']
     ]) {
       const hasColumn = async () => (await all('PRAGMA table_info(' + table + ')')).some(item => item.name === column);
       if (!await hasColumn()) {
@@ -312,7 +323,7 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
       const hashed = hash(secret);
       const row = await get(profileSelect.replace('SELECT p.id,', 'SELECT p.last_seen AS seen, p.id,') + ` WHERE p.id = COALESCE(
         (SELECT id FROM profiles WHERE secret = ?),
-        (SELECT profile FROM profile_devices WHERE secret = ?))`, hashed, hashed);
+        (SELECT profile FROM profile_devices WHERE secret = ?)) AND p.suspended IS NULL`, hashed, hashed);
       if (!row) return null;
       const { seen, ...profile } = row;
       const now = Date.now();
@@ -330,7 +341,8 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
     async saveProfile(id, { name, avatar = 'initials', username }, credentials, google, consent) {
       name = typeof name === 'string' ? name.trim() : '';
       if (!name || name.length > 36 || !avatars.includes(avatar)) throw Error('Escribe un nombre de hasta 36 caracteres.');
-      if (username !== undefined) username = usernameOf(username);
+      requireCleanName(name);
+      if (username !== undefined) username = requireCleanName(usernameOf(username), 'Ese nombre de usuario no está permitido. Elige otro.');
       const existing = !!id;
       id ||= randomBytes(6).toString('hex').toUpperCase();
       const token = existing ? undefined : randomBytes(32).toString('hex');
@@ -455,6 +467,7 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
     },
     async friendship(id, other) {
       const row = await get(`SELECT CASE
+        WHEN EXISTS (SELECT 1 FROM blocks WHERE profile = ?1 AND blocked = ?2) THEN 'blocked'
         WHEN EXISTS (SELECT 1 FROM friends WHERE profile = ?1 AND friend = ?2) THEN 'friends'
         WHEN EXISTS (SELECT 1 FROM friend_requests WHERE sender = ?1 AND recipient = ?2) THEN 'sent'
         WHEN EXISTS (SELECT 1 FROM friend_requests WHERE sender = ?2 AND recipient = ?1) THEN 'received'
@@ -464,6 +477,11 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
     async requestFriend(sender, value) {
       const recipient = (await findFriend(value))?.id;
       if (!recipient || sender.id === recipient) throw Error('Elige el perfil de otra persona.');
+      if (await get('SELECT 1 FROM blocks WHERE profile = ? AND blocked = ?', sender.id, recipient)) {
+        throw Error('Has bloqueado a esta persona. Desbloquéala para enviarle una solicitud.');
+      }
+      // Si la otra persona te ha bloqueado, la solicitud se descarta sin avisar a nadie.
+      if (await get('SELECT 1 FROM blocks WHERE profile = ? AND blocked = ?', recipient, sender.id)) return null;
       const id = randomUUID(), created = Date.now();
       const request = await exec(`INSERT INTO friend_requests (id, sender, recipient, created)
         SELECT ?1, ?2, ?3, ?4
@@ -508,6 +526,7 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
     async createTournament(id, name) {
       name = typeof name === 'string' ? name.trim() : '';
       if (!name || name.length > 48) throw Error('Escribe un nombre de hasta 48 caracteres.');
+      requireCleanName(name, 'Ese nombre de torneo no está permitido. Elige otro.');
       for (let attempt = 0; attempt < 5; attempt++) {
         const code = roomCode(() => false);
         try {
@@ -586,7 +605,9 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
       sql('DELETE FROM profile_links WHERE expires <= ?', now),
       sql('DELETE FROM google_flows WHERE expires <= ?', now),
       // Las solicitudes de amistad sin respuesta caducan a los 90 días.
-      sql('DELETE FROM friend_requests WHERE created < ?', now - 90 * day)
+      sql('DELETE FROM friend_requests WHERE created < ?', now - 90 * day),
+      // Los reportes resueltos se conservan un año para poder revisar casos repetidos.
+      sql("DELETE FROM reports WHERE status <> 'open' AND resolved < ?", now - 365 * day)
     ]),
 
     consent: id => get('SELECT terms_version AS version, minimum_age AS minimumAge, accepted, adult FROM consents WHERE profile = ?', id),
@@ -634,11 +655,80 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
         sql('DELETE FROM profile_credentials WHERE profile = ?', id),
         sql('DELETE FROM profile_handles WHERE profile = ?', id),
         sql('DELETE FROM consents WHERE profile = ?', id),
+        sql('DELETE FROM blocks WHERE profile = ?1 OR blocked = ?1', id),
+        // Los reportes que envió se conservan sin autor; los que la señalaban contienen sus datos y se borran.
+        sql('UPDATE reports SET reporter = NULL WHERE reporter = ?', id),
+        sql('DELETE FROM reports WHERE target = ?', id),
         sql('DELETE FROM profiles WHERE id = ?', id)
       ];
       const results = await batch(statements);
       if (!results.at(-1).rowsAffected) throw Error('La cuenta ya no existe.');
       return { removedInvitations: results[0].rows.map(({ id: notice, profile }) => ({ id: notice, profile })) };
+    },
+
+    // Moderación (AUDITORIA.md L-40): bloqueos, reportes y suspensiones.
+    async block(id, other) {
+      if (!other || other === id || !await get('SELECT 1 FROM profiles WHERE id = ?', other)) throw Error('Elige el perfil de otra persona.');
+      const invite = "type = 'invite' AND ((profile = ?1 AND key LIKE 'invite:%:%:' || ?2 || '%') OR (profile = ?2 AND key LIKE 'invite:%:%:' || ?1 || '%'))";
+      const results = await batch([
+        sql('INSERT OR IGNORE INTO blocks VALUES (?, ?, ?)', id, other, Date.now()),
+        sql('DELETE FROM friends WHERE (profile = ?1 AND friend = ?2) OR (profile = ?2 AND friend = ?1)', id, other),
+        sql('DELETE FROM friend_requests WHERE (sender = ?1 AND recipient = ?2) OR (sender = ?2 AND recipient = ?1)', id, other),
+        sql('DELETE FROM notifications WHERE ' + invite + ' RETURNING id, profile', id, other)
+      ]);
+      return results[3].rows.map(({ id: notice, profile }) => ({ id: notice, profile }));
+    },
+    unblock: (id, other) => exec('DELETE FROM blocks WHERE profile = ? AND blocked = ?', id, other),
+    blocks: id => all(profileSelect + ' JOIN blocks b ON b.blocked = p.id WHERE b.profile = ? ORDER BY p.name COLLATE NOCASE', id),
+    async blockedBy(id, other) {
+      return !!await get('SELECT 1 FROM blocks WHERE profile = ? AND blocked = ?', other, id);
+    },
+    // ¿Hay un bloqueo, en cualquier sentido, entre esta cuenta y alguna de las otras?
+    async blockedAmong(id, others) {
+      const ids = [...new Set(others.filter(other => other && other !== id))];
+      if (!id || !ids.length) return false;
+      const marks = ids.map(() => '?').join(',');
+      return !!await get(`SELECT 1 FROM blocks WHERE (profile = ? AND blocked IN (${marks}))
+        OR (blocked = ? AND profile IN (${marks})) LIMIT 1`, id, ...ids, id, ...ids);
+    },
+    async createReport({ reporter = null, target = null, game = null, room = null, kind, reason, details = null, content = null }) {
+      const report = { id: randomUUID(), reporter, target, game, room, kind, reason, details, content, created: Date.now(), status: 'open' };
+      await exec(`INSERT INTO reports (id, reporter, target, game, room, kind, reason, details, content, created)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, report.id, reporter, target, game, room, kind, reason, details, content, report.created);
+      return report;
+    },
+    recentReports: (reporter, since) => get('SELECT count(*) AS count FROM reports WHERE reporter = ? AND created > ?', reporter, since),
+    reports: status => all(`SELECT r.*, t.name AS targetName, h.username AS targetUsername, f.version AS targetPhoto,
+        t.suspended AS targetSuspended, rp.name AS reporterName
+      FROM reports r LEFT JOIN profiles t ON t.id = r.target LEFT JOIN profile_handles h ON h.profile = r.target
+      LEFT JOIN profile_photos f ON f.profile = r.target LEFT JOIN profiles rp ON rp.id = r.reporter
+      WHERE r.status = ? ORDER BY r.created DESC LIMIT 200`, status),
+    report: id => get('SELECT * FROM reports WHERE id = ?', id),
+    resolveReport: (id, status, note) =>
+      exec('UPDATE reports SET status = ?, note = ?, resolved = ? WHERE id = ?', status, note ?? null, Date.now(), id),
+    async suspend(id, suspended) {
+      await batch([
+        sql('UPDATE profiles SET suspended = ? WHERE id = ?', suspended ? Date.now() : null, id),
+        ...(suspended ? [sql('DELETE FROM profile_devices WHERE profile = ?', id),
+          sql('UPDATE profiles SET secret = ? WHERE id = ?', hash(randomBytes(32)), id)] : [])
+      ]);
+    },
+    async suspended(id) {
+      return !!(await get('SELECT suspended FROM profiles WHERE id = ?', id))?.suspended;
+    },
+    async resetName(id) {
+      const [, , result] = await batch([
+        sql("UPDATE profiles SET name = 'Jugador ' || substr(id, 1, 4), avatar = 'initials' WHERE id = ?", id),
+        sql('DELETE FROM profile_handles WHERE profile = ?', id),
+        sql(profileWhere, id)
+      ]);
+      return result.rows[0];
+    },
+    async addNotice(notice) {
+      const prepared = newNotice(notice);
+      const result = await exec(noticeInsert, prepared.id, prepared.profile, prepared.key, prepared.type,
+        prepared.text, prepared.game, prepared.room, prepared.created);
+      return result.rowsAffected ? prepared : null;
     },
 
     // Copia de los datos de la cuenta (derecho de acceso y portabilidad). Sin hashes ni tokens.
@@ -661,6 +751,10 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
         get('SELECT version FROM profile_photos WHERE profile = ?', id),
         get('SELECT count(*) AS count FROM profile_devices WHERE profile = ?', id)
       ]);
+      const [blocked, reportsSent] = await Promise.all([
+        all(profileSelect + ' JOIN blocks b ON b.blocked = p.id WHERE b.profile = ?', id),
+        all('SELECT id, kind, reason, details, created, status FROM reports WHERE reporter = ?', id)
+      ]);
       if (!profile) throw Error('La cuenta ya no existe.');
       return {
         exportedAt: new Date().toISOString(),
@@ -675,7 +769,7 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
           const { language } = JSON.parse(data || '{}');
           return { kind, language: language ?? null };
         }),
-        tournaments
+        tournaments, blocked, reportsSent
       };
     }
   };

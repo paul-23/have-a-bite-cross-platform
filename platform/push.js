@@ -116,7 +116,7 @@ export function createPush(store, env = process.env) {
   async function send(subscription, notice) {
     const { kind, endpoint } = subscription;
     if (!config[kind]) return false;
-    const inbox = ['friend_request', 'invite', 'test', 'finish'].includes(notice.type);
+    const inbox = ['friend_request', 'invite', 'test', 'finish', 'report'].includes(notice.type);
     const url = inbox ? '/?notifications=1' : '/invite-' + notice.game + '.html?room=' + notice.room;
     const tag = notice.type === 'invite' ? 'invite-' + notice.id
       : inbox ? notice.id : notice.game + '-' + notice.room + '-' + notice.type;

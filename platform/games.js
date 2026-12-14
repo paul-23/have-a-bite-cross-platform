@@ -1,5 +1,6 @@
 import { motitas, totemRelampago, espectro } from './party/new-tables.js';
 import { randomInt, randomUUID } from 'node:crypto';
+import { offensiveCode } from './moderation.js';
 import hdp from '../server/game.js';
 import mind from '../servers/mind/game.js';
 import stop from '../servers/stop/game.js';
@@ -25,7 +26,7 @@ export function roomCode(existing) {
   let code;
   do {
     code = Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join('');
-  } while (existing(code));
+  } while (existing(code) || offensiveCode(code));
   return code;
 }
 

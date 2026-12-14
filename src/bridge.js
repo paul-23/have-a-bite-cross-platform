@@ -336,6 +336,7 @@ window.mobile={
   throw Error(tr('No se pudo copiar el enlace.'));
  },
  async open(url){if(native)await nativeAPI.Browser.open({url});else location.assign(url);},
+ moderate,
  // Guarda un archivo de texto: descarga en la web y hoja de compartir en las apps (exportación de datos).
  async saveFile(name,text){
   if(native){await nativeAPI.Share.share({title:name,text});return 'shared';}
@@ -540,6 +541,62 @@ function bindGameNotices(){
  inbox.connect();
 }
 
+// Reportar, bloquear y expulsar (AUDITORIA.md L-40). Lo usan el lobby y la barra de todas las salas.
+const reportReasons=[['harassment',tr('Acoso o insultos')],['hate',tr('Odio o discriminación')],['sexual',tr('Contenido sexual')],['name',tr('Nombre inapropiado')],['photo',tr('Foto de perfil inapropiada')],['cheating',tr('Trampas')],['spam',tr('Spam')],['other',tr('Otro motivo')]];
+function moderate(target,{socket,canKick=false}={}){
+ if(document.querySelector('dialog.hab-moderation-dialog'))return;
+ const me=client?.get('profile');
+ const dialog=document.createElement('dialog');dialog.className='hab-platform-dialog hab-moderation-dialog';dialog.setAttribute('aria-labelledby','hab-moderation-title');
+ const title=document.createElement('h2');title.id='hab-moderation-title';title.textContent=target.name;
+ const body=document.createElement('div');body.className='hab-moderation-body';
+ const note=document.createElement('p');note.className='hab-moderation-status';note.setAttribute('role','status');
+ const close=document.createElement('button');close.type='button';close.className='hab-moderation-close';close.textContent=tr('Cerrar');close.onclick=()=>dialog.close();
+ dialog.append(title,body,note,close);document.body.append(dialog);
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ const emit=(event,data)=>new Promise((resolve,reject)=>socket.timeout(6000).emit(event,data,(error,result)=>error||!result?.ok?reject(Error(result?.error||tr('No se recibió una respuesta.'))):resolve(result)));
+ const action=(text,run,danger=false)=>{const b=document.createElement('button');b.type='button';b.textContent=text;if(danger)b.className='hab-danger';b.onclick=async()=>{b.disabled=true;try{await run();}catch(e){note.textContent=e.message;}finally{b.disabled=false;}};return b;};
+ function menu(){
+  const actions=[action(tr('Reportar'),async()=>reportForm())];
+  if(client&&me?.token&&target.profile&&target.profile!==me.id)actions.push(action(tr('Bloquear'),async()=>{
+   if(!await ask({title:tr('¿Bloquear a ')+target.name+'?',message:tr('Dejaréis de ser amigos y no podrá enviarte solicitudes, invitarte ni entrar en salas donde estés.'),accept:tr('Bloquear'),cancel:tr('Cancelar'),danger:true}))return;
+   await client.api('/blocks','POST',{profile:target.profile});
+   body.replaceChildren();note.textContent=tr('Has bloqueado a esta persona. Puedes desbloquearla desde Perfil → Amigos.');
+   target.onBlocked?.();
+  },true));
+  if(canKick&&socket&&target.player)actions.push(action(tr('Expulsar de la sala'),async()=>{
+   if(!await ask({title:tr('¿Expulsar a ')+target.name+'?',message:tr('Saldrá de la sala y no podrá volver a entrar con su perfil.'),accept:tr('Expulsar'),cancel:tr('Cancelar'),danger:true}))return;
+   await emit('kickPlayer',{player:target.player});
+   dialog.close();
+  },true));
+  body.replaceChildren(...actions);
+ }
+ function reportForm(){
+  const form=document.createElement('form');form.className='hab-report-form';
+  const reasonLabel=document.createElement('label');reasonLabel.textContent=tr('Motivo');
+  const reason=document.createElement('select');reason.name='reason';reason.required=true;
+  for(const [value,text] of reportReasons)reason.append(new Option(text,value));
+  reasonLabel.append(reason);
+  const detailsLabel=document.createElement('label');detailsLabel.textContent=tr('Cuéntanos qué ha pasado (opcional)');
+  const details=document.createElement('textarea');details.name='details';details.maxLength=500;details.rows=3;
+  detailsLabel.append(details);
+  const send=document.createElement('button');send.type='submit';send.textContent=tr('Enviar reporte');
+  form.append(reasonLabel,detailsLabel,send);
+  form.onsubmit=async event=>{
+   event.preventDefault();send.disabled=true;
+   try{
+    const data={reason:reason.value,details:details.value};
+    if(socket&&target.player)await emit('reportPlayer',{player:target.player,...data});
+    else if(client&&target.profile)await client.api('/reports','POST',{profile:target.profile,...data});
+    else throw Error(tr('No se pudo enviar el reporte.'));
+    body.replaceChildren();note.textContent=tr('Gracias. Revisaremos el reporte lo antes posible.');
+   }catch(e){note.textContent=e.message;send.disabled=false;}
+  };
+  body.replaceChildren(form);note.textContent='';reason.focus();
+ }
+ menu();
+ try{dialog.showModal();}catch{dialog.setAttribute('open','');}
+}
+
 function bindRoomTools(socket,profile) {
  const share=document.querySelector('#share, #share-room');
  if(!share)return;
@@ -595,6 +652,35 @@ function bindRoomTools(socket,profile) {
   updateSeats();
  });
  window.addEventListener('pagehide',()=>clearTimeout(timer));
+ const people=document.createElement('button');
+ people.type='button';
+ people.className=share.className;
+ people.textContent=tr('Jugadores');
+ people.dataset.roomAction='players';
+ people.hidden=true;
+ seats.after(people);
+ socket.on('state',state=>{people.hidden=!(state.players?.length>1);});
+ people.addEventListener('click',()=>{
+  if(!latest||document.querySelector('dialog[open]'))return;
+  const hostId=latest.host??latest.hostId,myId=latest.me??latest.myId;
+  const host=latest.players.find(p=>p.id===hostId),now=Date.now();
+  const acting=host?.online||host?.releaseAt>now?host:latest.players.find(p=>p.online);
+  const dialog=document.createElement('dialog');dialog.className='hab-platform-dialog hab-players-dialog';dialog.setAttribute('aria-labelledby','hab-players-title');
+  const title=document.createElement('h2');title.id='hab-players-title';title.textContent=tr('Jugadores de la sala');
+  const list=document.createElement('ul');list.className='hab-players-list';
+  for(const player of latest.players.filter(p=>p.id!==myId)){
+   const item=document.createElement('li');
+   const name=document.createElement('span');name.textContent=player.name+(player.id===hostId?' ♛':'');
+   const more=document.createElement('button');more.type='button';more.textContent=tr('Opciones');
+   more.setAttribute('aria-label',tr('Opciones para ')+player.name);
+   more.onclick=()=>{dialog.close();moderate({name:player.name,player:player.id,profile:player.profile?.id},{socket,canKick:acting?.id===myId});};
+   item.append(name,more);list.append(item);
+  }
+  const close=document.createElement('button');close.type='button';close.textContent=tr('Cerrar');close.onclick=()=>dialog.close();
+  dialog.append(title,list,close);document.body.append(dialog);
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  try{dialog.showModal();}catch{dialog.setAttribute('open','');}
+ });
  seats.onclick=async()=>{
   const target=releasable()[0];
   if(!target)return;

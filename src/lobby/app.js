@@ -666,14 +666,18 @@ if (client) {
     parent.append(section);
   }
 
-  function friendEntry(friend, action, callback) {
+  function friendEntry(friend, action, callback, extra = []) {
     const row = element('li');
     const detail = element('div');
     detail.append(element('strong', friend.name));
     if (friend.username) detail.append(element('small', '@' + friend.username));
-    row.append(mobile.avatar(friend), detail, button(action, callback));
+    row.append(mobile.avatar(friend), detail, ...extra, button(action, callback));
     return row;
   }
+  // Reportar o bloquear a otra cuenta desde el lobby (AUDITORIA.md L-40).
+  const moderationButton = friend => button(tr('Opciones'), () => mobile.moderate({
+    name: friend.name, profile: friend.id, onBlocked: () => void render('profile', 'friends').catch(() => {})
+  }), 'account-text-button');
 
   function clearFriendLink() {
     pendingFriend = null;
@@ -703,6 +707,11 @@ if (client) {
       }
       if (friend.friendship === 'received') {
         found.replaceChildren(friendEntry(friend, tr('Responder'), () => render('notifications', 'inbox')));
+      } else if (friend.friendship === 'blocked') {
+        found.replaceChildren(friendEntry(friend, tr('Desbloquear'), async () => {
+          await client.api('/blocks/' + friend.id, 'DELETE');
+          await search(friend.id);
+        }));
       } else if (friend.friendship === 'sent') {
         const row = friendEntry(friend, tr('Pendiente'), () => {});
         row.querySelector('button').disabled = true;
@@ -741,8 +750,23 @@ if (client) {
     for (const friend of friends) list.append(friendEntry(friend, tr('Quitar'), async () => {
       await client.api('/friends/' + friend.id, 'DELETE');
       await render('profile', 'friends');
-    }));
+    }, [moderationButton(friend)]));
     parent.append(list);
+    const blocked = element('ul', undefined, 'profile-game-list profile-blocked-list');
+    const blockedSection = details(tr('Personas bloqueadas'), blocked);
+    blockedSection.addEventListener('toggle', () => {
+      if (!blockedSection.open) return;
+      void run(async () => {
+        const people = await client.api('/blocks');
+        blocked.replaceChildren(...(people.length ? people.map(person => friendEntry(person, tr('Desbloquear'), async () => {
+          await client.api('/blocks/' + person.id, 'DELETE');
+          blocked.querySelector('li')?.remove();
+          blockedSection.open = false;
+          status(tr('Has desbloqueado a esta persona.'));
+        })) : [element('li', tr('No has bloqueado a nadie.'), 'profile-empty')]));
+      });
+    });
+    parent.append(blockedSection);
     return pendingFriend ? search(pendingFriend) : undefined;
   }
 
@@ -875,6 +899,12 @@ if (client) {
       detail.append(element('strong', noticeText(notice.text, window.habLocale.t)), element('small', noticeTime.format(notice.created)));
       const actions = element('div', undefined, 'notice-row-actions');
       if (isActionable(notice)) {
+        if (isRequest && notice.sender) {
+          actions.append(button(tr('Opciones'), () => mobile.moderate({
+            name: notice.text.replace(/ quiere añadirte como amigo\.$/, ''), profile: notice.sender,
+            onBlocked: () => void loadInbox().then(() => showInbox(parent)).catch(() => {})
+          }), 'account-text-button'));
+        }
         for (const [text, accept] of [[tr('Rechazar'), false], [tr('Aceptar'), true]]) {
           actions.append(button(text, async () => {
             const buttons = actions.querySelectorAll('button');
@@ -903,7 +933,9 @@ if (client) {
           }, accept ? 'profile-primary' : ''));
         }
       } else {
-        if (notice.type !== 'finish' || mobile.savedRooms().some(room => room.game === notice.game && room.code === notice.room)) {
+        if (notice.type === 'report') {
+          actions.append(iconButton(tr('Revisar reportes'), 'arrow', () => mobile.open(new URL('/admin/reportes', client.endpoint).href), 'notice-open'));
+        } else if (notice.type !== 'finish' || mobile.savedRooms().some(room => room.game === notice.game && room.code === notice.room)) {
           actions.append(iconButton(tr('Abrir partida'), 'arrow', () => {
             void client.api('/notifications/' + notice.id + '/read', 'POST').catch(() => {});
             dialog.close();

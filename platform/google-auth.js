@@ -85,6 +85,7 @@ export function createGoogleAuth(store, {
         return { status: 'linked', google: true };
       }
       if (existing) {
+        if (await store.suspended(existing.profile)) throw Error('Tu cuenta está suspendida por incumplir las normas.');
         const account = await store.completeGoogle(ticket, existing.profile, flow.subject, false);
         return { status: 'signed-in', account: { ...account, google: true } };
       }

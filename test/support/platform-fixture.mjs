@@ -20,11 +20,11 @@ export async function fixture(t, options) {
   const dir = await mkdtemp(join(tmpdir(), 'hab-platform-'));
   const filename = join(dir, 'database.sqlite');
   const peers = [];
-  let server, url;
+  let server, url, current = options;
 
   async function launch() {
     server = await createPlatform({
-      filename, databaseUrl: remoteTestUrl ?? '', databaseToken: remoteTestUrl ? 'local-test' : '', ...options
+      filename, databaseUrl: remoteTestUrl ?? '', databaseToken: remoteTestUrl ? 'local-test' : '', ...current
     });
     server.server.listen(0, '127.0.0.1');
     await once(server.server, 'listening');
@@ -68,7 +68,8 @@ export async function fixture(t, options) {
     api, peer, filename, page: (path, init) => fetch(url + path, init), get url() { return url; },
     health: async () => (await fetch(url + '/health')).json(),
     purgeInactive: () => server.purgeInactive(),
-    async restart() { await stop(); await launch(); }
+    async restart() { await stop(); await launch(); },
+    async restartWith(more) { await stop(); current = { ...current, ...more }; await launch(); }
   };
 }
 

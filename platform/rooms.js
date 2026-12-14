@@ -3,7 +3,8 @@ import { languageOf } from '../src/i18n/language.js';
 import { localizeState, systemText, ui } from './language.js';
 import { randomUUID } from 'node:crypto';
 import { restoreDeal } from './party/spectrum-deal.js';
-import { createGames, titles } from './games.js';
+import { createGames, roomCode, titles } from './games.js';
+import { maskFields, offensiveCode, requireCleanName } from './moderation.js';
 
 const endings = new Set(['finished', 'won', 'lost']);
 const openingEvents = new Set(['start', 'startGame', 'blind']);
@@ -11,9 +12,12 @@ const allowsInvitations = (game, phase) => phase === 'lobby' || (game === 'mind'
 const pausesWhenEmpty = (game, room) => game === 'stop' || (game === 'espectro-7' && room.mode === 'deal');
 const codePattern = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
 
+const reportReasons = new Set(['harassment', 'hate', 'sexual', 'cheating', 'spam', 'name', 'photo', 'other']);
+const clip = (value, length) => typeof value === 'string' ? value.trim().slice(0, length) || null : null;
+
 export async function mountRooms(io, store, notify, {
   retentionMs = 48 * 3_600_000, seatGraceMs = 90_000, tournamentsEnabled = false, onStorageFailure = () => {},
-  removeNotice = () => {}
+  removeNotice = () => {}, onReport = () => {}
 } = {}) {
   const games = createGames();
   const sockets = new Map(), profiles = new Map(), queues = new Map();
@@ -118,6 +122,12 @@ export async function mountRooms(io, store, notify, {
       const winners = endings.has(room.phase) && room.match?.outcome !== 'closed' ? games[gameId].winners(room) : [];
       peer.emit('state', { ...state, tournament: tournamentsEnabled ? room.tournament || null : null, match: room.match?.id, invitationWindow: room.invitationWindow, canInvite: allowsInvitations(gameId, room.phase), invitedFriends: room.invitations?.[player.profile] || [], matchClosed: room.match?.outcome === 'closed', won: winners.includes(player.id) });
     }
+  }
+
+  // Anfitrión efectivo: el anfitrión, o el primer jugador conectado si lleva demasiado tiempo desconectado.
+  function actingHost(room) {
+    const host = room.players.find(p => p.id === (room.host ?? room.hostId));
+    return host?.online || Date.now() - host?.offlineAt < seatGraceMs ? host : room.players.find(p => p.online);
   }
 
   function turnPlayer(game, room) {
@@ -240,7 +250,8 @@ export async function mountRooms(io, store, notify, {
       const tournament = typeof selected === 'string' && codePattern.test(selected) ? selected : null;
       let windowStart = Date.now(), count = 0;
       const maxActions = { hdp: 45, virus: 45, dobble: 150, mind: 65, stop: 150 }[gameId] ?? 60;
-      const events = [game.create, game.join, game.resume, game.leave, 'inviteFriend', 'releaseSeat', ...Object.keys(game.actions)];
+      const events = [game.create, game.join, game.resume, game.leave, 'inviteFriend', 'releaseSeat', 'kickPlayer', 'reportPlayer',
+        ...Object.keys(game.actions)];
       for (const event of events) socket.on(event, (payload, ack) => {
         if (typeof ack !== 'function') return;
         const receivedAt = Date.now();
@@ -280,12 +291,22 @@ export async function mountRooms(io, store, notify, {
                 if (profile && room?.players.some(p => p.profile === profile.id)) {
                   throw Error('Tu perfil ya está en esta sala. Vuelve a abrir la sesión original.');
                 }
+                requireCleanName(data.name, 'Ese apodo no está permitido. Elige otro.');
+                if (room && profile && room.kicked?.includes(profile.id)) throw Error('El anfitrión te ha expulsado de esta sala.');
+                if (room && profile && await store.blockedAmong(profile.id, room.players.map(p => p.profile))) {
+                  throw Error('No puedes unirte a esta sala.');
+                }
                 if (event === game.create && tournament
                   && !await store.activeMember(profile?.id, tournament)) {
                   throw Error('El torneo seleccionado ya no está disponible. Cámbialo en el lobby.');
                 }
                 const result = event === game.create ? game.newRoom(data) : game.joinRoom(room, data);
                 room = result.r;
+                if (event === game.create && offensiveCode(room.code)) {
+                  game.rooms.delete(room.code);
+                  room.code = roomCode(code => game.rooms.has(code));
+                  game.rooms.set(room.code, room);
+                }
                 if (event === game.create) {
                   room.language = language;
                   if (gameId === 'stop') room.settings.categories = room.settings.categories.map(t);
@@ -336,9 +357,24 @@ export async function mountRooms(io, store, notify, {
               return;
             }
 
+            if (event === 'reportPlayer') {
+              const target = room.players.find(p => p.id === data.player);
+              if (!target || target === player) throw Error('Elige a otro jugador.');
+              const reason = reportReasons.has(data.reason) ? data.reason : 'other';
+              // Se guarda lo que veía quien reporta para que la revisión tenga contexto.
+              const view = games[gameId].state(room, player);
+              await onReport({
+                reporter: profile?.id ?? null, target: target.profile ?? null, game: gameId, room: room.code,
+                kind: reason === 'photo' ? 'photo' : 'player', reason, details: clip(data.details, 500),
+                content: JSON.stringify({ name: target.name, reporterName: player.name, view }).slice(0, 12_000)
+              });
+              ack({ ok: true });
+              return;
+            }
+
             let previousPhase = room.phase;
             const previousTurn = turnPlayer(gameId, room)?.id;
-            let departed;
+            let departed, kicked;
             if (event === game.leave) {
               departed = player;
               game.remove(room, player);
@@ -347,18 +383,24 @@ export async function mountRooms(io, store, notify, {
               if (!target || target.online || Date.now() - target.offlineAt < seatGraceMs) {
                 throw Error('Esa plaza todavía está reservada.');
               }
-              const host = room.players.find(p => p.id === (room.host ?? room.hostId));
-              const actingHost = host?.online || Date.now() - host?.offlineAt < seatGraceMs
-                ? host : room.players.find(p => p.online);
-              if (actingHost !== player) throw Error('Solo el anfitrión puede liberar una plaza.');
+              if (actingHost(room) !== player) throw Error('Solo el anfitrión puede liberar una plaza.');
               departed = target;
+              game.remove(room, target);
+            } else if (event === 'kickPlayer') {
+              const target = room.players.find(p => p.id === data.player);
+              if (!target || target === player) throw Error('Elige a otro jugador.');
+              if (actingHost(room) !== player) throw Error('Solo el anfitrión puede expulsar jugadores.');
+              departed = kicked = target;
+              // Un perfil expulsado no puede volver a entrar en esta sala.
+              if (target.profile) (room.kicked ??= []).push(target.profile);
               game.remove(room, target);
             } else {
               if (game.tick?.(room, receivedAt)) {
                 await publish(gameId, room, await transition(gameId, room, 'tick', previousPhase, null, previousTurn));
                 previousPhase = room.phase;
               }
-              game.actions[event](room, player, data, receivedAt);
+              // Los textos libres pasan por el filtro de palabras (en los juegos +18 solo se tapa el odio).
+              game.actions[event](room, player, maskFields(data, { adult: gameId === 'hdp' }), receivedAt);
             }
             room.activity = Date.now();
             const options = await transition(gameId, room, event, previousPhase, player, previousTurn, departed).catch(error => {
@@ -371,6 +413,11 @@ export async function mountRooms(io, store, notify, {
               sockets.delete(player.id);
               delete socket.data.room;
               delete socket.data.player;
+            }
+            if (kicked) {
+              const peer = sockets.get(kicked.id);
+              sockets.delete(kicked.id);
+              if (peer) closePeer(game, peer, 'El anfitrión te ha expulsado de la sala.');
             }
             ack({ ok: true });
             if (!options.deleted) emitState(gameId, room);

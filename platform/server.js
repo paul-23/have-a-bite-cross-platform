@@ -31,7 +31,7 @@ function isPhoto(input) {
 export async function createPlatform({
   filename = process.env.HAB_DB || join(root, 'data/have-a-bite.sqlite'),
   databaseUrl = process.env.TURSO_DATABASE_URL, databaseToken = process.env.TURSO_AUTH_TOKEN,
-  retentionMs, seatGraceMs, tournamentsEnabled = false, onStorageFailure, googleOptions, inactiveAfterDays
+  retentionMs, seatGraceMs, tournamentsEnabled = false, onStorageFailure, googleOptions, inactiveAfterDays, adminProfiles
 } = {}) {
   const app = express();
   const server = createServer(app);
@@ -61,11 +61,24 @@ export async function createPlatform({
     push = createPush(store);
     google = createGoogleAuth(store, googleOptions);
     rooms = await mountRooms(io, store, notify, { retentionMs, seatGraceMs, tournamentsEnabled, onStorageFailure,
-      removeNotice: ({ id, profile }) => platform.to(profile).emit('notificationRemoved', id)
+      removeNotice: ({ id, profile }) => platform.to(profile).emit('notificationRemoved', id),
+      onReport: report => submitReport(report)
     });
   } catch (error) {
     store.close();
     throw error;
+  }
+  // Moderación: los perfiles administradores (HAB_ADMIN_PROFILES, separados por comas) revisan los reportes.
+  const admins = new Set(String(adminProfiles ?? process.env.HAB_ADMIN_PROFILES ?? '').split(',').map(id => id.trim().toUpperCase()).filter(Boolean));
+  async function submitReport(report) {
+    const created = await store.createReport(report);
+    for (const admin of admins) {
+      const notice = await store.addNotice({
+        profile: admin, key: 'report:' + created.id, type: 'report', text: 'Hay un reporte nuevo pendiente de revisar.', game: '', room: ''
+      }).catch(() => null);
+      if (notice) notify(notice);
+    }
+    return created;
   }
   const asynchronous = action => (req, res, next) => void action(req, res, next).catch(next);
   const api = express.Router();
@@ -164,6 +177,9 @@ export async function createPlatform({
     if (!await checkPassword(req.body?.password, login?.password)) {
       return res.status(401).json({ error: 'Correo o contraseña incorrectos.' });
     }
+    if (await store.suspended(login.profile)) {
+      return res.status(403).json({ error: 'Tu cuenta está suspendida por incumplir las normas.' });
+    }
     const [account, email] = await Promise.all([store.issueDevice(login.profile), store.profileEmail(login.profile)]);
     res.json({ ...account, email });
   }));
@@ -250,7 +266,9 @@ export async function createPlatform({
   api.get('/friends', asynchronous(async (req, res) => res.json(await store.friends(req.profile.id))));
   api.get('/friends/search', asynchronous(async (req, res) => {
     const friend = await store.findFriend(req.query.username);
-    if (!friend || friend.id === req.profile.id) return res.status(404).json({ error: 'No encontramos ese perfil.' });
+    if (!friend || friend.id === req.profile.id || await store.blockedBy(req.profile.id, friend.id)) {
+      return res.status(404).json({ error: 'No encontramos ese perfil.' });
+    }
     res.json({ ...friend, friendship: await store.friendship(req.profile.id, friend.id) });
   }));
   api.post('/friends', asynchronous(async (req, res) => {
@@ -270,6 +288,59 @@ export async function createPlatform({
     await store.removeFriend(req.profile.id, req.params.id);
     res.sendStatus(204);
   }));
+  // Bloqueos y reportes desde el lobby (AUDITORIA.md L-40).
+  api.get('/blocks', asynchronous(async (req, res) => res.json(await store.blocks(req.profile.id))));
+  api.post('/blocks', asynchronous(async (req, res) => {
+    const other = typeof req.body?.profile === 'string' ? req.body.profile.toUpperCase() : '';
+    const removed = await store.block(req.profile.id, other);
+    for (const { id, profile } of removed) platform.to(profile).emit('notificationRemoved', id);
+    res.sendStatus(204);
+  }));
+  api.delete('/blocks/:id', asynchronous(async (req, res) => {
+    await store.unblock(req.profile.id, req.params.id.toUpperCase());
+    res.sendStatus(204);
+  }));
+  const reasons = ['harassment', 'hate', 'sexual', 'cheating', 'spam', 'name', 'photo', 'other'];
+  api.post('/reports', asynchronous(async (req, res) => {
+    const { profile: target, reason, details } = req.body || {};
+    const reported = typeof target === 'string' && await store.profile(target.toUpperCase());
+    if (!reported || reported.id === req.profile.id) return res.status(400).json({ error: 'Elige el perfil de otra persona.' });
+    if (!reasons.includes(reason)) return res.status(400).json({ error: 'Elige un motivo.' });
+    if ((await store.recentReports(req.profile.id, Date.now() - 3_600_000)).count >= 20) {
+      return res.status(429).json({ error: 'Has enviado muchos reportes. Inténtalo más tarde.' });
+    }
+    await submitReport({
+      reporter: req.profile.id, target: reported.id, kind: reason === 'photo' ? 'photo' : 'profile', reason,
+      details: typeof details === 'string' ? details.trim().slice(0, 500) || null : null,
+      content: JSON.stringify({ name: reported.name, username: reported.username ?? null, photo: reported.photo ?? null })
+    });
+    res.sendStatus(204);
+  }));
+  const requireAdmin = (req, res, next) => admins.has(req.profile.id) ? next() : res.status(403).json({ error: 'Solo para moderación.' });
+  api.get('/admin/reports', requireAdmin, asynchronous(async (req, res) => {
+    const status = ['open', 'resolved', 'dismissed'].includes(req.query.status) ? req.query.status : 'open';
+    res.json(await store.reports(status));
+  }));
+  api.post('/admin/reports/:id', requireAdmin, asynchronous(async (req, res) => {
+    const report = await store.report(req.params.id);
+    if (!report) return res.status(404).json({ error: 'Reporte no encontrado.' });
+    const { action, note } = req.body || {};
+    const target = report.target;
+    const needsTarget = ['remove-photo', 'reset-name', 'suspend', 'unsuspend'];
+    if (needsTarget.includes(action) && !target) return res.status(400).json({ error: 'Este reporte no tiene una cuenta asociada.' });
+    if (action === 'remove-photo') rooms.updateProfile(await store.savePhoto(target, null));
+    else if (action === 'reset-name') rooms.updateProfile(await store.resetName(target));
+    else if (action === 'suspend') {
+      await store.suspend(target, true);
+      await rooms.removeProfile(target);
+      disconnectProfile(target);
+    } else if (action === 'unsuspend') await store.suspend(target, false);
+    else if (!['dismiss', 'resolve'].includes(action)) return res.status(400).json({ error: 'Acción no válida.' });
+    await store.resolveReport(report.id, action === 'dismiss' ? 'dismissed' : 'resolved',
+      [action, typeof note === 'string' ? note.trim().slice(0, 500) : ''].filter(Boolean).join(': '));
+    res.sendStatus(204);
+  }));
+
   if (tournamentsEnabled) {
     api.get('/tournaments', asynchronous(async (req, res) => res.json(await store.tournaments(req.profile.id))));
     api.post('/tournaments', asynchronous(async (req, res) => res.json(await store.createTournament(req.profile.id, req.body?.name))));
@@ -372,6 +443,12 @@ export async function createPlatform({
   app.use('/api', api);
   app.get(['/link-device.html', '/add-friend.html'], (_req, res) => res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' })
     .sendFile(join(root, 'www', 'index.html')));
+  app.get('/admin/reportes', (_req, res) => res.set({
+    'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex',
+    'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; frame-ancestors 'none'"
+  }).sendFile(join(root, 'platform/admin/reports.html')));
+  app.get('/admin/reports.js', (_req, res) => res.set('Cache-Control', 'no-store').sendFile(join(root, 'platform/admin/reports.js')));
+  app.get('/admin/reports.css', (_req, res) => res.sendFile(join(root, 'platform/admin/reports.css')));
   app.get('/health', (_req, res) =>
     res.status(rooms.healthy ? 200 : 503).json({ ok: rooms.healthy, games: gameIds, storage: store.backend }));
   app.get('/hdp/categories', (_req, res) => res.json(categories));
