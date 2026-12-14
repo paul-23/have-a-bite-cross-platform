@@ -153,5 +153,19 @@ await build({entryPoints:[at('src','bridge.js')],outfile:at('www','bridge.js'),b
 await build({entryPoints:[at('src','lobby','app.js')],outfile:at('www','app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
 for(const file of [...games.map(g=>`${g}/app.js`),'hdp/card-format.js','stop/categories.js']){const target=at('www',file);const result=await transform(await readFile(target,'utf8'),{minify:true,target:'es2020',loader:'js'});await writeFile(target,result.code);}
 
+// Run after the static markup is parsed and before the first application script.
+await build({ entryPoints: [at('src', 'i18n', 'client.js')], outfile: at('www', 'language.js'),
+  bundle: true, minify: true, target: 'es2020', format: 'iife' });
+const pages = ['index.html', 'invite.html', ...[...games, ...partyIds].flatMap(id => [id + '/index.html', 'invite-' + id + '.html'])];
+await Promise.all(pages.map(async page => {
+  const file = at('www', page);
+  const html = await readFile(file, 'utf8');
+  const src = page.includes('/') ? '../language.js' : 'language.js';
+  const insert = html.indexOf('<script');
+  if (insert === -1) throw Error('Missing entry script in ' + page);
+  const defer = insert < html.indexOf('<body') ? ' defer' : '';
+  await writeFile(file, html.slice(0, insert) + `<script${defer} src="${src}"></script>` + html.slice(insert));
+}));
+
 const update = await buildMobileUpdate(at('www'), at('mobile-updates'));
 if (update) console.log('Actualización móvil firmada: ' + update.bundleId.slice(0, 12));

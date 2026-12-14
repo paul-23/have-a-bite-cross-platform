@@ -1,3 +1,4 @@
+import { tr } from './mobile-utils.js';
 const parse = (storage, key, fallback) => {
   try { return JSON.parse(storage.getItem(key)) ?? fallback; } catch { return fallback; }
 };
@@ -25,7 +26,7 @@ export function platformClient(endpoint) {
       });
       if (response.status === 204) return null;
       const result = await response.json().catch(() => null);
-      if (!response.ok || !result) throw Error(result?.error || 'No se pudo conectar con Have a Bite.');
+      if (!response.ok || !result) throw Error(tr(result?.error || 'No se pudo conectar con Have a Bite.'));
       return result;
     },
     session(game, code) {

@@ -50,9 +50,9 @@ async function fixture(t, options) {
     if (response.status !== 204) return response.json();
   }
 
-  async function peer(game, account, tournament) {
+  async function peer(game, account, tournament, language) {
     const socket = connect(url + '/' + game, {
-      autoConnect: false, transports: ['websocket'], auth: { profileToken: account?.token, tournament }
+      autoConnect: false, transports: ['websocket'], auth: { profileToken: account?.token, tournament, language }
     });
     socket.on('state', state => { socket.state = state; });
     peers.push(socket);
@@ -584,5 +584,28 @@ test('Órbita completa una partida y guarda el resultado cooperativo tras reinic
   for (const account of [a, b]) {
     const data = await f.api('/profile', 'GET', undefined, account.token);
     assert.deepEqual(data.stats, [{ game: 'orbit', played: 1, wins: 1, losses: 0, closed: 0 }]);
+  }
+});
+
+test('Clave Cero comparte el mazo de la sala y entrega avisos en el idioma de cada jugador', async t => {
+  const f = await fixture(t);
+  const a = await f.peer('clue', null, null, 'ca-ES');
+  const b = await f.peer('clue', null, null, 'en-US');
+  const c = await f.peer('clue', null, null, 'de-DE');
+  const { code } = await action(a, 'create', { name: 'Perfil' });
+  await action(b, 'join', { code, name: 'Amigos' });
+  await action(c, 'join', { code, name: 'Cuenta' });
+  await action(a, 'start', { rev: 0 });
+  const playing = s => s.phase === 'clue';
+  const { rev, round, match, card } = await state(a, playing);
+  assert.equal((await state(b, playing)).card, undefined);
+  const invalid = await action(a, 'clue', { rev, text: card[2][0] }, false);
+  assert.equal(invalid.error, 'La pista inclou una paraula prohibida.');
+  await action(b, 'guess', { match, round, text: card[0], attempt: 0 });
+  for (const [player, resolution] of [[a, 'Amigos ha trobat la clau.'], [b, 'Amigos found the secret word.'], [c, 'Amigos encontró la clave.']]) {
+    const view = await state(player, s => s.phase === 'result');
+    assert.equal(view.roomLanguage, 'ca');
+    assert.equal(view.resolution, resolution);
+    assert.deepEqual(view.card, card);
   }
 });

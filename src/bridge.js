@@ -1,3 +1,4 @@
+import { noticeText } from './i18n/notice.js';
 import { Capacitor, SystemBars, SystemBarsStyle, SystemBarType } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
@@ -11,7 +12,7 @@ import { createMobileUpdates } from './mobile-update.js';
 import { createFeedback } from './feedback.js';
 import { avatarNode } from './profile-avatar.js';
 import { enablePush, refreshPush, listenForPush, disablePush, dismissInvitationNotice, dismissResolvedInvitations } from './notifications.js';
-import { invitationUrl, roomCodeFromUrl, parseDeepLink, appInvitationUrl, sharePayload, shouldCommitSwipe, connectionLabel } from './mobile-utils.js';
+import { tr, invitationUrl, roomCodeFromUrl, parseDeepLink, appInvitationUrl, sharePayload, shouldCommitSwipe, connectionLabel } from './mobile-utils.js';
 
 let host=null;
 try{if(window.parent&&window.parent!==window)host=window.parent.habIOSHost||null;}catch{}
@@ -173,7 +174,7 @@ if(persistent&&!host&&!game&&!sessionStorage.getItem(frameFallbackKey)){
   open(target){
    if(!validTarget(target)||opening)return;
    if(!active)returnFocus=document.activeElement;
-   const f=document.createElement('iframe');f.className='hab-game-frame';f.title=titles[target.pathname.split('/')[1]]||'Juego';f.x=0;f.style.visibility='hidden';f.src=target.href;opening=f;
+   const f=document.createElement('iframe');f.className='hab-game-frame';f.title=titles[target.pathname.split('/')[1]]||tr('Juego');f.x=0;f.style.visibility='hidden';f.src=target.href;opening=f;
    f.addEventListener('load',()=>{if(opening===f)ready(f.contentWindow);});
    f.timer=setTimeout(()=>{if(opening!==f)return;opening=null;dispose(f);sessionStorage.setItem(frameFallbackKey,'1');if(!active)enableLobby();location.replace(target.href);},4500);
    document.body.append(f);
@@ -197,7 +198,7 @@ if(persistent&&!host&&!game&&!sessionStorage.getItem(frameFallbackKey)){
  window.addEventListener('resize',syncInsets,{passive:true});window.addEventListener('orientationchange',syncInsets,{passive:true});
 }
 if(host)host.insets(window);
-function ask({title,message,accept='Salir del juego',cancel='Seguir jugando',danger=false}){
+function ask({title,message,accept=tr('Salir del juego'),cancel=tr('Seguir jugando'),danger=false}){
  if(dialogPromise)return Promise.resolve(false);
  const previous=document.activeElement,dialog=document.createElement('dialog');dialog.className='hab-dialog';dialog.setAttribute('aria-labelledby','hab-dialog-title');dialog.setAttribute('aria-describedby','hab-dialog-message');
  const icon=document.createElement('div');icon.className='hab-dialog-icon';icon.textContent=danger?'↗':'↪';icon.setAttribute('aria-hidden','true');
@@ -214,7 +215,7 @@ function ask({title,message,accept='Salir del juego',cancel='Seguir jugando',dan
   try{dialog.showModal();}catch{legacy=true;if(screen!==document.body)screen.inert=true;dialog.setAttribute('open','');dialog.classList.add('hab-dialog-legacy');dialog.setAttribute('aria-modal','true');dialog.close=value=>{dialog.returnValue=value;finish();};}no.focus({preventScroll:true});
  });return dialogPromise;
 }
-const confirmExit=(toLobby=true)=>ask({title:toLobby?'¿Salir del juego?':'¿Salir de la sala?',message:toLobby?'Abandonarás la sala actual y volverás a Have a Bite. Si la partida está en curso, podrías perder tu progreso.':'Abandonarás la sala actual. Podrás crear otra o unirte a una nueva.',accept:toLobby?'Salir del juego':'Salir de la sala',cancel:'Seguir jugando',danger:true});
+const confirmExit=(toLobby=true)=>ask({title:toLobby?tr('¿Salir del juego?'):tr('¿Salir de la sala?'),message:toLobby?tr('Abandonarás la sala actual y volverás a Have a Bite. Si la partida está en curso, podrías perder tu progreso.'):tr('Abandonarás la sala actual. Podrás crear otra o unirte a una nueva.'),accept:toLobby?tr('Salir del juego'):tr('Salir de la sala'),cancel:tr('Seguir jugando'),danger:true});
 function setStatus(status){const el=document.querySelector('[data-hab-connection]');if(!el)return;el.dataset.status=status;el.textContent=connectionLabel(status);}
 function monitor(socket,valid=true){
  let connectedOnce=false;
@@ -271,10 +272,10 @@ window.mobile={
    socket.timeout(7000).emit(event,{code:saved.code,token:saved.token,byProfile:saved.byProfile},(error,result)=>{
     if(!socket.connected||socket.id!==socketId)return;
     if(error){
-     problem('Intentando recuperar la partida…');
+     problem(tr('Intentando recuperar la partida…'));
      timer=setTimeout(resume,1500);
     }else if(result?.ok)enter(result);
-    else {expired();problem(result?.error||'Sesión caducada.');}
+    else {expired();problem(result?.error||tr('Sesión caducada.'));}
    });
   };
   socket.on('connect',resume);
@@ -301,7 +302,7 @@ window.mobile={
  connect(){
   const url=validBase();
   const account=client?.get('profile');
-  const auth=client?{profileToken:account?.token}:undefined;
+  const auth=client?{profileToken:account?.token,language:window.habLocale?.locale}:undefined;
   return client&&host?.channel?host.channel('/'+game,auth,window):io(url||location.origin,{...options,auth});
  },
  async copy(text){
@@ -318,12 +319,12 @@ window.mobile={
  },
  async shareRoom(code){
   if(!code||sharing)return;sharing=true;let url;
-  try{url=window.mobile.invitation(code);const data=sharePayload(game,code,url,!!client);if(native){await nativeAPI.Share.share(data);return;}if(navigator.share){await navigator.share({title:data.title,text:data.text,url:data.url});return;}throw Error('Compartir no disponible');}
+  try{url=window.mobile.invitation(code);const data=sharePayload(game,code,url,!!client);if(native){await nativeAPI.Share.share(data);return;}if(navigator.share){await navigator.share({title:data.title,text:data.text,url:data.url});return;}throw Error(tr('Compartir no disponible'));}
   catch(e){if(e?.name==='AbortError'||/cancel/i.test(e?.message||''))return;
-   if(!url){await ask({title:'Invitación no disponible',message:'Comprueba la URL pública del juego.',accept:'Entendido',cancel:'Cerrar'});return;}
-   if(await ask({title:'No se pudo abrir Compartir',message:'Puedes volver a intentarlo o copiar el enlace manualmente.',accept:'Copiar enlace',cancel:'Cerrar'})){
-    try{if(await window.mobile.copy(url)){await ask({title:'Enlace copiado',message:'Pega la invitación en el chat que prefieras.',accept:'Listo',cancel:'Cerrar'});return;}}catch{}
-    await ask({title:'Enlace de invitación',message:url,accept:'Listo',cancel:'Cerrar'});
+   if(!url){await ask({title:tr('Invitación no disponible'),message:tr('Comprueba la URL pública del juego.'),accept:tr('Entendido'),cancel:tr('Cerrar')});return;}
+   if(await ask({title:tr('No se pudo abrir Compartir'),message:tr('Puedes volver a intentarlo o copiar el enlace manualmente.'),accept:tr('Copiar enlace'),cancel:tr('Cerrar')})){
+    try{if(await window.mobile.copy(url)){await ask({title:tr('Enlace copiado'),message:tr('Pega la invitación en el chat que prefieras.'),accept:tr('Listo'),cancel:tr('Cerrar')});return;}}catch{}
+    await ask({title:tr('Enlace de invitación'),message:url,accept:tr('Listo'),cancel:tr('Cerrar')});
    }
   }finally{sharing=false;}
  },
@@ -331,7 +332,7 @@ window.mobile={
   if(native){await nativeAPI.Share.share({title,url});return 'shared';}
   if(navigator.share){await navigator.share({title,url});return 'shared';}
   if(await window.mobile.copy(url))return 'copied';
-  throw Error('No se pudo copiar el enlace.');
+  throw Error(tr('No se pudo copiar el enlace.'));
  },
  async open(url){if(native)await nativeAPI.Browser.open({url});else location.assign(url);},
  disposeGame(){leaving=true;gameSocket?.disconnect();gameInbox?.disconnect();},
@@ -351,7 +352,7 @@ window.mobile={
   window.addEventListener('hab-resume',()=>{if(valid&&!socket.connected&&!navigating&&!leaving)socket.connect();});
   window.addEventListener('pagehide',()=>socket.disconnect());
   window.addEventListener('pageshow',event=>{if(event.persisted&&valid&&!socket.connected)socket.connect();});
-  if(valid)socket.connect();else ask({title:'Servidor no configurado',message:'Configura la URL HTTPS de '+titles[game]+' en src/config.js.',accept:'Entendido',cancel:'Cerrar'});
+  if(valid)socket.connect();else ask({title:tr('Servidor no configurado'),message:tr('Configura la URL HTTPS de ')+titles[game]+tr(' en src/config.js.'),accept:tr('Entendido'),cancel:tr('Cerrar')});
   window.mobile.initialized=true;
   void updater?.markReady().catch(() => {});
  },
@@ -359,7 +360,7 @@ window.mobile={
   if(leaving||navigating)return;leaving=true;
   try{
    if(session&&!await confirmExit(true)){if(offset)await settle();return;}
-   if(session&&socket.connected){const ok=await new Promise(resolve=>socket.timeout(4000).emit(event,{},(err,res)=>resolve(!err&&!!res?.ok)));if(!ok&&!await ask({title:'Salida sin confirmar',message:'No hemos recibido respuesta del servidor. Puedes esperar o volver al inicio; la sala procesará tu desconexión.',accept:'Volver al inicio',cancel:'Esperar',danger:true}))return;}
+   if(session&&socket.connected){const ok=await new Promise(resolve=>socket.timeout(4000).emit(event,{},(err,res)=>resolve(!err&&!!res?.ok)));if(!ok&&!await ask({title:tr('Salida sin confirmar'),message:tr('No hemos recibido respuesta del servidor. Puedes esperar o volver al inicio; la sala procesará tu desconexión.'),accept:tr('Volver al inicio'),cancel:tr('Esperar'),danger:true}))return;}
    clear();socket.disconnect();await navigate('../index.html',true);
   }finally{leaving=false;}
  }
@@ -421,13 +422,13 @@ async function routeInvitation(value){
   [new URL(games[dest.game]).origin,new URL(window.HAB_INVITE_ORIGIN).origin].includes(remoteOrigin);
  if(game===dest.game&&legacy===!!oldEndpoint&&currentCode===dest.code)return false;
  const current=game?window.mobile.savedRoom():null;
- if(current&&!await ask({title:'¿Abrir otra partida?',message:'Podrás recuperar tu sala anterior mientras siga disponible.',accept:'Abrir invitación',cancel:'Seguir jugando'}))return false;
+ if(current&&!await ask({title:tr('¿Abrir otra partida?'),message:tr('Podrás recuperar tu sala anterior mientras siga disponible.'),accept:tr('Abrir invitación'),cancel:tr('Seguir jugando')}))return false;
  const target=new URL(`${game?'../':'./'}${dest.game}/index.html?room=${dest.code}`,location.href);
  if(oldEndpoint)target.searchParams.set('legacy','1');
  if(host){host.open(target);return true;}navigate(target.href);return true;
 }
 if(host){
- for(const a of document.querySelectorAll('a[target="_blank"]'))a.addEventListener('click',e=>{let url;try{url=new URL(a.href,location.href);}catch{return;}if(url.protocol!=='https:')return;e.preventDefault();void window.mobile.open(url.href).catch(()=>ask({title:'No se pudo abrir el enlace',message:url.href,accept:'Cerrar',cancel:'Volver'}));});
+ for(const a of document.querySelectorAll('a[target="_blank"]'))a.addEventListener('click',e=>{let url;try{url=new URL(a.href,location.href);}catch{return;}if(url.protocol!=='https:')return;e.preventDefault();void window.mobile.open(url.href).catch(()=>ask({title:tr('No se pudo abrir el enlace'),message:url.href,accept:tr('Cerrar'),cancel:tr('Volver')}));});
  const ready=()=>host.ready(window);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready,{once:true});else requestAnimationFrame(ready);}
 if(native&&!host){
  let lastUrl='',lastAt=0;
@@ -495,17 +496,17 @@ function bindGameNotices(){
  const hide=document.createElement('button');
  hide.type='button';
  hide.textContent='×';
- hide.setAttribute('aria-label','Cerrar aviso');
+ hide.setAttribute('aria-label',tr('Cerrar aviso'));
  hide.onclick=()=>{toast.hidden=true;};
  const open=document.createElement('button');
  open.type='button';
- open.textContent='Abrir';
+ open.textContent=tr('Abrir');
  toast.append(message,open,hide);
  document.body.append(toast);
  showGameNotice=notice=>{
   if(notice.game===game&&notice.room===window.mobile.savedRoom()?.code)return true;
   noticeId=notice.id;
-  message.textContent=notice.text;
+  message.textContent=window.habLocale ? noticeText(notice.text, window.habLocale.t) : notice.text;
   open.hidden=notice.type==='finish';
   open.onclick=async()=>{
    if(notice.type==='friend_request'||notice.type==='invite'){openNotifications();return;}
@@ -538,8 +539,8 @@ function bindRoomTools(socket,profile) {
  if(game!=='hdp'){
   toolbar.classList.add('hab-room-toolbar');
   toolbar.parentElement.classList.add('hab-room-heading');
-  share.textContent='Compartir';
-  share.setAttribute('aria-label','Compartir enlace de la sala');
+  share.textContent=tr('Compartir');
+  share.setAttribute('aria-label',tr('Compartir enlace de la sala'));
   share.dataset.roomAction='share';
   const leave=toolbar.querySelector('#leave');
   if(leave)leave.dataset.roomAction='leave';
@@ -550,7 +551,7 @@ function bindRoomTools(socket,profile) {
  const pause=document.createElement('button');
  pause.type='button';
  pause.className=share.className;
- pause.textContent='Guardar y volver';
+ pause.textContent=tr('Guardar y volver');
  pause.dataset.roomAction='save';
  pause.addEventListener('click',()=>{
   leaving=true;
@@ -561,7 +562,7 @@ function bindRoomTools(socket,profile) {
  const seats=document.createElement('button');
  seats.type='button';
  seats.className=share.className;
- seats.textContent='Plazas inactivas';
+ seats.textContent=tr('Plazas inactivas');
  seats.hidden=true;
  pause.after(seats);
  let latest;
@@ -589,16 +590,16 @@ function bindRoomTools(socket,profile) {
  seats.onclick=async()=>{
   const target=releasable()[0];
   if(!target)return;
-  if(!await ask({title:'¿Liberar la plaza de '+target.name+'?',message:game==='mind'?'La persona perderá su plaza y podréis empezar una nueva partida.':'La persona perderá su plaza en esta sala.',accept:'Liberar plaza',cancel:'Esperar',danger:true}))return;
+  if(!await ask({title:tr('¿Liberar la plaza de ')+target.name+'?',message:game==='mind'?tr('La persona perderá su plaza y podréis empezar una nueva partida.'):tr('La persona perderá su plaza en esta sala.'),accept:tr('Liberar plaza'),cancel:tr('Esperar'),danger:true}))return;
   socket.timeout(5000).emit('releaseSeat',{player:target.id},(error,result)=>{
-   if(error||!result?.ok)void ask({title:'Plaza reservada',message:result?.error||'No se recibió una respuesta.',accept:'Entendido',cancel:'Cerrar'});
+   if(error||!result?.ok)void ask({title:tr('Plaza reservada'),message:result?.error||tr('No se recibió una respuesta.'),accept:tr('Entendido'),cancel:tr('Cerrar')});
   });
  };
  if(!profile)return;
  const button=document.createElement('button');
  button.type='button';
  button.className=share.className;
- button.textContent='Invitar amigos';
+ button.textContent=tr('Invitar amigos');
  button.dataset.roomAction='invite';
  button.hidden=true;
  share.after(button);
@@ -617,10 +618,10 @@ function bindRoomTools(socket,profile) {
   dialog.className='hab-platform-dialog room-invite-dialog';
   dialog.setAttribute('aria-labelledby','room-invite-title');
   const title=document.createElement('h2');
-  title.textContent='Invitar amigos';
+  title.textContent=tr('Invitar amigos');
   title.id='room-invite-title';
   const intro=document.createElement('p');
-  intro.textContent='Elige quién quieres que se una a esta sala.';
+  intro.textContent=tr('Elige quién quieres que se una a esta sala.');
   const status=document.createElement('p');
   status.className='room-invite-status';
   status.setAttribute('role','status');
@@ -628,7 +629,7 @@ function bindRoomTools(socket,profile) {
   list.className='room-invite-list';
   const close=document.createElement('button');
   close.type='button';
-  close.textContent='Cerrar';
+  close.textContent=tr('Cerrar');
   close.onclick=()=>dialog.close();
   dialog.append(title,intro,list,status,close);
   document.body.append(dialog);
@@ -641,9 +642,9 @@ function bindRoomTools(socket,profile) {
   }});
   dialog.showModal();
   try{
-   status.textContent='Cargando amigos…';
+   status.textContent=tr('Cargando amigos…');
    const friends=await client.api('/friends');
-   status.textContent=friends.length?'':'Añade amigos desde tu perfil en el lobby.';
+   status.textContent=friends.length?'':tr('Añade amigos desde tu perfil en el lobby.');
    if(!dialog.open)return;
    for(const friend of friends){
     const row=document.createElement('li');
@@ -662,8 +663,8 @@ function bindRoomTools(socket,profile) {
     const mark=()=>{
      const invited=sent.has(friend.id);
      send.disabled=sending||invited;
-     send.textContent=sending?'Enviando…':invited?'✓ Enviada':'Invitar';
-     send.setAttribute('aria-label',invited?'Invitación enviada a '+friend.name:'Invitar a '+friend.name);
+     send.textContent=sending?tr('Enviando…'):invited?tr('✓ Enviada'):tr('Invitar');
+     send.setAttribute('aria-label',invited?tr('Invitación enviada a ')+friend.name:tr('Invitar a ')+friend.name);
     };
     rows.push(mark);
     mark();
@@ -674,7 +675,7 @@ function bindRoomTools(socket,profile) {
      socket.timeout(5000).emit('inviteFriend',{friend:friend.id},(error,result)=>{
       sending=false;
       if(result?.ok&&windowKey===sentRoom)sent.add(friend.id);
-      status.textContent=result?.ok?'Invitación enviada a '+friend.name+'.':result?.error||'No se pudo enviar la invitación.';
+      status.textContent=result?.ok?tr('Invitación enviada a ')+friend.name+'.':result?.error||tr('No se pudo enviar la invitación.');
       mark();
      });
     };
@@ -707,7 +708,7 @@ function bindRoomCode(){
  }
  const code=document.querySelector('[data-room-code]');
  if(!code)return;
- code.setAttribute('aria-label','Copiar código de sala');
+ code.setAttribute('aria-label',tr('Copiar código de sala'));
  const status=document.createElement('span');
  code.parentElement.classList.add('hab-code-anchor');
  status.className='hab-copy-status';
@@ -717,7 +718,7 @@ function bindRoomCode(){
  code.addEventListener('click',async()=>{
   const text=code.textContent.trim();
   if(!/^[A-Z0-9]{6}$/.test(text))return;
-  status.textContent=await window.mobile.copy(text)?'Código copiado':'No se pudo copiar';
+  status.textContent=await window.mobile.copy(text)?tr('Código copiado'):tr('No se pudo copiar');
   clearTimeout(timer);
   timer=setTimeout(()=>{status.textContent='';},2200);
  });

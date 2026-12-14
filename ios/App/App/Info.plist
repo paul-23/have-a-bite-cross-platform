@@ -6,6 +6,12 @@
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>es</string>
+		<string>ca</string>
+		<string>en</string>
+	</array>
 	<key>CFBundleDisplayName</key>
         <string>Have a Bite</string>
 	<key>CFBundleExecutable</key>

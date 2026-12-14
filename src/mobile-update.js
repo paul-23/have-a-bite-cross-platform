@@ -1,3 +1,4 @@
+import { tr } from './mobile-utils.js';
 export const mobileUpdateVersion = 1;
 
 const digest = /^[a-f0-9]{64}$/u;
@@ -6,7 +7,7 @@ const rsaSignature = /^[A-Za-z0-9+/]{342}==$/u;
 export function createMobileUpdates({ plugin, origin, build, canReload, request = fetch, now = Date.now }) {
   const cleanOrigin = new URL(origin);
   if (cleanOrigin.protocol !== 'https:' || cleanOrigin.origin !== origin || !digest.test(build)) {
-    throw Error('Configuración de actualización móvil no válida.');
+    throw Error(tr('Configuración de actualización móvil no válida.'));
   }
   const base = new URL('/mobile-updates/v' + mobileUpdateVersion + '/', cleanOrigin);
   let ready, checking, checkedAt = -Infinity;

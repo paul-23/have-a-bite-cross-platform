@@ -1,3 +1,4 @@
+import { localCard } from '../language.js';
 import { clues } from './decks.js';
 import { check, phrase, normalize, startCoop, nextCoop, endCoop, coopState, acceptsInFlightClue } from './rules.js';
 
@@ -13,7 +14,7 @@ function ready(room, player) {
 
 export const clue = {
   minPlayers: 3, maxPlayers: 8,
-  start: room => startCoop(room, clues, begin),
+  start: room => startCoop(room, localCard(room, clues), begin),
   actions: {
     clue(room, player, { text, rev }) {
       check(giver(room, player) && (room.phase === 'clue' || acceptsInFlightClue(room, rev)), 'La ronda de pistas ya terminó.');

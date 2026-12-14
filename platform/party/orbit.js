@@ -1,3 +1,4 @@
+import { localCard } from '../language.js';
 import { randomInt } from 'node:crypto';
 import { axes } from './decks.js';
 import { check, phrase, startCoop, nextCoop, endCoop, coopState, acceptsInFlightClue } from './rules.js';
@@ -13,7 +14,7 @@ function giver(room, player) { return room.players[room.turn] === player; }
 
 export const orbit = {
   minPlayers: 2, maxPlayers: 8,
-  start: room => startCoop(room, axes, begin),
+  start: room => startCoop(room, localCard(room, axes), begin),
   actions: {
     clue(room, player, { text, rev }) {
       check(giver(room, player) && !room.clues.length && (room.phase === 'clue' || acceptsInFlightClue(room, rev)), 'La ronda de pistas ya terminó.');

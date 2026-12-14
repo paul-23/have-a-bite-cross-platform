@@ -1,3 +1,4 @@
+import { tr } from '../mobile-utils.js';
 import { node, figure } from './elements.js';
 import { dealScene, closePicker } from './deal.js';
 import { enableArtworkHover } from '../party/art-motion.js';
@@ -22,11 +23,11 @@ function toast(message) {
 
 function send(event, data = {}, complete) {
   if (pending) return;
-  if (!socket.connected) return toast('Reconectando…');
+  if (!socket.connected) return toast(tr('Reconectando…'));
   pending = true;
   socket.timeout(6000).emit(event, { ...data, rev: state?.rev, match: state?.match, round: state?.round }, (error, response) => {
     pending = false;
-    if (error || !response?.ok) return toast(response?.error || 'No se pudo completar la acción.');
+    if (error || !response?.ok) return toast(response?.error || tr('No se pudo completar la acción.'));
     if (['draw', 'bank', 'lock', 'decide'].includes(event)) mobile.feedback('select');
     complete?.(response);
   });
@@ -76,19 +77,19 @@ mobile.bindResume(socket, 'resume', enter, reset, toast);
 socket.on('closed', error => { reset(); toast(error?.message || error); });
 socket.on('disconnect', reason => {
   pending = false;
-  if (reason !== 'io client disconnect') toast('Conexión perdida. Reconectando…');
+  if (reason !== 'io client disconnect') toast(tr('Conexión perdida. Reconectando…'));
 });
 
-function name(s, id) { return s.players.find(player => player.id === id)?.name || 'Jugador'; }
+function name(s, id) { return s.players.find(player => player.id === id)?.name || tr('Jugador'); }
 
 function roster(s) {
   $('players').replaceChildren(...s.players.map(player => {
     const item = node('li', undefined, player.id === s.actor ? 'active' : undefined);
     const info = node('div');
-    info.append(node('strong', player.name + (player.id === s.me ? ' (tú)' : '')));
-    let detail = 'En sala';
+    info.append(node('strong', player.name + (player.id === s.me ? tr(' (tú)') : '')));
+    let detail = tr('En sala');
     if (s.phase !== 'lobby') detail = player.score + ' pts' + (s.colors ? ' · ' + player.collected + '/7' : '');
-    if (!player.online) detail = 'Sin conexión';
+    if (!player.online) detail = tr('Sin conexión');
     info.append(node('small', detail));
     item.append(mobile.avatar(player.profile || player), info);
     return item;
@@ -117,12 +118,12 @@ function harvestScene(s) {
   const collecting = s.phase === 'collect';
   const recent = s.harvest.at(-1);
   if (!collecting) {
-    panel.append(node('h2', 'Recuento de motitas'), recapRows(s, s.harvest,
-      row => row.reason === 'repeat' ? 'Número repetido' : row.drawn.length + ' cartas guardadas'));
+    panel.append(node('h2', tr('Recuento de motitas')), recapRows(s, s.harvest,
+      row => row.reason === 'repeat' ? tr('Número repetido') : row.drawn.length + tr(' cartas guardadas')));
     return panel;
   }
   const yourTurn = s.actor === s.me;
-  panel.append(node('h2', yourTurn ? 'Tu turno' : 'Turno de ' + name(s, s.actor)));
+  panel.append(node('h2', yourTurn ? tr('Tu turno') : tr('Turno de ') + name(s, s.actor)));
   const cards = node('div', undefined, 'table-card-row table-harvest');
   if (s.drawn.length) {
     s.drawn.forEach((value, i) => {
@@ -132,21 +133,21 @@ function harvestScene(s) {
       cards.append(card);
     });
   } else {
-    const deck = node('div', 'Mazo', 'table-card table-back');
+    const deck = node('div', tr('Mazo'), 'table-card table-back');
     deck.prepend(figure(motitaShape(0)));
     cards.append(deck);
   }
-  panel.append(cards, node('p', s.drawn.length ? 'En juego · ' + s.available + ' pts' : 'Las cartas aparecerán al robar.', 'table-note'));
+  panel.append(cards, node('p', s.drawn.length ? tr('En juego · ') + s.available + ' pts' : tr('Las cartas aparecerán al robar.'), 'table-note'));
   if (recent) {
     const repeated = recent.reason === 'repeat';
-    const note = repeated ? ' repitió el ' + recent.drawn.at(-1) + ' y perdió el turno.'
-      : ' guardó ' + recent.points + ' puntos.';
+    const note = repeated ? tr(' repitió el ') + recent.drawn.at(-1) + tr(' y perdió el turno.')
+      : tr(' guardó ') + recent.points + tr(' puntos.');
     panel.append(node('p', name(s, recent.id) + note, repeated ? 'table-alert table-shake' : 'table-note'));
   }
   if (yourTurn) {
     const controls = node('div', undefined, 'table-actions');
-    controls.append(action('Robar carta', 'draw', {}, true),
-      action(s.drawn.length ? 'Guardar ' + s.available + ' pts' : 'Plantarse', 'bank', {}, false, !s.drawn.length));
+    controls.append(action(tr('Robar carta'), 'draw', {}, true),
+      action(s.drawn.length ? tr('Guardar ') + s.available + ' pts' : tr('Plantarse'), 'bank', {}, false, !s.drawn.length));
     panel.append(controls);
   }
   return panel;
@@ -158,23 +159,23 @@ function duelScene(s) {
   const revealed = s.phase === 'duel';
   const landed = s.dropped.includes(s.me);
   const tie = s.duelWinners.length > 1;
-  let heading = preview ? 'Carta boca abajo' : 'Busca tu símbolo gemelo';
+  let heading = preview ? tr('Carta boca abajo') : tr('Busca tu símbolo gemelo');
   if (!preview && !revealed) {
     const values = Object.values(s.symbols);
     const twin = values.find((value, index) => values.indexOf(value) !== index);
-    heading = tie ? 'Empate en el tótem' : s.claimed ? name(s, s.claimed) + ' se lleva el duelo'
-      : twin === undefined ? 'No había pareja' : 'El tótem quedó libre';
+    heading = tie ? tr('Empate en el tótem') : s.claimed ? name(s, s.claimed) + tr(' se lleva el duelo')
+      : twin === undefined ? tr('No había pareja') : tr('El tótem quedó libre');
   }
   panel.append(node('h2', heading));
   const arena = node('div', undefined, 'table-duel');
-  const label = preview ? 'Bajar mi carta' : 'Pulsar el tótem';
+  const label = preview ? tr('Bajar mi carta') : tr('Pulsar el tótem');
   const control = action(undefined, 'lock', { move: preview ? 'drop' : 'grab' }, false, preview ? landed : !revealed || s.pressed);
   control.id = 'table-totem';
   control.className = 'table-totem';
   control.setAttribute('aria-keyshortcuts', 'Space');
   control.setAttribute('aria-label', label);
   const image = preview ? figure(runeShape(7)) : figure(totemShape);
-  control.append(image, node('strong', preview && landed ? 'Tu carta está en la mesa' : label));
+  control.append(image, node('strong', preview && landed ? tr('Tu carta está en la mesa') : label));
   if (s.duelWinners.length) control.classList.add('table-claimed');
   const cards = node('div', undefined, 'table-duel-cards');
   for (const [seat, player] of s.players.entries()) {
@@ -188,44 +189,44 @@ function duelScene(s) {
       card.classList.toggle('table-deal', s.dropped.at(-1) === player.id);
     }
     if (player.id === s.me) card.classList.add('table-mine');
-    cell.append(card, node('span', player.name + (player.id === s.me ? ' (tú)' : '')));
+    cell.append(card, node('span', player.name + (player.id === s.me ? tr(' (tú)') : '')));
     cards.append(cell);
   }
   arena.append(control, cards);
   panel.append(arena);
-  if (preview) panel.append(node('p', s.dropped.length + '/' + s.players.length + ' en la mesa · Revelación simultánea', 'table-note'));
+  if (preview) panel.append(node('p', s.dropped.length + '/' + s.players.length + tr(' en la mesa · Revelación simultánea'), 'table-note'));
   else if (revealed) {
-    const message = s.pressResult === false ? 'Tu pulsación no tenía pareja · −1 punto'
-      : s.pressed ? 'Pulsación registrada' : 'En el teclado puedes usar Espacio.';
+    const message = s.pressResult === false ? tr('Tu pulsación no tenía pareja · −1 punto')
+      : s.pressed ? tr('Pulsación registrada') : tr('En el teclado puedes usar Espacio.');
     panel.append(node('p', message, s.pressResult === false ? 'table-alert' : 'table-note'));
-  } else if (tie) panel.append(node('p', '+2 puntos para cada finalista', 'table-note'));
-  else if (s.claimed) panel.append(node('p', '+3 puntos', 'table-note'));
+  } else if (tie) panel.append(node('p', tr('+2 puntos para cada finalista'), 'table-note'));
+  else if (s.claimed) panel.append(node('p', tr('+3 puntos'), 'table-note'));
   return panel;
 }
 
 const prismPowers = {
-  life: { name: 'Vida extra', symbol: '✚', tint: '#bdf7cc',
-    effect: 'Descarta automáticamente el primer color repetido que robes.' },
-  seal: { name: 'Bloqueo', symbol: '◇', tint: '#d8b5ff',
-    effect: 'Protege tu color de un choque, salvo si alguien bloquea ese mismo color.' },
-  triple: { name: 'Roba tres', symbol: 'Ⅲ', tint: '#ffe1a3',
-    effect: 'Roba tres cartas seguidas. Si repites un color, se corta el robo y pierdes la ronda.' },
-  echo: { name: 'Eco', symbol: '+2', tint: '#aee9ff',
-    effect: 'Si consigues un color vecino al destacado en el prisma, ganas dos puntos extra.' }
+  life: { name: tr('Vida extra'), symbol: '✚', tint: '#bdf7cc',
+    effect: tr('Descarta automáticamente el primer color repetido que robes.') },
+  seal: { name: tr('Bloqueo'), symbol: '◇', tint: '#d8b5ff',
+    effect: tr('Protege tu color de un choque, salvo si alguien bloquea ese mismo color.') },
+  triple: { name: tr('Roba tres'), symbol: 'Ⅲ', tint: '#ffe1a3',
+    effect: tr('Roba tres cartas seguidas. Si repites un color, se corta el robo y pierdes la ronda.') },
+  echo: { name: tr('Eco'), symbol: '+2', tint: '#aee9ff',
+    effect: tr('Si consigues un color vecino al destacado en el prisma, ganas dos puntos extra.') }
 };
 
 function spectrumScene(s) {
   const panel = node('section', undefined, 'game-panel table-stage');
   const choosing = s.phase === 'choose';
   const committed = s.selection !== undefined;
-  panel.append(node('h2', choosing ? 'Tu mano para esta ronda' : 'Revelación de colores'));
+  panel.append(node('h2', choosing ? tr('Tu mano para esta ronda') : tr('Revelación de colores')));
   const prism = node('ol', undefined, 'table-spectrum');
-  prism.setAttribute('aria-label', 'Tu colección');
+  prism.setAttribute('aria-label', tr('Tu colección'));
   for (const [index, color] of spectrum.entries()) {
     const owned = s.colors.includes(index);
     const shard = node('li', String(index + 1), owned ? 'table-filled' : undefined);
     shard.style.setProperty('--card-tint', prismColors[index]);
-    shard.setAttribute('aria-label', color + (owned ? ', conseguido' : ', pendiente'));
+    shard.setAttribute('aria-label', color + (owned ? tr(', conseguido') : tr(', pendiente')));
     prism.append(shard);
   }
   panel.append(prism);
@@ -233,7 +234,7 @@ function spectrumScene(s) {
     const cards = node('div', undefined, 'table-prism-cards');
     const available = s.hand ?? spectrum.map((_, index) => index);
     let seal = false;
-    if (s.hand) panel.append(node('p', 'Color destacado · ' + spectrum[s.highlight] + ' gana +3', 'table-note'));
+    if (s.hand) panel.append(node('p', tr('Color destacado · ') + spectrum[s.highlight] + tr(' gana +3'), 'table-note'));
     for (const index of available) {
       const color = spectrum[index];
       const bonus = prismBonus(index, s.highlight, s.power);
@@ -243,7 +244,7 @@ function spectrumScene(s) {
       pick.onclick = () => send('lock', { color: index, move: seal ? 'seal' : undefined });
       pick.className = 'table-pick';
       pick.classList.toggle('table-picked', s.selection === index);
-      pick.setAttribute('aria-label', color + ' · ' + points + ' puntos' + (owned ? ' · conseguido' : ''));
+      pick.setAttribute('aria-label', color + ' · ' + points + tr(' puntos') + (owned ? tr(' · conseguido') : ''));
       const justDrawn = s.extra && (s.extra.drawn ?? [s.extra.color]).includes(index) && !s.extra.bust;
       const card = smallCard(color, figure(prismShape(prismColors[index])), prismColors[index], index + 1,
         [bonus ? 'table-bonus' : '', justDrawn ? 'table-deal' : ''].join(' '));
@@ -261,47 +262,47 @@ function spectrumScene(s) {
       const content = node('div', undefined, 'table-power-copy');
       content.append(node('strong', power.name));
       const spent = s.power === 'life' && s.extra?.saved;
-      const message = node('p', spent ? 'Vida usada. Tu prisma sigue en juego.' : power.effect);
+      const message = node('p', spent ? tr('Vida usada. Tu prisma sigue en juego.') : power.effect);
       message.setAttribute('aria-live', 'polite');
       content.append(message);
       if (s.power === 'seal') {
-        const button = node('button', 'Activar bloqueo');
+        const button = node('button', tr('Activar bloqueo'));
         button.type = 'button';
         button.setAttribute('aria-pressed', 'false');
         button.onclick = () => {
           seal = !seal;
           button.setAttribute('aria-pressed', String(seal));
-          button.textContent = seal ? 'Cancelar bloqueo' : 'Activar bloqueo';
+          button.textContent = seal ? tr('Cancelar bloqueo') : tr('Activar bloqueo');
           cards.classList.toggle('table-sealing', seal);
-          message.textContent = seal ? 'Ahora elige el color que quieres proteger.' : power.effect;
+          message.textContent = seal ? tr('Ahora elige el color que quieres proteger.') : power.effect;
         };
         content.append(button);
       } else if (s.power === 'triple' && !s.extra) {
-        content.append(action('Usar Roba tres', 'lock', { move: 'triple' }));
+        content.append(action(tr('Usar Roba tres'), 'lock', { move: 'triple' }));
       }
       row.append(badge, content);
       panel.append(row);
     }
     if (s.extra?.drawn?.length > 1) {
-      const draws = node('p', 'Del mazo · ' + s.extra.drawn.map(color => spectrum[color]).join(', '), 'table-note');
+      const draws = node('p', tr('Del mazo · ') + s.extra.drawn.map(color => spectrum[color]).join(', '), 'table-note');
       panel.append(draws);
     }
     if (!committed) {
       const dec = node('div', undefined, 'table-actions');
-      if (s.hand && !s.extra) dec.append(action('Arriesgar una carta', 'lock', { move: 'draw' }, true));
-      dec.append(action('Reservarme', 'lock', { color: null }));
+      if (s.hand && !s.extra) dec.append(action(tr('Arriesgar una carta'), 'lock', { move: 'draw' }, true));
+      dec.append(action(tr('Reservarme'), 'lock', { color: null }));
       panel.append(dec);
-      if (s.hand && !s.extra && s.power !== 'life') panel.append(node('p', 'Si repites un color de tu mano al robar, pierdes esta ronda.', 'table-note'));
+      if (s.hand && !s.extra && s.power !== 'life') panel.append(node('p', tr('Si repites un color de tu mano al robar, pierdes esta ronda.'), 'table-note'));
     } else if (s.extra?.bust) {
-      panel.append(node('p', 'Salió de nuevo ' + spectrum[s.extra.color] + ' · Prisma saturado', 'table-alert table-shake'));
-    } else panel.append(node('p', 'Elección sellada', 'table-note'));
+      panel.append(node('p', tr('Salió de nuevo ') + spectrum[s.extra.color] + tr(' · Prisma saturado'), 'table-alert table-shake'));
+    } else panel.append(node('p', tr('Elección sellada'), 'table-note'));
   } else {
     panel.append(recapRows(s, s.recap, row => {
-      if (row.complete) return 'Prisma completo · ' + spectrum[row.color];
-      if (row.bust) return 'Prisma saturado';
-      const result = row.color === null ? 'Pasó'
-        : (row.collision ? 'Chocó · ' : row.sealed ? 'Protegido · ' : '') + spectrum[row.color];
-      return row.saved ? result + ' · Vida extra' : result;
+      if (row.complete) return tr('Prisma completo · ') + spectrum[row.color];
+      if (row.bust) return tr('Prisma saturado');
+      const result = row.color === null ? tr('Pasó')
+        : (row.collision ? tr('Chocó · ') : row.sealed ? tr('Protegido · ') : '') + spectrum[row.color];
+      return row.saved ? result + tr(' · Vida extra') : result;
     }));
     if (s.recap.some(row => row.complete)) panel.classList.add('table-prism-flare');
   }
@@ -310,12 +311,12 @@ function spectrumScene(s) {
 
 function scoreboard(s) {
   const panel = node('section', undefined, 'game-panel table-stage');
-  panel.append(node('h2', 'Marcador final'));
+  panel.append(node('h2', tr('Marcador final')));
   const list = node('ol', undefined, 'table-recap');
   const sorted = [...s.players].sort((a, b) => b.score - a.score);
   const leaders = sorted.filter(player => player.score === sorted[0].score);
-  const headline = leaders.length === sorted.length && leaders[0].score <= 0 ? 'Sin ganador'
-    : leaders.length === 1 ? 'Gana ' + leaders[0].name : 'Empate en cabeza';
+  const headline = leaders.length === sorted.length && leaders[0].score <= 0 ? tr('Sin ganador')
+    : leaders.length === 1 ? tr('Gana ') + leaders[0].name : tr('Empate en cabeza');
   panel.append(node('p', headline, 'table-note'));
   for (const player of sorted) {
     const row = node('li');
@@ -332,7 +333,7 @@ function clock() {
   if (!state?.deadline) return;
   const seconds = Math.max(0, Math.ceil((state.deadline - performance.now() - serverOffset) / 1000));
   const progress = state.phase === 'choose' ? state.committed + '/' + state.players.length + ' · ' : '';
-  const label = 'Ronda ' + state.round + (state.rounds ? '/' + state.rounds : '') + ' · ' + progress + seconds + ' s';
+  const label = tr('Ronda ') + state.round + (state.rounds ? '/' + state.rounds : '') + ' · ' + progress + seconds + ' s';
   if ($('game-status').textContent !== label) $('game-status').textContent = label;
 }
 
@@ -361,18 +362,18 @@ function render(s) {
   if (s.phase === 'lobby') {
     const enough = s.players.length >= definition.min;
     const online = s.players.every(player => player.online);
-    $('game-status').textContent = enough ? online ? 'Todo listo para jugar' : 'Esperando conexión' : 'Se necesitan al menos dos jugadores.';
+    $('game-status').textContent = enough ? online ? tr('Todo listo para jugar') : tr('Esperando conexión') : tr('Se necesitan al menos dos jugadores.');
     $('scene').replaceChildren();
     if (s.host === s.me) {
-      controls.append(action('Empezar partida', 'start', {}, true, !enough || !online));
-      if (gameId === 'espectro-7') controls.append(action('Jugar al modo Prisma', 'start', { mode: 'colors' }, false, !enough || !online));
+      controls.append(action(tr('Empezar partida'), 'start', {}, true, !enough || !online));
+      if (gameId === 'espectro-7') controls.append(action(tr('Jugar al modo Prisma'), 'start', { mode: 'colors' }, false, !enough || !online));
     }
     return;
   }
   if (s.matchClosed || s.phase === 'finished') {
-    $('game-status').textContent = s.matchClosed ? 'Partida cerrada' : 'Partida terminada';
-    $('scene').replaceChildren(s.matchClosed ? node('p', 'Alguien salió de la mesa.', 'game-panel') : scoreboard(s));
-    if (s.host === s.me) controls.append(action('Volver a la sala', 'reset', {}, true));
+    $('game-status').textContent = s.matchClosed ? tr('Partida cerrada') : tr('Partida terminada');
+    $('scene').replaceChildren(s.matchClosed ? node('p', tr('Alguien salió de la mesa.'), 'game-panel') : scoreboard(s));
+    if (s.host === s.me) controls.append(action(tr('Volver a la sala'), 'reset', {}, true));
     return;
   }
   const scene = playingDeal ? dealScene(s, send, previousState) : scenes[gameId](s);

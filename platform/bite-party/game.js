@@ -1,3 +1,4 @@
+import { localCard } from '../language.js';
 import { randomUUID } from 'node:crypto';
 import { check, normalize, phrase, shuffled } from '../party/rules.js';
 import { modes, modeIds, roundCounts, playerLimit, truthCategories, truthLevels } from '../../src/bite-party/catalog.js';
@@ -34,7 +35,8 @@ function begin(room, now) {
   const mode = selected === 'mix' ? draw(room, 'mix', eligible) : selected;
   const tone = spicy && modes[mode].spicy ? 'spicy' : 'chill';
   const baseDeck = decks[mode];
-  const card = baseDeck ? draw(room, mode, baseDeck[tone] || baseDeck) : null;
+  const drawn = baseDeck ? draw(room, mode, baseDeck[tone] || baseDeck) : null;
+  const card = localCard(room, drawn);
   const actor = takingTurns.has(mode) ? room.players[room.actorIndex++ % room.players.length].id : null;
   const turn = { mode, tone, card, actor, votes: {}, written: {}, questions: [], attempts: [], options: [] };
   room.round++;
@@ -246,7 +248,7 @@ function truthChoice(room, player, { choice }) {
   // When enabled, take a spicy card first and alternate with the regular deck.
   const hot = room.active.tone === 'spicy' && (room.truthDraws++ % 2 === 0);
   const pack = hot ? deck.filter(card => truthCards.spicy.includes(card)) : deck.filter(card => truthCards.chill.includes(card));
-  room.active.card = draw(room, choice + (hot ? '-hot' : ''), pack);
+  room.active.card = localCard(room, draw(room, choice + (hot ? '-hot' : ''), pack));
   room.phase = 'perform';
 }
 

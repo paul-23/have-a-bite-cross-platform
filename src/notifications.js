@@ -1,5 +1,5 @@
 import { PushNotifications } from '@capacitor/push-notifications';
-import { parseDeepLink } from './mobile-utils.js';
+import { parseDeepLink, tr } from './mobile-utils.js';
 
 export function notificationPath(path, origin, games) {
   if (path === '/?notifications=1') return true;
@@ -18,7 +18,7 @@ export function listenForPush(client, platform, open) {
         const account = client.get('profile')?.token;
         if (!account || (!pending && old?.kind !== platform)) return;
         try {
-          await client.api('/subscriptions', 'POST', { kind: platform, token: value });
+          await client.api('/subscriptions', 'POST', { kind: platform, token: value, language: window.habLocale?.locale });
           if (account !== client.get('profile')?.token) return;
           client.set('push', { kind: platform, endpoint: value });
           if (old?.kind === platform && old.endpoint !== value) {
@@ -29,7 +29,7 @@ export function listenForPush(client, platform, open) {
           pending?.reject(error);
         }
       }),
-      PushNotifications.addListener('registrationError', () => pending?.reject(Error('No se pudo registrar el dispositivo.'))),
+      PushNotifications.addListener('registrationError', () => pending?.reject(Error(tr('No se pudo registrar el dispositivo.')))),
       PushNotifications.addListener('pushNotificationActionPerformed', ({ notification }) => {
         if (notificationPath(notification.data?.url, client.endpoint, window.GAME_URLS)) open(notification.data.url);
       })
@@ -44,11 +44,11 @@ function unsupportedPush() {
     || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
   if (appleMobile) {
     if (!navigator.standalone && !window.matchMedia('(display-mode: standalone)').matches) {
-      return Error('En iPhone o iPad, abre Have a Bite en Safari. Pulsa Compartir → Añadir a pantalla de inicio y ábrela desde su icono.');
+      return Error(tr('En iPhone o iPad, abre Have a Bite en Safari. Pulsa Compartir → Añadir a pantalla de inicio y ábrela desde su icono.'));
     }
-    return Error('Para recibir avisos web, actualiza a iOS o iPadOS 16.4 o posterior y abre Have a Bite desde su icono.');
+    return Error(tr('Para recibir avisos web, actualiza a iOS o iPadOS 16.4 o posterior y abre Have a Bite desde su icono.'));
   }
-  return Error('Abre Have a Bite directamente en una ventana normal de Chrome, Edge o Firefox actualizados para activar los avisos.');
+  return Error(tr('Abre Have a Bite directamente en una ventana normal de Chrome, Edge o Firefox actualizados para activar los avisos.'));
 }
 
 export async function enablePush(client, native, platform, push) {
@@ -56,21 +56,21 @@ export async function enablePush(client, native, platform, push) {
     push = await push;
     push ??= (await client.api('/config')).push;
     if (platform === 'ios' && !push.ios) {
-      throw Error('En iPhone puedes activar los avisos web desde Safari. Añade Have a Bite a la pantalla de inicio y abre ese icono.');
+      throw Error(tr('En iPhone puedes activar los avisos web desde Safari. Añade Have a Bite a la pantalla de inicio y abre ese icono.'));
     }
-    if (!push[platform]) throw Error('Las notificaciones push todavía no están configuradas en este servidor.');
-    if (!nativeSetup) throw Error('Abre el lobby principal de la aplicación para activar avisos.');
+    if (!push[platform]) throw Error(tr('Las notificaciones push todavía no están configuradas en este servidor.'));
+    if (!nativeSetup) throw Error(tr('Abre el lobby principal de la aplicación para activar avisos.'));
     await nativeSetup;
     if (platform === 'android') {
       await PushNotifications.createChannel({
-        id: 'partidas', name: 'Partidas y amigos', importance: 4, visibility: 0, vibration: true
+        id: 'partidas', name: tr('Partidas y amigos'), importance: 4, visibility: 0, vibration: true
       });
     }
     const { receive } = await PushNotifications.requestPermissions();
-    if (receive !== 'granted') throw Error('Permite las notificaciones desde los ajustes del dispositivo.');
-    if (pending) throw Error('El dispositivo se está registrando.');
+    if (receive !== 'granted') throw Error(tr('Permite las notificaciones desde los ajustes del dispositivo.'));
+    if (pending) throw Error(tr('El dispositivo se está registrando.'));
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => pending?.reject(Error('El registro de notificaciones no respondió.')), 12_000);
+      const timer = setTimeout(() => pending?.reject(Error(tr('El registro de notificaciones no respondió.'))), 12_000);
       const finish = (error) => {
         clearTimeout(timer);
         pending = null;
@@ -82,20 +82,20 @@ export async function enablePush(client, native, platform, push) {
     });
   }
 
-  if (!window.isSecureContext) throw Error('Abre la dirección HTTPS de Have a Bite directamente en el navegador.');
+  if (!window.isSecureContext) throw Error(tr('Abre la dirección HTTPS de Have a Bite directamente en el navegador.'));
   if (!navigator.serviceWorker || !window.Notification?.requestPermission) throw unsupportedPush();
   if (!('PushManager' in window) && !(window.ServiceWorkerRegistration && 'pushManager' in ServiceWorkerRegistration.prototype)) throw unsupportedPush();
   // WebKit requires this call to happen during the button press, before awaiting configuration.
   if (Notification.permission !== 'granted' && await Notification.requestPermission() !== 'granted') {
-    throw Error('Permite las notificaciones de Have a Bite en los ajustes del dispositivo.');
+    throw Error(tr('Permite las notificaciones de Have a Bite en los ajustes del dispositivo.'));
   }
   push = await push ?? (await client.api('/config')).push;
-  if (!push?.web || !push.vapidKey) throw Error('Las notificaciones del navegador todavía no están configuradas en este servidor.');
+  if (!push?.web || !push.vapidKey) throw Error(tr('Las notificaciones del navegador todavía no están configuradas en este servidor.'));
   const key = Uint8Array.from(atob(push.vapidKey.replace(/-/g, '+').replace(/_/g, '/')), char => char.charCodeAt(0));
-  if (key.length !== 65 || key[0] !== 4) throw Error('La clave pública de los avisos no es válida.');
+  if (key.length !== 65 || key[0] !== 4) throw Error(tr('La clave pública de los avisos no es válida.'));
   const registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
   const ready = await navigator.serviceWorker.ready;
-  if (ready.scope !== registration.scope) throw Error('El navegador no pudo activar los avisos.');
+  if (ready.scope !== registration.scope) throw Error(tr('El navegador no pudo activar los avisos.'));
   if (!ready.pushManager) throw unsupportedPush();
   let subscription = await ready.pushManager.getSubscription();
   const previous = subscription?.options?.applicationServerKey;
@@ -105,7 +105,7 @@ export async function enablePush(client, native, platform, push) {
   }
   const saved = client.get('push');
   subscription ??= await ready.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
-  await client.api('/subscriptions', 'POST', { kind: 'web', subscription });
+  await client.api('/subscriptions', 'POST', { kind: 'web', subscription, language: window.habLocale?.locale });
   client.set('push', { kind: 'web', endpoint: subscription.endpoint });
   if (saved?.kind === 'web' && saved.endpoint !== subscription.endpoint) {
     await client.api('/subscriptions', 'DELETE', saved).catch(() => {});

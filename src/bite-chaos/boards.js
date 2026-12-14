@@ -1,10 +1,11 @@
+import { tr } from '../mobile-utils.js';
 import { icon, symbolColors, symbolNames } from './icons.js';
 import {
   aligned, colors, directions, games, laneAt, orbitAngle, playMs, reactorTurns, stepMaze, sweep, timingWindows, tower
 } from './microgames.js';
 
 const compass = [0, 1, 2, 3];
-const laneLabels = ['Izquierda', 'Centro', 'Derecha'];
+const laneLabels = [tr('Izquierda'), tr('Centro'), tr('Derecha')];
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 export function node(tag, text, classes) {
@@ -52,7 +53,7 @@ function arrow(direction) {
 function pad(input) {
   const group = node('div', undefined, 'chaos-pad');
   group.setAttribute('role', 'group');
-  group.setAttribute('aria-label', 'Dirección');
+  group.setAttribute('aria-label', tr('Dirección'));
   for (const index of compass) {
     const key = gameButton(undefined, () => input(index), 'chaos-control');
     key.setAttribute('aria-label', directions[index]);
@@ -113,14 +114,14 @@ function choiceClue(root, id, card) {
   if (id === 'color' || id === 'wire') {
     const word = node('strong', colors[card.color].name);
     if (id === 'color') word.style.color = colors[card.ink].fill;
-    clue.append(node('span', id === 'color' ? 'Lee la palabra' : 'Corta este cable', 'chaos-caption'), word);
+    clue.append(node('span', id === 'color' ? tr('Lee la palabra') : tr('Corta este cable'), 'chaos-caption'), word);
   } else if (id === 'math') clue.textContent = card.expression;
   else if (id === 'parity') {
-    clue.append(node('span', 'Busca un número', 'chaos-caption'), node('strong', card.parity ? 'Impar' : 'Par'));
+    clue.append(node('span', tr('Busca un número'), 'chaos-caption'), node('strong', card.parity ? tr('Impar') : tr('Par')));
   } else if (id === 'count') {
     const field = node('div', undefined, 'chaos-starfield');
     field.setAttribute('role', 'img');
-    field.setAttribute('aria-label', card.count + ' destellos');
+    field.setAttribute('aria-label', card.count + tr(' destellos'));
     for (let i = 0; i < card.count; i++) {
       const spark = tileFace('✦');
       const place = (7 + i * 5 + card.count) % 16;
@@ -138,7 +139,7 @@ function choices(root, id, card, api) {
   const definition = games[id];
   const clue = choiceClue(root, id, card);
   const pattern = definition.reveal ? node('div', undefined, 'chaos-pattern') : null;
-  const phaseLabel = definition.reveal ? node('span', 'Memoriza', 'chaos-caption') : null;
+  const phaseLabel = definition.reveal ? node('span', tr('Memoriza'), 'chaos-caption') : null;
   if (pattern) clue.append(phaseLabel, pattern);
   const length = id === 'memory' ? card.sequence.length : id === 'sort' ? card.options.length : id === 'pairs' ? 2 : 0;
   const { group, slots } = slotRow(length);
@@ -196,7 +197,7 @@ function choices(root, id, card, api) {
       if (looking === shown) return;
       shown = looking;
       keys.forEach(key => { key.disabled = looking; });
-      phaseLabel.textContent = looking ? 'Memoriza' : id === 'memory' ? 'Repite el orden' : '¿Cuál falta?';
+      phaseLabel.textContent = looking ? tr('Memoriza') : id === 'memory' ? tr('Repite el orden') : tr('¿Cuál falta?');
       const faces = looking ? card.sequence : card.remaining;
       if (faces) {
         pattern.replaceChildren(...faces.map(value => {
@@ -215,8 +216,8 @@ function choices(root, id, card, api) {
 function directional(root, card, api) {
   const area = node('div', undefined, 'chaos-arrow');
   const sign = arrow(card.direction);
-  area.append(sign, node('span', 'Indica la dirección contraria', 'chaos-caption'));
-  sign.setAttribute('aria-label', 'La flecha apunta hacia ' + directions[card.direction].toLowerCase());
+  area.append(sign, node('span', tr('Indica la dirección contraria'), 'chaos-caption'));
+  sign.setAttribute('aria-label', tr('La flecha apunta hacia ') + directions[card.direction].toLowerCase());
   sign.removeAttribute('aria-hidden');
   sign.setAttribute('role', 'img');
   function input(value) {
@@ -251,24 +252,24 @@ function maze(root, card, api) {
     return cell;
   });
   const piece = icon('◆', 'chaos-maze-piece');
-  const status = node('p', 'Desliza o toca una casilla contigua.', 'chaos-assist');
+  const status = node('p', tr('Desliza o toca una casilla contigua.'), 'chaos-assist');
   cells[0].append(piece);
   cells[0].classList.add('chaos-visited');
   function input(move) {
     const next = stepMaze(card, position, move);
     if (next === position) {
       cells[position].classList.add('chaos-wall-hit');
-      status.textContent = 'Hay una pared. Prueba otra salida.';
+      status.textContent = tr('Hay una pared. Prueba otra salida.');
       return;
     }
     if (!api.record(move)) return;
     if (api.trace.length === 40 && next !== card.exit) {
-      status.textContent = 'Se agotaron los movimientos.';
+      status.textContent = tr('Se agotaron los movimientos.');
       api.submit();
       return;
     }
     cells[position].classList.remove('chaos-wall-hit');
-    status.textContent = 'Pasos · ' + api.trace.length;
+    status.textContent = tr('Pasos · ') + api.trace.length;
     position = next;
     cells[next].classList.add('chaos-visited');
     cells[next].append(piece);
@@ -345,7 +346,7 @@ function lanes(root, id, card, api) {
   const counter = node('p', undefined, 'chaos-assist');
   const { group, slots } = slotRow(required);
   root.append(falling, laneButtons, group, counter);
-  const label = dodge ? 'Esquivados' : 'Estrellas';
+  const label = dodge ? tr('Esquivados') : tr('Estrellas');
   function showTally() {
     counter.textContent = label + ' · ' + tally + '/' + required;
   }
@@ -378,7 +379,7 @@ function lanes(root, id, card, api) {
 
 function actionButton(label, hit, glyph) {
   const action = gameButton(undefined, hit, 'primary chaos-action');
-  action.append(icon(glyph), node('strong', label), node('kbd', 'Espacio', 'chaos-space'));
+  action.append(icon(glyph), node('strong', label), node('kbd', tr('Espacio'), 'chaos-space'));
   action.setAttribute('aria-keyshortcuts', 'Space');
   return action;
 }
@@ -396,7 +397,7 @@ function timing(root, id, card, api) {
     target.style.left = (card.target - timingWindows.bar) + '%';
     target.style.width = timingWindows.bar * 2 + '%';
     gauge.append(target, pointer);
-    cue.append(node('span', 'Zona objetivo', 'chaos-caption'), gauge);
+    cue.append(node('span', tr('Zona objetivo'), 'chaos-caption'), gauge);
   } else if (id === 'pulse') {
     dots = card.beats.map(beat => {
       const zone = node('span', undefined, 'chaos-beat');
@@ -417,14 +418,14 @@ function timing(root, id, card, api) {
   } else {
     cue.append(node('div', undefined, 'chaos-zero-ring'), display, caption);
   }
-  const label = id === 'bar' ? 'Detener la barra' : id === 'pulse' ? 'Marcar pulso' : 'Pulsar';
+  const label = id === 'bar' ? tr('Detener la barra') : id === 'pulse' ? tr('Marcar pulso') : tr('Pulsar');
   let hitCount = 0;
   function hit() {
     if (!api.record(0)) return;
     hitCount++;
     if (id === 'pulse') {
       dots[hitCount - 1].classList.add('chaos-beat-marked');
-      display.textContent = 'Pulso ' + hitCount + ' de 2';
+      display.textContent = tr('Pulso ') + hitCount + tr(' de 2');
     }
     if (id !== 'pulse' || hitCount === 2) api.submit();
   }
@@ -440,7 +441,7 @@ function timing(root, id, card, api) {
       const phase = remaining > 0 ? 'wait' : elapsed <= card.target + timingWindows.zero ? 'go' : 'late';
       if (phase !== previousState) {
         cue.dataset.signal = phase;
-        caption.textContent = phase === 'wait' ? 'Cuenta atrás' : phase === 'go' ? '¡Ahora!' : 'Tarde';
+        caption.textContent = phase === 'wait' ? tr('Cuenta atrás') : phase === 'go' ? tr('¡Ahora!') : tr('Tarde');
         previousState = phase;
       }
     } else if (id === 'bar') {
@@ -450,14 +451,14 @@ function timing(root, id, card, api) {
         : elapsed >= card.target ? 'go' : elapsed >= card.target - 550 ? 'ready' : 'wait';
       if (phase === previousState) return;
       cue.dataset.signal = phase;
-      display.textContent = phase === 'go' ? '¡Ahora!' : phase === 'late' ? 'Pasó' : 'Espera';
+      display.textContent = phase === 'go' ? tr('¡Ahora!') : phase === 'late' ? tr('Pasó') : tr('Espera');
       previousState = phase;
     } else {
       const bright = card.beats.some(beat => Math.abs(beat - elapsed) <= timingWindows.pulse);
       cue.classList.toggle('chaos-go', bright);
       pointer.style.left = elapsed / playMs * 100 + '%';
       if (bright === previousState) return;
-      display.textContent = bright ? '¡Pulsa!' : hitCount ? 'Segundo pulso' : 'Primer pulso';
+      display.textContent = bright ? tr('¡Pulsa!') : hitCount ? tr('Segundo pulso') : tr('Primer pulso');
       previousState = bright;
     }
   }
@@ -474,18 +475,18 @@ function stack(root, card, api) {
     return block;
   });
   area.append(support);
-  const status = node('p', 'Bloques colocados · 0/3', 'chaos-assist');
+  const status = node('p', tr('Bloques colocados · 0/3'), 'chaos-assist');
   let arrangement = tower(card, []);
   const hit = () => {
     if (!api.record(0)) return;
     arrangement = tower(card, api.trace);
-    status.textContent = arrangement.dropped ? '¡El bloque perdió el apoyo!'
-      : 'Bloques colocados · ' + (arrangement.levels.length - 1) + '/3';
+    status.textContent = arrangement.dropped ? tr('¡El bloque perdió el apoyo!')
+      : tr('Bloques colocados · ') + (arrangement.levels.length - 1) + '/3';
     area.classList.toggle('chaos-stack-dropped', arrangement.dropped);
     frame(api.trace.at(-1).at);
     if (api.trace.length === 3 || arrangement.dropped) api.submit();
   };
-  root.append(area, actionButton('Soltar bloque', hit, 'blocks'), status);
+  root.append(area, actionButton(tr('Soltar bloque'), hit, 'blocks'), status);
   bindPress(area, hit);
   function frame(elapsed) {
     const { levels: placed, dropped } = arrangement;
@@ -516,8 +517,8 @@ function stack(root, card, api) {
 function freeze(root, api) {
   const tap = () => { if (api.record(0)) api.submit(); };
   const trap = gameButton(undefined, tap, 'chaos-trap');
-  trap.append(icon('bolt'), node('strong', 'Pulsa aquí'));
-  root.append(node('div', 'Resiste hasta que acabe el tiempo.', 'chaos-assist'), trap);
+  trap.append(icon('bolt'), node('strong', tr('Pulsa aquí')));
+  root.append(node('div', tr('Resiste hasta que acabe el tiempo.'), 'chaos-assist'), trap);
   return { waitForEnd: true, tap };
 }
 
@@ -532,14 +533,14 @@ function orbit(root, card, api) {
     ring.append(gate);
     return gate;
   });
-  const button = actionButton('Saltar', hit, 'ship');
+  const button = actionButton(tr('Saltar'), hit, 'ship');
   root.append(ring, button);
   function hit() {
     if (!api.record(0)) return;
     const i = api.trace.length - 1;
     const correct = aligned(card, api.trace[i].at, i);
     gates[i].classList.add(correct ? 'caught' : 'missed');
-    score.textContent = correct ? (i + 1) + ' / 3' : '¡Fuera!';
+    score.textContent = correct ? (i + 1) + ' / 3' : tr('¡Fuera!');
     if (!correct || i === 2) api.submit();
   }
   return {
@@ -609,7 +610,7 @@ function reactor(root, card, api) {
     keys.forEach((key, i) => {
       key.firstChild.style.rotate = (turns[i] + i + 2) * 90 + 'deg';
       key.classList.toggle('caught', turns[i] % 4 === 0);
-      key.setAttribute('aria-label', 'Girar ' + directions[i] + ' · apunta ' + directions[(turns[i] + i + 2) % 4]);
+      key.setAttribute('aria-label', tr('Girar ') + directions[i] + tr(' · apunta ') + directions[(turns[i] + i + 2) % 4]);
     });
     core.style.opacity = .3 + done * .175;
     return done === 4;
@@ -636,7 +637,7 @@ function fireflies(root, card, api) {
       if (api.trace.length === 7) api.submit();
       else keys[card.sequence[api.trace.length]].classList.add('lit');
     }, 'garden-fly');
-    key.setAttribute('aria-label', 'Luciérnaga ' + (i + 1));
+    key.setAttribute('aria-label', tr('Luciérnaga ') + (i + 1));
     key.append(icon('firefly'));
     garden.append(key);
     return key;

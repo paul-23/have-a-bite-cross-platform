@@ -1,7 +1,8 @@
+const tr = window.habLocale.t;
 const socket = window.mobile.connect();
 const $ = id => document.getElementById(id);
 let myId = null, roomCode = null, state = null, privateState = { hand: [] };
-let categoryMeta = [{"id": "absurdo", "name": "Absurdo", "emoji": "🌀"}, {"id": "negro", "name": "Humor negro", "emoji": "🖤"}, {"id": "fiesta", "name": "Fiesta", "emoji": "🍻"}, {"id": "picante", "name": "Picante", "emoji": "🌶️"}, {"id": "cotidiano", "name": "Vida cotidiana", "emoji": "☕"}];
+let categoryMeta = [{"id": "absurdo", "name": tr("Absurdo"), "emoji": "🌀"}, {"id": "negro", "name": tr("Humor negro"), "emoji": "🖤"}, {"id": "fiesta", "name": tr("Fiesta"), "emoji": "🍻"}, {"id": "picante", "name": tr("Picante"), "emoji": "🌶️"}, {"id": "cotidiano", "name": tr("Vida cotidiana"), "emoji": "☕"}];
 let pending = false, settingsKey = "", animationKey = "";
 let settingsDraft=null, settingsTimer=null, settingsFlight=false, settingsAwait=null;
 const inviteCode = (new URL(location.href).searchParams.get("room") || "").toUpperCase();
@@ -11,7 +12,7 @@ function inviteMode(){
   $("room-code").value=inviteCode;
   $("join-code-field").classList.add("hidden");
   $("invite-info").classList.remove("hidden");
-  $("invite-info").textContent=`Invitación a la sala ${inviteCode}. Solo falta tu nombre.`;
+  $("invite-info").textContent=`${tr("Invitación a la sala ")}${inviteCode}${tr(". Solo falta tu nombre.")}`;
   $("create-form").classList.add("hidden");
   $("join-form").parentElement.classList.add("invite-grid");
   $("join-name").focus();
@@ -27,10 +28,10 @@ function countChars(){
   $("char-count").textContent=`${n} / 180`;
   $("char-count").classList.toggle("at-limit",n>=180);
   $("custom-preview").classList.toggle("black-preview",kind==="black");
-  $("custom-preview-text").textContent=formatted|| (kind==="black"?"Mi peor idea fue ________.":"Una respuesta inesperada.");
-  $("custom-hint").textContent=kind==="black"?"Escribe hasta dos huecos con guiones bajos. Si no escribes ninguno, se añade uno salvo si la consigna termina en ?.":"La respuesta se guarda tal como la escribas.";
-  field.setCustomValidity(n>180?"La carta final supera los 180 caracteres.":
-    kind==="black"&&(formatted.match(/________/g)?.length||0)>2?"Una consigna admite hasta dos huecos.":"");
+  $("custom-preview-text").textContent=formatted|| (kind==="black"?tr("Mi peor idea fue ________."):tr("Una respuesta inesperada."));
+  $("custom-hint").textContent=kind==="black"?tr("Escribe hasta dos huecos con guiones bajos. Si no escribes ninguno, se añade uno salvo si la consigna termina en ?."):tr("La respuesta se guarda tal como la escribas.");
+  field.setCustomValidity(n>180?tr("La carta final supera los 180 caracteres."):
+    kind==="black"&&(formatted.match(/________/g)?.length||0)>2?tr("Una consigna admite hasta dos huecos."):"");
 }
 $("custom-text").addEventListener("input",countChars);
 $("custom-kind").addEventListener("change",countChars);
@@ -62,10 +63,10 @@ function completePhrase(el, prompt, answers){
 $("share-room").addEventListener("click",()=>window.mobile.shareRoom(roomCode));
 
 window.mobile.bindResume(socket, "resumeRoom", result => showGame(result.code, result.token), resetHome, toast);
-socket.on("disconnect",reason=>{pending=false;clearTimeout(settingsTimer);settingsDraft=null;settingsAwait=null;settingsFlight=false;settingsKey="";if(reason!=="io client disconnect")toast("Conexión perdida. Reconectando…");});
+socket.on("disconnect",reason=>{pending=false;clearTimeout(settingsTimer);settingsDraft=null;settingsAwait=null;settingsFlight=false;settingsKey="";if(reason!=="io client disconnect")toast(tr("Conexión perdida. Reconectando…"));});
 socket.on("roomClosed",d=>{resetHome();toast(d.message);});
 socket.on("notice", n => toast(n.message));
-socket.on("state", s => { state = s; myId=s.myId; privateState=s.private; if(settingsAwait&&sameSettings(s.settings,settingsAwait)){settingsAwait=null;settingsStatus(settingsDraft?"Sincronizando…":"✓ Cambios sincronizados");} render();if(settingsDraft&&!settingsFlight&&!settingsAwait)flushSettings(); });
+socket.on("state", s => { state = s; myId=s.myId; privateState=s.private; if(settingsAwait&&sameSettings(s.settings,settingsAwait)){settingsAwait=null;settingsStatus(settingsDraft?tr("Sincronizando…"):tr("✓ Cambios sincronizados"));} render();if(settingsDraft&&!settingsFlight&&!settingsAwait)flushSettings(); });
 
 function toast(message) {
   const el = $("toast");
@@ -84,12 +85,12 @@ function showGame(code, token) {
 function resetHome(){const url=new URL(location.href);url.searchParams.delete("room");history.replaceState(null,"",url);$("create-form").classList.remove("hidden");$("join-form").parentElement.classList.remove("invite-grid");$("join-code-field").classList.remove("hidden");$("invite-info").classList.add("hidden");window.mobile.saveRoom(null);state=null;roomCode=null;pending=false;settingsKey="";animationKey="";clearTimeout(settingsTimer);settingsDraft=null;settingsAwait=null;settingsFlight=false;$("game").classList.add("hidden");$("home").classList.remove("hidden");}
 function emitAck(event,data,done){
   if(pending)return;
-  if((settingsDraft||settingsFlight||settingsAwait)&&event==="startGame"){toast("Espera a que se sincronicen las reglas.");return;}
-  if(!socket.connected){toast("Sin conexión. Inténtalo de nuevo cuando se restablezca.");return;}
+  if((settingsDraft||settingsFlight||settingsAwait)&&event==="startGame"){toast(tr("Espera a que se sincronicen las reglas."));return;}
+  if(!socket.connected){toast(tr("Sin conexión. Inténtalo de nuevo cuando se restablezca."));return;}
   pending=true;
   socket.timeout(5000).emit(event,data,(err,result)=>{
     pending=false;
-    if(err||!result?.ok)toast(result?.error||"No se ha podido completar la acción.");
+    if(err||!result?.ok)toast(result?.error||tr("No se ha podido completar la acción."));
     else if(done)done(result);
     if(state)render();
   });
@@ -124,35 +125,35 @@ function settingsStatus(text){$("settings-status").textContent=text;}
 function queueSettings(){
   if(!state||state.phase!=="lobby"||state.hostId!==myId)return;
   const categories=selectedCategories("categories"), targetScore=Number($("lobby-target").value);
-  if(!categories.length){renderCategories("categories",(settingsDraft||settingsAwait||state.settings).categories);toast("Activa al menos una categoría.");return;}
+  if(!categories.length){renderCategories("categories",(settingsDraft||settingsAwait||state.settings).categories);toast(tr("Activa al menos una categoría."));return;}
   if(!Number.isInteger(targetScore)||targetScore<1||targetScore>20)return;
-  settingsDraft={categories,targetScore};settingsStatus("Sincronizando…");$("start-game").disabled=true;
+  settingsDraft={categories,targetScore};settingsStatus(tr("Sincronizando…"));$("start-game").disabled=true;
   clearTimeout(settingsTimer);settingsTimer=setTimeout(flushSettings,180);
 }
 function flushSettings(){
   if(settingsFlight||settingsAwait||!settingsDraft||!socket.connected||state?.phase!=="lobby")return;
-  if(sameSettings(settingsDraft,state.settings)){settingsDraft=null;settingsStatus("✓ Cambios sincronizados");render();return;}
+  if(sameSettings(settingsDraft,state.settings)){settingsDraft=null;settingsStatus(tr("✓ Cambios sincronizados"));render();return;}
   const sent=settingsDraft,code=state.code;settingsDraft=null;settingsFlight=true;
   socket.timeout(5000).emit("configureRoom",sent,(err,result)=>{
     if(state?.code!==code)return;
     settingsFlight=false;
-    if(err||!result?.ok){settingsDraft=null;settingsAwait=null;settingsKey="";settingsStatus("No se pudieron sincronizar los cambios");toast(result?.error||"No se pudieron sincronizar las reglas.");render();return;}
+    if(err||!result?.ok){settingsDraft=null;settingsAwait=null;settingsKey="";settingsStatus(tr("No se pudieron sincronizar los cambios"));toast(result?.error||tr("No se pudieron sincronizar las reglas."));render();return;}
     settingsAwait=sent;
-    if(sameSettings(state.settings,sent)){settingsAwait=null;settingsStatus("✓ Cambios sincronizados");render();flushSettings();}
+    if(sameSettings(state.settings,sent)){settingsAwait=null;settingsStatus(tr("✓ Cambios sincronizados"));render();flushSettings();}
   });
 }
 $("settings-form").onsubmit=e=>{e.preventDefault();queueSettings();};
 $("categories").addEventListener("change",queueSettings);
 $("lobby-target").addEventListener("change",()=>{const el=$("lobby-target");el.value=Math.max(1,Math.min(20,Math.round(Number(el.value)||5)));syncStepper(el);queueSettings();});
 $("custom-form").onsubmit=e=>{e.preventDefault();emitAck("addCustomCard",{kind:$("custom-kind").value,text:$("custom-text").value,category:$("custom-category").value},()=>{$("custom-text").value="";countChars();});};
-function renderSettings(){const host=state.hostId===myId;$("settings").classList.toggle("hidden",!host);$("deck-info").textContent=`${state.capacity} blancas · ${state.blackCapacity} negras · objetivo: ${state.settings.targetScore} puntos · ${state.custom.length} personalizadas`;const key=JSON.stringify([state.settings,state.custom,host]);if(key===settingsKey)return;settingsKey=key;const displayed=settingsDraft||settingsAwait||state.settings;if(!settingsFlight||settingsDraft){$("lobby-target").value=displayed.targetScore;syncStepper($("lobby-target"));categoryMeta=state.availableCategories;renderCategories("categories",displayed.categories);}const select=$("custom-category"),previous=select.value;select.replaceChildren(...categoryMeta.map(c=>new Option(`${c.emoji} ${c.name}`,c.id)));if(categoryMeta.some(c=>c.id===previous))select.value=previous;$("custom-list").replaceChildren(...state.custom.map((c,i)=>{const el=document.createElement("div");el.className="custom-row";const text=document.createElement("span");text.textContent=categoryLabel(c.category)+" · "+(c.kind==="black"?"Negra: ":"Blanca: ")+c.text;const b=document.createElement("button");b.type="button";b.textContent="Eliminar";b.onclick=()=>emitAck("removeCustomCard",{index:i});el.append(text,b);return el;}));}
+function renderSettings(){const host=state.hostId===myId;$("settings").classList.toggle("hidden",!host);$("deck-info").textContent=`${state.capacity}${tr(" blancas · ")}${state.blackCapacity}${tr(" negras · objetivo: ")}${state.settings.targetScore}${tr(" puntos · ")}${state.custom.length}${tr(" personalizadas")}`;const key=JSON.stringify([state.settings,state.custom,host]);if(key===settingsKey)return;settingsKey=key;const displayed=settingsDraft||settingsAwait||state.settings;if(!settingsFlight||settingsDraft){$("lobby-target").value=displayed.targetScore;syncStepper($("lobby-target"));categoryMeta=state.availableCategories;renderCategories("categories",displayed.categories);}const select=$("custom-category"),previous=select.value;select.replaceChildren(...categoryMeta.map(c=>new Option(`${c.emoji} ${c.name}`,c.id)));if(categoryMeta.some(c=>c.id===previous))select.value=previous;$("custom-list").replaceChildren(...state.custom.map((c,i)=>{const el=document.createElement("div");el.className="custom-row";const text=document.createElement("span");text.textContent=categoryLabel(c.category)+" · "+(c.kind==="black"?tr("Negra: "):tr("Blanca: "))+c.text;const b=document.createElement("button");b.type="button";b.textContent=tr("Eliminar");b.onclick=()=>emitAck("removeCustomCard",{index:i});el.append(text,b);return el;}));}
 
 
 function render() {
   if (!state) return;
   $("room-code-display").textContent = state.code;
-  $("round-label").textContent = state.phase === "lobby" ? "SALA DE ESPERA" :
-    state.phase === "finished" ? "PARTIDA FINALIZADA" : `RONDA ${state.round}`;
+  $("round-label").textContent = state.phase === "lobby" ? tr("SALA DE ESPERA") :
+    state.phase === "finished" ? tr("PARTIDA FINALIZADA") : `${tr("RONDA ")}${state.round}`;
   $("lobby").classList.toggle("hidden", state.phase !== "lobby");
   $("round-area").classList.toggle("hidden", state.phase === "lobby");
   if (state.phase === "lobby") {
@@ -160,18 +161,18 @@ function render() {
     renderSettings();
     $("start-game").disabled=!!(settingsDraft||settingsFlight||settingsAwait)||state.players.length<3||state.players.some(p=>!p.online)||state.capacity<state.players.length*10||!state.blackCapacity;
     $("lobby-players").innerHTML = state.players.map(p =>
-      `<span class="player-chip">${escapeHtml(p.avatar?p.avatar+' '+p.name:p.name)}${p.isHost ? " <small>HOST</small>" : ""}${p.online?"":" <small>RECONECTANDO</small>"}</span>`
+      `<span class="player-chip">${escapeHtml(p.avatar?p.avatar+' '+p.name:p.name)}${p.isHost ? ` <small>${tr("HOST")}</small>` : ""}${p.online?"":` <small>${tr("RECONECTANDO")}</small>`}</span>`
     ).join("");
     $("start-game").classList.toggle("hidden", state.hostId !== myId);
-    $("host-note").textContent = state.hostId === myId ? "Cuando estén todos, inicia la partida." : "Esperando a que quien creó la sala inicie la partida.";
+    $("host-note").textContent = state.hostId === myId ? tr("Cuando estén todos, inicia la partida.") : tr("Esperando a que quien creó la sala inicie la partida.");
     return;
   }
 
   $("score-strip").innerHTML = state.players
     .slice().sort((a,b) => b.score-a.score)
-    .map(p => `<div class="score-chip">${escapeHtml(p.avatar?p.avatar+' '+p.name:p.name)}${p.online?"":" · offline"}<strong>${p.score}</strong></div>`).join("");
+    .map(p => `<div class="score-chip">${escapeHtml(p.avatar?p.avatar+' '+p.name:p.name)}${p.online?"":tr(" · offline")}<strong>${p.score}</strong></div>`).join("");
   $("black-category").textContent=categoryLabel(state.blackCard?.category);
-  completePhrase($("black-text"),state.blackCard?.text || "Sin carta de consigna",["submit","vote"].includes(state.phase)?privateState.submittedTexts || privateState.submittedText:null);
+  completePhrase($("black-text"),state.blackCard?.text || tr("Sin carta de consigna"),["submit","vote"].includes(state.phase)?privateState.submittedTexts || privateState.submittedText:null);
   const key=state.code+":"+state.round+":"+state.phase;
   const animate=key!==animationKey; animationKey=key;
   ["submit-area","waiting-area","vote-area","results-area","finished-area"].forEach(id => $(id).classList.add("hidden"));
@@ -189,24 +190,24 @@ function render() {
     $("vote-area").classList.remove("hidden");
     $("vote-counter").textContent = `${state.voteCount || 0} / ${state.totalPlayers}`;
     renderEntries(false,animate);
-    $("vote-status").textContent = privateState.hasVoted ? "Tu voto está registrado. Esperando al resto…" : "";
+    $("vote-status").textContent = privateState.hasVoted ? tr("Tu voto está registrado. Esperando al resto…") : "";
   } else if (state.phase === "results") {
     $("results-area").classList.remove("hidden");
-    $("result-title").textContent = "La democracia ha hablado.";
+    $("result-title").textContent = tr("La democracia ha hablado.");
     renderEntries(true,animate);
     $("winner-line").textContent = state.winnerNames.length
-      ? `🏆 Punto${state.winnerNames.length > 1 ? "s" : ""} para: ${state.winnerNames.join(", ")}`
-      : "Esta ronda se ha quedado sin votos.";
+      ? (state.winnerNames.length > 1 ? tr("🏆 Puntos para: ") : tr("🏆 Punto para: ")) + state.winnerNames.join(", ")
+      : tr("Esta ronda se ha quedado sin votos.");
     $("next-round").classList.toggle("hidden", state.hostId !== myId);
-    $("next-note").textContent = state.hostId === myId ? "Inicia la siguiente ronda cuando queráis." : "Esperando a que el anfitrión avance a la siguiente ronda.";
+    $("next-note").textContent = state.hostId === myId ? tr("Inicia la siguiente ronda cuando queráis.") : tr("Esperando a que el anfitrión avance a la siguiente ronda.");
   } else if (state.phase === "finished") {
     $("finished-area").classList.remove("hidden");
-    $("final-message").textContent=state.matchClosed?"Partida cerrada antes de terminar.":state.message||"Ganador(es): "+state.players.filter(p=>p.score===Math.max(...state.players.map(x=>x.score))).map(p=>p.name).join(", ");
+    $("final-message").textContent=state.matchClosed?tr("Partida cerrada antes de terminar."):state.message||tr("Ganador(es): ")+state.players.filter(p=>p.score===Math.max(...state.players.map(x=>x.score))).map(p=>p.name).join(", ");
     $("restart-game").classList.toggle("hidden",state.hostId!==myId);
     if(state.entries.length){$("results-area").classList.remove("hidden");renderEntries(true,animate);$("winner-line").textContent=state.winnerNames.join(", ");$("next-round").classList.add("hidden");$("next-note").textContent="";}
     const sorted = state.players.slice().sort((a,b) => b.score-a.score);
     $("final-scores").innerHTML = sorted.map((p,i) =>
-      `<div class="final-row"><span>${!state.matchClosed && p.score===sorted[0].score ? "🏆 " : ""}${escapeHtml(p.avatar?p.avatar+' '+p.name:p.name)}</span><strong>${p.score} puntos</strong></div>`
+      `<div class="final-row"><span>${!state.matchClosed && p.score===sorted[0].score ? "🏆 " : ""}${escapeHtml(p.avatar?p.avatar+' '+p.name:p.name)}</span><strong>${p.score}${tr(" puntos")}</strong></div>`
     ).join("");
   }
 }
@@ -258,7 +259,7 @@ function renderHand() {
       const order = document.createElement("span");
       order.className = "card-order";
       order.textContent = index + 1;
-      order.setAttribute("aria-label", "Hueco " + (index + 1));
+      order.setAttribute("aria-label", tr("Hueco ") + (index + 1));
       button.prepend(order);
     }
     button.onclick = () => {
@@ -271,13 +272,13 @@ function renderHand() {
     hand.append(button);
     if (card.id === focusCard) button.focus({ preventScroll: true });
   }
-  $("exchange-mode").textContent = exchangeMode ? "Volver a jugar" : "Cambiar cartas (" + available + ")";
+  $("exchange-mode").textContent = exchangeMode ? tr("Volver a jugar") : tr("Cambiar cartas (") + available + ")";
   $("exchange-mode").hidden = !available;
   $("confirm-hand").disabled = exchangeMode ? !selectedCards.length : selectedCards.length !== picks;
-  $("confirm-hand").textContent = exchangeMode ? "Cambiar selección" : "Enviar respuesta";
+  $("confirm-hand").textContent = exchangeMode ? tr("Cambiar selección") : tr("Enviar respuesta");
   $("hand-hint").textContent = exchangeMode
-    ? "Selecciona hasta " + available + (available === 1 ? " carta para cambiar." : " cartas para cambiar.")
-    : picks === 2 ? "Selecciona dos cartas en el orden de los huecos de la consigna." : "Selecciona una carta para completar la consigna.";
+    ? tr("Selecciona hasta ") + available + (available === 1 ? tr(" carta para cambiar.") : tr(" cartas para cambiar."))
+    : picks === 2 ? tr("Selecciona dos cartas en el orden de los huecos de la consigna.") : tr("Selecciona una carta para completar la consigna.");
   const preview = exchangeMode ? [] : selectedCards.map(id => privateState.hand.find(card => card.id === id).text);
   completePhrase($("black-text"), state.blackCard?.text || "", preview);
 }
@@ -296,12 +297,12 @@ function renderEntries(results,animate) {
     if (results) {
       const count = document.createElement("div");
       count.className = "vote-count";
-      count.textContent = `${entry.author || ""} · ${voteInfo?.count || 0} voto(s)${entry.winner?" · GANADORA":""}`;
+      count.textContent = `${entry.author || ""} · ${voteInfo?.count || 0}${tr(" voto(s)")}${entry.winner?tr(" · GANADORA"):""}`;
       card.appendChild(count);
     } else {
       const button = document.createElement("button");
       button.type = "button";
-      button.textContent = own ? "TU RESPUESTA" : privateState.hasVoted ? "VOTO REGISTRADO" : "VOTAR ESTA";
+      button.textContent = own ? tr("TU RESPUESTA") : privateState.hasVoted ? tr("VOTO REGISTRADO") : tr("VOTAR ESTA");
       button.disabled = own || privateState.hasVoted;
       button.addEventListener("click", () => emitAck("vote", { entryId: entry.id,round:state.round }));
       card.appendChild(button);

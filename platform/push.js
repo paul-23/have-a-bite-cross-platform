@@ -1,3 +1,5 @@
+import { noticeText } from '../src/i18n/notice.js';
+import { ui } from './language.js';
 import { sign } from 'node:crypto';
 import { connect } from 'node:http2';
 import webPush from 'web-push';
@@ -118,13 +120,14 @@ export function createPush(store, env = process.env) {
     const tag = notice.type === 'invite' ? 'invite-' + notice.id
       : inbox ? notice.id : notice.game + '-' + notice.room + '-' + notice.type;
     const ttl = notice.type === 'test' ? 60 : notice.type === 'invite' ? 300 : notice.type === 'turn' ? 24 : 3600;
-    const payload = { title: 'Have a Bite', body: notice.text, url, tag, ttl };
     let expired = false;
     try {
+      const { language, ...registration } = JSON.parse(subscription.data || '{}');
+      const payload = { title: 'Have a Bite', body: noticeText(notice.text, ui(language)), url, tag, ttl };
       if (kind === 'android' && fcm) expired = await sendFcm(endpoint, payload);
       if (kind === 'ios' && apns) expired = await sendApns(endpoint, payload);
       if (kind === 'web' && vapid) {
-        await webPush.sendNotification(JSON.parse(subscription.data), JSON.stringify(payload), {
+        await webPush.sendNotification(registration, JSON.stringify(payload), {
           TTL: ttl,
           urgency: notice.type === 'finish' ? 'normal' : 'high', timeout: 10_000, vapidDetails: {
             subject: env.VAPID_SUBJECT, publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY

@@ -1,3 +1,4 @@
+import { localCard } from '../language.js';
 import { randomUUID } from 'node:crypto';
 import { headlines } from './fake-news-headlines.js';
 import { check, normalize, phrase, shuffled } from './rules.js';
@@ -78,7 +79,7 @@ export const fakeNews = {
   maxPlayers: 8,
   start(room) {
     for (const player of room.players) player.score = 0;
-    Object.assign(room, { round: 0, stories: shuffled(headlines).slice(0, rounds) });
+    Object.assign(room, { round: 0, stories: shuffled(localCard(room, headlines)).slice(0, rounds) });
     nextRound(room);
   },
   playerView: player => ({ score: player.score }),

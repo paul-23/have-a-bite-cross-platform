@@ -1,3 +1,4 @@
+import { languageOf } from '../src/i18n/language.js';
 import { createServer } from 'node:http';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -268,11 +269,11 @@ export async function createPlatform({
     }
     if (kind === 'web') {
       const data = webSubscription(subscription);
-      await store.subscribe(req.profile.id, kind, data.endpoint, data);
+      await store.subscribe(req.profile.id, kind, data.endpoint, { ...data, language: languageOf(req.body.language) });
     } else {
       const pattern = kind === 'ios' ? /^[a-fA-F0-9]{64}$/ : /^[a-zA-Z0-9_:-]{20,4096}$/;
       if (typeof token !== 'string' || !pattern.test(token)) throw Error('Registro del dispositivo no válido.');
-      await store.subscribe(req.profile.id, kind, token, {});
+      await store.subscribe(req.profile.id, kind, token, { language: languageOf(req.body.language) });
     }
     res.sendStatus(204);
   }));

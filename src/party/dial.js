@@ -1,3 +1,4 @@
+import { tr } from '../mobile-utils.js';
 const ns = 'http://www.w3.org/2000/svg';
 function svg(tag, attributes = {}) {
   const node = document.createElementNS(ns, tag);
@@ -63,7 +64,7 @@ export function createDial({ axes, value, target, median, interactive, change })
     slider.type = 'range';
     slider.min = '0';
     slider.max = '100';
-    slider.setAttribute('aria-label', 'Posición entre ' + axes[0] + ' y ' + axes[1]);
+    slider.setAttribute('aria-label', tr('Posición entre ') + axes[0] + tr(' y ') + axes[1]);
     slider.addEventListener('input', () => update(Number(slider.value), true));
     panel.append(slider);
     let touch;
@@ -97,9 +98,9 @@ export function createDial({ axes, value, target, median, interactive, change })
     knob.setAttribute('cx', cx);
     knob.setAttribute('cy', cy);
     if (slider) slider.value = position;
-    caption.textContent = median !== undefined ? 'Equipo ' + median + ' · objetivo ' + target
-      : interactive ? 'Tu posición · ' + position : target !== undefined ? 'Tu objetivo · ' + target
-        : value !== undefined ? 'Tu posición fijada · ' + position : 'Dial del equipo';
+    caption.textContent = median !== undefined ? tr('Equipo ') + median + tr(' · objetivo ') + target
+      : interactive ? tr('Tu posición · ') + position : target !== undefined ? tr('Tu objetivo · ') + target
+        : value !== undefined ? tr('Tu posición fijada · ') + position : tr('Dial del equipo');
     if (notify) change(position);
   }
   update(median ?? value ?? target ?? 50);

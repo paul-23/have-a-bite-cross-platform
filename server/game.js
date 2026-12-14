@@ -9,7 +9,17 @@ const canonical = s => s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}_]
 const score = n => Number.isInteger(n) && n>=1 && n<=20 ? n : 5;
 const ids = categories.map(c=>c.id);
 const select = a => Array.isArray(a) ? [...new Set(a.filter(x=>ids.includes(x)))] : [...ids];
-function pool(room,kind){return [...data[kind].filter(c=>room.settings.categories.includes(c.category)),...room.custom.filter(c=>c.kind===kind&&room.settings.categories.includes(c.category))].map(c=>({...c,id:randomUUID()}));}
+const translations = require('./translations.json');
+function cardText(room, card) {
+  const language = room.language === 'ca' ? 0 : room.language === 'en' ? 1 : -1;
+  return translations[card.text]?.[language] ?? card.text;
+}
+function pool(room, kind) {
+  const enabled = card => room.settings.categories.includes(card.category);
+  const builtIn = data[kind].filter(enabled).map(card => ({ ...card, text: cardText(room, card) }));
+  const custom = room.custom.filter(card => card.kind === kind && enabled(card));
+  return [...builtIn, ...custom].map(card => ({ ...card, id: randomUUID() }));
+}
 const exchangeLimit = 2;
 const marker = /________/g;
 const entryCards = entry => entry.cards || [entry.card];
@@ -23,7 +33,7 @@ class Game {
  resume(code,token){const r=this.rooms.get(code);const p=r?.players.find(p=>p.token===token);if(!p)fail('La sesión ha caducado.');p.online=true;return {r,p};}
  host(r,p,phase){if(r.hostId!==p.id)fail('Solo el anfitrión puede hacerlo.');if(phase && r.phase!==phase)fail('Acción no disponible ahora.');}
  configure(r,p,d){this.host(r,p,'lobby');const cats=d.categories===undefined?r.settings.categories:select(d.categories);if(!cats.length)fail('Activa al menos una categoría.');if(d.targetScore!==undefined&&(!Number.isInteger(d.targetScore)||d.targetScore<1||d.targetScore>20))fail('El objetivo debe estar entre 1 y 20 puntos.');r.settings={categories:cats,targetScore:d.targetScore??r.settings.targetScore};}
- custom(r,p,d){this.host(r,p,'lobby');if(typeof d.text!=='string'||d.text.length>180)fail('Máximo de 180 caracteres.');const text=formatCard(d.kind,d.text);if(text.length>180)fail('Máximo de 180 caracteres incluyendo el hueco.');if(d.kind==='black'&&(text.match(marker)?.length||0)>2)fail('Una consigna admite hasta dos huecos.');if(!['black','white'].includes(d.kind)||clean(d.text).length<5)fail('Carta no válida.');if(r.custom.length>=100)fail('Máximo de 100 cartas.');if(r.custom.some(c=>c.kind===d.kind&&canonical(c.text)===canonical(text)))fail('Carta duplicada.');const category=d.category??r.settings.categories[0];if(!ids.includes(category))fail('Categoría no válida.');if(data[d.kind].some(c=>canonical(c.text)===canonical(text)))fail('Carta duplicada en el mazo.');r.custom.push({kind:d.kind,text,category});}
+ custom(r,p,d){this.host(r,p,'lobby');if(typeof d.text!=='string'||d.text.length>180)fail('Máximo de 180 caracteres.');const text=formatCard(d.kind,d.text);if(text.length>180)fail('Máximo de 180 caracteres incluyendo el hueco.');if(d.kind==='black'&&(text.match(marker)?.length||0)>2)fail('Una consigna admite hasta dos huecos.');if(!['black','white'].includes(d.kind)||clean(d.text).length<5)fail('Carta no válida.');if(r.custom.length>=100)fail('Máximo de 100 cartas.');if(r.custom.some(c=>c.kind===d.kind&&canonical(c.text)===canonical(text)))fail('Carta duplicada.');const category=d.category??r.settings.categories[0];if(!ids.includes(category))fail('Categoría no válida.');if(data[d.kind].some(c=>canonical(cardText(r,c))===canonical(text)))fail('Carta duplicada en el mazo.');r.custom.push({kind:d.kind,text,category});}
  removeCustom(r,p,d){this.host(r,p,'lobby');if(!Number.isInteger(d.index)||d.index<0||d.index>=r.custom.length)fail('Carta inexistente.');r.custom.splice(d.index,1);}
  start(r,p){this.host(r,p,'lobby');if(r.players.length<3||r.players.some(p=>!p.online))fail('Se necesitan al menos tres jugadores conectados.');const w=pool(r,'white'),b=pool(r,'black');if(w.length<r.players.length*10||!b.length)fail('Activa más categorías o añade cartas: hacen falta 10 blancas por jugador y una negra.');r.white=shuffle(w);r.black=shuffle(b);r.wDiscard=[];r.bDiscard=[];r.blackCard=null;r.round=0;r.players.forEach(p=>{p.score=0;p.hand=[];this.refill(r,p);});this.round(r);}
  refill(r,p){while(p.hand.length<10){const c=draw(r.white,r.wDiscard);if(!c)break;p.hand.push(c);}}

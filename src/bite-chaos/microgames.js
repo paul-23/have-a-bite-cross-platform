@@ -1,3 +1,4 @@
+import { tr } from '../mobile-utils.js';
 export const roundMs = 12_000;
 export const introMs = 1_500;
 export const playMs = 8_300;
@@ -7,12 +8,12 @@ export const traceLimits = { choice: 1, direction: 1, timing: 1, sequence: 8, ma
 export const timingWindows = { zero: 430, bar: 14, signal: 950, pulse: 450 };
 
 export const colors = {
-  amber: { name: 'Ámbar', fill: '#ffcb65' }, cyan: { name: 'Cian', fill: '#82e9fb' },
-  plum: { name: 'Violeta', fill: '#cbadff' }, rose: { name: 'Rosa', fill: '#ffaac7' }
+  amber: { name: tr('Ámbar'), fill: '#ffcb65' }, cyan: { name: tr('Cian'), fill: '#82e9fb' },
+  plum: { name: tr('Violeta'), fill: '#cbadff' }, rose: { name: tr('Rosa'), fill: '#ffaac7' }
 };
 export const symbols = ['◆', '✦', '▲', '●', '✚', '⬟', '☾', '✿'];
 export const arrows = ['↑', '→', '↓', '←'];
-export const directions = ['Arriba', 'Derecha', 'Abajo', 'Izquierda'];
+export const directions = [tr('Arriba'), tr('Derecha'), tr('Abajo'), tr('Izquierda')];
 const movement = [[0,-1], [1,0], [0,1], [-1,0]];
 
 export function shuffle(items, random) {
@@ -96,62 +97,62 @@ export function reactorTurns(card, values) {
 }
 
 export const games = {
-  orbit: definition('Salto orbital', 'Pulsa tres veces, una al cruzar cada arco luminoso.', 'orbit', 'cyan', random => {
+  orbit: definition(tr('Salto orbital'), tr('Pulsa tres veces, una al cruzar cada arco luminoso.'), 'orbit', 'cyan', random => {
     const start = random(360);
     return { start, period: 2100 + random(401), gates: [125, 245, 365].map(angle => (angle + start + random(30)) % 360) };
   }),
-  stars: definition('Constelación', 'Une las estrellas del 1 al 6 deslizando o tocando en orden.', 'stars', 'plum',
+  stars: definition(tr('Constelación'), tr('Une las estrellas del 1 al 6 deslizando o tocando en orden.'), 'stars', 'plum',
     random => ({ options: shuffle([1,2,3,4,5,6], random) })),
-  reactor: definition('Reactor polar', 'Gira las cuatro flechas hasta que apunten al centro.', 'reactor', 'amber',
+  reactor: definition(tr('Reactor polar'), tr('Gira las cuatro flechas hasta que apunten al centro.'), 'reactor', 'amber',
     random => ({ rotors: shuffle([1, 2, 3, 1 + random(3)], random) })),
-  sparks: definition('Luciérnagas', 'Atrapa siete luciérnagas. Solo vale la que está encendida.', 'sparks', 'rose', random => ({
+  sparks: definition(tr('Luciérnagas'), tr('Atrapa siete luciérnagas. Solo vale la que está encendida.'), 'sparks', 'rose', random => ({
     sequence: shuffle(Array.from({ length: 9 }, (_, i) => i), random).slice(0, 7)
   })),
-  color: definition('Color cruzado', 'Toca el color que nombra la palabra.', 'choice', 'rose', colorCard),
-  odd: definition('El infiltrado', 'Toca el único símbolo distinto.', 'choice', 'cyan', oddCard),
-  dodge: definition('Lluvia de chatarra', 'Cambia de carril y esquiva toda la chatarra.', 'lanes', 'rose', random => fallingCard(random, 5)),
-  memory: definition('Eco de símbolos', 'Memoriza la secuencia y repítela en orden.', 'sequence', 'plum', random => {
+  color: definition(tr('Color cruzado'), tr('Toca el color que nombra la palabra.'), 'choice', 'rose', colorCard),
+  odd: definition(tr('El infiltrado'), tr('Toca el único símbolo distinto.'), 'choice', 'cyan', oddCard),
+  dodge: definition(tr('Lluvia de chatarra'), tr('Cambia de carril y esquiva toda la chatarra.'), 'lanes', 'rose', random => fallingCard(random, 5)),
+  memory: definition(tr('Eco de símbolos'), tr('Memoriza la secuencia y repítela en orden.'), 'sequence', 'plum', random => {
     const options = shuffle(symbols, random).slice(0, 5);
     return { options, sequence: Array.from({ length: 4 }, () => options[random(options.length)]) };
   }, { reveal: 2_300 }),
-  zero: definition('A cero', 'Pulsa justo cuando el contador llegue a cero.', 'timing', 'amber', random => ({ target: 3_300 + random(2_701) })),
-  opposite: definition('Al revés', 'Desliza o pulsa en la dirección contraria a la flecha.', 'direction', 'cyan', random => ({ direction: random(4) })),
-  sort: definition('Orden exprés', 'Toca los números de menor a mayor.', 'sequence', 'amber', random => ({
+  zero: definition(tr('A cero'), tr('Pulsa justo cuando el contador llegue a cero.'), 'timing', 'amber', random => ({ target: 3_300 + random(2_701) })),
+  opposite: definition(tr('Al revés'), tr('Desliza o pulsa en la dirección contraria a la flecha.'), 'direction', 'cyan', random => ({ direction: random(4) })),
+  sort: definition(tr('Orden exprés'), tr('Toca los números de menor a mayor.'), 'sequence', 'amber', random => ({
     options: shuffle(Array.from({ length: 30 }, (_, i) => i + 1), random).slice(0, 6)
   })),
-  bar: definition('Zona dulce', 'Detén la barra dentro de la franja marcada.', 'timing', 'plum', random => ({
+  bar: definition(tr('Zona dulce'), tr('Detén la barra dentro de la franja marcada.'), 'timing', 'plum', random => ({
     target: 26 + random(49), period: 1_600 + random(501)
   })),
-  maze: definition('La escapatoria', 'Mueve la ficha hasta la puerta.', 'maze', 'cyan', mazeCard),
-  freeze: definition('¡Quieto!', 'Deja pasar todo el tiempo sin pulsar el botón.', 'freeze', 'rose', () => ({})),
-  math: definition('Cuentas que queman', 'Elige el resultado de la operación.', 'choice', 'amber', random => {
+  maze: definition(tr('La escapatoria'), tr('Mueve la ficha hasta la puerta.'), 'maze', 'cyan', mazeCard),
+  freeze: definition(tr('¡Quieto!'), tr('Deja pasar todo el tiempo sin pulsar el botón.'), 'freeze', 'rose', () => ({})),
+  math: definition(tr('Cuentas que queman'), tr('Elige el resultado de la operación.'), 'choice', 'amber', random => {
     const a = 2 + random(11), b = 2 + random(8), operator = random(3);
     const value = [a + b, Math.abs(a - b), a * b][operator];
     const expression = [a + ' + ' + b, Math.max(a, b) + ' − ' + Math.min(a, b), a + ' × ' + b][operator];
     return { ...numbers(value, random), expression };
   }),
-  wire: definition('Cable crítico', 'Corta únicamente el cable que te pide la tarjeta.', 'choice', 'rose', colorCard),
-  stack: definition('Torre torpe', 'Para tres bloques sobre la torre sin que pierdan el apoyo.', 'stack', 'plum', random => ({
+  wire: definition(tr('Cable crítico'), tr('Corta únicamente el cable que te pide la tarjeta.'), 'choice', 'rose', colorCard),
+  stack: definition(tr('Torre torpe'), tr('Para tres bloques sobre la torre sin que pierdan el apoyo.'), 'stack', 'plum', random => ({
     period: 1_700 + random(401), offset: random(900)
   })),
-  catch: definition('Cesta cósmica', 'Cambia de carril y atrapa al menos cuatro estrellas.', 'lanes', 'cyan', random => fallingCard(random, 6)),
-  missing: definition('Pieza perdida', 'Recuerda los símbolos y toca el que desaparezca.', 'choice', 'plum', missingCard, { reveal: 2_200 }),
-  count: definition('Recuento fugaz', 'Cuenta los destellos y elige cuántos hay.', 'choice', 'amber', random => {
+  catch: definition(tr('Cesta cósmica'), tr('Cambia de carril y atrapa al menos cuatro estrellas.'), 'lanes', 'cyan', random => fallingCard(random, 6)),
+  missing: definition(tr('Pieza perdida'), tr('Recuerda los símbolos y toca el que desaparezca.'), 'choice', 'plum', missingCard, { reveal: 2_200 }),
+  count: definition(tr('Recuento fugaz'), tr('Cuenta los destellos y elige cuántos hay.'), 'choice', 'amber', random => {
     const count = 4 + random(10);
     return { ...numbers(count, random), count };
   }),
-  parity: definition('Número rebelde', 'Toca el único número con la paridad indicada.', 'choice', 'cyan', random => {
+  parity: definition(tr('Número rebelde'), tr('Toca el único número con la paridad indicada.'), 'choice', 'cyan', random => {
     const parity = random(2);
     const answer = parity + 2 + random(15) * 2;
     const rest = shuffle(Array.from({ length: 18 }, (_, i) => 3 - parity + i * 2), random).slice(0, 5);
     return { options: shuffle([answer, ...rest], random), answer, parity };
   }),
-  pairs: definition('Gemelos perdidos', 'Toca los dos símbolos idénticos.', 'sequence', 'rose', random => {
+  pairs: definition(tr('Gemelos perdidos'), tr('Toca los dos símbolos idénticos.'), 'sequence', 'rose', random => {
     const options = shuffle(symbols, random).slice(0, 6);
     return { options: shuffle(options.concat(options[random(options.length)]), random) };
   }),
-  signal: definition('Semáforo trampa', 'Pulsa solo cuando aparezca la señal verde.', 'timing', 'cyan', random => ({ target: 2_700 + random(3_801) })),
-  pulse: definition('Doble pulso', 'Pulsa en cada uno de los dos destellos.', 'pulse', 'plum', random => ({
+  signal: definition(tr('Semáforo trampa'), tr('Pulsa solo cuando aparezca la señal verde.'), 'timing', 'cyan', random => ({ target: 2_700 + random(3_801) })),
+  pulse: definition(tr('Doble pulso'), tr('Pulsa en cada uno de los dos destellos.'), 'pulse', 'plum', random => ({
     beats: [2_300 + random(701), 5_300 + random(701)]
   }))
 };

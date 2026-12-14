@@ -1,3 +1,4 @@
+import { tr } from '../mobile-utils.js';
 const vectors = {
   firefly: '<path d="M29 27Q6 13 7 32q0 11 19 5m9-10q23-14 22 5 0 11-19 5" fill="#b3ecff" opacity=".8"/><ellipse cx="32" cy="40" rx="10" ry="15"/><path d="M24 33h16m-17 8h18M29 23l-8-12m14 12 8-12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="24" r="10" fill="#1e2939"/><path d="M28 23h1m6 0h1" fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round"/><path d="M23 36h18" stroke="#1e2939" stroke-width="4"/>',
   '◆': '<path d="M32 6 55 30 32 58 9 30Z"/><path d="m32 9 10 21-10 23-10-23Zm-20 21h40" class="chaos-icon-line"/>',
@@ -21,8 +22,8 @@ const vectors = {
 };
 
 export const symbolNames = {
-  '◆': 'Diamante', '✦': 'Estrella', '▲': 'Triángulo', '●': 'Círculo',
-  '✚': 'Cruz', '⬟': 'Hexágono', '☾': 'Luna', '✿': 'Flor'
+  '◆': tr('Diamante'), '✦': tr('Estrella'), '▲': tr('Triángulo'), '●': tr('Círculo'),
+  '✚': tr('Cruz'), '⬟': tr('Hexágono'), '☾': tr('Luna'), '✿': tr('Flor')
 };
 export const symbolColors = {
   '◆': '#8beaff', '✦': '#ffe486', '▲': '#ffbd8b', '●': '#9cedbf',

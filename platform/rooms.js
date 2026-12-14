@@ -1,3 +1,6 @@
+import stop from '../servers/stop/game.js';
+import { languageOf } from '../src/i18n/language.js';
+import { localizeState, systemText, ui } from './language.js';
 import { randomUUID } from 'node:crypto';
 import { restoreDeal } from './party/spectrum-deal.js';
 import { createGames, titles } from './games.js';
@@ -100,6 +103,9 @@ export async function mountRooms(io, store, notify, {
       const peer = sockets.get(player.id);
       if (!peer?.connected) continue;
       const state = games[gameId].state(room, player);
+      localizeState(state, peer.data.language);
+      state.roomLanguage = room.language || 'es';
+      if (gameId === 'stop' && room.phase === 'lobby') state.categoryOptions = stop.CATEGORIES.map(ui(room.language));
       for (const publicPlayer of state.players) {
         const profile = profiles.get(roster.get(publicPlayer.id)?.profile);
         if (profile) {
@@ -183,6 +189,7 @@ export async function mountRooms(io, store, notify, {
   }
 
   function closePeer(game, socket, message) {
+    message = ui(socket.data.language)(message);
     socket.emit(game.closeEvent || 'roomClosed', game.closeMessage ? game.closeMessage(message) : message);
     delete socket.data.room;
     delete socket.data.player;
@@ -209,6 +216,9 @@ export async function mountRooms(io, store, notify, {
     });
     namespace.on('connection', socket => {
       const profile = socket.data.profile;
+      const language = languageOf(socket.handshake.auth.language);
+      socket.data.language = language;
+      const t = ui(language);
       const selected = tournamentsEnabled ? socket.handshake.auth.tournament : null;
       const tournament = typeof selected === 'string' && codePattern.test(selected) ? selected : null;
       let windowStart = Date.now(), count = 0;
@@ -222,7 +232,7 @@ export async function mountRooms(io, store, notify, {
           count = 0;
         }
         if (++count > maxActions) {
-          ack({ ok: false, error: 'Demasiadas acciones. Inténtalo en unos segundos.' });
+          ack({ ok: false, error: t('Demasiadas acciones. Inténtalo en unos segundos.') });
           return;
         }
         void enqueue(gameId, async () => {
@@ -259,6 +269,10 @@ export async function mountRooms(io, store, notify, {
                 }
                 const result = event === game.create ? game.newRoom(data) : game.joinRoom(room, data);
                 room = result.r;
+                if (event === game.create) {
+                  room.language = language;
+                  if (gameId === 'stop') room.settings.categories = room.settings.categories.map(t);
+                }
                 player = result.p;
                 if (profile) player.profile = profile.id;
                 if (event === game.create && tournament) {
@@ -345,7 +359,7 @@ export async function mountRooms(io, store, notify, {
             if (!options.deleted) emitState(gameId, room);
             notices.forEach(notify);
           } catch (error) {
-            ack({ ok: false, error: error.message });
+            ack({ ok: false, error: systemText(error.message, t) });
           }
         }).catch(fail);
       });

@@ -1,3 +1,4 @@
+import { tr } from '../mobile-utils.js';
 import { enableArtworkHover } from '../party/art-motion.js';
 import { button, makeBoard, node, tileFace } from './boards.js';
 import { icon, symbolNames } from './icons.js';
@@ -22,11 +23,11 @@ function toast(message) {
 
 function send(event, data = {}, done) {
   if (pending) return;
-  if (!socket.connected) return toast('Reconectando…');
+  if (!socket.connected) return toast(tr('Reconectando…'));
   pending = true;
   socket.timeout(6000).emit(event, { ...data, rev: state?.rev, round: state?.round, match: state?.match }, (error, reply) => {
     pending = false;
-    if (error || !reply?.ok) return toast(reply?.error || 'No se pudo completar la acción.');
+    if (error || !reply?.ok) return toast(reply?.error || tr('No se pudo completar la acción.'));
     done?.(reply);
   });
 }
@@ -72,7 +73,7 @@ mobile.bindResume(socket, 'resume', enter, reset, toast);
 socket.on('closed', reason => { reset(); toast(reason); });
 socket.on('disconnect', reason => {
   pending = false;
-  if (reason !== 'io client disconnect') toast('Conexión perdida. Reconectando…');
+  if (reason !== 'io client disconnect') toast(tr('Conexión perdida. Reconectando…'));
 });
 
 function canStart(s) {
@@ -81,22 +82,22 @@ function canStart(s) {
 
 function lobby(s) {
   const panel = node('section', undefined, 'game-panel chaos-setup');
-  panel.append(node('h2', 'La próxima partida'),
-    node('p', s.me === s.host ? 'Elige la duración y empieza. Puedes practicar en solitario.'
-      : 'El anfitrión elige cuánto dura la partida.'));
+  panel.append(node('h2', tr('La próxima partida')),
+    node('p', s.me === s.host ? tr('Elige la duración y empieza. Puedes practicar en solitario.')
+      : tr('El anfitrión elige cuánto dura la partida.')));
   if (s.me === s.host) {
     const mode = node('select');
-    mode.setAttribute('aria-label', 'Duración de la partida');
+    mode.setAttribute('aria-label', tr('Duración de la partida'));
     for (const minutes of durations) {
-      const option = node('option', minutes + ' minutos · ' + minutes * 5 + ' retos');
+      const option = node('option', minutes + tr(' minutos · ') + minutes * 5 + tr(' retos'));
       option.value = String(minutes);
       mode.append(option);
     }
     mode.value = String(selectedMinutes);
     mode.onchange = () => { selectedMinutes = Number(mode.value); };
-    const label = node('label', 'Duración');
+    const label = node('label', tr('Duración'));
     label.append(mode);
-    const start = button('Empezar partida', () => send('start', { minutes: selectedMinutes }), 'primary');
+    const start = button(tr('Empezar partida'), () => send('start', { minutes: selectedMinutes }), 'primary');
     start.id = 'chaos-start';
     start.disabled = !canStart(s);
     panel.append(label, start);
@@ -107,14 +108,14 @@ function lobby(s) {
 function elapsed() { return Math.floor(performance.now() + serverOffset - state.playAt); }
 
 const challengeKinds = {
-  stars: ['Trazo', '✦'], reactor: ['Ingenio', 'bolt'], sparks: ['Reflejos', 'firefly'], orbit: ['Precisión', '●'],
-  color: ['Reflejos', 'bolt'], odd: ['Observación', '◆'], dodge: ['Esquiva', 'ship'],
-  memory: ['Memoria', '✦'], zero: ['Precisión', 'clock'], opposite: ['Dirección', 'arrow'],
-  sort: ['Orden', '▲'], bar: ['Precisión', 'clock'], maze: ['Movimiento', 'door'],
-  freeze: ['Autocontrol', 'bolt'], math: ['Cálculo', '✚'], wire: ['Reflejos', 'cable'],
-  stack: ['Equilibrio', 'blocks'], catch: ['Atrapa', 'basket'], missing: ['Memoria', '☾'],
-  count: ['Observación', '✦'], parity: ['Cálculo', '✚'], pairs: ['Observación', '⬟'],
-  signal: ['Reflejos', '●'], pulse: ['Ritmo', '✦']
+  stars: [tr('Trazo'), '✦'], reactor: [tr('Ingenio'), 'bolt'], sparks: [tr('Reflejos'), 'firefly'], orbit: [tr('Precisión'), '●'],
+  color: [tr('Reflejos'), 'bolt'], odd: [tr('Observación'), '◆'], dodge: [tr('Esquiva'), 'ship'],
+  memory: [tr('Memoria'), '✦'], zero: [tr('Precisión'), 'clock'], opposite: [tr('Dirección'), 'arrow'],
+  sort: [tr('Orden'), '▲'], bar: [tr('Precisión'), 'clock'], maze: [tr('Movimiento'), 'door'],
+  freeze: [tr('Autocontrol'), 'bolt'], math: [tr('Cálculo'), '✚'], wire: [tr('Reflejos'), 'cable'],
+  stack: [tr('Equilibrio'), 'blocks'], catch: [tr('Atrapa'), 'basket'], missing: [tr('Memoria'), '☾'],
+  count: [tr('Observación'), '✦'], parity: [tr('Cálculo'), '✚'], pairs: [tr('Observación'), '⬟'],
+  signal: [tr('Reflejos'), '●'], pulse: [tr('Ritmo'), '✦']
 };
 
 function header(s) {
@@ -140,7 +141,7 @@ function activeRound(s) {
   const overlay = node('div', undefined, 'chaos-ready');
   const preview = node('strong');
   overlay.setAttribute('aria-hidden', 'true');
-  overlay.append(icon(challengeKinds[s.challenge][1]), node('span', 'Prepárate', 'chaos-caption'), preview);
+  overlay.append(icon(challengeKinds[s.challenge][1]), node('span', tr('Prepárate'), 'chaos-caption'), preview);
   const message = node('p', undefined, 'chaos-message');
   const trace = [];
   let sealed = s.submitted, inFlight = false, fault = '', retryAt = 0;
@@ -162,7 +163,7 @@ function activeRound(s) {
         inFlight = false;
         retryAt = performance.now() + 180;
       } else if (!result?.ok && !state.submitted) {
-        fault = result?.error || 'No se pudo registrar el reto.';
+        fault = result?.error || tr('No se pudo registrar el reto.');
       }
     });
   }
@@ -198,14 +199,14 @@ function activeRound(s) {
       if (preview.textContent !== prep) preview.textContent = prep;
     }
     const seconds = Math.ceil(Math.max(0, playMs - time) / 1000);
-    const countdown = ready ? 'En breve' : seconds + ' s';
+    const countdown = ready ? tr('En breve') : seconds + ' s';
     if (clock.textContent !== countdown) {
       clock.textContent = countdown;
       clock.classList.toggle('chaos-urgent', !ready && seconds <= 2);
     }
     fill.style.setProperty('--chaos-remaining', String(Math.max(0, 1 - Math.max(0, time) / playMs)));
-    const status = fault || (state.submitted ? 'Registrado · Esperando el resultado'
-      : sealed ? 'Confirmando…' : time > playMs ? 'Se acabó el tiempo' : '');
+    const status = fault || (state.submitted ? tr('Registrado · Esperando el resultado')
+      : sealed ? tr('Confirmando…') : time > playMs ? tr('Se acabó el tiempo') : '');
     if (message.textContent !== status) message.textContent = status;
     if (playing && !stopped()) board.frame?.(time);
     if (time < revealMs - introMs) frame = requestAnimationFrame(update);
@@ -236,20 +237,20 @@ function activeRound(s) {
 function resultNote(s) {
   const { challenge, card, solution, count } = s;
   if (typeof count === 'number') {
-    if (challenge === 'dodge') return 'Chatarra esquivada · ' + count + '/' + card.objects.length;
-    if (challenge === 'catch') return 'Estrellas atrapadas · ' + count + '/4 necesarias';
-    return 'Bloques con apoyo · ' + count + '/3';
+    if (challenge === 'dodge') return tr('Chatarra esquivada · ') + count + '/' + card.objects.length;
+    if (challenge === 'catch') return tr('Estrellas atrapadas · ') + count + '/4 necesarias';
+    return tr('Bloques con apoyo · ') + count + '/3';
   }
   if (challenge === 'wire' || challenge === 'color') {
-    return solution === undefined ? '' : 'Color correcto · ' + colors[solution].name;
+    return solution === undefined ? '' : tr('Color correcto · ') + colors[solution].name;
   }
   if (challenge === 'opposite') {
-    return 'Dirección correcta · ' + directions[(card.direction + 2) % 4];
+    return tr('Dirección correcta · ') + directions[(card.direction + 2) % 4];
   }
-  if (typeof solution === 'number' && challenge !== 'odd') return 'Respuesta correcta · ' + solution;
-  if (!s.attempted && !s.passed) return 'El tiempo terminó antes de registrar una respuesta.';
+  if (typeof solution === 'number' && challenge !== 'odd') return tr('Respuesta correcta · ') + solution;
+  if (!s.attempted && !s.passed) return tr('El tiempo terminó antes de registrar una respuesta.');
   if (!s.passed && (games[challenge].kind === 'timing' || challenge === 'pulse' || challenge === 'orbit')) {
-    return 'La pulsación quedó fuera de la zona de acierto.';
+    return tr('La pulsación quedó fuera de la zona de acierto.');
   }
   return '';
 }
@@ -258,24 +259,24 @@ function resultPreview(s) {
   const label = node('span', undefined, 'chaos-caption');
   let values;
   if (s.challenge === 'memory') {
-    label.textContent = 'Secuencia correcta';
+    label.textContent = tr('Secuencia correcta');
     values = s.card.sequence;
   }
   if (s.challenge === 'missing' && s.solution) {
-    label.textContent = 'El símbolo que faltaba';
+    label.textContent = tr('El símbolo que faltaba');
     values = [s.solution];
   }
   if (s.challenge === 'odd' && Number.isInteger(s.solution)) {
-    label.textContent = 'El símbolo distinto';
+    label.textContent = tr('El símbolo distinto');
     values = [s.card.options[s.solution]];
   }
   if (s.challenge === 'pairs') {
-    label.textContent = 'La pareja';
+    label.textContent = tr('La pareja');
     const match = s.card.options.find((value, i, all) => all.indexOf(value) !== i);
     values = [match, match];
   }
   if (s.challenge === 'sort') {
-    label.textContent = 'Orden correcto';
+    label.textContent = tr('Orden correcto');
     values = s.card.options.slice().sort((a, b) => a - b);
   }
   if (!values) return null;
@@ -300,7 +301,7 @@ function result(s) {
     mark.append(icon(s.passed ? 'check' : 'bolt'));
     const number = node('span', '+' + (s.points ?? (s.passed ? 100 : 0)), 'chaos-result-points');
     const info = node('div');
-    info.append(node('h2', s.passed ? '¡Reto superado!' : 'Reto fallido'));
+    info.append(node('h2', s.passed ? tr('¡Reto superado!') : tr('Reto fallido')));
     const note = resultNote(s);
     if (note) info.append(node('p', note));
     const breakdown = resultPreview(s);
@@ -308,17 +309,17 @@ function result(s) {
     panel.append(mark, info, number);
     const footer = node('div', undefined, 'chaos-result-footer');
     footer.append(node('span', 'Total · ' + (me?.score ?? 0) + ' pts'));
-    if (s.place) footer.append(node('span', s.place + '.º en terminar' + (s.tied ? ' · Empate' : ''), 'chaos-placement'));
-    if (me?.streak > 1) footer.append(node('span', 'Racha · ' + me.streak + ' seguidos', 'chaos-streak'));
-    footer.append(node('span', 'Preparando el siguiente reto…'));
+    if (s.place) footer.append(node('span', tr('Posición · ') + s.place + (s.tied ? tr(' · Empate') : ''), 'chaos-placement'));
+    if (me?.streak > 1) footer.append(node('span', tr('Racha · ') + me.streak + tr(' seguidos'), 'chaos-streak'));
+    footer.append(node('span', tr('Preparando el siguiente reto…')));
     panel.append(footer);
     return panel;
   }
   panel.classList.add('chaos-final');
-  panel.append(node('h2', 'Marcador final'));
+  panel.append(node('h2', tr('Marcador final')));
   const names = s.players.filter(p => s.champions.includes(p.id)).map(p => p.name);
-  const headline = s.players.length === 1 ? 'Tu puntuación'
-    : names.length === 1 ? 'Gana ' + names[0] : names.length ? 'Empate en cabeza' : 'Partida completada';
+  const headline = s.players.length === 1 ? tr('Tu puntuación')
+    : names.length === 1 ? tr('Gana ') + names[0] : names.length ? tr('Empate en cabeza') : tr('Partida completada');
   panel.append(node('p', headline));
   const table = node('ol', undefined, 'chaos-scores');
   [...s.players].sort((a, b) => b.score - a.score).forEach(p => {
@@ -326,7 +327,7 @@ function result(s) {
     if (s.champions.includes(p.id)) item.classList.add('chaos-champion');
     const detail = node('div', undefined, 'chaos-score-player');
     detail.append(node('strong', p.name));
-    if (p.bestStreak) detail.append(node('small', 'Mejor racha · ' + p.bestStreak));
+    if (p.bestStreak) detail.append(node('small', tr('Mejor racha · ') + p.bestStreak));
     item.append(mobile.avatar(p.profile || p), detail, node('b', p.score + ' pts'));
     table.append(item);
   });
@@ -338,9 +339,9 @@ function roster(s) {
   $('players').replaceChildren(...s.players.map(p => {
     const slot = node('li');
     const info = node('div');
-    info.append(node('strong', p.name + (p.id === s.me ? ' (tú)' : '')),
-      node('small', !p.online ? 'Sin conexión' : s.phase === 'lobby'
-        ? (p.id === s.host ? 'Anfitrión' : 'En sala') : p.score + ' pts'));
+    info.append(node('strong', p.name + (p.id === s.me ? tr(' (tú)') : '')),
+      node('small', !p.online ? tr('Sin conexión') : s.phase === 'lobby'
+        ? (p.id === s.host ? tr('Anfitrión') : tr('En sala')) : p.score + ' pts'));
     slot.append(mobile.avatar(p.profile || p), info);
     return slot;
   }));
@@ -363,20 +364,20 @@ function render(s) {
   if (code.textContent !== s.code) code.textContent = s.code;
   roster(s);
   const score = s.players.find(player => player.id === s.me)?.score ?? 0;
-  const status = s.phase === 'lobby' ? 'Preparad la mesa'
-    : s.matchClosed ? 'Partida cerrada' : 'Reto ' + s.round + ' de ' + s.rounds + ' · ' + score + ' pts';
+  const status = s.phase === 'lobby' ? tr('Preparad la mesa')
+    : s.matchClosed ? tr('Partida cerrada') : tr('Reto ') + s.round + tr(' de ') + s.rounds + ' · ' + score + ' pts';
   if ($('game-status').textContent !== status) $('game-status').textContent = status;
   if (key !== stageKey) {
     stageKey = key;
     stopFrame();
     roundView = null;
     $('scene').replaceChildren(s.phase === 'lobby' ? lobby(s)
-      : s.matchClosed ? node('p', 'Volved a la sala para jugar otra partida.', 'game-panel')
+      : s.matchClosed ? node('p', tr('Volved a la sala para jugar otra partida.'), 'game-panel')
       : s.phase === 'play' ? activeRound(s) : result(s));
     const controls = $('controls');
     controls.replaceChildren();
     if (s.phase === 'finished' && s.me === s.host) {
-      controls.append(button('Volver a la sala', () => send('reset'), 'primary'));
+      controls.append(button(tr('Volver a la sala'), () => send('reset'), 'primary'));
     }
     if (s.phase === 'play' && !s.matchClosed) {
       mobile.feedback('deal');

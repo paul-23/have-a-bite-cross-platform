@@ -1,3 +1,4 @@
+import { tr } from '../mobile-utils.js';
 import { cloneShowcase } from './art-motion.js';
 
 function node(tag, text, classes) {
@@ -19,11 +20,11 @@ function storyCard(s) {
   const title = node('h2');
   const [before, after] = s.headline.split('___');
   const gap = node('span', s.recap?.truth || '…', 'news-gap');
-  if (!s.recap) gap.setAttribute('aria-label', 'Respuesta por descubrir');
+  if (!s.recap) gap.setAttribute('aria-label', tr('Respuesta por descubrir'));
   title.append(before, gap, after);
-  card.append(cloneShowcase(), node('div', s.recap ? 'Hecho verificado' : 'Titular por completar', 'news-label'), title);
+  card.append(cloneShowcase(), node('div', s.recap ? tr('Hecho verificado') : tr('Titular por completar'), 'news-label'), title);
   if (s.recap) {
-    const source = node('a', 'Leer la fuente', 'news-source');
+    const source = node('a', tr('Leer la fuente'), 'news-source');
     const ns = 'http://www.w3.org/2000/svg';
     const icon = document.createElementNS(ns, 'svg');
     icon.setAttribute('viewBox', '0 0 16 16');
@@ -35,7 +36,7 @@ function storyCard(s) {
     source.href = s.recap.url;
     source.target = '_blank';
     source.rel = 'noopener noreferrer';
-    source.setAttribute('aria-label', 'Leer la fuente en ' + s.recap.source);
+    source.setAttribute('aria-label', tr('Leer la fuente en ') + s.recap.source);
     if (window.mobile.isNative) source.onclick = event => {
       event.preventDefault();
       void window.mobile.open(source.href).catch(() => { window.open(source.href, '_blank', 'noopener'); });
@@ -48,22 +49,22 @@ function storyCard(s) {
 function writePanel(s, lock) {
   const panel = node('section', undefined, 'game-panel news-response');
   if (s.committed.includes(s.me)) {
-    panel.append(node('h2', 'Respuesta enviada'), node('p', 'La votación se abre cuando responda el resto.'));
+    panel.append(node('h2', tr('Respuesta enviada')), node('p', tr('La votación se abre cuando responda el resto.')));
     return panel;
   }
-  panel.append(node('h2', 'Cuela tu versión'), node('p', 'Completa el titular con una mentira breve que suene creíble.'));
+  panel.append(node('h2', tr('Cuela tu versión')), node('p', tr('Completa el titular con una mentira breve que suene creíble.')));
   const form = node('form', undefined, 'news-form');
-  const label = node('label', 'Tu respuesta falsa');
+  const label = node('label', tr('Tu respuesta falsa'));
   const field = node('textarea');
   field.rows = 2;
   field.maxLength = 80;
   field.required = true;
-  field.placeholder = 'Invento, lugar, persona…';
+  field.placeholder = tr('Invento, lugar, persona…');
   label.append(field);
   const buttons = node('div', undefined, 'news-actions');
-  const confirm = node('button', 'Enviar respuesta', 'primary');
+  const confirm = node('button', tr('Enviar respuesta'), 'primary');
   confirm.type = 'submit';
-  buttons.append(confirm, newsButton('Pasar', () => lock(null)));
+  buttons.append(confirm, newsButton(tr('Pasar'), () => lock(null)));
   form.append(label, buttons);
   form.onsubmit = event => {
     event.preventDefault();
@@ -76,12 +77,12 @@ function writePanel(s, lock) {
 function votePanel(s, lock) {
   const panel = node('section', undefined, 'game-panel news-response');
   const done = s.committed.includes(s.me);
-  panel.append(node('h2', done ? 'Voto cerrado' : '¿Qué ocurrió de verdad?'));
+  panel.append(node('h2', done ? tr('Voto cerrado') : tr('¿Qué ocurrió de verdad?')));
   const options = node('ul', undefined, 'news-options');
   for (const [index, option] of s.options.entries()) {
     const row = node('li');
     const chosen = option.id === s.selected;
-    const label = option.own ? 'Tu respuesta' : chosen ? 'Tu voto' : '';
+    const label = option.own ? tr('Tu respuesta') : chosen ? tr('Tu voto') : '';
     const button = newsButton(undefined, () => lock(option.id), 'news-choice');
     button.disabled = option.own || done;
     if (chosen) button.classList.add('news-choice--selected');
@@ -91,24 +92,24 @@ function votePanel(s, lock) {
     options.append(row);
   }
   panel.append(options);
-  if (!done) panel.append(newsButton('Pasar sin votar', () => lock(null), 'news-pass'));
+  if (!done) panel.append(newsButton(tr('Pasar sin votar'), () => lock(null), 'news-pass'));
   return panel;
 }
 
 function recapPanel(s) {
   const panel = node('section', undefined, 'game-panel news-response');
   const points = s.recap.points[s.me];
-  panel.append(node('h2', 'Así votó la mesa'));
-  if (points) panel.append(node('p', 'Tu ronda · ' + (points.found + points.fooled) + ' puntos: '
-    + points.found + ' por acertar y ' + points.fooled + ' por engañar.'));
+  panel.append(node('h2', tr('Así votó la mesa')));
+  if (points) panel.append(node('p', tr('Tu ronda · ') + (points.found + points.fooled) + ' puntos: '
+    + points.found + tr(' por acertar y ') + points.fooled + tr(' por engañar.')));
   const list = node('ul', undefined, 'news-options news-tally');
   for (const option of s.recap.options) {
     const author = s.players.find(player => player.id === option.author);
-    const authorName = author?.id === s.me ? 'Tu respuesta' : author?.name;
+    const authorName = author?.id === s.me ? tr('Tu respuesta') : author?.name;
     const row = node('li', undefined, option.truth ? 'news-truth' : undefined);
     const title = node('div');
-    title.append(node('strong', option.text), node('small', option.truth ? 'Era verdad' : authorName || 'Señuelo de la redacción'));
-    row.append(title, node('span', option.votes + (option.votes === 1 ? ' voto' : ' votos')));
+    title.append(node('strong', option.text), node('small', option.truth ? tr('Era verdad') : authorName || tr('Señuelo de la redacción')));
+    row.append(title, node('span', option.votes + (option.votes === 1 ? tr(' voto') : tr(' votos'))));
     list.append(row);
   }
   panel.append(list);
@@ -117,15 +118,15 @@ function recapPanel(s) {
 
 function standings(s) {
   const panel = node('section', undefined, 'game-panel news-standings');
-  panel.append(node('h2', 'Marcador final'));
+  panel.append(node('h2', tr('Marcador final')));
   const winners = s.players.filter(player => s.winners.includes(player.id));
-  const names = new Intl.ListFormat('es').format(winners.map(player => player.name));
-  panel.append(node('p', winners.length === 0 ? 'La mesa se queda sin ganador.'
-    : winners.length === 1 ? names + ' gana la partida.' : names + ' comparten la victoria.'));
+  const names = new Intl.ListFormat(document.documentElement.lang).format(winners.map(player => player.name));
+  panel.append(node('p', winners.length === 0 ? tr('La mesa se queda sin ganador.')
+    : winners.length === 1 ? names + tr(' gana la partida.') : names + tr(' comparten la victoria.')));
   const list = node('ol', undefined, 'news-options news-tally');
   for (const player of [...s.players].sort((a, b) => b.score - a.score)) {
     const row = node('li', undefined, s.winners.includes(player.id) ? 'news-truth' : undefined);
-    row.append(node('strong', player.name), node('span', player.score + (player.score === 1 ? ' punto' : ' puntos')));
+    row.append(node('strong', player.name), node('span', player.score + (player.score === 1 ? tr(' punto') : tr(' puntos'))));
     list.append(row);
   }
   panel.append(list);

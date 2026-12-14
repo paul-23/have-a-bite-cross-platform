@@ -1,18 +1,19 @@
+const tr = window.habLocale.t;
 const $ = id => document.getElementById(id);
 const socket = window.mobile.connect();
 const names = {
-  organ: 'Órgano', virus: 'Virus', medicine: 'Medicina', transplant: 'Trasplante',
-  thief: 'Ladrón de órganos', contagion: 'Contagio', glove: 'Guante de látex', error: 'Error médico'
+  organ: tr('Órgano'), virus: 'Virus', medicine: tr('Medicina'), transplant: tr('Trasplante'),
+  thief: tr('Ladrón de órganos'), contagion: tr('Contagio'), glove: tr('Guante de látex'), error: tr('Error médico')
 };
 const treatments = {
-  transplant: 'Intercambia dos órganos de personas distintas. Los inmunes quedan protegidos.',
-  thief: 'Roba a un rival un órgano no inmune de un color que aún no tengas.',
-  contagion: 'Pasa tus virus a órganos limpios de los rivales y de color compatible.',
-  glove: 'Los rivales descartan su mano. Roban al llegar su turno y lo pierden.',
-  error: 'Intercambia tu cuerpo entero con el de un rival, incluidos los órganos inmunes.'
+  transplant: tr('Intercambia dos órganos de personas distintas. Los inmunes quedan protegidos.'),
+  thief: tr('Roba a un rival un órgano no inmune de un color que aún no tengas.'),
+  contagion: tr('Pasa tus virus a órganos limpios de los rivales y de color compatible.'),
+  glove: tr('Los rivales descartan su mano. Roban al llegar su turno y lo pierden.'),
+  error: tr('Intercambia tu cuerpo entero con el de un rival, incluidos los órganos inmunes.')
 };
-const organs = { red: 'Corazón', green: 'Estómago', blue: 'Cerebro', yellow: 'Hueso', wild: 'Multicolor' };
-const colors = { red: 'rojo', green: 'verde', blue: 'azul', yellow: 'amarillo', wild: 'multicolor' };
+const organs = { red: tr('Corazón'), green: tr('Estómago'), blue: tr('Cerebro'), yellow: tr('Hueso'), wild: tr('Multicolor') };
+const colors = { red: tr('rojo'), green: tr('verde'), blue: tr('azul'), yellow: tr('amarillo'), wild: tr('multicolor') };
 const svgNS = 'http://www.w3.org/2000/svg';
 let state, pending = false, session = window.mobile.savedRoom(), recent = new Set(), openTreatment = null;
 const selected = new Set(), handCards = new Map(), tableCards = new Map(), tablePlayers = new Map();
@@ -33,11 +34,11 @@ function toast(text) {
 }
 function request(event, data = {}, done) {
   if (pending) return;
-  if (!socket.connected) return toast('Reconectando…');
+  if (!socket.connected) return toast(tr('Reconectando…'));
   pending = true;
   socket.timeout(7000).emit(event, data, (error, result) => {
     pending = false;
-    if (error || !result?.ok) return toast(result?.error || 'Sin respuesta del servidor.');
+    if (error || !result?.ok) return toast(result?.error || tr('Sin respuesta del servidor.'));
     done?.(result);
   });
 }
@@ -65,7 +66,7 @@ function reset() {
   $('leave').hidden = true;
 }
 window.mobile.bindResume(socket, 'resume', enter, reset, toast);
-socket.on('disconnect', reason => { pending = false; if (reason !== 'io client disconnect') toast('Reconectando…'); });
+socket.on('disconnect', reason => { pending = false; if (reason !== 'io client disconnect') toast(tr('Reconectando…')); });
 socket.on('closed', message => { reset(); toast(message); });
 $('join-form').onsubmit = event => {
   event.preventDefault();
@@ -95,15 +96,20 @@ function organIcon(color, action = false) {
   svg.append(use);
   return svg;
 }
+function cardName({ type, color }) {
+  if (type === 'organ') return organs[color];
+  if (!['virus', 'medicine'].includes(type) || !colors[color]) return names[type];
+  const adjective = colors[color];
+  if (document.documentElement.lang === 'en') {
+    return adjective[0].toUpperCase() + adjective.slice(1) + ' ' + names[type].toLowerCase();
+  }
+  return names[type] + ' ' + (type === 'medicine' ? adjective.replace(/o$/, 'a') : adjective);
+}
 function card(data, button = false) {
   const node = el(button ? 'button' : 'div', 'card ' + data.color);
   if (button) node.type = 'button';
-  const type = data.type === 'organ' ? organs[data.color] : names[data.type];
-  const color = colors[data.color];
-  const description = ['virus', 'medicine'].includes(data.type) && color
-    ? type + ' ' + (data.type === 'medicine' && color.endsWith('o') ? color.slice(0, -1) + 'a' : color)
-    : type;
-  const category = { organ: 'Órgano', virus: 'Ataque', medicine: 'Medicina' }[data.type] || 'Tratamiento';
+  const description = cardName(data);
+  const category = { organ: tr('Órgano'), virus: tr('Ataque'), medicine: tr('Medicina') }[data.type] || tr('Tratamiento');
   node.append(el('small', '', category),
     data.type === 'organ' ? organIcon(data.color) : organIcon(data.type, true),
     el('b', '', description));
@@ -111,10 +117,10 @@ function card(data, button = false) {
   if (data.layers?.length) {
     const layer = data.layers[0], infected = layer.type === 'virus';
     const immune = data.layers.length === 2;
-    const label = infected ? 'Infectado' : immune ? 'Inmune' : 'Vacunado';
+    const label = infected ? tr('Infectado') : immune ? tr('Inmune') : tr('Vacunado');
     node.classList.add(infected ? 'infected' : immune ? 'immune' : 'vaccinated');
     const badge = el('span', 'layer ' + layer.color, (infected ? '✳ ' : '✚ ') + label);
-    badge.title = names[layer.type] + ' ' + colors[layer.color];
+    badge.title = cardName(layer);
     node.append(badge);
   }
   return node;
@@ -151,7 +157,7 @@ function treatmentCard(data, front) {
     front.inert = open;
     back.setAttribute('aria-hidden', String(!open));
     info.setAttribute('aria-expanded', String(open));
-    info.setAttribute('aria-label', (open ? 'Ocultar efecto de ' : 'Ver efecto de ') + names[data.type]);
+    info.setAttribute('aria-label', (open ? tr('Ocultar efecto de ') : tr('Ver efecto de ')) + names[data.type]);
     path.setAttribute('d', open ? 'M4.6 4.6l6.8 6.8m0-6.8-6.8 6.8' : 'M8 7v5m0-8v.1');
   }
 
@@ -172,7 +178,7 @@ function playerName(player) {
 function reference(ref) {
   const player = state.players.find(p => p.id === ref.player);
   const organ = player?.body.find(item => item.id === ref.organ);
-  if (!organ) return el('span', '', player?.name || 'Jugador');
+  if (!organ) return el('span', '', player?.name || tr('Jugador'));
   const badge = el('span', 'target-organ ' + organ.color);
   badge.append(organIcon(organ.color), el('span', '', playerName(player) + ' · ' + organs[organ.color]));
   return badge;
@@ -193,7 +199,7 @@ function targetButton(type, option, index, cardId) {
       button.append(row);
       refs.push(move.from, move.to.organ);
     }
-    button.prepend(el('strong', '', 'Transferir infección'));
+    button.prepend(el('strong', '', tr('Transferir infección')));
   } else if (option.a) {
     const row = el('span', 'target-row');
     row.append(reference(option.a));
@@ -202,14 +208,14 @@ function targetButton(type, option, index, cardId) {
       row.append(el('span', '', '↔'), reference(option.b));
       refs.push(option.b.organ);
     }
-    const action = { virus: 'Aplicar virus', medicine: 'Aplicar medicina', transplant: 'Intercambiar órganos', thief: 'Robar órgano' }[type];
+    const action = { virus: tr('Aplicar virus'), medicine: tr('Aplicar medicina'), transplant: tr('Intercambiar órganos'), thief: tr('Robar órgano') }[type];
     button.append(el('strong', '', action), row);
   } else if (type === 'error') {
     const from = state.players.find(p => p.id === state.me);
     const to = state.players.find(p => p.id === option.player);
     players.push(from.id, to.id);
-    button.append(el('strong', '', 'Intercambiar cuerpos completos'),
-      el('small', 'target-note', 'Incluye los órganos inmunes'));
+    button.append(el('strong', '', tr('Intercambiar cuerpos completos')),
+      el('small', 'target-note', tr('Incluye los órganos inmunes')));
     const row = el('span', 'target-row');
     for (const [index, player] of [from, to].entries()) {
       if (index) row.append(el('span', '', '↔'));
@@ -220,7 +226,7 @@ function targetButton(type, option, index, cardId) {
     }
     button.append(row);
   } else {
-    button.textContent = option.label;
+    button.textContent = tr(option.label);
   }
   const highlight = () => markTargets(refs, players);
   button.addEventListener('focus', highlight);
@@ -244,10 +250,10 @@ function renderSelection() {
   const options = state.options[id] || [];
   const type = state.hand.find(item => item.id === id)?.type;
   if (!options.length) {
-    $('choices').append(el('p', '', 'No hay objetivos válidos. Puedes descartar esta carta.'));
+    $('choices').append(el('p', '', tr('No hay objetivos válidos. Puedes descartar esta carta.')));
     if (['virus', 'medicine', 'thief', 'transplant', 'contagion'].includes(type)
       && state.players.some(player => player.body.some(organ => organ.layers.length >= 2))) {
-      $('choices').append(el('p', 'target-note', 'Los órganos inmunes están protegidos frente a esta carta.'));
+      $('choices').append(el('p', 'target-note', tr('Los órganos inmunes están protegidos frente a esta carta.')));
     }
   }
   options.forEach((option, index) => $('choices').append(targetButton(type, option, index, id)));
@@ -257,15 +263,15 @@ function render() {
   const turn = state.players.find(p => p.id === state.turn);
   const active = state.phase === 'play' && state.turn === state.me;
   const log = state.log?.replace(/ha jugado (\w+)/u, (text, type) =>
-    names[type] ? 'ha jugado ' + names[type].toLowerCase() : text);
+    names[type] ? tr('ha jugado ') + names[type].toLowerCase() : text);
   $('status').textContent = state.phase === 'lobby'
-    ? 'Esperando jugadores · ' + state.players.length + '/6'
-    : state.matchClosed ? 'Partida cerrada antes de terminar.' : state.phase === 'finished'
-      ? '🏆 ' + state.players.filter(p => state.winners.includes(p.id)).map(playerName).join(' y ') + ' gana la partida'
-      : (active ? '¡Tu turno!' : 'Turno de ' + turn?.name) + ' · ' + log + ' · Mazo: ' + state.deck;
+    ? tr('Esperando jugadores · ') + state.players.length + '/6'
+    : state.matchClosed ? tr('Partida cerrada antes de terminar.') : state.phase === 'finished'
+      ? '🏆 ' + state.players.filter(p => state.winners.includes(p.id)).map(playerName).join(tr(' y ')) + tr(' gana la partida')
+      : (active ? tr('¡Tu turno!') : tr('Turno de ') + turn?.name) + ' · ' + log + tr(' · Mazo: ') + state.deck;
   $('start').hidden = state.host !== state.me || state.phase === 'play';
   $('start').disabled = state.players.length < 2;
-  $('start').textContent = state.phase === 'finished' ? 'Volver a jugar' : 'Empezar partida';
+  $('start').textContent = state.phase === 'finished' ? tr('Volver a jugar') : tr('Empezar partida');
   const table = document.createDocumentFragment();
   tableCards.clear();
   tablePlayers.clear();
@@ -275,9 +281,9 @@ function render() {
     const header = el('div', 'playerhead');
     const heading = el('h3', 'virus-player-name');
     if (player.profile) heading.append(window.mobile.avatar(player.profile));
-    heading.append(document.createTextNode(player.name + (player.id === state.me ? ' (tú)' : '')));
+    heading.append(document.createTextNode(player.name + (player.id === state.me ? tr(' (tú)') : '')));
     header.append(heading,
-      el('span', '', player.online ? player.healthy + '/4 sanos · ' + player.count + ' cartas' : 'Desconectado'));
+      el('span', '', player.online ? player.healthy + tr('/4 sanos · ') + player.count + tr(' cartas') : tr('Desconectado')));
     const body = el('div', 'body');
     for (const organ of player.body) {
       const organCard = card(organ);
@@ -285,7 +291,7 @@ function render() {
       tableCards.set(organ.id, organCard);
       body.append(organCard);
     }
-    if (!player.body.length) body.append(el('small', '', 'Sin órganos'));
+    if (!player.body.length) body.append(el('small', '', tr('Sin órganos')));
     node.append(header, body);
     table.append(node);
   }

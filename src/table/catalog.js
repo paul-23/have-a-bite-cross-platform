@@ -1,3 +1,4 @@
+import { tr } from '../mobile-utils.js';
 export const tableCatalog = {
   motitas: {
     title: 'Motitas', mark: '✸', players: '2–6 jugadores', genre: '5–10 minutos',
@@ -29,10 +30,10 @@ export const tableCatalog = {
 };
 
 export const tableIds = Object.keys(tableCatalog);
-export const families = ['Nube', 'Brizna', 'Chispa'];
-export const runes = ['Faro', 'Cometa', 'Marea', 'Hoja', 'Órbita', 'Corona', 'Trébol', 'Cristal', 'Rayo', 'Portal'];
+export const families = [tr('Nube'), tr('Brizna'), tr('Chispa')];
+export const runes = [tr('Faro'), tr('Cometa'), tr('Marea'), tr('Hoja'), 'Órbita', tr('Corona'), tr('Trébol'), tr('Cristal'), tr('Rayo'), 'Portal'];
 export const spectrum = [
-  'Granate', 'Ámbar', 'Oro', 'Jade', 'Cian', 'Añil', 'Orquídea'
+  tr('Granate'), tr('Ámbar'), tr('Oro'), 'Jade', tr('Cian'), tr('Añil'), tr('Orquídea')
 ];
 
 export function prismBonus(color, highlight, power) {

@@ -422,3 +422,21 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
   #platform-dialog, #platform-dialog button, .account-tab-marker, .platform-recovery .recovery-card, .preference-row input, .preference-row input::before { transition: none; }
   #platform-dialog button:active:not(:disabled), .platform-recovery .recovery-card:hover { transform: none; }
 }
+
+.language-row { flex-wrap: wrap; }
+.language-row + h3 { margin-top: 18px; }
+.language-row select {
+  flex: 1 1 160px;
+  min-width: 0;
+  max-width: 100%;
+  color-scheme: dark;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #282834;
+  border: 1px solid var(--account-border);
+  cursor: pointer;
+}
+.language-row select:focus-visible { outline: 2px solid var(--account-accent); outline-offset: 3px; }
