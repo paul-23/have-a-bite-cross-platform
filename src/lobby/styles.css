@@ -641,3 +641,9 @@ body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
 .game.motitas { --accent: #f5cda2; --party-art: #935e77; --party-shadow: #4b394e; }
 .game.totem-relampago { --accent: #b2f9dc; --party-art: #4b7f91; --party-shadow: #303151; }
 .game.espectro-7 { --accent: #e0b0fc; --party-art: #6964a3; --party-shadow: #342743; }
+
+/* Pie de página con la información legal (AUDITORIA.md L-10). */
+.site-footer { margin: 40px auto 0; padding: 22px 18px calc(28px + env(safe-area-inset-bottom)); border-top: 1px solid #ffffff1f; text-align: center; }
+.site-footer nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; }
+.site-footer a { color: #b9b4c7; font-size: .88rem; text-decoration: none; }
+.site-footer a:hover, .site-footer a:focus-visible { color: #f4f1fa; text-decoration: underline; }
