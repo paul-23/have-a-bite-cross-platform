@@ -3,7 +3,7 @@ import { node, figure } from '../table/elements.js';
 import { cats, catCard, emblem, portrait } from './cats.js';
 
 const paw = '<g fill="currentColor"><circle cx="25" cy="45" r="10"/><circle cx="44" cy="27" r="10"/><circle cx="73" cy="27" r="10"/><circle cx="94" cy="45" r="10"/><path d="M37 62Q60 28 82 62C106 92 81 99 68 93Q60 90 50 93C31 101 15 85 37 62"/></g>';
-const cross = '<path d="m38 38 44 44m0-44L38 82" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>';
+const cross = '<g stroke="currentColor" stroke-width="10" stroke-linecap="round"><path d="M37 37 83 83"/><path d="M83 37 37 83"/></g>';
 const heart = '<path d="M60 106 18 65C-13 30 33-5 60 27C87-5 133 30 102 65Z" fill="currentColor"/>';
 export function button(text, onClick, classes) {
   const b = node('button', text, classes);
@@ -21,6 +21,7 @@ function blocked(a, b, n, regions) {
 export function makeBoard(initial, send, storage, feedback) {
   let s = initial, focus = -1, pointer, tap;
   const { n, regions } = initial;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const key = 'michi-notes:' + s.code;
   const stamp = [s.me, s.match, s.round].join(':');
   let saved;
@@ -33,6 +34,8 @@ export function makeBoard(initial, send, storage, feedback) {
   const hud = node('div', undefined, 'mc-hud');
   const progress = node('strong');
   const lives = node('span', undefined, 'mc-lives');
+  const hearts = [0, 1, 2].map(() => figure(heart));
+  lives.append(...hearts);
   const clock = node('strong', undefined, 'mc-clock');
   hud.append(lives, progress, clock);
   const grid = node('div', undefined, 'mc-grid');
@@ -135,7 +138,7 @@ export function makeBoard(initial, send, storage, feedback) {
     tap = null;
     if (!editable(i)) return;
     if (s.found.some(c => blocked(i, c, n, regions))) {
-      cells[i].animate?.([{ opacity: .35 }, { opacity: 1 }], 240);
+      if (!reduced.matches) cells[i].animate?.([{ opacity: .35 }, { opacity: 1 }], 240);
       return;
     }
     send('guess', { cell: i });
@@ -198,14 +201,19 @@ export function makeBoard(initial, send, storage, feedback) {
       : s.misses.includes(i) ? 'miss' : marks.has(i) ? 'cross'
         : s.found.some(c => blocked(i, c, n, regions)) ? 'excluded' : 'empty';
     b.classList.toggle('dim', focus !== -1 && zone !== focus);
-    if (b.dataset.kind === kind) return;
+    const previous = b.dataset.kind;
+    if (previous === kind) return;
     b.dataset.kind = kind;
+    if (previous === 'cross' && !reduced.matches && (kind === 'empty' || kind === 'excluded')) {
+      b.animate?.([{ filter: 'brightness(1.34)' }, { filter: 'brightness(1)' }], 165);
+    }
     const mark = b.lastElementChild;
     const labels = { found: tr('Encontrado'), answer: tr('Solución'), miss: tr('Fallo'), cross: tr('Marcada'),
       excluded: tr('Descartada'), empty: tr('Sin marcar') };
     b.setAttribute('aria-label', String.fromCharCode(65 + i%n) + (1 + Math.floor(i/n)) + ' · ' + cats[id][0] + ' · ' + labels[kind]);
     if (kind === 'found' || kind === 'answer') {
       const cat = figure(portrait(id));
+      cat.style.setProperty('--step', ((i % n + Math.floor(i / n)) * 10) + 'ms');
       cat.setAttribute('viewBox', '0 0 100 100');
       mark.replaceChildren(cat);
     } else if (kind === 'miss' || kind === 'cross') mark.replaceChildren(figure(cross));
@@ -234,11 +242,12 @@ export function makeBoard(initial, send, storage, feedback) {
       save();
     }
     progress.textContent = s.found.length + ' / ' + n + tr(' gatos');
-    lives.replaceChildren(...[0, 1, 2].map(i => {
-      const icon = figure(heart);
-      if (i >= 3 - s.misses.length) icon.classList.add('lost');
-      return icon;
-    }));
+    hearts.forEach((heart, i) => heart.classList.toggle('lost', i >= 3 - s.misses.length));
+    if (gained && !reduced.matches) {
+      progress.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.14)', color: '#ffcb91' },
+        { transform: 'scale(1)' }], 360);
+      if (s.found.length === n) grid.classList.add('mc-complete');
+    }
     lives.setAttribute('aria-label', 3 - s.misses.length + tr(' vidas'));
     if (zoomed && !active()) setZoom(false);
     tools.hidden = !active();

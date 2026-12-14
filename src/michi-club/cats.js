@@ -20,44 +20,74 @@ export function emblem(id) {
   return '<path d="' + cats[id][5] + '"/>';
 }
 
-export function portrait(id) {
+// Shading is built into the SVG so it also renders in previews, without a
+// 3D canvas per square. Each instance has its own paint servers.
+export function portrait(id, scope = 'tile') {
   const [, accent, fur, patch, eyes] = cats[id];
+  const prefix = 'mc-' + scope + '-' + id + '-';
   const ink = '#39263b';
   const dark = [1, 6, 9, 11].includes(id);
-  const chin = dark && id === 1 ? '#676179' : '#fff8e9';
+  const chin = id === 1 ? '#857c91' : '#fff4df';
   const stripes = [0, 4, 5, 9, 12].includes(id);
   const mask = [2, 3, 7, 10, 13].includes(id);
-  const face = 'M15 46Q10 10 18 9Q24 6 42 23Q50 21 59 23Q76 5 83 9Q90 12 85 46Q96 66 81 80Q71 90 50 90Q24 90 15 77Q5 64 15 46Z';
-  const eye = (x, right) => (id === 3 || (id === 2 && right))
-    ? '<path d="M' + (x-7) + ' 56q7-11 14 0" stroke="' + ink + '" stroke-width="4" fill="none" stroke-linecap="round"/>'
-    : `<g transform="translate(${x} 53)">
-       <ellipse rx="7.6" ry="9" fill="${eyes}"/>
-       ${dark ? '<ellipse rx="4" ry="7" fill="#231931"/>' : ''}
-       <circle cx="-2" cy="-3.6" r="2.6" fill="white"/><circle cx="2" cy="3" r="1.1" fill="#fff" opacity=".8"/>
-       </g>`;
-  return `<g stroke-linecap="round" stroke-linejoin="round">
-    <path d="${face}" stroke="${ink}" stroke-width="4.3" fill="${fur}"/>
-    ${mask ? `<path fill="${patch}" d="M17 42Q13 11 20 11L41 26Q47 43 29 44Z"/>` : ''}
-    ${[2, 7, 10].includes(id) ? '<path d="M60 26Q79 7 82 12Q87 21 82 45Q76 64 61 47Q54 41 60 26Z" fill="#635261"/>' : ''}
-    <path fill="#fb98a4" d="M21 34 20 17Q26 20 33 28ZM67 28 80 17 79 34Z"/>
-    ${stripes ? `<path fill="${patch}" d="M37 26Q39 40 44 38L43 25ZM47 24Q51 49 55 24ZM59 25 57 38Q62 39 65 27ZM13 54 24 59 13 61ZM15 67 25 65 17 72ZM86 53 76 58 87 60ZM85 67 76 65 83 72Z"/>` : ''}
-    ${id === 1 ? '<path d="M57 30A7 7 0 1 1 46 25Q46 35 57 30Z" fill="#ffdf91"/>' : ''}
-    ${[6, 11].includes(id) ? '<path fill="#fff6ea" d="M49 32Q53 59 70 72Q68 86 50 88Q31 87 29 71Q44 57 49 32"/>' : ''}
-    <path d="M31 71Q33 60 50 61Q71 59 70 73Q62 86 50 85Q36 85 31 71Z" fill="${chin}"/>
-    <path d="M22 64h7m42 0h7" stroke="#fd899a" stroke-width="5" opacity=".83"/>
-    <g class="michi-eyes">${eye(33, false)}${eye(67, true)}</g>
-    <path d="M46 63Q45 60 50 60T54 63L50 67Z" fill="#713747"/>
-    <path d="M50 66q-5 8-10 2m10-2q5 8 10 2" fill="none" stroke="${ink}" stroke-width="2.7"/>
-    <path d="M21 62 4 59m17 9L5 72m74-10 17-3M79 68l16 4" stroke="${ink}" stroke-width="2.7"/>
-    <g fill="${chin}" stroke="${ink}" stroke-width="3">
-      <rect x="17" y="77" width="21" height="16" rx="8"/><rect x="62" y="77" width="21" height="16" rx="8"/>
+  const face = 'M14 43Q9 12 17 8Q23 4 41 21Q50 19 59 21Q76 4 83 8Q91 13 86 43C105 81 72 91 50 91S-5 81 14 43Z';
+  const paint = name => 'url(#' + prefix + name + ')';
+  const gradient = (name, stops) => `<radialGradient id="${prefix + name}" cx="38%" cy="28%" r="74%">
+    ${stops.map(([offset, color, opacity = 1]) => `<stop offset="${offset}" stop-color="${color}" stop-opacity="${opacity}"/>`).join('')}
+  </radialGradient>`;
+  function eye(x, right) {
+    if (id === 3 || (id === 2 && right)) {
+      return `<path d="M${x-8} 55q8-11 16 0" stroke="${ink}" stroke-width="4.3" fill="none"/>`;
+    }
+    return `<g transform="translate(${x} 51)">
+      <ellipse cy="1.5" rx="9" ry="11" fill="white" opacity=".39"/>
+      <ellipse rx="9" ry="10.6" fill="${dark ? eyes : ink}"/>
+      <ellipse cy="1" rx="7.5" ry="8.8" fill="${paint('iris')}"/>
+      <g class="mc-gaze">
+        <ellipse cy="-.9" rx="5.9" ry="7.6" fill="#22192e"/>
+        <circle cx="-2.9" cy="-4" r="3.1" fill="#fff"/><circle cx="2.8" cy="2.3" r="1.35" fill="#fff"/>
+      </g>
+    </g>`;
+  }
+  return `<g class="mc-kitten" style="--mc-delay:-${(id * 1.37).toFixed(2)}s" stroke-linecap="round" stroke-linejoin="round">
+    <defs>
+      ${gradient('coat', [[0,'#fff7dd',.38],[.47,'#ffffff',.03],[.72,'#502541',.03],[.96,'#3b1636',.4],[1,'#29132c',.48]])}
+      ${gradient('iris', [[0,'#181324'],[.61,eyes],[1,accent]])}
+      ${gradient('paw', [[0,'#ffffff'],[.5,chin],[1,'#ca9d9a']])}
+      ${gradient('rose', [[0,'#ffb4ba'],[1,'#e2607d']])}
+      ${gradient('bell', [[0,'#fff'],[.3,accent],[1,'#925062']])}
+    </defs>
+    <ellipse cx="50" cy="91" rx="39" ry="6" fill="#33132e" opacity=".19"/>
+    <g class="mc-head">
+      <path d="${face}" stroke="${ink}" stroke-width="3.6" fill="${fur}"/>
+      ${mask ? `<path fill="${patch}" d="M16 42Q12 11 19 10L41 23Q47 43 29 44Z"/>` : ''}
+      ${[2,7,10].includes(id) ? '<path d="M60 23Q79 7 82 12Q87 21 82 45Q76 64 61 47Q54 41 60 23Z" fill="#635261"/>' : ''}
+      <path fill="${paint('rose')}" stroke="#87405a" stroke-width="1.5" d="M21 36 19 16Q26 18 34 28ZM66 28Q76 17 81 16L79 36Z"/>
+      <path d="M17 16q0-12 17 3M66 21q15-15 17-6" fill="none" stroke="#fff" opacity=".52" stroke-width="2.4"/>
+      ${stripes ? `<path fill="${patch}" d="M37 24Q39 40 44 36L43 22ZM47 22Q51 49 55 22ZM59 23 57 36Q62 37 65 25ZM12 51 24 56 11 59ZM14 65 25 63 17 70ZM88 51 76 56 89 59ZM86 65 76 63 83 70Z"/>` : ''}
+      ${id === 1 ? '<path d="M57 30A7 7 0 1 1 46 25Q46 35 57 30Z" fill="#ffdf91"/>' : ''}
+      ${[6,11].includes(id) ? '<path fill="#fff6ea" d="M49 32Q53 59 70 72Q68 86 50 88Q31 87 29 71Q44 57 49 32"/>' : ''}
+      <path d="${face}" fill="${paint('coat')}"/>
+      <path d="M26 36Q42 21 62 26" stroke="#fff" stroke-width="3" opacity=".31" fill="none"/>
+      <g class="mc-expression">
+        <ellipse cx="50" cy="71" rx="19" ry="11" fill="${paint('paw')}" opacity=".94"/>
+        <path d="M19 63h6m50 0h6" stroke="#ff8499" stroke-width="5.3" opacity=".8"/>
+        <g class="michi-eyes">${eye(32,false)}${eye(68,true)}</g>
+        <path d="M50 67q-5 8-10 2m10-2q5 8 10 2" fill="none" stroke="${ink}" stroke-width="2.6"/>
+        <path d="M45 62C44 58 56 58 55 62Q50 70 45 62" fill="#7a3652"/>
+        <path d="M47 61h3" stroke="#ffc2ce" stroke-width="1.5"/>
+      </g>
+      <path d="M21 63 4 60m17 9L5 73m74-10 17-3M79 69l16 4" stroke="${ink}" stroke-width="2.3"/>
+    </g>
+    <g fill="${paint('paw')}" stroke="${ink}" stroke-width="2.7">
+      <rect x="16" y="77" width="23" height="17" rx="8.5"/><rect x="61" y="77" width="23" height="17" rx="8.5"/>
     </g>
     <path d="M24 89v3m6-3v3m40-3v3m6-3v3" stroke="#a4797a" stroke-width="2"/>
-    <circle cx="50" cy="88" r="6" fill="${accent}" stroke="${ink}" stroke-width="2.7"/>
+    <circle cx="50" cy="87" r="6.6" fill="${paint('bell')}" stroke="${ink}" stroke-width="2.2"/>
   </g>`.replace(/>\s+</g, '><');
 }
 
-export function catCard(id) {
+export function catCard(id, scope = 'deck') {
   const [name, face] = cats[id];
   return `<rect x="1" y="5" width="108" height="143" rx="13" fill="#17112f" opacity=".32"/>
     <rect x="1" y="1" width="108" height="142" rx="13" fill="${face}" stroke="#fff5df" stroke-width="3"/>
@@ -65,6 +95,6 @@ export function catCard(id) {
     <circle cx="55" cy="71" r="40" fill="#fff9ee" opacity=".46"/>
     <g transform="translate(18 18) scale(.66)" fill="#523143">${emblem(id)}</g>
     <g transform="translate(92 18) scale(.66)" fill="#523143">${emblem(id)}</g>
-    <g transform="translate(5 20)">${portrait(id)}</g>
+    <g transform="translate(5 20)">${portrait(id, scope)}</g>
     <text x="55" y="127" font-family="system-ui,sans-serif" font-weight="900" font-size="13" text-anchor="middle" fill="#3c2a38" letter-spacing="1">${name.toUpperCase()}</text>`;
 }

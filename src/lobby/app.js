@@ -272,13 +272,6 @@ if (client) {
       refreshVisibleInbox();
       if (notice.type === 'finish') discardPane('activity');
       if (notice.type === 'friend_request') discardPane('friends');
-      if (mobile.relayNotice(notice)) return;
-      mobile.feedback('notice');
-      const live = $('platform-live');
-      live.textContent = noticeText(notice.text, window.habLocale.t);
-      live.hidden = false;
-      clearTimeout(connectInbox.timer);
-      connectInbox.timer = setTimeout(() => { live.hidden = true; }, 5000);
     });
     socket.connect();
   }
@@ -533,7 +526,6 @@ if (client) {
       account = null; inbox = []; accountRooms = [];
       client.set('profile', null);
       client.set('push', null);
-      $('platform-live').hidden = true;
       updateHeader();
       showCount();
       if (deviceCode) await claimDevice();
@@ -1092,6 +1084,7 @@ if (client) {
   } catch { /* Session storage is optional. */ }
   updateHeader();
   const refreshRecovery = () => {
+    if (!dialog.open) discardPane('activity');
     showRecovery();
     void loadProfile().catch(() => {});
   };

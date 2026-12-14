@@ -694,3 +694,52 @@ test('Michi Club guarda intentos privados y clasifica niveles y diarios sin acep
   assert.deepEqual(ranks.map(r => [r.name, r.level, r.attempts, r.daily]),
     [['Pau', 2, 3, 1], ['Ana', 1, 1, 0]]);
 });
+
+test('Los avisos automáticos esperan a que no quede ninguna ventana visible, pero las solicitudes se conservan', async t => {
+  const { default: webPush } = await import('web-push');
+  const keys = webPush.generateVAPIDKeys();
+  const env = { VAPID_PUBLIC_KEY: keys.publicKey, VAPID_PRIVATE_KEY: keys.privateKey, VAPID_SUBJECT: 'mailto:avisos@example.com' };
+  const sent = [];
+  t.mock.method(webPush, 'sendNotification', async (_, json) => { sent.push(JSON.parse(json)); });
+  for (const [k,v] of Object.entries(env)) {
+    const old = process.env[k];
+    process.env[k] = v;
+    t.after(() => { if (old === undefined) delete process.env[k]; else process.env[k] = old; });
+  }
+  const f = await fixture(t);
+  const a = await profile(f, 'Pau'), b = await profile(f, 'Eva');
+  const endpoint = 'https://web.push.apple.com/foreground';
+  await f.api('/subscriptions', 'POST', { kind: 'web', subscription: {
+    endpoint, keys: { p256dh: 'a'.repeat(87), auth: 'b'.repeat(22) }
+  } }, b.token, 204);
+  const one = await f.peer('platform', b);
+  const two = await f.peer('platform', b);
+  await action(one, 'foreground', true);
+  await action(two, 'foreground', true);
+  await action(one, 'foreground', false);
+  await acceptFriend(f, a, b);
+  const host = await f.peer('michi-club', a);
+  const friend = await f.peer('michi-club', b);
+  const room = await action(host, 'create', { name: a.name });
+  await action(host, 'inviteFriend', { friend: b.id });
+  const inbox = () => f.api('/notifications', 'GET', undefined, b.token);
+  assert.deepEqual((await inbox()).map(n => n.type), ['invite']);
+  await action(friend, 'join', { name: b.name, code: room.code });
+  await action(host, 'start', { rev: 0 });
+  assert.deepEqual(await inbox(), []);
+  assert.equal(sent.length, 0);
+  // A deliberate diagnostic is still available from the settings panel.
+  await f.api('/subscriptions/test', 'POST', { kind: 'web', endpoint }, b.token, 204);
+  assert.equal(sent.length, 1);
+  await action(two, 'foreground', false);
+  await action(host, 'leave');
+  for (let i = 0; i < 50 && sent.length < 2; i++) await delay(10);
+  assert.equal(sent.length, 2);
+  assert.equal((await inbox())[0].type, 'finish');
+  await action(one, 'foreground', true);
+  one.disconnect();
+  const other = await profile(f, 'Roc');
+  await f.api('/friends', 'POST', { code: b.id }, other.token, 204);
+  for (let i = 0; i < 50 && sent.length < 3; i++) await delay(10);
+  assert.equal(sent.length, 3);
+});

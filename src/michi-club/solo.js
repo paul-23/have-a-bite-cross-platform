@@ -32,7 +32,7 @@ export function soloMenu(socket, toast, play, sizes) {
     const { level, levels, daily, special } = info;
     const total = levels.reduce((sum, r) => sum + (r.points || 0), 0);
     const campaign = button(undefined, () => launch('level'), 'primary mc-campaign');
-    campaign.append(icon('levels'), node('strong', levelLabel(level) + ' · ' + dimensions(info.size)), node('span', tr('Jugar')));
+    campaign.append(icon('levels'), node('strong', tr('Jugar')), node('span', levelLabel(level) + ' · ' + dimensions(info.size)));
     const dailyButton = button(undefined, () => special?.points ? records('daily') : launch('daily'), 'mc-daily');
     dailyButton.append(icon('daily'), node('strong', tr('Reto diario')),
       node('span', special?.points ? '✓ ' + special.points + ' pts' : dimensions(daily.size)));

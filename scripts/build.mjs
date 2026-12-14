@@ -108,7 +108,8 @@ for (const id of partyIds) {
     rulesHtml: Array.isArray(entry.rules)
       ? entry.rules.map(([title, detail]) => '<p><strong>' + escape(title) + '</strong>' + escape(detail) + '</p>').join('')
       : '<p>' + escape(entry.rules) + '</p>',
-    navTitle: gameTitleMarkup(entry.title), heroTitle: title, heroArt: partyArt(id, '../party/'),
+    navTitle: gameTitleMarkup(entry.title), heroTitle: title, heroArt: partyArt(id, '../party/', 'home'),
+    waitingArt: partyArt(id, '../party/', 'waiting'),
     appPath: table ? 'table' : standalone ? id : 'party',
     extraStyle: table ? '<link rel="stylesheet" href="../table/style.css">'
       : standalone ? '<link rel="stylesheet" href="style.css">' : '',

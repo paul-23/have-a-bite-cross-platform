@@ -145,13 +145,10 @@ html.hab-android .hab-screen>header{background-color:var(--hab-bar,#101016);back
 .platform-form label{display:flex;flex-direction:column;gap:4px;margin:0;font:600 .85rem/1.2 system-ui}
 .platform-form input,.platform-form select{min-width:0;max-width:100%;margin:0;padding:8px 10px;min-height:40px;border:1px solid #ffffff45;border-radius:8px;font:inherit;background:#101016;color:#f7f6f2}
 #platform-status{color:#ffcb98}
-.platform-live,.platform-recovery{margin:0 0 14px}
-.platform-live{padding:9px 12px;border:1px solid #d8fa6570;border-radius:12px}
+.platform-recovery{margin:0 0 14px}
 .platform-recovery{padding:12px 0}
 .platform-recovery h2{font-size:1rem;margin:0 0 8px}
 
-.hab-game-notice{display:flex;align-items:center;gap:8px;position:fixed;z-index:90;top:calc(68px + var(--hab-safe-top,env(safe-area-inset-top,0px)));right:10px;left:auto;max-width:min(420px,calc(100vw - 20px));padding:8px 10px;background:#1a1921;border:1px solid #d8fa65;color:#f7f6f2;border-radius:12px;box-shadow:0 6px 20px #0005;font:600 14px/1.3 system-ui}
-.hab-game-notice button{color:#f7f6f2;background:#292832;border-radius:8px;border:1px solid #ffffff30;padding:7px;cursor:pointer}
 
 body[data-screen=hdp] .room-actions{flex-wrap:wrap}
 

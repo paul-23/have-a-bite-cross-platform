@@ -1,3 +1,4 @@
+import { brand, cover } from './share-art.mjs';
 import { writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
 import { partyCatalog } from '../src/party/catalog.js';
@@ -37,29 +38,62 @@ function card(id, entry) {
 </svg>\n`;
 }
 
-function share(id, entry) {
-  const { ink, lines } = showcases[id];
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <rect width="1200" height="630" fill="#17181e"/>
-  ${tile(id, 584, 20, 596, 590, 567)}
-  <g font-family="DejaVu Sans,sans-serif">
-    <path d="M64 99 79 73l15 26Z" stroke="#d8fb89" stroke-width="3" fill="none" stroke-linejoin="round"/>
-    <text x="108" y="98" font-size="22" font-weight="700" fill="#f3f1f5">have a bite.</text>
-    <text x="64" y="254" font-size="19" font-weight="700" fill="${ink}">${entry.players} · ${entry.genre}</text>
-    <text x="62" y="342" font-size="${entry.title.length > 14 ? 53 : 71}" font-weight="800" letter-spacing="-2" fill="#fff9f9">${entry.title}</text>
-    <text x="65" y="403" font-size="24" fill="#ddd7e0"><tspan>${lines[0]}</tspan><tspan x="65" dy="34">${lines[1]}</tspan></text>
-    <path d="M64 541h64" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>
-  </g>
-</svg>`;
+function share(id) {
+  const { title, players, genre, ink, light, shade, lines, draw } = cover(id);
+  const twoLines = title.length > 14;
+  const titleSize = twoLines ? 71 : title.length > 11 ? 66 : title.length >= 9 ? 79 : title.length > 6 ? 92 : 108;
+  const split = Math.max(title.lastIndexOf(' ') + 1, /[!.]$/.test(title) ? title.length - 1 : 0);
+  const words = twoLines ? title.split(' ') : [title.slice(0, split || title.length), split ? title.slice(split) : ''];
+  const heading = twoLines
+    ? `<text x="54" y="278">${words[0]}</text><text x="54" y="351" fill="${ink}">${words[1]}</text>`
+    : `<text x="54" y="322">${words[0]}<tspan fill="${ink}">${words[1]}</tspan></text>`;
+  const lineY = twoLines ? 411 : 390;
+  const art = draw('social');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" font-family="DejaVu Sans,sans-serif">
+    <defs>
+      <radialGradient id="wash" cx="47%" cy="37%" r="74%">
+        <stop stop-color="${light}"/><stop offset="1" stop-color="${shade}"/>
+      </radialGradient>
+      <linearGradient id="bg" x2="1" y2="1">
+        <stop stop-color="#16161f"/><stop offset=".7" stop-color="#101117"/><stop offset="1" stop-color="${shade}"/>
+      </linearGradient>
+      <pattern id="stripes" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <path d="M0 0v22" stroke="white" opacity=".1" stroke-width="1.5"/>
+      </pattern>
+      <radialGradient id="floor"><stop stop-color="#0b0615" stop-opacity=".45"/><stop offset="1" stop-color="#0b0615" stop-opacity="0"/></radialGradient>
+      <clipPath id="window"><rect x="588" y="22" width="590" height="586" rx="38"/></clipPath>
+    </defs>
+    <rect width="1200" height="630" fill="url(#bg)"/>
+    <g clip-path="url(#window)">
+      <rect x="588" y="22" width="590" height="586" fill="url(#wash)"/>
+      <rect x="588" y="22" width="590" height="586" fill="url(#stripes)"/>
+      <g fill="none" stroke="#fff" opacity=".14" transform="translate(883 312) rotate(-23)">
+        <ellipse rx="364" ry="176" stroke-width="1.8"/><ellipse rx="386" ry="194"/>
+      </g>
+      <ellipse cx="883" cy="512" rx="211" ry="32" fill="url(#floor)"/>
+      <g transform="translate(563 94) scale(1.78)">${art}</g>
+      <g fill="${ink}"><path d="m1080 89 4 13 13 4-13 4-4 13-4-13-13-4 13-4Z"/><circle cx="1053" cy="91" r="4"/>
+        <path d="m690 464 3 10 10 3-10 3-3 10-3-10-10-3 10-3Z"/><circle cx="717" cy="495" r="3"/></g>
+    </g>
+    <rect x="589" y="23" width="588" height="584" rx="37" fill="none" stroke="white" stroke-opacity=".14" stroke-width="2"/>
+    <g transform="translate(52 48) scale(.38)">${brand}</g>
+    <text x="111" y="82" font-size="29" font-weight="800" letter-spacing="-1" fill="#faf8ff">have a bite<tspan fill="#d8fa65">.</tspan></text>
+    <text x="58" y="${twoLines ? 188 : 211}" font-size="22" font-weight="700" fill="${ink}">${players}  ·  ${genre}</text>
+    <g font-size="${titleSize}" font-weight="900" letter-spacing="-3.6" fill="#fffafa">${heading}</g>
+    <text x="58" y="${lineY}" font-size="24" letter-spacing="-.45" fill="#d4d2e0">${lines[0]}<tspan x="58" dy="36">${lines[1]}</tspan></text>
+    <rect x="58" y="509" width="220" height="64" rx="20" fill="${ink}"/>
+    <text x="81" y="549" font-size="22" font-weight="750" letter-spacing="-.5" fill="#1c1b26">Jugar ahora</text>
+    <path d="M232 550l18-18m-16 0h16v16" fill="none" stroke="#1c1b26" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`;
 }
 
 const selected = process.argv.slice(2);
-await Promise.all((selected.length ? selected : Object.keys(showcases)).map(async id => {
-  const entry = partyCatalog[id];
+const ids = ['lobby', 'hdp', 'virus', 'dobble', 'mind', 'stop', ...Object.keys(partyCatalog)];
+for (const id of selected.length ? selected : ids) {
+  if (!ids.includes(id)) throw Error('Juego desconocido: ' + id);
   const target = new URL(`link-site/previews/${id}.png`, root);
-  const png = await sharp(Buffer.from(share(id, entry))).png({ palette: true, quality: 95 }).toBuffer();
-  await Promise.all([
-    writeFile(target, png),
-    writeFile(new URL(`docs/readme/${id}.svg`, root), card(id, entry))
-  ]);
-}));
+  await writeFile(target, await sharp(Buffer.from(share(id))).png({ palette: true, quality: 97, effort: 8 }).toBuffer());
+  if (Object.hasOwn(showcases, id)) {
+    await writeFile(new URL(`docs/readme/${id}.svg`, root), card(id, partyCatalog[id]));
+  }
+}

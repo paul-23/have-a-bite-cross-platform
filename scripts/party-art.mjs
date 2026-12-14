@@ -25,7 +25,7 @@ function clueArt(base) {
   </div>`;
 }
 
-function orbitArt() {
+export function orbitArt() {
   const ticks = Array.from({ length: 17 }, (_, i) => {
     const y = i % 4 === 0 ? 49 : 45;
     return `<path d="M110 40v${y - 40}" transform="rotate(${i * 15 - 120} 110 110)"/>`;
@@ -49,9 +49,9 @@ function orbitArt() {
 
 const artwork = { spark: sparkArt, clue: clueArt, orbit: orbitArt };
 
-export function partyArt(id, assetBase) {
+export function partyArt(id, assetBase, scope) {
   if (Object.hasOwn(showcases, id)) {
-    return `<div class="party-art party-art--showcase party-art--${id}" aria-hidden="true">${showcaseSvg(id)}</div>`;
+    return `<div class="party-art party-art--showcase party-art--${id}" aria-hidden="true">${showcaseSvg(id, scope)}</div>`;
   }
   return `<div class="party-art party-art--${id}" aria-hidden="true">
     ${artwork[id](assetBase)}

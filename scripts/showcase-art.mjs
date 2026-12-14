@@ -151,10 +151,10 @@ function prism() {
     + piece('spark', spark(298, 43, 1.04, '#fcda86') + spark(63, 189, .77, '#e6bdf8') + spark(293, 183, .6, '#aaffef'));
 }
 
-function michi() {
-  return piece('left', place(41, 74, -19, catCard(2)))
-    + piece('right', place(222, 42, 18, catCard(1)))
-    + piece('main', place(118, 38, -5, '<g transform="scale(1.13)">' + catCard(0) + '</g>'))
+function michi(scope = 'cover') {
+  return piece('left', place(41, 74, -19, catCard(2, scope)))
+    + piece('right', place(222, 42, 18, catCard(1, scope)))
+    + piece('main', place(118, 38, -5, '<g transform="scale(1.13)">' + catCard(0, scope) + '</g>'))
     + piece('spark', spark(292, 41, 1.15, '#ffe397') + spark(74, 36, .77, '#ffd7ee') + spark(64, 194, 1.05, '#fff3a5'));
 }
 
@@ -177,6 +177,8 @@ export const showcases = {
     lines: ['Escribe una mentira que parezca real.', 'Luego descubre qué ocurrió de verdad.'] }
 };
 
-export function showcaseSvg(id) {
-  return `<svg class="showcase-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${showcaseSize.join(' ')}" focusable="false">${showcases[id].draw()}</svg>`;
+export function showcaseSvg(id, scope) {
+  return `<svg class="showcase-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${showcaseSize.join(' ')}" focusable="false">${showcases[id].draw(scope)}</svg>`;
 }
+
+export { place, spark, text, label, centered, card };

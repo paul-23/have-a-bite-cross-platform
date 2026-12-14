@@ -1,4 +1,3 @@
-import { noticeText } from './i18n/notice.js';
 import { Capacitor, SystemBars, SystemBarsStyle, SystemBarType } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
@@ -48,7 +47,18 @@ const syncStatusBar=screenName=>{
  try{void SystemBars.setStyle({bar:SystemBarType.StatusBar,style}).catch(()=>{if(statusStyle===style)statusStyle=null;});}catch{statusStyle=null;}
 };
 if(android&&!host){window.addEventListener('resize',()=>syncStatusBar(statusScreen),{passive:true});window.addEventListener('orientationchange',()=>syncStatusBar(statusScreen),{passive:true});}
-let gameSocket,gameInbox,showGameNotice;
+let gameSocket, gameInbox, inboxSocket;
+const foreground = () => nativeActive && !document.hidden;
+function reportVisibility() {
+ if (!inboxSocket) return;
+ inboxSocket.auth.foreground = foreground();
+ if (inboxSocket.connected) inboxSocket.emit('foreground', foreground());
+}
+document.addEventListener('visibilitychange', reportVisibility);
+window.addEventListener('pageshow', reportVisibility);
+window.addEventListener('pagehide', () => {
+ if (inboxSocket?.connected) inboxSocket.emit('foreground', false);
+});
 const motion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
 const keys={hdp:'hdp-session',virus:'virus-session',dobble:'dobble-session',mind:'mind-session',stop:'altoSession',spark:'spark-session',clue:'clue-session',orbit:'orbit-session','bite-chaos':'bite-chaos-session',codicia:'codicia-session','bite-party':'bite-party-session','fake-news':'fake-news-session',motitas:'motitas-session','totem-relampago':'totem-relampago-session','espectro-7':'espectro-7-session','michi-club':'michi-club-session'};
 const options={transports:['websocket'],autoConnect:false,reconnection:true,reconnectionDelay:500,reconnectionDelayMax:5000,timeout:15000};
@@ -186,7 +196,7 @@ if(persistent&&!host&&!game&&!sessionStorage.getItem(frameFallbackKey)){
   freezeActive(on){freeze(active,on);},
   animateActive(x,duration){return tween(active,x,duration).then(flushInvite);},
   animate(child,x,duration){return tween(apiFor(child),x,duration);},
-  async close(child){const f=apiFor(child);if(!f||f!==active||f.closing)return;f.closing=true;const x=f.x||0;await tween(f,innerWidth,Math.max(100,Math.min(220,220*(1-x/innerWidth))));if(active!==f)return;active=null;dispose(f);enableLobby();flushInvite();checkMobileUpdate();},
+  async close(child){const f=apiFor(child);if(!f||f!==active||f.closing)return;f.closing=true;const x=f.x||0;await tween(f,innerWidth,Math.max(100,Math.min(220,220*(1-x/innerWidth))));if(active!==f)return;active=null;dispose(f);enableLobby();window.dispatchEvent(new Event('hab-resume'));flushInvite();checkMobileUpdate();},
   insets:copyInsets,
   resume(){window.dispatchEvent(new Event('hab-resume'));try{active?.contentWindow.dispatchEvent(new active.contentWindow.Event('hab-resume'));}catch{}},
   get current(){try{return active?.contentWindow.mobile||null;}catch{return null;}},
@@ -253,8 +263,6 @@ window.mobile={
   void updater?.markReady().catch(() => {});
   checkMobileUpdate();
  },
- relayNotice:notice=>shell?.current?.receiveNotice?.(notice)??false,
- receiveNotice:notice=>showGameNotice?.(notice)??false,
  savedRoom:()=>client?storedRoom:storedRoom||(!invitedCode?readSession(keys[game]):null),
  saveRoom,
  clearRoomQuery(){
@@ -289,8 +297,10 @@ window.mobile={
  },
  platformSocket(){
   if(!client)return null;
-  const auth={profileToken:client.get('profile')?.token};
-  return shell?channel('/platform',auth):io(central+'/platform',{...options,auth});
+  const auth={profileToken:client.get('profile')?.token,foreground:foreground()};
+  inboxSocket=shell?channel('/platform',auth):io(central+'/platform',{...options,auth});
+  inboxSocket.on('connect',reportVisibility);
+  return inboxSocket;
  },
  refreshNotices:push=>refreshPush(client,native,platform,push),
  enableNotices:push=>enablePush(client,native,platform,push),
@@ -379,6 +389,7 @@ if(native&&!host){
  App.addListener('appStateChange',({isActive})=>{
   const resumed = isActive && !nativeActive;
   nativeActive = isActive;
+  reportVisibility();
   if(isActive&&shell)shell.resume();else if(isActive&&game)window.dispatchEvent(new Event('hab-resume'));else if(!isActive&&gesture){gesture=null;settle();}
   if (isActive) checkMobileUpdate(resumed);
  }).catch(()=>{});
@@ -487,47 +498,10 @@ function openNotifications(){
 }
 
 function bindGameNotices(){
- const inbox=host?.channel?null:gameInbox=window.mobile.platformSocket();
- let closeTimer,noticeId;
- const toast=document.createElement('div');
- toast.className='hab-game-notice';
- toast.hidden=true;
- const message=document.createElement('span');
- message.setAttribute('role','status');
- const hide=document.createElement('button');
- hide.type='button';
- hide.textContent='×';
- hide.setAttribute('aria-label',tr('Cerrar aviso'));
- hide.onclick=()=>{toast.hidden=true;};
- const open=document.createElement('button');
- open.type='button';
- open.textContent=tr('Abrir');
- toast.append(message,open,hide);
- document.body.append(toast);
- showGameNotice=notice=>{
-  if(notice.game===game&&notice.room===window.mobile.savedRoom()?.code)return true;
-  noticeId=notice.id;
-  message.textContent=window.habLocale ? noticeText(notice.text, window.habLocale.t) : notice.text;
-  open.hidden=notice.type==='finish';
-  open.onclick=async()=>{
-   if(notice.type==='friend_request'||notice.type==='invite'){openNotifications();return;}
-   if(await routeInvitation(new URL('/invite-'+notice.game+'.html?room='+notice.room,central).href)){
-    void client.api('/notifications/'+notice.id+'/read','POST').catch(()=>{});
-    toast.hidden=true;
-   }
-  };
-  toast.hidden=false;
-  clearTimeout(closeTimer);
-  closeTimer=setTimeout(()=>{toast.hidden=true;},8000);
-  window.mobile.feedback('notice');
-  return true;
- };
- if(!inbox)return;
- inbox.on('notification',showGameNotice);
- inbox.on('notificationRemoved',id=>{
-  window.mobile.dismissInvitationNotice(id);
-  if(noticeId===id)toast.hidden=true;
- });
+ // An embedded game already shares the lobby's authenticated presence.
+ if(host?.channel)return;
+ const inbox=gameInbox=window.mobile.platformSocket();
+ inbox.on('notificationRemoved',window.mobile.dismissInvitationNotice);
  window.addEventListener('pagehide',()=>inbox.disconnect());
  window.addEventListener('pageshow',()=>{if(!inbox.connected)inbox.connect();});
  inbox.connect();

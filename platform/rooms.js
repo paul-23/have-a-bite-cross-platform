@@ -14,7 +14,7 @@ const codePattern = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
 
 export async function mountRooms(io, store, notify, {
   retentionMs = 48 * 3_600_000, seatGraceMs = 90_000, tournamentsEnabled = false, onStorageFailure = () => {},
-  removeNotice = () => {}
+  removeNotice = () => {}, isVisible = () => false
 } = {}) {
   const games = createGames();
   const sockets = new Map(), profiles = new Map(), queues = new Map();
@@ -136,7 +136,9 @@ export async function mountRooms(io, store, notify, {
       room.invitations = {};
       room.invitationWindow = randomUUID();
     }
-    const add = (profile, key, type, text) => notices.push({ profile, key, type, text, game: gameId, room: room.code });
+    const add = (profile, key, type, text) => {
+      if (!isVisible(profile)) notices.push({ profile, key, type, text, game: gameId, room: room.code });
+    };
     if (openingEvents.has(event) || gameId === 'dobble' && event === 'restart') {
       const eligible = room.tournament && tournamentsEnabled
         ? (await Promise.all(room.players.map(async p => await store.activeMember(p.profile, room.tournament) ? p.profile : null))).filter(Boolean)
