@@ -17,8 +17,8 @@ import { legalConfig, requireConsent, termsVersion } from './legal.js';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { CATEGORIES } = require('../servers/stop/game.js');
-const { categories } = require('../server/cards.json');
+const { CATEGORIES } = require('./engines/stop/game.js');
+const { categories } = require('./engines/hdp/cards.json');
 const root = fileURLToPath(new URL('../', import.meta.url));
 const pngSignature = Buffer.from('89504e470d0a1a0a', 'hex');
 
@@ -475,9 +475,6 @@ export async function createPlatform({
   app.use(express.static(join(root, 'www'), { setHeaders(res, filename) {
     if (/\/(?:config\.js|sw\.js)$/.test(filename)) res.set('Cache-Control', 'no-cache');
   } }));
-  for (const route of ['/invite.html', ...gameIds.map(game => '/invite-' + game + '.html')]) {
-    app.get(route, (_req, res) => res.sendFile(join(root, 'link-site', route.slice(1))));
-  }
   app.get('/invite-config.js', (_req, res) => res.sendFile(join(root, 'www', 'config.js')));
   for (const asset of ['invite.js', 'invite.css']) {
     app.get('/' + asset, (_req, res) => res.sendFile(join(root, 'link-site', asset)));

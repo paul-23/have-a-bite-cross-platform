@@ -1,4 +1,4 @@
-const {test}=require('node:test'),assert=require('node:assert/strict'),{Game,deck}=require('../game');
+const {test}=require('node:test'),assert=require('node:assert/strict'),{Game,deck}=require('../../platform/engines/mind/game');
 function setup(n=2){const g=new Game(),{r,p}=g.create('Uno');for(let i=1;i<n;i++)g.join(r.code,'Jugador '+i);g.start(r,p);return {g,r,p,q:r.players[1]}}
 function ready(g,r){for(const p of r.players)g.ready(r,p)}
 function play(g,r,p,card){g.play(r,p,{card,epoch:r.epoch})}

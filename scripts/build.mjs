@@ -16,6 +16,8 @@ await mkdir(at('www'),{recursive:true});
 await cp(at('src','lobby'),at('www'),{recursive:true});
 const games=['hdp','virus','dobble','mind','stop'];
 for(const game of games)await cp(at('src',game),at('www',game),{recursive:true});
+// El formato de cartas lo comparten el motor del servidor y el cliente: una sola copia.
+await cp(at('platform','engines','hdp','card-format.js'),at('www','hdp','card-format.js'));
 await cp(at('src','brand.svg'),at('www','brand.svg'));
 // Páginas legales (aviso legal, privacidad, términos, cookies y borrado de cuenta). Ver AUDITORIA.md, L-10.
 await cp(at('src','legal'),at('www','legal'),{recursive:true});

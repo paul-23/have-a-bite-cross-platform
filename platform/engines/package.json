@@ -1,0 +1,5 @@
+{
+  "type": "commonjs",
+  "private": true,
+  "description": "Motores de juego en CommonJS. Los carga platform/games.js."
+}

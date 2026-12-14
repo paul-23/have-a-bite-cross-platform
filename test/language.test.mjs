@@ -7,8 +7,8 @@ import { clues, axes } from '../platform/party/decks.js';
 import { normalize } from '../platform/party/rules.js';
 import { headlines } from '../platform/party/fake-news-headlines.js';
 import { quiz } from '../platform/bite-party/challenge-cards.js';
-import deck from '../server/cards.json' with { type: 'json' };
-import cards from '../server/translations.json' with { type: 'json' };
+import deck from '../platform/engines/hdp/cards.json' with { type: 'json' };
+import cards from '../platform/engines/hdp/translations.json' with { type: 'json' };
 import messages from '../src/i18n/ui.json' with { type: 'json' };
 import translations from '../platform/translations.json' with { type: 'json' };
 

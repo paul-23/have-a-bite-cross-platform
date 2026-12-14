@@ -1,4 +1,4 @@
-const {test}=require('node:test'),assert=require('node:assert/strict'),{Game,norm,valid}=require('../game');
+const {test}=require('node:test'),assert=require('node:assert/strict'),{Game,norm,valid}=require('../../platform/engines/stop/game');
 function setup(n=3){const g=new Game(),{r,p}=g.create('Ana');for(let i=1;i<n;i++)g.join(r.code,'Jugador '+i);g.configure(r,p,{categories:['Uno','Dos','Tres'],rounds:2});g.start(r,p);return {g,r,p}}
 function fill(g,r,p,words){words.forEach((text,index)=>g.answer(r,p,{round:r.round,index,text}))}
 test('normalización y letra',()=>{assert.equal(norm(' ÁRBOL '),'arbol');assert.equal(norm('Ñ'),'ñ');assert.equal(valid('123','A'),false);assert.equal(valid('Árbol','A'),true)});

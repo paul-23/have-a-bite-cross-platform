@@ -1,11 +1,11 @@
 import { motitas, totemRelampago, espectro } from './party/new-tables.js';
 import { randomInt, randomUUID } from 'node:crypto';
 import { offensiveCode } from './moderation.js';
-import hdp from '../server/game.js';
-import mind from '../servers/mind/game.js';
-import stop from '../servers/stop/game.js';
-import dobble from '../servers/dobble/game.js';
-import virus from '../servers/virus/game.js';
+import hdp from './engines/hdp/game.js';
+import mind from './engines/mind/game.js';
+import stop from './engines/stop/game.js';
+import dobble from './engines/dobble/game.js';
+import virus from './engines/virus/game.js';
 
 import { partyCatalog, partyIds } from '../src/party/catalog.js';
 import { spark } from './party/spark.js';

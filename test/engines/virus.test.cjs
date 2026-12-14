@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),g=require('./game');
+const test=require('node:test'),assert=require('node:assert/strict'),g=require('../../platform/engines/virus/game');
 test('mazo y reparto',()=>{assert.equal(g.deck().length,68);const r={players:[{id:'a'},{id:'b'}]};g.start(r);assert.equal(r.deck.length,62);assert.equal(r.players[0].hand.length,3)});
 test('una vacuna multicolor conserva el color del órgano al elegir objetivos', () => {
   const vaccine = {id:'m', type:'medicine', color:'wild'};

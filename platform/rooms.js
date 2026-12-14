@@ -1,4 +1,4 @@
-import stop from '../servers/stop/game.js';
+import stop from './engines/stop/game.js';
 import { languageOf } from '../src/i18n/language.js';
 import { localizeState, systemText, ui } from './language.js';
 import { randomUUID } from 'node:crypto';

@@ -1,6 +1,6 @@
 const { randomInt, randomUUID, randomBytes } = require('node:crypto');
 const data = require('./cards.json');
-const formatCard = require('./public/card-format');
+const formatCard = require('./card-format');
 const categories = data.categories;
 const clean = (x,n=180) => typeof x === 'string' ? x.trim().replace(/\s+/g,' ').slice(0,n) : '';
 const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=randomInt(i+1);[a[i],a[j]]=[a[j],a[i]];}return a; };

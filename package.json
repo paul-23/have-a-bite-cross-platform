@@ -8,7 +8,7 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node --test test/*.test.mjs && npm --prefix server test && npm --prefix servers/virus test && npm --prefix servers/dobble test && npm --prefix servers/mind test && npm --prefix servers/stop test",
+    "test": "node --test test/*.test.mjs test/engines/*.test.cjs",
     "android:init": "npm run build && cap add android && npm run native:android",
     "android:sync": "npm run build && cap sync android && npm run native:android",
     "android:open": "cap open android",
