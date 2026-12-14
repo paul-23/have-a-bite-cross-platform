@@ -281,7 +281,7 @@ window.mobile={
   socket.on('connect',resume);
   socket.on('disconnect',()=>clearTimeout(timer));
  },
- savedRooms:()=>client?Object.keys(games).flatMap(id=>client.get('rooms:'+id,[]).map(room=>({game:id,code:room.code,activity:room.activity}))).sort((a,b)=>b.activity-a.activity):[],
+ savedRooms:()=>client?Object.keys(games).flatMap(id=>client.get('rooms:'+id,[]).map(room=>({game:id,code:room.code,activity:room.activity,...(room.solo?{solo:room.solo}:{})}))).sort((a,b)=>b.activity-a.activity):[],
  openRoom(id,code,byProfile=false){
   if(Object.hasOwn(games,id)&&/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test(code)){
    navigate(new URL('/'+id+'/index.html?room='+code+(byProfile?'&resume=1':''),location.href).href);

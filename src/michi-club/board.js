@@ -28,6 +28,7 @@ export function makeBoard(initial, send, storage, feedback) {
   let marks = new Set(saved?.stamp === stamp && Array.isArray(saved.cells) ? saved.cells : []);
   const history = [];
   const root = node('div', undefined, 'mc-arena');
+  if (n > 8) root.classList.add('mc-large');
   const field = node('section', undefined, 'mc-field');
   const hud = node('div', undefined, 'mc-hud');
   const progress = node('strong');
@@ -52,7 +53,21 @@ export function makeBoard(initial, send, storage, feedback) {
   const hint = button(tr('Pista'), () => { tap = null; send('guess', { hint: true }); }, 'mc-light');
   const tools = node('div', undefined, 'mc-tools');
   tools.append(undo, clear, hint);
-  field.append(hud, grid, tools);
+  const viewport = node('div', undefined, 'mc-viewport');
+  viewport.append(grid);
+  let zoomed = false;
+  function setZoom(value) {
+    zoomed = value;
+    viewport.classList.toggle('zoomed', value);
+    zoom.setAttribute('aria-pressed', String(value));
+    zoom.setAttribute('aria-label', tr(value ? 'Ver tablero completo' : 'Ampliar tablero'));
+    zoom.textContent = value ? '−' : '+';
+    viewport.scrollTo(0, 0);
+    describe();
+  }
+  const zoom = button('+', () => setZoom(!zoomed), 'mc-zoom');
+  if (n > 8) { tools.append(zoom); setZoom(false); }
+  field.append(hud, viewport, tools);
   sidebar.append(heading, note, deck);
   root.append(field, sidebar);
   const cells = regions.map((zone, i) => {
@@ -94,6 +109,7 @@ export function makeBoard(initial, send, storage, feedback) {
     front.setAttribute('viewBox', '-2 -2 114 154');
     front.classList.add('mc-front');
     b.append(back, front);
+    b.oncontextmenu = event => event.preventDefault();
     deck.append(b);
     return b;
   });
@@ -140,6 +156,7 @@ export function makeBoard(initial, send, storage, feedback) {
   };
   grid.onpointermove = e => {
     if (!pointer || e.pointerId !== pointer.id) return;
+    if (zoomed) return;
     const { left, top, width, height } = pointer.rect;
     const x = Math.floor(n * (e.clientX-left) / width), y = Math.floor(n * (e.clientY-top) / height);
     const i = y*n+x;
@@ -169,7 +186,7 @@ export function makeBoard(initial, send, storage, feedback) {
       tap = { cell: i, time: now };
     }
   };
-  grid.onlostpointercapture = e => {
+  grid.onpointercancel = grid.onlostpointercapture = e => {
     if (pointer?.id !== e.pointerId) return;
     if (pointer.drag) { marks = history.pop() || marks; paint(); }
     pointer = null;
@@ -223,14 +240,20 @@ export function makeBoard(initial, send, storage, feedback) {
       return icon;
     }));
     lives.setAttribute('aria-label', 3 - s.misses.length + tr(' vidas'));
+    if (zoomed && !active()) setZoom(false);
     tools.hidden = !active();
     grid.classList.toggle('playing', active());
     heading.textContent = s.found.length === n ? tr('¡Todos a salvo!') : s.misses.length === 3 ? tr('Sin vidas')
       : s.solution ? tr('Tiempo agotado') : tr('¿Dónde se esconden?');
-    note.textContent = active() ? tr('Un gato por fila, columna y color. No pueden tocarse ni en diagonal. Toca para marcar, arrastra para marcar varias casillas y toca dos veces para buscar.')
+    describe();
+    paint();
+  }
+  function describe() {
+    note.textContent = zoomed ? tr('Desliza para mover el tablero. Vuelve a reducirlo para marcar varias casillas.')
+      : active() ? tr('Un gato por fila, columna y color. No pueden tocarse ni en diagonal. Toca para marcar, arrastra para marcar varias casillas y toca dos veces para buscar.')
+      : !s.solution && s.rounds === 1 ? tr('Vuelve a intentarlo en el mismo tablero.')
       : !s.solution ? tr('Espera al resto. Tus puntos están a salvo.')
       : s.found.length === n ? tr('Has reunido a toda la pandilla.') : tr('Los gatos que faltaban aparecen en gris.');
-    paint();
   }
   return { root, update, clock };
 }

@@ -1,14 +1,23 @@
-import { check, shuffled } from '../party/rules.js';
-import { puzzle } from './puzzles.js';
+import { check } from '../party/rules.js';
+import { puzzle, generator } from './puzzles.js';
 
 const done = (room, p) => !p.lives || p.found.length === room.board.n;
 
 function begin(room, now) {
-  const board = puzzle(room.size);
+  const solo = room.solo;
+  const seed = solo?.mode === 'daily' ? 'daily:' + solo.day : solo?.mode === 'level' ? 'level:' + solo.level : undefined;
+  const random = generator(seed);
+  const board = puzzle(room.size, random);
+  // A visible starter introduces each larger size.
+  if (solo?.mode === 'level' && solo.level <= 16 && solo.level % 3 === 1) {
+    const starter = board.positions.find(cell => !board.given.includes(cell)
+      && board.regions.filter(zone => zone === board.regions[cell]).length > 1);
+    if (starter !== undefined) board.given.push(starter);
+  }
   room.board = board;
   room.round++;
   room.phase = 'play';
-  room.cats = shuffled([0, 1, 2, 3, 4, 5, 6, 7]).slice(0, room.size);
+  room.cats = random.shuffle(Array.from({ length: Math.max(8, room.size) }, (_, i) => i)).slice(0, room.size);
   room.deadline = room.rounds > 1 ? now + (room.size - 2) * 25000 : null;
   for (const p of room.players) {
     Object.assign(p, { found: [...board.given], misses: [], lives: 3, hint: null, gained: 0, bonus: 0 });
@@ -55,7 +64,7 @@ function guess(room, p, { cell, hint }, now) {
 export const michiClub = {
   minPlayers: 1, maxPlayers: 8,
   start(room, { size = 5 }, now) {
-    check([5, 6, 7, 8].includes(size), 'Tamaño de tablero no válido.');
+    check(Number.isInteger(size) && size >= 5 && size <= (room.solo?.mode === 'daily' ? 14 : 10), 'Tamaño de tablero no válido.');
     room.rounds = room.players.length === 1 ? 1 : 3;
     room.round = 0;
     room.size = size;
@@ -80,7 +89,8 @@ export const michiClub = {
       n, regions, given, cats: room.cats, round: room.round, rounds: room.rounds,
       found: p.found, misses: p.misses, hint: p.hint,
       deadline: room.deadline, serverNow: Date.now(),
-      ...(room.phase === 'play' ? {} : { solution: positions })
+      ...(room.solo ? { solo: room.solo } : {}),
+      ...(room.phase === 'play' || (room.solo?.attempt && !p.lives) ? {} : { solution: positions })
     };
   },
   winners(room) {

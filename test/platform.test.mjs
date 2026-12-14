@@ -616,3 +616,81 @@ test('Clave Cero comparte el mazo de la sala y entrega avisos en el idioma de ca
     assert.deepEqual(view.card, card);
   }
 });
+
+test('Michi Club guarda intentos privados y clasifica niveles y diarios sin aceptar puntuaciones del cliente', async t => {
+  const { solutions } = await import('../platform/michi-club/puzzles.js');
+  const f = await fixture(t);
+  const a = await profile(f, 'Pau'), b = await profile(f, 'Ana');
+  let pau = await f.peer('michi-club', a);
+  const level = { name: 'Pau', solo: 'level', level: 1, attempt: 44, points: 9999, size: 14 };
+  await action(pau, 'create', { ...level, level: 4 }, false);
+  await action(pau, 'create', { ...level, solo: 'free', size: 11 }, false);
+  const session = await action(pau, 'create', level);
+  const first = await state(pau, s => s.phase === 'play');
+  assert.equal(first.solo.attempt, 1);
+  assert.equal(first.n, 5);
+  assert.equal(first.canInvite, false);
+  assert.equal(first.deadline, null);
+  const other = await f.peer('michi-club', b);
+  await action(other, 'join', { name: 'Ana', code: session.code }, false);
+  await action(other, 'resume', session, false);
+  await action(pau, 'inviteFriend', { friend: b.id }, false);
+  await f.restart();
+  pau = await f.peer('michi-club', a);
+  await action(pau, 'resume', { code: session.code, byProfile: true });
+  const saved = await state(pau, s => s.phase === 'play');
+  assert.equal(saved.solo.attempt, 1);
+  assert.deepEqual(saved.regions, first.regions);
+  const secondDevice = await f.peer('michi-club', a);
+  const continuation = await action(secondDevice, 'create', level);
+  assert.equal(continuation.code, session.code);
+  assert.equal((await action(secondDevice, 'progress')).levels[0].attempts, 1);
+  pau = secondDevice;
+  const guess = (peer, s, cell) => action(peer, 'guess', { cell, match: s.match, round: 1, score: 9999 });
+  const wrong = saved.regions.map((_, i) => i).filter(i => !solutions(saved)[0].includes(i));
+  for (const i of wrong.slice(0, 3)) await guess(pau, saved, i);
+  const lost = await state(pau, s => s.phase === 'finished');
+  assert.equal(lost.solution, undefined);
+  assert.deepEqual((await action(pau, 'ranking')).rows, []);
+  await action(pau, 'reset', { rev: lost.rev }, false);
+  await action(pau, 'leave');
+  const ana = await f.peer('michi-club', b);
+  async function complete(peer, data) {
+    const { code } = await action(peer, 'create', data);
+    const s = await state(peer, state => state.code === code && state.phase === 'play');
+    for (const i of solutions(s)[0]) if (!s.found.includes(i)) await guess(peer, s, i);
+    const result = await state(peer, state => state.code === code && state.phase === 'finished');
+    assert.equal(result.won, true);
+    await action(peer, 'leave');
+    return result;
+  }
+  const retry = await complete(pau, level);
+  assert.deepEqual(retry.regions, saved.regions);
+  assert.equal(retry.solo.attempt, 2);
+  assert.equal((await action(pau, 'progress')).level, 2);
+  await action(pau, 'create', level, false);
+  await complete(ana, { ...level, name: 'Ana' });
+  assert.deepEqual((await action(pau, 'ranking', { level: 1 })).rows.map(r => [r.name, r.attempts, r.mine]),
+    [['Ana', 1, 0], ['Pau', 2, 1]]);
+  const { daily } = await action(pau, 'progress');
+  const challenge = { ...level, solo: 'daily', day: daily.day };
+  await action(pau, 'create', { ...challenge, day: '2000-01-01' }, false);
+  const special = await complete(pau, challenge);
+  assert.equal(special.n, daily.size);
+  await action(pau, 'create', challenge, false);
+  const guest = await f.peer('michi-club');
+  const practice = await complete(guest, challenge);
+  assert.deepEqual(practice.regions, special.regions);
+  assert.deepEqual(practice.cats, special.cats);
+  await complete(ana, { ...level, solo: 'free', size: 10 });
+  const entries = (await action(guest, 'ranking', { daily: true })).rows;
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].name, 'Pau');
+  assert.equal(entries[0].points, (special.n - special.given.length) * 10 + 20);
+  assert.equal(entries[0].profile, undefined);
+  assert.equal(entries[0].email, undefined);
+  await complete(pau, { ...level, level: 2 });
+  const ranks = (await action(ana, 'ranking')).rows;
+  assert.deepEqual(ranks.map(r => [r.name, r.level, r.attempts, r.daily]),
+    [['Pau', 2, 3, 1], ['Ana', 1, 1, 0]]);
+});

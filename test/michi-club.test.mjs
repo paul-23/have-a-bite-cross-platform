@@ -20,8 +20,8 @@ function play(count, size = 5) {
 
 test('Michi Club cierra el catálogo y genera zonas conexas con una única solución visible por deducción', () => {
   assert.equal(gameIds.at(-1), 'michi-club');
-  assert.throws(() => play(1, 9));
-  for (const n of [5, 6, 7, 8]) {
+  assert.throws(() => play(1, 11));
+  for (let n = 5; n <= 14; n++) {
     for (let count = 0; count < 50; count++) {
       const { positions, regions, given } = puzzle(n);
       const sorted = [...positions].sort((a, b) => a - b);
@@ -130,4 +130,15 @@ test('La carrera respeta la pausa y cancela el reloj si la sala se cierra', () =
   game.remove(r, p);
   assert.equal(r.phase, 'finished');
   assert.equal(r.deadline, null);
+});
+
+test('Los niveles suben hasta 10×10 y el reto rota de 11×11 a 14×14 a medianoche UTC', async () => {
+  const { levelSize, today } = await import('../platform/michi-club/solo.js');
+  assert.deepEqual([1, 3, 4, 7, 10, 13, 16, 80].map(levelSize), [5, 5, 6, 7, 8, 9, 10, 10]);
+  assert.deepEqual([0, 1, 2, 3, 4].map(d => today(d * 86400000).size), [11, 12, 13, 14, 11]);
+  assert.equal(today(86400000 - 1).day, '1970-01-01');
+  assert.equal(today(86400000).day, '1970-01-02');
+  const { game, r, p } = play(2, 10);
+  assert.equal(game.state(r, p).regions.length, 100);
+  assert.equal(new Set(r.cats).size, 10);
 });

@@ -53,7 +53,8 @@ export const partyCatalog = {
       ['Un escondite por color', 'Hay un gato en cada zona, en cada fila y en cada columna. Dos gatos nunca se tocan, ni siquiera por las esquinas. Las zonas tienen bordes gruesos y un símbolo propio.'],
       ['Marca tus descartes', 'Toca una casilla para poner o borrar una cruz. Arrastra para marcar varias. Los puntos tenues indican dónde ya no puede haber un gato. Toca una carta para resaltar su zona.'],
       ['Busca con dos toques', 'Da dos toques rápidos en la misma casilla para buscar. También puedes pulsar Intro con el teclado. Cada fallo cuesta una vida y tienes tres por tablero. Una pista descubre un gato sin darte sus 10 puntos.'],
-      ['A tu ritmo', 'Si juegas a solas, resuelve un tablero sin reloj. Al terminar puedes elegir otro tamaño. Los gatos que ya están a la vista al empezar no dan puntos.'],
+      ['A tu ritmo', 'Avanza sin reloj. Cada tres niveles el tablero crece hasta 10×10. Cada gato que encuentras vale 10 puntos y completar el tablero da 20 más. Empezar de nuevo cuenta como otro intento, reanudar no. En Libre puedes practicar sin afectar a tu clasificación.'],
+      ['Reto diario', 'Todos recibís el mismo tablero de 11×11 a 14×14. Cambia a las 00:00 UTC. Con una cuenta, la primera victoria del día suma en el ranking mundial y entra en la clasificación de hoy. En los tableros grandes, pulsa + para ampliar y desliza para moverte.'],
       ['Carrera entre amigos', 'Jugad tres rondas. En cada una, todos resolvéis el mismo tablero a la vez. Cada gato vale 10 puntos y completar el tablero da 20 más. Los dos primeros ganan 10 y 5 extra. Cuando alguien termina, quedan como máximo 15 segundos. Gana quien acumule más puntos.']
     ]
   }

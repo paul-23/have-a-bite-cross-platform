@@ -17,7 +17,7 @@ body[data-screen=michi-club] {
 }
 .mc-sizes {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 5px;
   background: #100f1c99;
   padding: 4px;
@@ -95,7 +95,7 @@ body[data-screen=michi-club] {
 .mc-side h2 { margin: 0; font-size: clamp(21px, 2.7vw, 31px); letter-spacing: -.05em; line-height: 1.1; }
 .mc-side p { color: var(--muted); margin: 10px 0 20px; font-size: .93rem; text-wrap: balance; }
 .mc-deck { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; perspective: 700px; }
-.mc-deck .mc-card, .mc-deck .mc-card:hover {
+.mc-deck .mc-card {
   flex: 0 0 calc(25% - 9px); position: relative; padding: 0; min-height: 0; border: 0;
   aspect-ratio: 114/154; border-radius: 11%; color: var(--face); background: transparent;
 }
@@ -127,7 +127,7 @@ body[data-screen=michi-club] {
 .mc-results p { margin: 0; }
 @media (hover: hover) {
   .mc-grid.playing .mc-tile:not(.dim):hover { filter: brightness(1.09); box-shadow: inset 0 0 0 3px #ffffffad; }
-  .mc-deck .mc-card:hover { transform: translateY(-4px); }
+
 }
 @media (max-width: 760px) {
   .mc-arena { grid-template-columns: min(100%, 455px); gap: 17px; margin-block: 10px; }
@@ -164,4 +164,72 @@ body[data-screen=michi-club] {
 @media (max-width: 390px) {
   .mc-live .hab-room-toolbar button { font-size: 0; gap: 0; min-width: 44px; }
   .mc-live .hab-room-toolbar button::before { width: 18px; height: 18px; }
+}
+
+.mc-deck .mc-card {
+  appearance: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: box-shadow .18s;
+}
+.mc-deck .mc-card > * { pointer-events: none; }
+.mc-deck .mc-card:is(:hover, :focus, :active):not(:disabled) {
+  transform: none; background-color: transparent; border-radius: 11%;
+  box-shadow: 0 0 0 2px var(--face);
+}
+.mc-stage { text-align: left; min-width: 0; }
+@media (min-width: 391px) and (max-width: 510px) {
+  .mc-live .mc-stage:not([hidden]) ~ .hab-room-toolbar button { font-size: 0; gap: 0; min-width: 44px; }
+}
+.mc-stage strong, .mc-live .mc-stage small { display: block; }
+.mc-stage strong { font-weight: 850; letter-spacing: -.025em; }
+.mc-viewport.zoomed { aspect-ratio: 1; overflow: auto; overscroll-behavior: contain; border-radius: 12px; }
+.mc-viewport.zoomed .mc-grid { width: 168%; }
+.mc-viewport.zoomed .mc-grid.playing, .mc-viewport.zoomed .mc-grid.playing .mc-tile { touch-action: pan-x pan-y; }
+.mc-large .mc-tools { grid-template-columns: 1fr 1.36fr .88fr 44px; }
+.mc-tools .mc-zoom { font-size: 1.35rem; }
+.mc-zoom[aria-pressed=true] { color: var(--accent); border-color: currentColor; }
+.mc-large .mc-deck .mc-card { flex: 0 0 min(18%, 64px); }
+.mc-solo { gap: 9px; max-width: 390px; width: 100%; }
+.mc-kicker { text-transform: uppercase; letter-spacing: .16em; font-weight: 800; font-size: .73rem; color: var(--accent); }
+.mc-campaign, .mc-daily {
+  display: grid; align-items: center; grid-template-columns: 25px 1fr auto; text-align: left;
+  border-radius: 15px; padding: 14px; gap: 12px; font-size: 1rem;
+}
+.mc-campaign span, .mc-daily span { padding: 5px 9px; border-radius: 9px; background: #28153620; font-size: .84rem; }
+.mc-daily { background: linear-gradient(110deg, #564675, #3c3254); border-color: #c3adff5e; }
+.mc-daily span { color: #e9dcff; background: #20183061; }
+.mc-daily svg { color: #e0c9ff; }
+.mc-links { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+.mc-links button {
+  display: flex; padding: 6px 3px; align-items: center; justify-content: center; gap: 6px;
+  background: #21192980; font-size: .82rem; border-radius: 12px;
+}
+.mc-links svg { width: 17px; color: var(--accent); }
+.mc-links button[aria-pressed=true] { color: var(--accent); background: #ffba8717; border-color: #ffba8766; }
+body:has(.mc-dialog[open]) { overflow: hidden; }
+.mc-dialog {
+  color: var(--ink); background: #282237; padding: 0; width: min(94vw, 450px);
+  border: 1px solid #ffe6ff2b; border-radius: 22px; box-shadow: 0 20px 70px #100a21bb;
+}
+.mc-dialog::backdrop { background: #100b21b8; backdrop-filter: blur(6px); }
+.mc-dialog section { display: grid; padding: 16px; gap: 12px; max-height: 84dvh; }
+.mc-dialog-head { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.mc-dialog h2 { font-size: 1.3rem; letter-spacing: -.04em; margin: 0; }
+.mc-dialog-head button { font-size: 1.45rem; line-height: 1; width: 44px; height: 44px; border-radius: 50%; }
+.mc-dialog p { margin: 0; font-size: .84rem; color: var(--muted); line-height: 1.45; }
+.mc-records { display: grid; align-content: start; gap: 6px; overflow-y: auto; min-height: 44px; scrollbar-width: thin; }
+.mc-records > :is(button,div) {
+  display: grid; gap: 12px; grid-template-columns: auto 1fr auto; align-items: center;
+  border-radius: 12px; background: #15112188; padding: 11px; text-align: left; font-size: .9rem;
+}
+.mc-records strong { display: block; overflow-wrap: anywhere; }
+.mc-records b { color: var(--accent); }
+.mc-records small { display: block; color: var(--muted); }
+.mc-records .mine { box-shadow: inset 0 0 0 1px var(--accent); background: #ffba8715; }
+@media (max-width: 760px) {
+  .mc-large .mc-deck { flex-wrap: wrap; }
+  .mc-large .mc-deck .mc-card { flex: 0 0 min(calc((100% - 32px) / 7), 48px); }
+  .mc-large .mc-tools button:not(.mc-zoom) { padding: 4px 2px; font-size: .75rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mc-dialog[open] { animation: mc-in .22s ease-out; }
 }
