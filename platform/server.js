@@ -229,6 +229,11 @@ export async function createPlatform({
     await store.saveConsent(req.profile.id, requireConsent(req.body));
     res.sendStatus(204);
   }));
+  // Confirmación de mayoría de edad para los juegos +18 (AUDITORIA.md L-41).
+  api.post('/profile/adult', asynchronous(async (req, res) => {
+    await store.confirmAdult(req.profile.id);
+    res.sendStatus(204);
+  }));
   api.get('/profile/export', asynchronous(async (req, res) => {
     const data = await store.exportProfile(req.profile.id);
     res.set('Content-Disposition', 'attachment; filename="have-a-bite-mis-datos.json"');

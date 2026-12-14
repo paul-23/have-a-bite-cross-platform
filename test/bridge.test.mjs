@@ -36,7 +36,7 @@ function setup(game,{rejectShare=false,ack=true,started=false,platform='android'
  vm.runInNewContext(source,context);return {mobile:window.mobile,socket,status,navigator,winEvents,socketEvents,manager,shares,emits,paths,appEvents,active,body,storage,session,docEvents,win:window,html,platform,barStyles};
 }
 for(const game of Object.keys(games))test(`bridge ${game}: conexión y menú nativo de invitación`,async()=>{
- const f=setup(game);f.mobile.bindGame(f.mobile.connect(),()=>{});assert.equal(f.status.textContent,'En línea');assert.equal(f.status.dataset.status,'online');
+ const f=setup(game);if(game==='hdp')f.storage.set('hab:adult','1');f.mobile.bindGame(f.mobile.connect(),()=>{});assert.equal(f.status.textContent,'En línea');assert.equal(f.status.dataset.status,'online');
  f.socket.connected=false;f.socketEvents.fire('disconnect');assert.equal(f.status.textContent,'Reconectando…');f.navigator.onLine=false;f.winEvents.fire('offline');assert.equal(f.status.textContent,'Sin conexión');f.navigator.onLine=true;f.winEvents.fire('online');assert.equal(f.status.textContent,'En línea');
  await f.mobile.shareRoom('ABC234');assert.equal(f.shares.length,1);assert.equal(new URL(f.shares[0].url).pathname,`/invite-${game}.html`);assert.equal(f.active(),undefined);
 });
@@ -182,3 +182,14 @@ test('la cabecera del lobby iOS ocupa el ancho completo sin márgenes automátic
 
 test('Android mantiene iconos claros cuando el WebView no ocupa la barra nativa',async()=>{const lobby=setup(null,{platform:'android',started:true});const {child}=embedGame(lobby,'stop');assert.equal(lobby.barStyles.at(-1),'DARK');await child.win.returnToLobby();assert.equal(lobby.barStyles.at(-1),'DARK');});
 test('iOS no recibe cambios de estilo de barra de estado',async()=>{const lobby=setup(null,{platform:'ios',started:true,safeTop:47});const {child}=embedGame(lobby,'stop');await child.win.returnToLobby();assert.deepEqual(lobby.barStyles,[]);});
+
+test('HDP pide confirmar la mayoría de edad antes de conectar y vuelve al lobby si se rechaza',async()=>{
+ const accepted=setup('hdp');accepted.mobile.bindGame(accepted.mobile.connect(),()=>{});
+ assert.equal(accepted.socket.connected,false);
+ const gate=accepted.active();assert.ok(gate,'debe mostrarse el aviso de edad');
+ gate.close('accept');await new Promise(resolve=>setTimeout(resolve,0));
+ assert.equal(accepted.socket.connected,true);assert.equal(accepted.storage.get('hab:adult'),'1');
+ const declined=setup('hdp');declined.mobile.bindGame(declined.mobile.connect(),()=>{});
+ declined.active().close('cancel');await new Promise(resolve=>setTimeout(resolve,0));
+ assert.equal(declined.socket.connected,false);
+});

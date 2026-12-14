@@ -52,9 +52,10 @@ export async function fixture(t, options) {
     if (response.status !== 204) return response.json();
   }
 
-  async function peer(game, account, tournament, language) {
+  // Los jugadores de prueba confirman su mayoría de edad salvo que se indique otra cosa en `auth`.
+  async function peer(game, account, tournament, language, auth = {}) {
     const socket = connect(url + '/' + game, {
-      autoConnect: false, transports: ['websocket'], auth: { profileToken: account?.token, tournament, language }
+      autoConnect: false, transports: ['websocket'], auth: { profileToken: account?.token, tournament, language, adult: true, ...auth }
     });
     socket.on('state', state => { socket.state = state; });
     peers.push(socket);

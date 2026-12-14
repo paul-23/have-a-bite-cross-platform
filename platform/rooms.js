@@ -3,7 +3,7 @@ import { languageOf } from '../src/i18n/language.js';
 import { localizeState, systemText, ui } from './language.js';
 import { randomUUID } from 'node:crypto';
 import { restoreDeal } from './party/spectrum-deal.js';
-import { createGames, roomCode, titles } from './games.js';
+import { adultGames, createGames, roomCode, titles } from './games.js';
 import { maskFields, offensiveCode, requireCleanName } from './moderation.js';
 
 const endings = new Set(['finished', 'won', 'lost']);
@@ -12,12 +12,14 @@ const allowsInvitations = (game, phase) => phase === 'lobby' || (game === 'mind'
 const pausesWhenEmpty = (game, room) => game === 'stop' || (game === 'espectro-7' && room.mode === 'deal');
 const codePattern = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
 
+const adultMessage = 'Este contenido es solo para mayores de 18 años. Confirma tu edad para continuar.';
+const appBlockedMessage = 'Este contenido no está disponible en la app. Puedes jugarlo desde la web.';
 const reportReasons = new Set(['harassment', 'hate', 'sexual', 'cheating', 'spam', 'name', 'photo', 'other']);
 const clip = (value, length) => typeof value === 'string' ? value.trim().slice(0, length) || null : null;
 
 export async function mountRooms(io, store, notify, {
   retentionMs = 48 * 3_600_000, seatGraceMs = 90_000, tournamentsEnabled = false, onStorageFailure = () => {},
-  removeNotice = () => {}, onReport = () => {}
+  removeNotice = () => {}, onReport = () => {}, adultContentInApps = process.env.HAB_APP_ADULT_CONTENT !== '0'
 } = {}) {
   const games = createGames();
   const sockets = new Map(), profiles = new Map(), queues = new Map();
@@ -236,8 +238,11 @@ export async function mountRooms(io, store, notify, {
   for (const [gameId, game] of Object.entries(games)) {
     const namespace = io.of('/' + gameId);
     namespace.use((socket, next) => {
-      Promise.resolve(store.authenticate(socket.handshake.auth.profileToken)).then(profile => {
+      Promise.resolve(store.authenticate(socket.handshake.auth.profileToken)).then(async profile => {
         socket.data.profile = profile;
+        // Mayoría de edad declarada en este dispositivo o guardada en la cuenta.
+        socket.data.adult = socket.handshake.auth.adult === true || !!(profile && (await store.consent(profile.id))?.adult);
+        socket.data.app = ['ios', 'android'].includes(socket.handshake.auth.platform);
         next();
       }, () => next(Error('No se pudo consultar el perfil. Inténtalo de nuevo.')));
     });
@@ -251,7 +256,8 @@ export async function mountRooms(io, store, notify, {
       let windowStart = Date.now(), count = 0;
       const maxActions = { hdp: 45, virus: 45, dobble: 150, mind: 65, stop: 150 }[gameId] ?? 60;
       const events = [game.create, game.join, game.resume, game.leave, 'inviteFriend', 'releaseSeat', 'kickPlayer', 'reportPlayer',
-        ...Object.keys(game.actions)];
+        'confirmAdult', ...Object.keys(game.actions)];
+      const adultContentAllowed = () => adultContentInApps || !socket.data.app;
       for (const event of events) socket.on(event, (payload, ack) => {
         if (typeof ack !== 'function') return;
         const receivedAt = Date.now();
@@ -273,6 +279,10 @@ export async function mountRooms(io, store, notify, {
             if ([game.create, game.join, game.resume].includes(event)) {
               const authorized = p => (typeof data.token === 'string' && p.token === data.token)
               || (data.byProfile === true && profile && p.profile === profile.id);
+              if (event !== game.resume && adultGames.has(gameId)) {
+                if (!adultContentAllowed()) throw Error(appBlockedMessage);
+                if (!socket.data.adult) throw Error(adultMessage);
+              }
               if (player && event === game.resume && room.code === code && authorized(player)) {
                 ack({ ok: true, code, token: player.token });
                 emitState(gameId, room);
@@ -322,6 +332,7 @@ export async function mountRooms(io, store, notify, {
                 delete room.pausedAt;
               }
               const previous = sockets.get(player.id);
+              player.adult ||= !!socket.data.adult;
               player.online = true;
               delete player.offlineAt;
               room.activity = Date.now();
@@ -357,6 +368,24 @@ export async function mountRooms(io, store, notify, {
               return;
             }
 
+            if (event === 'confirmAdult') {
+              socket.data.adult = true;
+              player.adult = true;
+              if (profile) await store.confirmAdult(profile.id).catch(() => {});
+              await save(gameId, room);
+              ack({ ok: true });
+              emitState(gameId, room);
+              return;
+            }
+            if (gameId === 'bite-party') {
+              const spicy = event === 'configure' ? data.spicy === true : event === 'start' && room.settings?.spicy;
+              if (spicy && !adultContentAllowed()) throw Error(appBlockedMessage);
+              if (event === 'configure' && spicy && !player.adult) throw Error(adultMessage);
+              const pending = event === 'start' && spicy ? room.players.filter(item => !item.adult) : [];
+              if (pending.length) {
+                throw Error('Para el tono picante, todas las personas deben confirmar que son mayores de edad: ' + pending.map(item => item.name).join(', ') + '.');
+              }
+            }
             if (event === 'reportPlayer') {
               const target = room.players.find(p => p.id === data.player);
               if (!target || target === player) throw Error('Elige a otro jugador.');

@@ -303,7 +303,7 @@ window.mobile={
  connect(){
   const url=validBase();
   const account=client?.get('profile');
-  const auth=client?{profileToken:account?.token,language:window.habLocale?.locale}:undefined;
+  const auth=client?{profileToken:account?.token,language:window.habLocale?.locale,adult:adultConfirmed(),platform}:undefined;
   return client&&host?.channel?host.channel('/'+game,auth,window):io(url||location.origin,{...options,auth});
  },
  async copy(text){
@@ -336,7 +336,7 @@ window.mobile={
   throw Error(tr('No se pudo copiar el enlace.'));
  },
  async open(url){if(native)await nativeAPI.Browser.open({url});else location.assign(url);},
- moderate,
+ moderate,confirmAdult,adultConfirmed,adultAllowed,
  // Guarda un archivo de texto: descarga en la web y hoja de compartir en las apps (exportación de datos).
  async saveFile(name,text){
   if(native){await nativeAPI.Share.share({title:name,text});return 'shared';}
@@ -361,7 +361,18 @@ window.mobile={
   window.addEventListener('hab-resume',()=>{if(valid&&!socket.connected&&!navigating&&!leaving)socket.connect();});
   window.addEventListener('pagehide',()=>socket.disconnect());
   window.addEventListener('pageshow',event=>{if(event.persisted&&valid&&!socket.connected)socket.connect();});
-  if(valid)socket.connect();else ask({title:tr('Servidor no configurado'),message:tr('Configura la URL HTTPS de ')+titles[game]+tr(' en src/config.js.'),accept:tr('Entendido'),cancel:tr('Cerrar')});
+  if(game==='bite-party'){
+   let prompted=false;
+   socket.on('state',state=>{
+    if(!state.settings?.spicy||adultConfirmed()||prompted)return;
+    prompted=true;
+    void confirmAdult().then(ok=>{if(!ok){socket.timeout(5000).emit('leave',{},()=>{});navigate('../index.html',true);}});
+   });
+  }
+  if(valid&&isAdultGame(game)&&!adultConfirmed()){
+   if(!adultAllowed())void ask({title:tr('No disponible en la app'),message:tr('Este juego solo está disponible en la web.'),accept:tr('Volver'),cancel:tr('Cerrar')}).then(()=>navigate('../index.html',true));
+   else void confirmAdult().then(ok=>ok?socket.connect():navigate('../index.html',true));
+  }else if(valid)socket.connect();else ask({title:tr('Servidor no configurado'),message:tr('Configura la URL HTTPS de ')+titles[game]+tr(' en src/config.js.'),accept:tr('Entendido'),cancel:tr('Cerrar')});
   window.mobile.initialized=true;
   void updater?.markReady().catch(() => {});
  },
@@ -539,6 +550,21 @@ function bindGameNotices(){
  window.addEventListener('pagehide',()=>inbox.disconnect());
  window.addEventListener('pageshow',()=>{if(!inbox.connected)inbox.connect();});
  inbox.connect();
+}
+
+// Mayoría de edad para HDP y el tono picante (AUDITORIA.md L-41).
+function isAdultGame(id){return id==='hdp';}
+function adultAllowed(){return !native||window.HAB_APP_ADULT_CONTENT!==false;}
+function adultConfirmed(){try{return !!(client?client.get('adult'):localStorage.getItem('hab:adult'));}catch{return false;}}
+async function confirmAdult(){
+ if(adultConfirmed())return true;
+ if(!adultAllowed())return false;
+ const ok=await ask({title:tr('Contenido para mayores de 18 años'),message:tr('Este juego incluye humor adulto y temas picantes. Confirma que tienes 18 años o más para continuar.'),accept:tr('Tengo 18 años o más'),cancel:tr('Volver'),danger:false});
+ if(!ok)return false;
+ try{if(client)client.set('adult',Date.now());else localStorage.setItem('hab:adult','1');}catch{}
+ if(client?.get('profile')?.token)void client.api('/profile/adult','POST').catch(()=>{});
+ if(gameSocket){gameSocket.auth={...(gameSocket.auth||{}),adult:true};if(gameSocket.connected)gameSocket.timeout(5000).emit('confirmAdult',{},()=>{});}
+ return true;
 }
 
 // Reportar, bloquear y expulsar (AUDITORIA.md L-40). Lo usan el lobby y la barra de todas las salas.

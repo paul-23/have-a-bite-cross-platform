@@ -1661,5 +1661,13 @@
   "Has bloqueado a esta persona. Desbloquéala para enviarle una solicitud.": ["Has bloquejat aquesta persona. Desbloqueja-la per enviar-li una sol·licitud.", "You have blocked this person. Unblock them to send a request."],
   "Elige un motivo.": ["Tria un motiu.", "Choose a reason."],
   "Has enviado muchos reportes. Inténtalo más tarde.": ["Has enviat moltes denúncies. Torna-ho a provar més tard.", "You have sent many reports. Try again later."],
-  "Tu cuenta está suspendida por incumplir las normas.": ["El teu compte està suspès per incomplir les normes.", "Your account is suspended for breaking the rules."]
+  "Tu cuenta está suspendida por incumplir las normas.": ["El teu compte està suspès per incomplir les normes.", "Your account is suspended for breaking the rules."],
+  "Este contenido es solo para mayores de 18 años. Confirma tu edad para continuar.": ["Aquest contingut és només per a majors de 18 anys. Confirma la teva edat per continuar.", "This content is only for people aged 18 or over. Confirm your age to continue."],
+  "Este contenido no está disponible en la app. Puedes jugarlo desde la web.": ["Aquest contingut no està disponible a l'app. El pots jugar des del web.", "This content isn't available in the app. You can play it on the web."],
+  "Contenido para mayores de 18 años": ["Contingut per a majors de 18 anys", "Content for people aged 18 or over"],
+  "Este juego incluye humor adulto y temas picantes. Confirma que tienes 18 años o más para continuar.": ["Aquest joc inclou humor adult i temes picants. Confirma que tens 18 anys o més per continuar.", "This game includes adult humour and spicy topics. Confirm you are 18 or over to continue."],
+  "Tengo 18 años o más": ["Tinc 18 anys o més", "I'm 18 or over"],
+  "No disponible en la app": ["No disponible a l'app", "Not available in the app"],
+  "Este juego solo está disponible en la web.": ["Aquest joc només està disponible al web.", "This game is only available on the web."],
+  "Para el tono picante, todas las personas deben confirmar que son mayores de edad: ": ["Per al to picant, totes les persones han de confirmar que són majors d'edat: ", "For the spicy tone, everyone must confirm they are adults: "]
 }

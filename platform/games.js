@@ -18,6 +18,8 @@ import { biteParty } from './bite-party/game.js';
 import { biteChaos } from './bite-chaos/game.js';
 
 export const gameIds = ['hdp', 'virus', 'dobble', 'mind', 'stop', ...partyIds];
+// Juegos solo para mayores de edad (AUDITORIA.md L-41). Bite Party solo lo es con el tono picante.
+export const adultGames = new Set(['hdp']);
 export const titles = { hdp: 'HDP', virus: 'Virus!', dobble: 'Dobble', mind: 'The Mind', stop: 'Alto el Lápiz',
   ...Object.fromEntries(partyIds.map(id => [id, partyCatalog[id].title])) };
 

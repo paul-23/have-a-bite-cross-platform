@@ -36,6 +36,9 @@ for (const link of document.querySelectorAll('a[data-legal]')) {
   });
 }
 
+// Decisión D-2: en las apps se puede ocultar el contenido +18 (window.HAB_APP_ADULT_CONTENT = false).
+if (mobile.adultAllowed?.() === false) document.querySelector('article.game.hdp')?.remove();
+
 const prefetched = new Set();
 for (const link of document.querySelectorAll('[data-game]')) {
   link.href = './' + link.dataset.game + '/index.html';

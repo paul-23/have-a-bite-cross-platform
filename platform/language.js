@@ -27,7 +27,7 @@ export function systemText(text, t) {
   if (fixed !== text) return fixed;
   // Match server-generated messages only. Keep the name and numeric parts intact.
   return text
-    .replace(/^(Necesitáis al menos |Hacen falta |Elige una cantidad entera entre 0 y |La respuesta era |Tiempo agotado · )/u, t)
+    .replace(/^(Necesitáis al menos |Hacen falta |Elige una cantidad entera entre 0 y |La respuesta era |Tiempo agotado · |Para el tono picante, todas las personas deben confirmar que son mayores de edad: )/u, t)
     .replace(/^(\d+) de (\d+) votos /u, (_, yes, total) => yes + t(' de ') + total + ' votos ')
     .replace(/( jugadores conectados\.| jugadores como mínimo, todos conectados\.| votos dieron el reto por válido\.)$/u, t)
     .replace(/^(Nivel )(\d+)( superado)( · \+ (?:estrella|vida))?$/u,
