@@ -51,7 +51,7 @@ export const partyCatalog = {
     description: 'Un gato por color. Sigue las pistas a tu ritmo o reta a tus amigos a encontrarlos antes que tú.',
     rules: [
       ['Un escondite por color', 'Hay un gato en cada zona, en cada fila y en cada columna. Dos gatos nunca se tocan, ni siquiera por las esquinas. Las zonas tienen bordes gruesos y un símbolo propio.'],
-      ['Marca tus descartes', 'Toca una casilla para poner o borrar una cruz. Arrastra para marcar varias. Las cruces tenues indican dónde ya no puede haber un gato. Toca una carta para resaltar su zona.'],
+      ['Marca tus descartes', 'Toca una casilla para poner o borrar una cruz. Arrastra para marcar varias. Activa «Cruces automáticas» para ver una cruz tenue donde ya no puede haber un gato. Toca una carta para resaltar su zona.'],
       ['Busca con dos toques', 'Da dos toques rápidos en la misma casilla para buscar. También puedes pulsar Intro con el teclado. Cada fallo cuesta una vida y tienes tres por tablero. Una pista descubre un gato sin darte sus 10 puntos.'],
       ['A tu ritmo', 'Avanza sin reloj. Cada tres niveles el tablero crece hasta 10×10. Cada gato que encuentras vale 10 puntos y completar el tablero da 20 más. Empezar de nuevo cuenta como otro intento, reanudar no. En Libre puedes practicar sin afectar a tu clasificación.'],
       ['Reto diario', 'Todos recibís el mismo tablero de 11×11 a 14×14. Cambia a las 00:00 UTC. Con una cuenta, la primera victoria del día suma en el ranking mundial y entra en la clasificación de hoy. En los tableros grandes, pulsa + para ampliar y desliza para moverte.'],

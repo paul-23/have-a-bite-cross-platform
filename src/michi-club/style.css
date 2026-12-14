@@ -105,6 +105,23 @@ body[data-screen=michi-club] {
 .mc-tile[data-kind=cross] span { opacity: .75; }
 .mc-tools { display: grid; grid-template-columns: 1fr 1.36fr .88fr; margin-top: 16px; gap: 7px; }
 .mc-tools button { font-size: .85rem; padding: 5px; }
+.mc-tools .mc-auto-crosses {
+  grid-column: 1 / -1; justify-self: center; display: flex; align-items: center; gap: 9px;
+  background: transparent; border: 0; color: var(--muted); font-weight: 600; padding-inline: 12px;
+}
+.mc-auto-crosses span {
+  width: 36px; padding: 3px; border-radius: 20px; background: #ffffff38; box-sizing: border-box;
+}
+.mc-auto-crosses span::before {
+  content: ''; display: block; width: 16px; height: 16px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 3px #14071e55;
+}
+.mc-tools .mc-auto-crosses[aria-checked=true] { color: var(--accent); }
+.mc-auto-crosses[aria-checked=true] span { background: var(--accent); }
+.mc-auto-crosses[aria-checked=true] span::before { transform: translateX(14px); background: #301e35; }
+@media (prefers-reduced-motion: no-preference) {
+  .mc-auto-crosses span, .mc-auto-crosses span::before { transition: transform .18s ease-out, background .18s; }
+}
 .mc-light { background: #ffba871a; color: var(--accent); border-color: #ffba874d; }
 .mc-side { text-align: center; min-width: 0; }
 .mc-side h2 { margin: 0; font-size: clamp(21px, 2.7vw, 31px); letter-spacing: -.05em; line-height: 1.1; }

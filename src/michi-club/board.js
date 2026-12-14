@@ -22,10 +22,14 @@ export function makeBoard(initial, send, storage, feedback) {
   let s = initial, focus = -1, pointer, tap;
   const { n, regions } = initial;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const autoKey = 'michi-auto-crosses';
   const key = 'michi-notes:' + s.code;
   const stamp = [s.me, s.match, s.round].join(':');
-  let saved;
-  try { saved = storage?.get(key); } catch {}
+  let saved, autoCrosses = false;
+  try {
+    saved = storage?.get(key);
+    autoCrosses = storage?.get(autoKey) === true;
+  } catch {}
   let marks = new Set(saved?.stamp === stamp && Array.isArray(saved.cells) ? saved.cells : []);
   const history = [];
   const root = node('div', undefined, 'mc-arena');
@@ -70,6 +74,17 @@ export function makeBoard(initial, send, storage, feedback) {
   }
   const zoom = button('+', () => setZoom(!zoomed), 'mc-zoom');
   if (n > 8) { tools.append(zoom); setZoom(false); }
+  const autoSwitch = button(tr('Cruces automáticas'), () => {
+    tap = null;
+    autoCrosses = !autoCrosses;
+    autoSwitch.setAttribute('aria-checked', String(autoCrosses));
+    try { storage?.set(autoKey, autoCrosses); } catch {}
+    paint(autoCrosses ? s.found : null);
+  }, 'mc-auto-crosses');
+  autoSwitch.setAttribute('role', 'switch');
+  autoSwitch.setAttribute('aria-checked', String(autoCrosses));
+  autoSwitch.append(node('span'));
+  tools.append(autoSwitch);
   field.append(hud, viewport, tools);
   sidebar.append(heading, note, deck);
   root.append(field, sidebar);
@@ -208,7 +223,7 @@ export function makeBoard(initial, send, storage, feedback) {
     const b = cells[i], zone = regions[i], id = s.cats[zone];
     const kind = s.found.includes(i) ? 'found' : s.solution?.includes(i) ? 'answer'
       : s.misses.includes(i) ? 'miss' : marks.has(i) ? 'cross'
-        : s.found.some(c => blocked(i, c, n, regions)) ? 'excluded' : 'empty';
+        : autoCrosses && s.found.some(c => blocked(i, c, n, regions)) ? 'excluded' : 'empty';
     b.classList.toggle('dim', focus !== -1 && zone !== focus);
     const previous = b.dataset.kind;
     if (previous === kind) return;
