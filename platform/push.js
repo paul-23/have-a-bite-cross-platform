@@ -3,6 +3,7 @@ import { ui } from './language.js';
 import { sign } from 'node:crypto';
 import { connect } from 'node:http2';
 import webPush from 'web-push';
+import { createWebPush, webPushReason } from './web-push.js';
 
 const timeout = () => AbortSignal.timeout(10_000);
 const b64 = value => Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -32,10 +33,10 @@ export function createPush(store, env = process.env) {
     topic: env.APNS_TOPIC || 'com.haveabite.games',
     host: env.APNS_SANDBOX === 'true' ? 'https://api.sandbox.push.apple.com' : 'https://api.push.apple.com'
   };
-  const vapid = env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT;
+  const vapid = createWebPush(env);
   const config = {
     android: !!fcm, ios: !!apns, web: !!vapid,
-    vapidKey: vapid ? env.VAPID_PUBLIC_KEY : null
+    vapidKey: vapid?.publicKey ?? null
   };
   let googleToken, googleRequest, appleToken;
 
@@ -129,9 +130,8 @@ export function createPush(store, env = process.env) {
       if (kind === 'web' && vapid) {
         await webPush.sendNotification(registration, JSON.stringify(payload), {
           TTL: ttl,
-          urgency: notice.type === 'finish' ? 'normal' : 'high', timeout: 10_000, vapidDetails: {
-            subject: env.VAPID_SUBJECT, publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY
-          }
+          urgency: notice.type === 'finish' ? 'normal' : 'high', timeout: 10_000,
+          ...vapid.options(registration.endpoint)
         });
       }
     } catch (error) {
@@ -148,7 +148,8 @@ export function createPush(store, env = process.env) {
       if (!config.android && !config.ios && !config.web) return;
       for (const subscription of await store.subscriptions(notice.profile)) {
         void send(subscription, notice).catch(error => console.warn('Entrega push fallida', {
-          kind: subscription.kind, status: Number.isInteger(error.statusCode) ? error.statusCode : undefined
+          kind: subscription.kind, reason: subscription.kind === 'web' ? webPushReason(error) : undefined,
+          status: Number.isInteger(error.statusCode) ? error.statusCode : undefined
         }));
       }
     },

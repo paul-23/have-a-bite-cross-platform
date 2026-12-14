@@ -26,7 +26,11 @@ export function platformClient(endpoint) {
       });
       if (response.status === 204) return null;
       const result = await response.json().catch(() => null);
-      if (!response.ok || !result) throw Error(tr(result?.error || 'No se pudo conectar con Have a Bite.'));
+      if (!response.ok || !result) {
+        const error = Error(tr(result?.error || 'No se pudo conectar con Have a Bite.'));
+        if (typeof result?.reason === 'string') error.reason = result.reason;
+        throw error;
+      }
       return result;
     },
     session(game, code) {

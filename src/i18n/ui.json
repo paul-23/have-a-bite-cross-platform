@@ -468,6 +468,8 @@
   "Registro del dispositivo no válido.": ["Registre del dispositiu no vàlid.", "Invalid device registration."],
   "Activa los avisos en este dispositivo.": ["Activa els avisos en aquest dispositiu.", "Turn on notifications for this device."],
   "Espera unos segundos antes de repetir la prueba.": ["Espera uns segons abans de repetir la prova.", "Wait a few seconds before testing again."],
+  "La suscripción usa otra clave. Desactiva los avisos y vuelve a activarlos.": ["La subscripció fa servir una altra clau. Desactiva les notificacions i torna-les a activar.", "Your subscription uses a different key. Turn notifications off and back on."],
+  "El servicio push rechazó la firma del servidor (403). Conserva los permisos de notificación.": ["El servei de notificacions ha rebutjat la signatura del servidor (403). Mantén els permisos de notificació.", "The push service rejected the server’s signature (403). Leave notification permissions on."],
   "La suscripción ya no está disponible. Vuelve a activar los avisos en este dispositivo.": ["La subscripció ja no està disponible. Torna a activar els avisos en aquest dispositiu.", "This subscription has expired. Turn notifications back on."],
   "El servicio de notificaciones no aceptó el aviso": ["El servei de notificacions no va acceptar l'avís", "The notification service rejected the message"],
   "Recurso no disponible.": ["Recurs no disponible.", "Resource unavailable."],

@@ -51,7 +51,7 @@ function unsupportedPush() {
   return Error(tr('Abre Have a Bite directamente en una ventana normal de Chrome, Edge o Firefox actualizados para activar los avisos.'));
 }
 
-export async function enablePush(client, native, platform, push) {
+export async function enablePush(client, native, platform, push, replaceEndpoint) {
   if (native) {
     push = await push;
     push ??= (await client.api('/config')).push;
@@ -98,17 +98,41 @@ export async function enablePush(client, native, platform, push) {
   if (ready.scope !== registration.scope) throw Error(tr('El navegador no pudo activar los avisos.'));
   if (!ready.pushManager) throw unsupportedPush();
   let subscription = await ready.pushManager.getSubscription();
+  const saved = client.get('push');
   const previous = subscription?.options?.applicationServerKey;
-  if (previous && (previous.byteLength !== key.length || new Uint8Array(previous).some((byte, index) => byte !== key[index]))) {
+  // Some versions of WebKit omit applicationServerKey. Never discard an unknown
+  // subscription unless the provider confirmed a mismatch or our key changed.
+  const keyChanged = previous
+    ? previous.byteLength !== key.length || new Uint8Array(previous).some((byte, index) => byte !== key[index])
+    : saved?.vapidKey && saved.endpoint === subscription?.endpoint && saved.vapidKey !== push.vapidKey;
+  if (subscription && (subscription.endpoint === replaceEndpoint || keyChanged)) {
     await subscription.unsubscribe();
     subscription = null;
   }
-  const saved = client.get('push');
   subscription ??= await ready.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
   await client.api('/subscriptions', 'POST', { kind: 'web', subscription, language: window.habLocale?.locale });
-  client.set('push', { kind: 'web', endpoint: subscription.endpoint });
+  client.set('push', { kind: 'web', endpoint: subscription.endpoint, vapidKey: push.vapidKey });
   if (saved?.kind === 'web' && saved.endpoint !== subscription.endpoint) {
     await client.api('/subscriptions', 'DELETE', saved).catch(() => {});
+  }
+}
+
+export async function testPush(client, native, platform, setup) {
+  const account = client.get('profile')?.token;
+  if (!native) await enablePush(client, false, platform, setup);
+  const target = client.get('push');
+  const send = ({ kind, endpoint }) => client.api('/subscriptions/test', 'POST', { kind, endpoint });
+  try {
+    await send(target);
+  } catch (error) {
+    if (native || error.reason !== 'VapidPkHashMismatch' || !account
+        || account !== client.get('profile')?.token || target.endpoint !== client.get('push')?.endpoint) throw error;
+    // The lobby may have been open across a deployment. Obtain the current
+    // public key before replacing only the rejected registration, once.
+    await enablePush(client, false, platform, null, target.endpoint);
+    const fresh = client.get('push');
+    if (!fresh || account !== client.get('profile')?.token || fresh.endpoint === target.endpoint) throw error;
+    await send(fresh);
   }
 }
 

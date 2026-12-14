@@ -676,9 +676,13 @@ if (client) {
         await render('profile', 'preferences');
       }, 'profile-primary'));
       if (registered) actions.append(button(tr('Probar aviso push'), async () => {
-        if (!mobile.isNative) await mobile.enableNotices(pushSetup);
-        await client.api('/subscriptions/test', 'POST', client.get('push'));
-        status(tr('Aviso de prueba enviado a este dispositivo.'));
+        try {
+          await mobile.testNotices(pushSetup);
+          status(tr('Aviso de prueba enviado a este dispositivo.'));
+        } catch (error) {
+          if (!['BadJwtToken', 'BadAuthorizationHeader', 'BadVapidPublicKey'].includes(error.reason)) throw error;
+          status(error.message + ' (' + error.reason + ')');
+        }
       }));
     }
     parent.append(actions);

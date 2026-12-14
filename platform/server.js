@@ -10,6 +10,7 @@ import { checkPassword, emailAddress, makePassword } from './credentials.js';
 import { gameIds } from './games.js';
 import { openStore, avatars, StorageError } from './store.js';
 import { createPush, webSubscription } from './push.js';
+import { webPushReason } from './web-push.js';
 import { createGoogleAuth } from './google-auth.js';
 import { mountRooms } from './rooms.js';
 import { createRequire } from 'node:module';
@@ -290,8 +291,14 @@ export async function createPlatform({
     }
     const profile = req.profile.id;
     const now = Date.now();
-    if (pushTests.get(profile)?.until > now) return res.status(429).json({ error: 'Espera unos segundos antes de repetir la prueba.' });
-    pushTests.set(profile, { until: now + 20_000 });
+    const previous = pushTests.get(profile);
+    // Allow one immediate test after replacing a subscription bound to another VAPID key.
+    const renewing = kind === 'web' && previous?.until > now && previous.replace && previous.replace !== endpoint;
+    if (previous?.until > now && !renewing) {
+      return res.status(429).json({ error: 'Espera unos segundos antes de repetir la prueba.' });
+    }
+    const attempt = { until: now + 20_000 };
+    pushTests.set(profile, attempt);
     try {
       if (!await push.test(profile, { kind, endpoint })) {
         return res.status(409).json({ error: 'La suscripción ya no está disponible. Vuelve a activar los avisos en este dispositivo.' });
@@ -299,6 +306,15 @@ export async function createPlatform({
       res.sendStatus(204);
     } catch (error) {
       if (error instanceof StorageError) throw error;
+      const reason = kind === 'web' && webPushReason(error);
+      if (reason) {
+        console.warn('Prueba Web Push rechazada', { status: 403, reason });
+        if (reason === 'VapidPkHashMismatch') {
+          if (!renewing) attempt.replace = endpoint;
+          return res.status(409).json({ reason, error: 'La suscripción usa otra clave. Desactiva los avisos y vuelve a activarlos.' });
+        }
+        return res.status(502).json({ reason, error: 'El servicio push rechazó la firma del servidor (403). Conserva los permisos de notificación.' });
+      }
       const code = Number.isInteger(error.statusCode) ? ` (${error.statusCode})` : '';
       res.status(502).json({ error: 'El servicio de notificaciones no aceptó el aviso' + code + '.' });
     }

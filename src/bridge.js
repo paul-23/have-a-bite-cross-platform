@@ -11,7 +11,7 @@ import { platformClient } from './platform-client.js';
 import { createMobileUpdates } from './mobile-update.js';
 import { createFeedback } from './feedback.js';
 import { avatarNode } from './profile-avatar.js';
-import { enablePush, refreshPush, listenForPush, disablePush, dismissInvitationNotice, dismissResolvedInvitations } from './notifications.js';
+import { enablePush, testPush, refreshPush, listenForPush, disablePush, dismissInvitationNotice, dismissResolvedInvitations } from './notifications.js';
 import { tr, invitationUrl, roomCodeFromUrl, parseDeepLink, appInvitationUrl, sharePayload, shouldCommitSwipe, connectionLabel } from './mobile-utils.js';
 
 let host=null;
@@ -294,6 +294,7 @@ window.mobile={
  },
  refreshNotices:push=>refreshPush(client,native,platform,push),
  enableNotices:push=>enablePush(client,native,platform,push),
+ testNotices:push=>testPush(client,native,platform,push),
  disableNotices:()=>disablePush(client,native),
  dismissInvitationNotice:id=>{if(!native)void dismissInvitationNotice(id).catch(()=>{});},
  dismissResolvedInvitations:(ids,requestedAt)=>{if(!native)void dismissResolvedInvitations(ids,requestedAt).catch(()=>{});},
