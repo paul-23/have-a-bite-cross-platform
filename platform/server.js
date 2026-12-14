@@ -47,8 +47,7 @@ export async function createPlatform({
 
   // Cabeceras de seguridad (AUDITORIA.md S-12). El código no usa scripts en línea ni eval, así que la CSP es estricta.
   const contentSecurityPolicy = [
-    "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com", "img-src 'self' data: blob:", "connect-src 'self'", "media-src 'self'",
+    "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "font-src 'self'", "img-src 'self' data: blob:", "connect-src 'self'", "media-src 'self'",
     "worker-src 'self'", "manifest-src 'self'", "frame-src 'self'", "frame-ancestors 'self'", "base-uri 'self'",
     "form-action 'self'", "object-src 'none'"
   ].join('; ');

@@ -233,6 +233,9 @@ function monitor(socket,valid=true){
  let connectedOnce=false;
  const update=state=>{if(!leaving&&!navigating)setStatus(!valid?'offline':!navigator.onLine?'offline':state);};
  update('connecting');
+ // Si el servidor tarda en responder, probablemente se está despertando (plan gratuito de Render).
+ const waking=setTimeout(()=>{if(!connectedOnce&&!socket.connected&&navigator.onLine)update('waking');},6000);
+ socket.on('connect',()=>clearTimeout(waking));
  socket.on('connect',()=>{connectedOnce=true;update('online');});
  socket.on('disconnect',reason=>{if(reason!=='io client disconnect')update('reconnecting');});
  socket.on('connect_error',()=>update(connectedOnce?'reconnecting':'offline'));

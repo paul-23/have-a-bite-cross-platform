@@ -1,5 +1,5 @@
 {
-  "Have a bite — Juegos entre amigos": ["Have a Bite — Jocs amb amics", "Have a Bite — Games with friends"],
+  "Have a Bite — Juegos entre amigos": ["Have a Bite — Jocs amb amics", "Have a Bite — Games with friends"],
   "TU GRUPO. TUS REGLAS. TU MESA.": ["LA TEVA COLLA. LES TEVES REGLES. LA TEVA TAULA.", "YOUR CREW. YOUR RULES. YOUR TABLE."],
   "Hoy se": ["Avui", "Game"],
   "juega.": ["juguem.", "on."],
@@ -1675,5 +1675,7 @@
   "Esa contraseña es demasiado fácil de adivinar. Elige otra.": ["Aquesta contrasenya és massa fàcil d'endevinar. Tria'n una altra.", "That password is too easy to guess. Choose another one."],
   "No se pudo completar la solicitud.": ["No s'ha pogut completar la sol·licitud.", "The request could not be completed."],
   "Has creado muchas salas seguidas. Espera unos minutos.": ["Has creat moltes sales seguides. Espera uns minuts.", "You have created many rooms in a row. Wait a few minutes."],
-  "Se necesitan todos los jugadores conectados.": ["Cal que tots els jugadors estiguin connectats.", "All players need to be connected."]
+  "Se necesitan todos los jugadores conectados.": ["Cal que tots els jugadors estiguin connectats.", "All players need to be connected."],
+  "Despertando el servidor…": ["Despertant el servidor…", "Waking up the server…"],
+  "Despertando el servidor… La primera conexión puede tardar hasta un minuto.": ["Despertant el servidor… La primera connexió pot trigar fins a un minut.", "Waking up the server… The first connection can take up to a minute."]
 }

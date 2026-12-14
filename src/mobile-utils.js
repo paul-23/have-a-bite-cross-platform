@@ -78,4 +78,4 @@ export function sharePayload(game,code,url,allowLocal=false){
  const [icon,title,intro,description]=shareInfo[game];
  return {title:`${icon} ${title} · Have a Bite`,text:`${icon} ${intro}\n${description}\n${tr("Sala:")} ${code}`,url,dialogTitle:`${tr("Invitar a ")}${title}`};
 }
-export function connectionLabel(status){switch(status){case 'online':return tr('En línea');case 'connecting':return tr('Conectando…');case 'reconnecting':return tr('Reconectando…');default:return tr('Sin conexión');}}
+export function connectionLabel(status){switch(status){case 'online':return tr('En línea');case 'connecting':return tr('Conectando…');case 'waking':return tr('Despertando el servidor…');case 'reconnecting':return tr('Reconectando…');default:return tr('Sin conexión');}}

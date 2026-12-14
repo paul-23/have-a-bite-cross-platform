@@ -20,10 +20,25 @@ export function platformClient(endpoint) {
       const headers = {};
       if (account?.token) headers.Authorization = 'Bearer ' + account.token;
       if (body !== undefined) headers['Content-Type'] = 'application/json';
-      const response = await fetch(endpoint + '/api' + route, {
+      const request = timeout => fetch(endpoint + '/api' + route, {
         method, headers, body: body === undefined ? undefined : JSON.stringify(body),
-        cache: 'no-store', signal: AbortSignal.timeout(12_000)
+        cache: 'no-store', signal: AbortSignal.timeout(timeout)
       });
+      let response;
+      // Con el plan gratuito de Render, el servidor tarda hasta un minuto en despertar. Las lecturas (GET) se
+      // reintentan durante ~90 s avisando a la interfaz; las escrituras no, para no repetir una acción.
+      for (let attempt = 0, started = Date.now(); ; attempt++) {
+        try {
+          response = await request(attempt ? 30_000 : 12_000);
+          if (method !== 'GET' || ![502, 503, 504].includes(response.status)) break;
+        } catch (error) {
+          if (method !== 'GET' || Date.now() - started > 90_000) throw error;
+        }
+        if (Date.now() - started > 90_000) break;
+        dispatchEvent(new CustomEvent('hab-waking'));
+        await new Promise(resolve => setTimeout(resolve, Math.min(2_000 * (attempt + 1), 8_000)));
+      }
+      dispatchEvent(new CustomEvent('hab-awake'));
       if (response.status === 204) return null;
       const result = await response.json().catch(() => null);
       if (!response.ok || !result) {

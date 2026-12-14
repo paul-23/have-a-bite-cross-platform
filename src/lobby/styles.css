@@ -647,3 +647,9 @@ body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
 .site-footer nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; }
 .site-footer a { color: #b9b4c7; font-size: .88rem; text-decoration: none; }
 .site-footer a:hover, .site-footer a:focus-visible { color: #f4f1fa; text-decoration: underline; }
+
+/* Aviso de arranque en frío del servidor (AUDITORIA.md R-01). */
+.server-waking { margin: 0 auto 18px; padding: 12px 16px; max-width: 40rem; border-radius: 14px; background: #2a2a12; color: #f3ffbf; border: 1px solid #baff3955; font-size: .95rem; }
+.server-waking::before { content: ''; display: inline-block; width: .7em; height: .7em; margin-right: .6em; border-radius: 50%; background: #baff39; animation: hab-waking 1.2s ease-in-out infinite; }
+@keyframes hab-waking { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .server-waking::before { animation: none; } }

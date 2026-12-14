@@ -27,6 +27,11 @@ shareLobby.addEventListener('click', async () => {
   }
 });
 
+// Arranque en frío del servidor (AUDITORIA.md R-01): aviso mientras las lecturas se reintentan.
+const serverWaking = document.getElementById('server-waking');
+addEventListener('hab-waking', () => { serverWaking.hidden = false; });
+addEventListener('hab-awake', () => { serverWaking.hidden = true; });
+
 // En las apps, las páginas legales se abren en el navegador integrado para no perder el lobby.
 for (const link of document.querySelectorAll('a[data-legal]')) {
   link.addEventListener('click', event => {

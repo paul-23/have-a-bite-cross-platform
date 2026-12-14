@@ -287,3 +287,7 @@ body .hab-room-toolbar [data-room-action=leave]{opacity:.85}
 .hab-report-form button[type=submit]{background:#baff39;color:#111;border-color:transparent}
 .hab-moderation-status:empty{display:none}
 .hab-moderation-status{margin:0 0 12px;color:#dedce8}
+/* Accesibilidad (AUDITORIA.md L-43): se permite ampliar con dos dedos. El doble toque no amplía, para no
+   molestar en los juegos rápidos, y en iOS los campos usan 16 px para que Safari no haga zoom al escribir. */
+html{touch-action:manipulation}
+@supports (-webkit-touch-callout:none){input,select,textarea{font-size:max(16px,1em)}}

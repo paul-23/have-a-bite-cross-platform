@@ -21,6 +21,8 @@ await cp(at('platform','engines','frases','card-format.js'),at('www','frases','c
 await cp(at('src','brand.svg'),at('www','brand.svg'));
 // Páginas legales (aviso legal, privacidad, términos, cookies y borrado de cuenta). Ver AUDITORIA.md, L-10.
 await cp(at('src','legal'),at('www','legal'),{recursive:true});
+// Fuentes alojadas en local (AUDITORIA.md L-31).
+await cp(at('src','fonts'),at('www','fonts'),{recursive:true});
 const winterLogo = await readFile(at('src', 'brand-winter.svg'));
 await writeFile(at('www', 'favicon.svg'), winterLogo);
 await sharp(winterLogo).resize(156, 156).extend({
@@ -64,10 +66,12 @@ const previewVersions = Object.fromEntries(await Promise.all(['lobby', ...games,
 
 function shareMetadata(id, title, description) {
   const image = escape(new URL(`/previews/${id}.png?v=${previewVersions[id]}`, origin).href);
+  const canonical = escape(new URL(id === 'lobby' ? '/' : `/${id}/`, origin).href);
   const alt = escape(id === 'lobby' ? 'Icono de Have a Bite' : `Ilustración de ${title}`);
   const name = escape(id === 'lobby' ? title : `${title} · Have a Bite`);
   const summary = escape(description);
-  return `<meta name="description" content="${summary}">
+  return `<link rel="canonical" href="${canonical}">
+<meta name="description" content="${summary}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Have a Bite">
 <meta property="og:title" content="${name}">
@@ -170,6 +174,22 @@ await Promise.all(pages.map(async page => {
   const defer = insert < html.indexOf('<body') ? ' defer' : '';
   await writeFile(file, html.slice(0, insert) + `<script${defer} src="${src}"></script>` + html.slice(insert));
 }));
+
+// SEO básico (AUDITORIA.md Q-02): robots.txt y sitemap.xml con el origen público.
+const sitemapPaths = ['/', ...[...games, ...partyIds].map(id => `/${id}/`),
+  ...['aviso-legal', 'privacidad', 'terminos', 'cookies', 'borrar-cuenta'].map(page => `/legal/${page}.html`)];
+await writeFile(at('www', 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${sitemapPaths.map(path => `  <url><loc>${escape(new URL(path, origin).href)}</loc></url>`).join('\n')}
+</urlset>
+`);
+await writeFile(at('www', 'robots.txt'), `User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Disallow: /mobile-updates/
+Sitemap: ${new URL('/sitemap.xml', origin).href}
+`);
 
 const update = await buildMobileUpdate(at('www'), at('mobile-updates'));
 if (update) console.log('Actualización móvil firmada: ' + update.bundleId.slice(0, 12));
