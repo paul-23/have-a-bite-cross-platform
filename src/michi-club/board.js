@@ -43,7 +43,6 @@ export function makeBoard(initial, send, storage, feedback) {
   const clock = node('strong', undefined, 'mc-clock');
   hud.append(lives, progress, clock);
   const grid = node('div', undefined, 'mc-grid');
-  grid.style.setProperty('--n', n);
   grid.setAttribute('role', 'group');
   grid.setAttribute('aria-label', tr('Tablero de gatos'));
   const sidebar = node('section', undefined, 'mc-side');
@@ -61,6 +60,7 @@ export function makeBoard(initial, send, storage, feedback) {
   const tools = node('div', undefined, 'mc-tools');
   tools.append(undo, clear, hint);
   const viewport = node('div', undefined, 'mc-viewport');
+  viewport.style.setProperty('--n', n);
   viewport.append(grid);
   let zoomed = false;
   function setZoom(value) {
@@ -148,6 +148,8 @@ export function makeBoard(initial, send, storage, feedback) {
       if (!reduced.matches) cells[i].animate?.([{ opacity: .35 }, { opacity: 1 }], 240);
       return;
     }
+    // On iPhone the switch tick must coincide with the gesture, before the server replies.
+    feedback('michi-release');
     if (!reduced.matches) stampPaw(cells[i]);
     send('guess', { cell: i });
   }
@@ -189,9 +191,12 @@ export function makeBoard(initial, send, storage, feedback) {
   };
   grid.onpointerup = e => {
     if (!pointer || pointer.id !== e.pointerId) return;
-    const { drag, start: i } = pointer;
+    const { drag, lastTick, start: i } = pointer;
     pointer = null;
-    if (drag) { save(); paint(); return; }
+    if (drag) {
+      if (Number.isFinite(lastTick)) feedback('michi-release');
+      save(); paint(); return;
+    }
     if (!editable(i)) return;
     const now = performance.now();
     if (tap?.cell === i && now - tap.time < 400) {

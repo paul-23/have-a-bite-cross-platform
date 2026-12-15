@@ -57,9 +57,9 @@ body[data-screen=michi-club] {
   display: grid;
   grid-template: repeat(var(--n), minmax(0,1fr)) / repeat(var(--n), minmax(0,1fr));
   aspect-ratio: 1;
-  width: 100%;
-  --inset: clamp(1.5px, .42vw, 2.5px);
-  border-radius: 15px;
+  width: var(--board-width);
+  /* The frame follows the corner tile's arc, offset by its inner gap. */
+  border-radius: calc((100% / var(--n) - 2 * var(--inset)) * var(--curve) + var(--inset));
   overflow: hidden;
   background: #ffe4ff12;
   box-shadow: 0 0 0 4px #ffe4ff12, 0 12px 26px #160c2136;
@@ -68,7 +68,6 @@ body[data-screen=michi-club] {
   -webkit-user-select: none;
 }
 .mc-grid.playing, .mc-grid.playing .mc-tile { touch-action: none; }
-.mc-large .mc-grid { --inset: clamp(1px, .25vw, 1.5px); }
 /* Draw the gap inside each button. Touch and drag still hit the entire grid. */
 .mc-grid .mc-tile, .mc-grid .mc-tile:hover {
   position: relative; padding: 0; margin: 0; min-height: 0; min-width: 0;
@@ -78,7 +77,7 @@ body[data-screen=michi-club] {
 }
 .mc-tile::before {
   content: ''; pointer-events: none; position: absolute; inset: var(--inset);
-  border-radius: 14%; background: var(--tile); box-shadow: inset 0 1px 0 #ffffff46;
+  border-radius: calc(100% * var(--curve)); background: var(--tile); box-shadow: inset 0 1px 0 #ffffff46;
 }
 .mc-grid:not(.playing) .mc-tile { cursor: default; }
 .mc-tile > * { pointer-events: none; }
@@ -96,7 +95,13 @@ body[data-screen=michi-club] {
 }
 .mc-burst svg:nth-child(even) { color: white; width: 22%; margin: -11%; }
 .mc-side h2 svg { width: 1.35em; height: 1.35em; margin-right: .25em; vertical-align: -.28em; }
-.mc-viewport { position: relative; }
+.mc-viewport {
+  position: relative;
+  --curve: .14;
+  --inset: clamp(1.5px, .42vw, 2.5px);
+  --board-width: 100%;
+}
+.mc-large .mc-viewport { --inset: clamp(1px, .25vw, 1.5px); }
 .mc-confetti {
   position: absolute; inset: -14% -3% -20%; z-index: 3; overflow: hidden;
   pointer-events: none; contain: strict;
@@ -280,8 +285,11 @@ body[data-screen=michi-club] {
 }
 .mc-stage strong, .mc-live .mc-stage small { display: block; }
 .mc-stage strong { font-weight: 850; letter-spacing: -.025em; }
-.mc-viewport.zoomed { aspect-ratio: 1; overflow: auto; overscroll-behavior: contain; border-radius: 12px; }
-.mc-viewport.zoomed .mc-grid { width: 168%; }
+.mc-viewport.zoomed {
+  --board-width: 168%;
+  aspect-ratio: 1; overflow: auto; overscroll-behavior: contain;
+  border-radius: calc((var(--board-width) / var(--n) - 2 * var(--inset)) * var(--curve) + var(--inset));
+}
 .mc-viewport.zoomed .mc-grid.playing, .mc-viewport.zoomed .mc-grid.playing .mc-tile { touch-action: pan-x pan-y; }
 .mc-large .mc-tools { grid-template-columns: 1fr 1.36fr .88fr 44px; }
 .mc-tools .mc-zoom { font-size: 1.35rem; }

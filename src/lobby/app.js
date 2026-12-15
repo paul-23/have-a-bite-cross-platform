@@ -659,6 +659,12 @@ if (client) {
       if (!client.get('sound', true)) throw Error(tr('Activa los sonidos para escucharlos.'));
       mobile.feedback('notice');
     }));
+    actions.append(button(tr('Probar vibración'), async () => {
+      if (!client.get('haptics', true)) throw Error(tr('Activa la vibración para probarla.'));
+      if (!await mobile.feedback('test-haptics')) {
+        status(tr('Este navegador o dispositivo no admite la vibración o la tiene bloqueada.'));
+      }
+    }));
     if (account) {
       const registered = client.get('push');
       if (!mobile.isNative && registered && window.Notification?.permission !== 'granted') {

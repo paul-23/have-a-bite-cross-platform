@@ -1,4 +1,5 @@
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
+import { createWebHaptics } from './web-haptics.js';
 
 const tunes = {
   deal: ['sine', [[330, 0, .055], [494, .038, .10]]],
@@ -15,11 +16,11 @@ const tunes = {
     [1175, .245, .38], [880, .39, .36], [1480, .39, .5]], .052]
 };
 const tactile = {
-  select: 'light', win: 'success', attack: 'warning',
-  'michi-mark': 'light', 'michi-erase': 'light', 'michi-found': 'medium',
+  select: 'light', win: 'success', attack: 'warning', 'test-haptics': 'medium',
+  'michi-mark': 'light', 'michi-erase': 'light', 'michi-release': 'light', 'michi-found': 'medium',
   'michi-miss': 'warning', 'michi-win': 'success'
 };
-const vibrations = { light: 12, medium: [18, 30, 22], success: [30, 45, 50], warning: [45, 35, 45] };
+const vibrations = { light: 20, medium: [26, 35, 32], success: [30, 45, 50], warning: [45, 35, 45] };
 const voting = phase => ['vote', 'review', 'star'].includes(phase);
 const deal = (game, state) => {
   if (game === 'hdp' && state.phase === 'submit') return state.match + ':' + state.round;
@@ -39,6 +40,7 @@ function attacked(before, after) {
 }
 
 export function createFeedback(client, native, host) {
+  const webHaptics = native ? null : createWebHaptics();
   let audio;
   function enableAudio() {
     if (host?.feedback) return host.feedback.enableAudio();
@@ -72,7 +74,9 @@ export function createFeedback(client, native, host) {
 
   function play(type) {
     if (host?.feedback) return host.feedback.play(type);
-    const michi = type.startsWith('michi-');
+    const release = type === 'michi-release';
+    if (native && release) return;
+    const michi = type.startsWith('michi-') && !release;
     if ((type === 'notice' || michi) && audio?.state !== 'running') {
       const time = performance.now();
       void Promise.resolve(enableAudio()).then(() => {
@@ -85,10 +89,9 @@ export function createFeedback(client, native, host) {
       const result = pattern === 'light' || pattern === 'medium'
         ? Haptics.impact({ style: pattern === 'light' ? ImpactStyle.Light : ImpactStyle.Medium })
         : Haptics.notification({ type: pattern === 'success' ? NotificationType.Success : NotificationType.Warning });
-      void result.catch(() => {});
-    } else {
-      navigator.vibrate?.(vibrations[pattern]);
+      return result.then(() => true, () => false);
     }
+    return webHaptics(vibrations[pattern], release);
   }
 
   document.addEventListener('pointerup', enableAudio, { passive: true, capture: true });
