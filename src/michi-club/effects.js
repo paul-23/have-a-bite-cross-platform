@@ -1,6 +1,6 @@
 import { node, figure } from '../table/elements.js';
 
-export const paw = '<g fill="currentColor"><circle cx="25" cy="45" r="10"/><circle cx="44" cy="27" r="10"/><circle cx="73" cy="27" r="10"/><circle cx="94" cy="45" r="10"/><path d="M37 62Q60 28 82 62C106 92 81 99 68 93Q60 90 50 93C31 101 15 85 37 62"/></g>';
+const paw = '<g fill="currentColor"><circle cx="25" cy="45" r="10"/><circle cx="44" cy="27" r="10"/><circle cx="73" cy="27" r="10"/><circle cx="94" cy="45" r="10"/><path d="M37 62Q60 28 82 62C106 92 81 99 68 93Q60 90 50 93C31 101 15 85 37 62"/></g>';
 
 const glint = '<path fill="currentColor" d="M60 0Q67 51 115 60Q67 68 60 120Q52 68 5 60Q52 51 60 0"/>';
 const crown = `<g stroke="#ffda76" stroke-linejoin="round" stroke-width="7">

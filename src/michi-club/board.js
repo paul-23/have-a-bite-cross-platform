@@ -1,7 +1,7 @@
 import { tr } from '../mobile-utils.js';
 import { node, figure } from '../table/elements.js';
-import { cats, catCard, emblem, portrait } from './cats.js';
-import { paw, stampPaw, eraseCross, sparkle, waveDelay, crownHeading, celebrate } from './effects.js';
+import { cats, silhouette, portrait } from './cats.js';
+import { stampPaw, eraseCross, sparkle, waveDelay, crownHeading, celebrate } from './effects.js';
 
 const cross = '<g stroke="currentColor" stroke-width="10" stroke-linecap="round"><path d="M37 37 83 83"/><path d="M83 37 37 83"/></g>';
 const heart = '<path d="M60 106 18 65C-13 30 33-5 60 27C87-5 133 30 102 65Z" fill="currentColor"/>';
@@ -84,9 +84,11 @@ export function makeBoard(initial, send, storage, feedback) {
   autoSwitch.setAttribute('role', 'switch');
   autoSwitch.setAttribute('aria-checked', String(autoCrosses));
   autoSwitch.append(node('span'));
-  tools.append(autoSwitch);
-  field.append(hud, viewport, tools);
-  sidebar.append(heading, note, deck);
+  deck.style.setProperty('--n', n);
+  const tray = node('div', undefined, 'mc-tray');
+  tray.append(tools, deck, autoSwitch);
+  field.append(hud, viewport);
+  sidebar.append(heading, note, tray);
   root.append(field, sidebar);
   const cells = regions.map((zone, i) => {
     const b = button(undefined, e => {
@@ -96,16 +98,8 @@ export function makeBoard(initial, send, storage, feedback) {
     }, 'mc-tile');
     b.dataset.index = i;
     if (i < n) b.classList.add('mc-top');
-    const boundaries = [i < n, i % n === n-1, i >= regions.length-n, i % n === 0];
-    const sides = [i-n, i+1, i+n, i-1].map((j, k) =>
-      boundaries[k] ? '0' : zone !== regions[j] ? '2px' : '1px');
-    b.style.borderWidth = sides.join(' ');
-    b.style.borderColor = sides.map(v => v === '1px' ? '#3d25492e' : '#2d203b').join(' ');
     b.style.setProperty('--tile', cats[s.cats[zone]][1]);
-    const symbol = figure('<g transform="translate(60 60) scale(5)">' + emblem(s.cats[zone]) + '</g>');
-    symbol.classList.add('mc-symbol');
-    const mark = node('span');
-    b.append(symbol, mark);
+    b.append(node('span'));
     b.onkeydown = e => {
       if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) search(i); }
       const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: n, ArrowUp: -n }[e.key];
@@ -122,12 +116,10 @@ export function makeBoard(initial, send, storage, feedback) {
     }, 'mc-card');
     b.style.setProperty('--face', cats[id][1]);
     b.setAttribute('aria-label', tr('Resaltar zona') + ' · ' + cats[id][0]);
-    const back = node('span', undefined, 'mc-back');
-    back.append(figure(paw), figure('<g transform="translate(60 60) scale(5)">' + emblem(id) + '</g>'));
-    const front = figure(catCard(id));
-    front.setAttribute('viewBox', '-2 -2 114 154');
-    front.classList.add('mc-front');
-    b.append(back, front);
+    const shape = figure(silhouette);
+    shape.setAttribute('viewBox', '0 0 100 100');
+    shape.classList.add('mc-shape');
+    b.append(shape);
     b.oncontextmenu = event => event.preventDefault();
     deck.append(b);
     return b;
@@ -146,8 +138,7 @@ export function makeBoard(initial, send, storage, feedback) {
   function toggle(i) {
     if (!editable(i)) return;
     remember();
-    if (marks.has(i)) marks.delete(i);
-    else marks.add(i);
+    mark(i, marks.has(i));
     save(); paint();
   }
   function search(i) {
@@ -160,11 +151,17 @@ export function makeBoard(initial, send, storage, feedback) {
     if (!reduced.matches) stampPaw(cells[i]);
     send('guess', { cell: i });
   }
-  function markPath(i) {
-    if (!editable(i)) return;
-    if (pointer.erase) marks.delete(i);
+  function mark(i, erase) {
+    if (!editable(i) || marks.has(i) !== erase) return;
+    if (erase) marks.delete(i);
     else marks.add(i);
     paintCell(i);
+    // One pointer event can interpolate several tiles. Keep the ticks distinct.
+    const now = performance.now();
+    if (!pointer || now - pointer.lastTick >= 48) {
+      feedback(erase ? 'michi-erase' : 'michi-mark');
+      if (pointer) pointer.lastTick = now;
+    }
   }
   grid.oncontextmenu = e => e.preventDefault();
   grid.onpointerdown = e => {
@@ -172,7 +169,7 @@ export function makeBoard(initial, send, storage, feedback) {
     if (!target || pointer || e.button !== 0 || !active()) return;
     const i = Number(target.dataset.index);
     grid.setPointerCapture(e.pointerId);
-    pointer = { id: e.pointerId, start: i, last: i, erase: marks.has(i), rect: grid.getBoundingClientRect() };
+    pointer = { id: e.pointerId, start: i, last: i, lastTick: -Infinity, erase: marks.has(i), rect: grid.getBoundingClientRect() };
   };
   grid.onpointermove = e => {
     if (!pointer || e.pointerId !== pointer.id) return;
@@ -181,12 +178,12 @@ export function makeBoard(initial, send, storage, feedback) {
     const x = Math.floor(n * (e.clientX-left) / width), y = Math.floor(n * (e.clientY-top) / height);
     const i = y*n+x;
     if (x < 0 || y < 0 || x >= n || y >= n || i === pointer.last) return;
-    if (!pointer.drag) { remember(); pointer.drag = true; markPath(pointer.start); }
+    if (!pointer.drag) { remember(); pointer.drag = true; mark(pointer.start, pointer.erase); }
     // Interpolate quick strokes so a skipped pointer event leaves no gaps.
     const fromX = pointer.last % n, fromY = Math.floor(pointer.last/n);
     const steps = Math.max(Math.abs(x-fromX), Math.abs(y-fromY));
     for (let j = 1; j <= steps; j++) {
-      markPath(Math.round(fromX + (x-fromX)*j/steps) + n * Math.round(fromY + (y-fromY)*j/steps));
+      mark(Math.round(fromX + (x-fromX)*j/steps) + n * Math.round(fromY + (y-fromY)*j/steps), pointer.erase);
     }
     pointer.last = i;
   };
@@ -258,10 +255,14 @@ export function makeBoard(initial, send, storage, feedback) {
     cells.forEach((_, i) => paintCell(i, origins));
     cards.forEach((card, zone) => {
       const solved = s.found.some(i => regions[i] === zone);
-      if (solved && origins?.length && !card.classList.contains('caught') && !reduced.matches) {
-        card.classList.add('mc-shine');
+      if ((solved || s.solution) && !card.classList.contains('caught')) {
+        const face = figure(portrait(s.cats[zone], 'deck'));
+        face.setAttribute('viewBox', '-6 -6 112 112');
+        face.classList.add('mc-front');
+        card.append(face);
+        card.classList.add('caught');
+        if (solved && origins?.length && !reduced.matches) card.classList.add('mc-shine');
       }
-      card.classList.toggle('caught', solved || !!s.solution);
       card.classList.toggle('missed', !solved && !!s.solution);
       card.setAttribute('aria-pressed', String(focus === zone));
     });
@@ -279,8 +280,8 @@ export function makeBoard(initial, send, storage, feedback) {
     const won = next.phase === 'finished' && next.won && s.phase !== 'finished';
     s = next;
     if (gained || missed || !active()) {
-      if (gained) feedback('deal');
-      if (missed) feedback('attack');
+      if (gained && !won) feedback('michi-found');
+      if (missed && !won) feedback('michi-miss');
       tap = null;
       focus = -1;
       save();
@@ -297,7 +298,7 @@ export function makeBoard(initial, send, storage, feedback) {
     }
     lives.setAttribute('aria-label', 3 - s.misses.length + tr(' vidas'));
     if (zoomed && !active()) setZoom(false);
-    tools.hidden = !active();
+    tools.hidden = autoSwitch.hidden = !active();
     grid.classList.toggle('playing', active());
     const title = s.found.length === n ? tr('¡Todos a salvo!') : s.misses.length === 3 ? tr('Sin vidas')
       : s.solution ? tr('Tiempo agotado') : tr('¿Dónde se esconden?');

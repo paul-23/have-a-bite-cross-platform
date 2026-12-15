@@ -1,4 +1,4 @@
-// All artwork uses local paths, including the small non-colour clues on the tiles.
+// Name, zone colour, fur, markings, eyes and the emblem for the promotional cards.
 export const cats = [
   ['Miso', '#ffb37c', '#ed8640', '#ad4a27', '#462536', 'M0-9 9 0 0 9-9 0Z'],
   ['Luna', '#baadff', '#45415e', '#292238', '#fff2ac', 'M6 6A9 9 0 1 1-3-9Q-6 4 6 6Z'],
@@ -20,6 +20,14 @@ export function emblem(id) {
   return '<path d="' + cats[id][5] + '"/>';
 }
 
+const face = 'M14 43Q9 12 17 8Q23 4 41 21Q50 19 59 21Q76 4 83 8Q91 13 86 43C105 81 72 91 50 91S-5 81 14 43Z';
+
+// The same contour sits behind the portrait, keeping the zone colour visible.
+export const silhouette = `<path d="${face}" fill="currentColor" stroke="currentColor" stroke-width="5"/>
+  <path d="M17 33 18 14Q27 17 34 25ZM66 25Q73 17 82 14L83 33Z" fill="#441d41" opacity=".16"/>
+  <path d="M12 65Q21 84 50 84T88 65Q83 91 50 91T12 65" fill="#45153e" opacity=".11"/>
+  <path d="M27 31Q42 22 58 26" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".45"/>`;
+
 // Shading is built into the SVG so it also renders in previews, without a
 // 3D canvas per square. Each instance has its own paint servers.
 export function portrait(id, scope = 'tile') {
@@ -30,7 +38,6 @@ export function portrait(id, scope = 'tile') {
   const chin = id === 1 ? '#857c91' : '#fff4df';
   const stripes = [0, 4, 5, 9, 12].includes(id);
   const mask = [2, 3, 7, 10, 13].includes(id);
-  const face = 'M14 43Q9 12 17 8Q23 4 41 21Q50 19 59 21Q76 4 83 8Q91 13 86 43C105 81 72 91 50 91S-5 81 14 43Z';
   const paint = name => 'url(#' + prefix + name + ')';
   const gradient = (name, stops) => `<radialGradient id="${prefix + name}" cx="38%" cy="28%" r="74%">
     ${stops.map(([offset, color, opacity = 1]) => `<stop offset="${offset}" stop-color="${color}" stop-opacity="${opacity}"/>`).join('')}
