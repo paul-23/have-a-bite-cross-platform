@@ -70,3 +70,30 @@ test('las salas, partidas y avisos guardados con ids antiguos se migran al arran
   assert.equal(notice.key, 'invite:organos:' + room.code + ':OTRO');
   assert.equal(notice.text, 'Bruno te invita a Anticuerpos.');
 });
+
+test('Las invitaciones genéricas eligen la portada adecuada y rechazan parámetros ambiguos', async t => {
+  const f = await fixture(t);
+  for (const [old, id] of Object.entries(legacyGameIds)) {
+    const res = await f.page('/invite.html?game=' + old + '&room=abc234&lang=ca', { redirect: 'manual' });
+    assert.equal(res.headers.get('location'), '/invite-' + id + '.html?room=ABC234&lang=ca');
+  }
+  for (const params of ['game=virus&game=mind', 'game=constructor', 'game=mind&room=AAAAAA']) {
+    const res = await f.page('/invite.html?room=ABC234&' + params, { redirect: 'manual' });
+    assert.equal(res.headers.get('location'), null);
+  }
+});
+
+test('Si dos salas tienen el mismo código al migrar, no se sobrescribe ninguna ni se desactiva el servidor anterior', async t => {
+  const { openStore } = await import('../platform/store.js');
+  const { legacyTitles } = await import('../platform/games.js');
+  const store = await openStore(':memory:');
+  t.after(() => store.close());
+  await store.claimRoomWriter();
+  const code = 'ABC234';
+  await store.commitRoom('virus', { code, seq: 1 });
+  await store.commitRoom('organos', { code, seq: 2 });
+  await assert.rejects(store.claimRoomWriter(legacyGameIds, legacyTitles, titles));
+  const rooms = await store.loadRooms();
+  assert.deepEqual(rooms.map(([id, room]) => [id, room.seq]), [['virus', 1], ['organos', 2]]);
+  await store.commitRoom('virus', { code, seq: 3 });
+});

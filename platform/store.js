@@ -273,18 +273,14 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
   return {
     backend: remote ? 'turso' : 'sqlite',
     close: () => client.close(),
-    async claimRoomWriter() {
+    // Claim and rename in one write transaction. A collision must leave
+    // both rooms and the previous instance's write access intact.
+    async claimRoomWriter(ids = {}, oldTitles, newTitles) {
       const owner = randomUUID();
-      await exec('INSERT OR REPLACE INTO room_writer VALUES (1, ?)', owner);
-      writer = owner;
-    },
-    // Renombrado de juegos (AUDITORIA.md L-03): mueve salas, partidas y avisos guardados con ids antiguos.
-    // Se ejecuta tras reclamar la escritura de salas para que una instancia antigua no escriba a la vez.
-    migrateGameIds(ids, oldTitles, newTitles) {
-      const statements = [];
+      const statements = [sql('INSERT OR REPLACE INTO room_writer VALUES (1, ?)', owner)];
       for (const [old, id] of Object.entries(ids)) {
         statements.push(
-          sql('UPDATE OR REPLACE rooms SET game = ? WHERE game = ?', id, old),
+          sql('UPDATE rooms SET game = ? WHERE game = ?', id, old),
           sql('UPDATE matches SET game = ? WHERE game = ?', id, old),
           sql('UPDATE notifications SET game = ? WHERE game = ?', id, old),
           sql(`UPDATE OR IGNORE notifications SET key = 'invite:' || ? || substr(key, length(?) + 8)
@@ -292,7 +288,8 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
           sql('UPDATE notifications SET text = replace(text, ?, ?) WHERE game = ?', ' ' + oldTitles[old] + '.', ' ' + newTitles[id] + '.', id)
         );
       }
-      return roomBatch(statements);
+      await batch(statements);
+      writer = owner;
     },
     async loadRooms() {
       const rooms = [];

@@ -63,8 +63,7 @@ export async function mountRooms(io, store, notify, {
     };
   }
 
-  await store.claimRoomWriter();
-  await store.migrateGameIds(legacyGameIds, legacyTitles, titles);
+  await store.claimRoomWriter(legacyGameIds, legacyTitles, titles);
   const expired = [];
   for (const [gameId, room] of await store.loadRooms()) {
     const game = games[gameId];

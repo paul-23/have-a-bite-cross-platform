@@ -1,4 +1,5 @@
 import sharp from 'sharp';
+import { readLegalPages } from './legal-pages.mjs';
 import { tableIds } from '../src/table/catalog.js';
 import { partyCatalog, partyIds } from '../src/party/catalog.js';
 import { gameShareDetails } from '../src/mobile-utils.js';
@@ -11,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const at=(...parts)=>path.join(root,...parts);
+const legalPages = await readLegalPages();
 await rm(at('www'),{recursive:true,force:true});
 await mkdir(at('www'),{recursive:true});
 await cp(at('src','lobby'),at('www'),{recursive:true});
@@ -20,7 +22,9 @@ for(const game of games)await cp(at('src',game),at('www',game),{recursive:true})
 await cp(at('platform','engines','frases','card-format.js'),at('www','frases','card-format.js'));
 await cp(at('src','brand.svg'),at('www','brand.svg'));
 // Páginas legales (aviso legal, privacidad, términos, cookies y borrado de cuenta). Ver AUDITORIA.md, L-10.
-await cp(at('src','legal'),at('www','legal'),{recursive:true});
+await mkdir(at('www', 'legal'));
+await cp(at('src', 'legal', 'legal.css'), at('www', 'legal', 'legal.css'));
+await Promise.all(legalPages.map(({ name, html }) => writeFile(at('www', 'legal', name + '.html'), html)));
 // Fuentes alojadas en local (AUDITORIA.md L-31).
 await cp(at('src','fonts'),at('www','fonts'),{recursive:true});
 const winterLogo = await readFile(at('src', 'brand-winter.svg'));
@@ -38,7 +42,7 @@ if(origin.protocol!=='https:'||origin.username||origin.password||origin.pathname
 }
 let config=sourceConfig;
 if(process.env.HAB_PUBLIC_ORIGIN){
- config=sourceConfig.replace(/window.HAB_SERVER_ORIGIN = '[^']+';/,'window.HAB_SERVER_ORIGIN = '+JSON.stringify(origin.origin)+';');
+ config=sourceConfig.replaceAll(defaultOrigin[1],origin.origin);
 }
 await writeFile(at('www','config.js'),config);
 await cp(at('src','sw.js'),at('www','sw.js'));
@@ -94,13 +98,14 @@ function invitePage(id, title, description) {
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${id ? `${name} · Have a Bite` : 'Invitación · Have a Bite'}</title>
 ${shareMetadata(id || 'lobby', title, description)}
-<link rel="stylesheet" href="invite.css"><script defer src="invite-config.js"></script><script defer src="invite.js"></script>
+<link rel="stylesheet" href="invite.css"><script defer src="config.js"></script><script defer src="invite.js"></script>
 </head><body${id ? ` data-game="${id}"` : ''}><main>
 <img src="previews/${id || 'lobby'}.png" alt="" width="${previewWidth}" height="${previewHeight}">
 <h1>${name}</h1><p id="status" role="status">Abriendo tu invitación…</p>
 <a id="join" hidden>Jugar en el navegador</a><noscript>Activa JavaScript para abrir la sala.</noscript></main></body></html>`;
 }
 
+for (const asset of ['invite.css', 'invite.js']) await cp(at('link-site', asset), at('www', asset));
 await cp(at('link-site', 'previews'), at('www', 'previews'), { recursive: true });
 for (const id of partyIds) {
   const entry = partyCatalog[id];
@@ -147,7 +152,7 @@ const cards = ids => ids.map(id => {
     <div class="content">
       <div class="tags"><span>${game.players}</span><span>${game.genre}</span></div>
       <h3>${gameTitleMarkup(partyCatalog[id].title)}</h3><p>${game.description}</p>
-      <a class="play" data-game="${id}" href="./${id}/index.html">Jugar ahora <span>↗</span></a>
+      <a class="play" data-game="${id}" href="./${id}/index.html">Jugar ahora <span aria-hidden="true"></span></a>
     </div>
   </article>`;
 }).join('\n');
@@ -178,7 +183,7 @@ await Promise.all(pages.map(async page => {
 
 // SEO básico (AUDITORIA.md Q-02): robots.txt y sitemap.xml con el origen público.
 const sitemapPaths = ['/', ...[...games, ...partyIds].map(id => `/${id}/`),
-  ...['aviso-legal', 'privacidad', 'terminos', 'cookies', 'borrar-cuenta'].map(page => `/legal/${page}.html`)];
+  ...legalPages.filter(page => !page.draft).map(page => `/legal/${page.name}.html`)];
 await writeFile(at('www', 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${sitemapPaths.map(path => `  <url><loc>${escape(new URL(path, origin).href)}</loc></url>`).join('\n')}

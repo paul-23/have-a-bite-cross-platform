@@ -556,6 +556,19 @@ export async function createPlatform({
     });
   }
   // Rutas anteriores al renombrado: redirección permanente conservando la consulta (?room=…).
+  // Generic links predate the per-game invitations. Give them the correct
+  // share image too, without accepting ambiguous game or room parameters.
+  app.get('/invite.html', (req, res, next) => {
+    const params = new URLSearchParams(req.url.slice(req.path.length));
+    const requested = params.get('game');
+    const game = Object.hasOwn(legacyGameIds, requested) ? legacyGameIds[requested] : requested;
+    const room = params.get('room')?.toUpperCase();
+    if (!gameIds.includes(game) || params.getAll('game').length !== 1 ||
+        params.getAll('room').length !== 1 || !/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test(room)) return next();
+    params.delete('game');
+    params.set('room', room);
+    res.redirect(302, '/invite-' + game + '.html?' + params);
+  });
   const legacy = Object.keys(legacyGameIds).join('|');
   const legacyRoute = new RegExp('^/(?:(' + legacy + ')(/.*)?|invite-(' + legacy + ')\\.html|previews/(' + legacy + ')\\.png)$');
   app.use((req, res, next) => {
@@ -577,9 +590,6 @@ export async function createPlatform({
     if (/\/(?:config\.js|sw\.js)$/.test(filename)) res.set('Cache-Control', 'no-cache');
   } }));
   app.get('/invite-config.js', (_req, res) => res.sendFile(join(root, 'www', 'config.js')));
-  for (const asset of ['invite.js', 'invite.css']) {
-    app.get('/' + asset, (_req, res) => res.sendFile(join(root, 'link-site', asset)));
-  }
 
   // Purga opcional de cuentas sin actividad (HAB_INACTIVE_DAYS, desactivada por defecto). Ver AUDITORIA.md, L-22.
   const inactiveDays = Number(inactiveAfterDays ?? process.env.HAB_INACTIVE_DAYS) || 0;

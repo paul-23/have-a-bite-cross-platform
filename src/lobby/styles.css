@@ -363,9 +363,30 @@ footer {
   min-height: 48px;
 }
 .play span {
-  font-size: 21px;
-  line-height: 1;
+  position: relative;
+  width: 14px;
+  height: 14px;
+  margin-right: 2px;
   transition: transform 0.2s;
+}
+.play span::before, .play span::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+.play span::before {
+  width: 11px;
+  height: 11px;
+  border-top: 2px solid;
+  border-right: 2px solid;
+}
+.play span::after {
+  width: 17px;
+  height: 2px;
+  background: currentColor;
+  transform-origin: right center;
+  transform: rotate(-45deg);
 }
 .play:hover span {
   transform: translate(2px, -2px);
