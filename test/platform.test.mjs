@@ -23,6 +23,7 @@ test('un servidor conserva salas y datos privados de los juegos tras reiniciar',
     orbit: { events: ['create', 'join', 'start', 'resume'], phase: 'clue', count: 2 },
     'espectro-7': { events: ['create', 'join', 'start', 'resume'], phase: 'deal', count: 2 },
     'bite-party': { events: ['create', 'join', 'start', 'resume'], phase: 'vote', count: 3 },
+    'michi-club': { events: ['create', 'join', 'start', 'resume'], phase: 'play', count: 2 },
     'fake-news': { events: ['create', 'join', 'start', 'resume'], phase: 'write', count: 3 }
   };
   const rooms = await Promise.all(Object.entries(games).map(async ([game, { events, phase, count }]) => {
@@ -58,6 +59,12 @@ test('un servidor conserva salas y datos privados de los juegos tras reiniciar',
     if (snapshot.mine) assert.deepEqual(restored.mine, snapshot.mine);
     if (snapshot.private) assert.deepEqual(restored.private, snapshot.private);
     if (game === 'bite-party') assert.equal(restored.prompt, snapshot.prompt);
+    if (game === 'michi-club') {
+      assert.deepEqual(restored.regions, snapshot.regions);
+      assert.deepEqual(restored.found, snapshot.found);
+      assert.equal(restored.solution, undefined);
+      assert.ok(restored.deadline > Date.now());
+    }
     if (game === 'fake-news') assert.equal(restored.headline, snapshot.headline);
     if (game === 'stop') assert.ok(restored.deadline > Date.now());
     if (game === 'espectro-7') {
@@ -529,4 +536,131 @@ test('Clave Cero comparte el mazo de la sala y entrega avisos en el idioma de ca
     assert.equal(view.resolution, resolution);
     assert.deepEqual(view.card, card);
   }
+});
+
+test('Michi Club guarda intentos privados y clasifica niveles y diarios sin aceptar puntuaciones del cliente', async t => {
+  const { solutions } = await import('../platform/michi-club/puzzles.js');
+  const f = await fixture(t);
+  const a = await profile(f, 'Pau'), b = await profile(f, 'Ana');
+  let pau = await f.peer('michi-club', a);
+  const level = { name: 'Pau', solo: 'level', level: 1, attempt: 44, points: 9999, size: 14 };
+  await action(pau, 'create', { ...level, level: 4 }, false);
+  await action(pau, 'create', { ...level, solo: 'free', size: 11 }, false);
+  const session = await action(pau, 'create', level);
+  const first = await state(pau, s => s.phase === 'play');
+  assert.equal(first.solo.attempt, 1);
+  assert.equal(first.n, 5);
+  assert.equal(first.canInvite, false);
+  assert.equal(first.deadline, null);
+  const other = await f.peer('michi-club', b);
+  await action(other, 'join', { name: 'Ana', code: session.code }, false);
+  await action(other, 'resume', session, false);
+  await action(pau, 'inviteFriend', { friend: b.id }, false);
+  await f.restart();
+  pau = await f.peer('michi-club', a);
+  await action(pau, 'resume', { code: session.code, byProfile: true });
+  const saved = await state(pau, s => s.phase === 'play');
+  assert.equal(saved.solo.attempt, 1);
+  assert.deepEqual(saved.regions, first.regions);
+  const secondDevice = await f.peer('michi-club', a);
+  const continuation = await action(secondDevice, 'create', level);
+  assert.equal(continuation.code, session.code);
+  assert.equal((await action(secondDevice, 'progress')).levels[0].attempts, 1);
+  pau = secondDevice;
+  const guess = (peer, s, cell) => action(peer, 'guess', { cell, match: s.match, round: 1, score: 9999 });
+  const wrong = saved.regions.map((_, i) => i).filter(i => !solutions(saved)[0].includes(i));
+  for (const i of wrong.slice(0, 3)) await guess(pau, saved, i);
+  const lost = await state(pau, s => s.phase === 'finished');
+  assert.equal(lost.solution, undefined);
+  assert.deepEqual((await action(pau, 'ranking')).rows, []);
+  await action(pau, 'reset', { rev: lost.rev }, false);
+  await action(pau, 'leave');
+  const ana = await f.peer('michi-club', b);
+  async function complete(peer, data) {
+    const { code } = await action(peer, 'create', data);
+    const s = await state(peer, state => state.code === code && state.phase === 'play');
+    for (const i of solutions(s)[0]) if (!s.found.includes(i)) await guess(peer, s, i);
+    const result = await state(peer, state => state.code === code && state.phase === 'finished');
+    assert.equal(result.won, true);
+    await action(peer, 'leave');
+    return result;
+  }
+  const retry = await complete(pau, level);
+  assert.deepEqual(retry.regions, saved.regions);
+  assert.equal(retry.solo.attempt, 2);
+  assert.equal((await action(pau, 'progress')).level, 2);
+  await action(pau, 'create', level, false);
+  await complete(ana, { ...level, name: 'Ana' });
+  assert.deepEqual((await action(pau, 'ranking', { level: 1 })).rows.map(r => [r.name, r.attempts, r.mine]),
+    [['Ana', 1, 0], ['Pau', 2, 1]]);
+  const { daily } = await action(pau, 'progress');
+  const challenge = { ...level, solo: 'daily', day: daily.day };
+  await action(pau, 'create', { ...challenge, day: '2000-01-01' }, false);
+  const special = await complete(pau, challenge);
+  assert.equal(special.n, daily.size);
+  await action(pau, 'create', challenge, false);
+  const guest = await f.peer('michi-club');
+  const practice = await complete(guest, challenge);
+  assert.deepEqual(practice.regions, special.regions);
+  assert.deepEqual(practice.cats, special.cats);
+  await complete(ana, { ...level, solo: 'free', size: 10 });
+  const entries = (await action(guest, 'ranking', { daily: true })).rows;
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].name, 'Pau');
+  assert.equal(entries[0].points, (special.n - special.given.length) * 10 + 20);
+  assert.equal(entries[0].profile, undefined);
+  assert.equal(entries[0].email, undefined);
+  await complete(pau, { ...level, level: 2 });
+  const ranks = (await action(ana, 'ranking')).rows;
+  assert.deepEqual(ranks.map(r => [r.name, r.level, r.attempts, r.daily]),
+    [['Pau', 2, 3, 1], ['Ana', 1, 1, 0]]);
+});
+
+test('Los avisos automáticos esperan a que no quede ninguna ventana visible, pero las solicitudes se conservan', async t => {
+  const { default: webPush } = await import('web-push');
+  const keys = webPush.generateVAPIDKeys();
+  const env = { VAPID_PUBLIC_KEY: keys.publicKey, VAPID_PRIVATE_KEY: keys.privateKey, VAPID_SUBJECT: 'mailto:avisos@example.com' };
+  const sent = [];
+  t.mock.method(webPush, 'sendNotification', async (_, json) => { sent.push(JSON.parse(json)); });
+  for (const [k,v] of Object.entries(env)) {
+    const old = process.env[k];
+    process.env[k] = v;
+    t.after(() => { if (old === undefined) delete process.env[k]; else process.env[k] = old; });
+  }
+  const f = await fixture(t);
+  const a = await profile(f, 'Pau'), b = await profile(f, 'Eva');
+  const endpoint = 'https://web.push.apple.com/foreground';
+  await f.api('/subscriptions', 'POST', { kind: 'web', subscription: {
+    endpoint, keys: { p256dh: 'a'.repeat(87), auth: 'b'.repeat(22) }
+  } }, b.token, 204);
+  const one = await f.peer('platform', b);
+  const two = await f.peer('platform', b);
+  await action(one, 'foreground', true);
+  await action(two, 'foreground', true);
+  await action(one, 'foreground', false);
+  await acceptFriend(f, a, b);
+  const host = await f.peer('michi-club', a);
+  const friend = await f.peer('michi-club', b);
+  const room = await action(host, 'create', { name: a.name });
+  await action(host, 'inviteFriend', { friend: b.id });
+  const inbox = () => f.api('/notifications', 'GET', undefined, b.token);
+  assert.deepEqual((await inbox()).map(n => n.type), ['invite']);
+  await action(friend, 'join', { name: b.name, code: room.code });
+  await action(host, 'start', { rev: 0 });
+  assert.deepEqual(await inbox(), []);
+  assert.equal(sent.length, 0);
+  // A deliberate diagnostic is still available from the settings panel.
+  await f.api('/subscriptions/test', 'POST', { kind: 'web', endpoint }, b.token, 204);
+  assert.equal(sent.length, 1);
+  await action(two, 'foreground', false);
+  await action(host, 'leave');
+  for (let i = 0; i < 50 && sent.length < 2; i++) await delay(10);
+  assert.equal(sent.length, 2);
+  assert.equal((await inbox())[0].type, 'finish');
+  await action(one, 'foreground', true);
+  one.disconnect();
+  const other = await profile(f, 'Roc');
+  await f.api('/friends', 'POST', { code: b.id }, other.token, 204);
+  for (let i = 0; i < 50 && sent.length < 3; i++) await delay(10);
+  assert.equal(sent.length, 3);
 });

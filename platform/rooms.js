@@ -3,6 +3,7 @@ import { languageOf } from '../src/i18n/language.js';
 import { localizeState, systemText, ui } from './language.js';
 import { randomUUID } from 'node:crypto';
 import { restoreDeal } from './party/spectrum-deal.js';
+import { activeChallenge, prepareSolo, progress, today } from './michi-club/solo.js';
 import { adultGames, createGames, legacyGameIds, legacyTitles, roomCode, titles } from './games.js';
 import { maskFields, offensiveCode, requireCleanName } from './moderation.js';
 import { createLimiter, socketAddress } from './limits.js';
@@ -10,7 +11,7 @@ import { createLimiter, socketAddress } from './limits.js';
 const endings = new Set(['finished', 'won', 'lost']);
 const openingEvents = new Set(['start', 'startGame', 'blind']);
 const allowsInvitations = (game, phase) => phase === 'lobby' || (game === 'secuencia' && phase === 'lost');
-const pausesWhenEmpty = (game, room) => game === 'stop' || (game === 'espectro-7' && room.mode === 'deal');
+const pausesWhenEmpty = (game, room) => game === 'stop' || game === 'michi-club' || (game === 'espectro-7' && room.mode === 'deal');
 const codePattern = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
 
 const adultMessage = 'Este contenido es solo para mayores de 18 años. Confirma tu edad para continuar.';
@@ -21,7 +22,7 @@ const clip = (value, length) => typeof value === 'string' ? value.trim().slice(0
 export async function mountRooms(io, store, notify, {
   retentionMs = 48 * 3_600_000, seatGraceMs = 90_000, tournamentsEnabled = false, onStorageFailure = () => {},
   removeNotice = () => {}, onReport = () => {}, adultContentInApps = process.env.HAB_APP_ADULT_CONTENT !== '0',
-  allowConnection = () => true
+  allowConnection = () => true, isVisible = () => false
 } = {}) {
   // Crear salas sin límite permitiría llenar el servidor (AUDITORIA.md M-01): 10 cada 10 minutos por juego y perfil (o IP).
   const creations = createLimiter({ windowMs: 600_000, max: 10 });
@@ -152,7 +153,9 @@ export async function mountRooms(io, store, notify, {
       room.invitations = {};
       room.invitationWindow = randomUUID();
     }
-    const add = (profile, key, type, text) => notices.push({ profile, key, type, text, game: gameId, room: room.code });
+    const add = (profile, key, type, text) => {
+      if (!isVisible(profile)) notices.push({ profile, key, type, text, game: gameId, room: room.code });
+    };
     if (openingEvents.has(event) || gameId === 'simbolos' && event === 'restart') {
       const eligible = room.tournament && tournamentsEnabled
         ? (await Promise.all(room.players.map(async p => await store.activeMember(p.profile, room.tournament) ? p.profile : null))).filter(Boolean)
@@ -265,6 +268,7 @@ export async function mountRooms(io, store, notify, {
         const maxActions = { frases: 45, organos: 45, simbolos: 150, secuencia: 65, stop: 150 }[gameId] ?? 60;
         const events = [game.create, game.join, game.resume, game.leave, 'inviteFriend', 'releaseSeat', 'kickPlayer', 'reportPlayer',
           'confirmAdult', ...Object.keys(game.actions)];
+        if (gameId === 'michi-club') events.push('progress', 'ranking');
         const adultContentAllowed = () => adultContentInApps || !socket.data.app;
         for (const event of events) socket.on(event, (payload, ack) => {
           if (typeof ack !== 'function') return;
@@ -284,6 +288,16 @@ export async function mountRooms(io, store, notify, {
               const data = payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {};
               const code = typeof data.code === 'string' ? data.code.trim().toUpperCase() : '';
               let { room, player } = socket.data;
+              if (gameId === 'michi-club' && event === 'progress') {
+                ack({ ok: true, ...await progress(store, profile, receivedAt) });
+                return;
+              }
+              if (gameId === 'michi-club' && event === 'ranking') {
+                const day = data.daily === true ? today(receivedAt).day : '';
+                const stage = !day && Number.isSafeInteger(data.level) && data.level > 0 ? data.level : 0;
+                ack({ ok: true, rows: await store.michiRanking(profile?.id, day, stage) });
+                return;
+              }
               if ([game.create, game.join, game.resume].includes(event)) {
                 const authorized = p => (typeof data.token === 'string' && p.token === data.token)
                 || (data.byProfile === true && profile && p.profile === profile.id);
@@ -297,16 +311,22 @@ export async function mountRooms(io, store, notify, {
                   return;
                 }
                 if (player) throw Error('Sal primero de la sala.');
-                if (event === game.create && game.rooms.size >= 1000) throw Error('Servidor ocupado.');
-                if (event === game.create && !creations.take(gameId + ':' + (profile?.id ?? socketAddress(socket)))) {
+                const activeSolo = gameId === 'michi-club' && event === game.create
+                  ? activeChallenge(game.rooms, profile, data, receivedAt, retentionMs) : null;
+                if (event === game.create && !activeSolo && game.rooms.size >= 1000) throw Error('Servidor ocupado.');
+                if (event === game.create && !activeSolo && !creations.take(gameId + ':' + (profile?.id ?? socketAddress(socket)))) {
                   throw Error('Has creado muchas salas seguidas. Espera unos minutos.');
                 }
                 if (event !== game.create) {
                   room = game.rooms.get(code);
                   if (!room || Date.now() - room.activity >= retentionMs) throw Error('Sala no disponible.');
                 }
-                if (event === game.resume) {
+                if (activeSolo) {
+                  room = activeSolo;
+                  player = room.players[0];
+                } else if (event === game.resume) {
                   player = room.players.find(authorized);
+                  if (room.solo?.ranked && player?.profile !== profile?.id) throw Error('Perfil no válido.');
                   if (!player) throw Error('Sesión caducada.');
                 } else {
                   if (profile && room?.players.some(p => p.profile === profile.id)) {
@@ -321,6 +341,9 @@ export async function mountRooms(io, store, notify, {
                     && !await store.activeMember(profile?.id, tournament)) {
                     throw Error('El torneo seleccionado ya no está disponible. Cámbialo en el lobby.');
                   }
+                  if (room?.solo) throw Error('Sala no disponible.');
+                  const solo = gameId === 'michi-club' && event === game.create && data.solo
+                    ? await prepareSolo(store, profile, data, receivedAt) : null;
                   const result = event === game.create ? game.newRoom(data) : game.joinRoom(room, data);
                   room = result.r;
                   if (event === game.create && offensiveCode(room.code)) {
@@ -334,7 +357,12 @@ export async function mountRooms(io, store, notify, {
                   }
                   player = result.p;
                   if (profile) player.profile = profile.id;
-                  if (event === game.create && tournament) {
+                  if (solo) {
+                    room.solo = solo;
+                    game.actions.start(room, player, { rev: room.rev, size: solo.size }, receivedAt);
+                    await transition(gameId, room, 'start', 'lobby', player);
+                  }
+                  if (event === game.create && tournament && !solo) {
                     room.tournament = tournament;
                   }
                 }
@@ -347,7 +375,10 @@ export async function mountRooms(io, store, notify, {
                 player.online = true;
                 delete player.offlineAt;
                 room.activity = Date.now();
-                await save(gameId, room, { joinedProfile: event === game.join ? profile?.id : null });
+                await save(gameId, room, {
+                  newSolo: event === game.create && !!room.solo && !activeSolo,
+                  joinedProfile: event === game.join ? profile?.id : null
+                });
                 if (profile?.id === player.profile && profile && !profiles.has(profile.id)) profiles.set(profile.id, profile);
                 await loadProfiles(room);
                 if (previous && previous !== socket) closePeer(game, previous, 'Sesión abierta en otro dispositivo.');
@@ -359,6 +390,7 @@ export async function mountRooms(io, store, notify, {
               }
 
               if (!player || sockets.get(player.id) !== socket) throw Error('No estás en una sala.');
+              if (room.solo && !['guess', game.leave].includes(event)) throw Error('Esa acción ya no está disponible.');
               if (event === 'inviteFriend') {
                 if (!allowsInvitations(gameId, room.phase)) throw Error('Puedes invitar a amigos cuando la sala admite jugadores.');
                 if (!profile || player.profile !== profile.id || typeof data.friend !== 'string'
@@ -604,7 +636,8 @@ export async function mountRooms(io, store, notify, {
       return Object.entries(games).flatMap(([gameId, game]) => [...game.rooms.values()].flatMap(room => {
         if (Date.now() - room.activity >= retentionMs) return [];
         const player = codePattern.test(room.code) && room.players.find(p => p.profile === id);
-        return player ? [{ game: gameId, code: room.code, phase: room.phase, activity: room.activity }] : [];
+        return player ? [{ game: gameId, code: room.code, phase: room.phase, activity: room.activity,
+          ...(room.solo ? { solo: room.solo } : {}) }] : [];
       })).sort((a, b) => b.activity - a.activity);
     },
     stop() {

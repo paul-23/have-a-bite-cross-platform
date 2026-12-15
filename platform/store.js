@@ -21,6 +21,12 @@ const schema = `
     CREATE TABLE IF NOT EXISTS profiles (
       id TEXT PRIMARY KEY, secret TEXT UNIQUE NOT NULL, name TEXT NOT NULL, avatar TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS michi_scores (
+      profile TEXT NOT NULL REFERENCES profiles(id), level INTEGER NOT NULL, day TEXT NOT NULL,
+      attempts INTEGER NOT NULL, points INTEGER, misses INTEGER,
+      PRIMARY KEY (profile, level, day)
+    );
+    CREATE INDEX IF NOT EXISTS michi_stage ON michi_scores(day, level);
     CREATE TABLE IF NOT EXISTS profile_handles (
       profile TEXT PRIMARY KEY REFERENCES profiles(id), username TEXT UNIQUE NOT NULL
     );
@@ -308,10 +314,48 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
       const [, result] = await roomBatch([sql("DELETE FROM notifications WHERE type = 'invite' AND profile = ? AND id = ? RETURNING id, profile", profile, id)]);
       return result.rows;
     },
-    async commitRoom(game, room, { deleted = false, finish, notices = [], expireInvitations = false, joinedProfile, invitation } = {}) {
+    michiHistory: (id, today) => all(`SELECT level, day, attempts, points, misses FROM michi_scores
+      WHERE profile = ? AND (day = '' OR day = ?) ORDER BY level`, id, today),
+    async michiRanking(id, day, level) {
+      // Only a completed challenge counts. An unfinished attempt at the next
+      // level must not put someone behind a player who stopped playing.
+      const general = !day && !level;
+      const order = general
+        ? 'level DESC, attempts ASC, daily DESC, misses ASC, points DESC'
+        : 'attempts ASC, misses ASC, points DESC';
+      return all(`WITH totals AS (
+          SELECT profile, max(level) AS level, sum(level = 0) AS daily,
+            sum(CASE WHEN level > 0 OR ? <> '' THEN attempts ELSE 0 END) AS attempts,
+            sum(misses) AS misses, sum(points) AS points
+          FROM michi_scores WHERE points IS NOT NULL ${general ? '' : 'AND day = ? AND level = ?'}
+          GROUP BY profile
+        ), ranked AS (
+          SELECT *, rank() OVER (ORDER BY ${order}) AS place,
+            row_number() OVER (ORDER BY ${order}, profile) AS position FROM totals
+        )
+        SELECT r.level, r.daily, r.attempts, r.misses, r.points, r.place, r.profile = ? AS mine,
+          coalesce('@' || h.username, p.name) AS name
+        FROM ranked r JOIN profiles p ON p.id = r.profile LEFT JOIN profile_handles h ON h.profile = p.id
+        WHERE position <= 50 OR r.profile = ? ORDER BY position`,
+        day, ...(general ? [] : [day, level]), id ?? '', id ?? '');
+    },
+    async commitRoom(game, room, { newSolo = false, deleted = false, finish, notices = [], expireInvitations = false, joinedProfile, invitation } = {}) {
       const statements = [deleted
         ? sql('DELETE FROM rooms WHERE game = ? AND code = ?', game, room.code)
         : sql('INSERT OR REPLACE INTO rooms VALUES (?, ?, ?)', game, room.code, serialize(room))];
+      if (game === 'michi-club' && room.solo?.ranked) {
+        const { level, day } = room.solo;
+        const [p] = room.players;
+        if (newSolo) {
+          statements.push(sql(`INSERT INTO michi_scores(profile, level, day, attempts) VALUES (?, ?, ?, 1)
+            ON CONFLICT(profile,level,day) DO UPDATE SET attempts = attempts + 1 WHERE points IS NULL`,
+          p.profile, level, day));
+        } else if (finish && room.match?.outcome === 'completed' && p.found.length === room.size) {
+          statements.push(sql(`UPDATE michi_scores SET points = ?, misses = ?
+            WHERE profile = ? AND level = ? AND day = ? AND points IS NULL`,
+          p.score, p.misses.length, p.profile, level, day));
+        }
+      }
       if (finish) {
         statements.push(sql(`INSERT OR IGNORE INTO matches VALUES (?, ?,
           (SELECT code FROM tournaments WHERE code = ? AND ended = 0))`, finish.id, game, finish.tournament ?? null));
@@ -715,6 +759,7 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
         sql(`DELETE FROM matches WHERE id IN (SELECT match FROM results WHERE profile = ?1)
           AND NOT EXISTS (SELECT 1 FROM results r WHERE r.match = matches.id AND r.profile <> ?1)`, id),
         sql('DELETE FROM closed_results WHERE profile = ?', id),
+        sql('DELETE FROM michi_scores WHERE profile = ?', id),
         sql('DELETE FROM results WHERE profile = ?', id),
         sql('DELETE FROM profile_photos WHERE profile = ?', id),
         sql('DELETE FROM profile_links WHERE profile = ?', id),
@@ -822,10 +867,11 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
         get('SELECT version FROM profile_photos WHERE profile = ?', id),
         get('SELECT count(*) AS count FROM profile_devices WHERE profile = ?', id)
       ]);
-      const [blocked, reportsSent, apple] = await Promise.all([
+      const [blocked, reportsSent, apple, michiScores] = await Promise.all([
         all(profileSelect + ' JOIN blocks b ON b.blocked = p.id WHERE b.profile = ?', id),
         all('SELECT id, kind, reason, details, created, status FROM reports WHERE reporter = ?', id),
-        get('SELECT email FROM apple_accounts WHERE profile = ?', id)
+        get('SELECT email FROM apple_accounts WHERE profile = ?', id),
+        all('SELECT level, day, attempts, points, misses FROM michi_scores WHERE profile = ? ORDER BY day, level', id)
       ]);
       if (!profile) throw Error('La cuenta ya no existe.');
       return {
@@ -842,7 +888,7 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
           const { language } = JSON.parse(data || '{}');
           return { kind, language: language ?? null };
         }),
-        tournaments, blocked, reportsSent
+        tournaments, blocked, reportsSent, michiScores
       };
     }
   };

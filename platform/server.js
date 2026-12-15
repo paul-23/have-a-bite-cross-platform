@@ -77,18 +77,32 @@ export async function createPlatform({
       next();
     }, () => next(Error('No se pudo consultar el perfil. Inténtalo de nuevo.')));
   });
-  platform.on('connection', socket => socket.join(socket.data.profile));
+  // A connected socket may belong to a hidden tab or a suspended WebView.
+  // Socket.IO removes each session from both rooms on disconnect.
+  const visibleRoom = profile => 'visible:' + profile;
+  const isVisible = profile => platform.adapter.rooms.has(visibleRoom(profile));
+  platform.on('connection', socket => {
+    const profile = socket.data.profile;
+    socket.join(profile);
+    const visibility = (active, ack) => {
+      if (active === true) socket.join(visibleRoom(profile));
+      else socket.leave(visibleRoom(profile));
+      if (typeof ack === 'function') ack({ ok: true });
+    };
+    visibility(socket.handshake.auth.foreground);
+    socket.on('foreground', visibility);
+  });
   function notify(notice) {
     const { profile, ...view } = notice;
     platform.to(profile).emit('notification', view);
-    void push.deliver(notice).catch(() => console.warn('Se aplazó el aviso push.'));
+    if (!isVisible(profile)) void push.deliver(notice, () => isVisible(profile)).catch(() => console.warn('Se aplazó el aviso push.'));
   }
 
   try {
     push = createPush(store);
     google = createGoogleAuth(store, googleOptions);
     apple = createAppleAuth(store, appleOptions);
-    rooms = await mountRooms(io, store, notify, { retentionMs, seatGraceMs, tournamentsEnabled, onStorageFailure, allowConnection,
+    rooms = await mountRooms(io, store, notify, { retentionMs, seatGraceMs, tournamentsEnabled, onStorageFailure, allowConnection, isVisible,
       removeNotice: ({ id, profile }) => platform.to(profile).emit('notificationRemoved', id),
       onReport: report => submitReport(report)
     });

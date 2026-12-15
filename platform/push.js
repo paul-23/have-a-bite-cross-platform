@@ -144,9 +144,10 @@ export function createPush(store, env = process.env) {
 
   return {
     config,
-    async deliver(notice) {
+    async deliver(notice, isVisible = () => false) {
       if (!config.android && !config.ios && !config.web) return;
       for (const subscription of await store.subscriptions(notice.profile)) {
+        if (isVisible()) return;
         void send(subscription, notice).catch(error => console.warn('Entrega push fallida', {
           kind: subscription.kind, reason: subscription.kind === 'web' ? webPushReason(error) : undefined,
           status: Number.isInteger(error.statusCode) ? error.statusCode : undefined

@@ -64,7 +64,7 @@ Vale la pena decirlo, porque hay mucho trabajo serio detrás:
 
 ## Estado tras la fase 2
 
-La fase 2 está hecha en la rama `revision-lanzamiento`, con un commit por tema. `npm test` pasa entero: **205 tests** (antes había 175).
+La fase 2 está hecha en la rama `revision-lanzamiento`, con un commit por tema. Después se ha integrado la versión más reciente de `master` (con Michi Club), cuyos datos nuevos (`michi_scores`, el ranking mundial) ya cubren el borrado, la exportación y la política de privacidad. `npm test` pasa entero: **215 tests** (antes de la revisión había 175, y los de Michi Club se suman a los nuevos).
 
 **Leyenda:** ✅ resuelto en el código · 🟡 resuelto en parte · 👤 te toca a ti (los pasos están en `CHECKLIST_TIENDAS.md`) · ⏳ queda para más adelante.
 

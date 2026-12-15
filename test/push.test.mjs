@@ -44,7 +44,7 @@ test('Web Push de Apple conserva las invitaciones como acciones de bandeja y pru
   assert.deepEqual(unsubscribed, [[kind, endpoint, 'perfil']]);
 });
 
-test('Los avisos móviles abren las 15 mesas y rechazan destinos externos', async () => {
+test('Los avisos móviles abren todas las mesas y rechazan destinos externos', async () => {
   const { notificationPath } = await import('../src/notifications.js');
   const { createGames } = await import('../platform/games.js');
   const origin = 'https://example.com';

@@ -197,3 +197,23 @@
 .party-art--motitas { --art-glow: #f5bb906c; --drift-main: -4px; --drift-left: -6px; --drift-right: 6px; }
 .party-art--totem-relampago { --art-glow: #8dffe06a; --drift-main: -7px; --drift-left: -7px; --drift-right: 7px; }
 .party-art--espectro-7 { --art-glow: #d98bfa6b; --drift-main: -5px; --drift-left: -9px; --drift-right: 9px; }
+.party-art--michi-club { --art-glow: #ff927555; --drift-main: -6px; --drift-left: -7px; --drift-right: 7px; }
+@media (prefers-reduced-motion: no-preference) {
+  :is(.game-hero,.mc-card.caught,.mc-tile[data-kind=found]) :is(.michi-eyes,.mc-head,.mc-expression,.mc-gaze) {
+    transform-box: fill-box; transform-origin: center; animation-delay: var(--mc-delay);
+  }
+  :is(.game-hero,.mc-card.caught,.mc-tile[data-kind=found]) .michi-eyes { animation: michi-blink 5.2s ease-in-out infinite var(--mc-delay); }
+  :is(.game-hero,.mc-tile[data-kind=found]) .mc-head { animation: michi-curious 7.8s ease-in-out infinite var(--mc-delay); }
+  :is(.game-hero,.mc-tile[data-kind=found]) .mc-expression { animation: michi-look 7.8s ease-in-out infinite var(--mc-delay); }
+  .game-hero .mc-gaze { animation: michi-glance 7.8s ease-in-out infinite var(--mc-delay); }
+  .mc-tile[data-kind=found]:active .mc-head, .mc-card[aria-pressed=true] .mc-head { animation: michi-nod .44s ease-out; }
+  @keyframes michi-blink { 0%, 74%, 79%, 100% { transform: scaleY(1); } 76.5% { transform: scaleY(.055); } }
+  @keyframes michi-curious {
+    0%, 20%, 62%, 100% { transform: none; }
+    28%, 42% { transform: translateY(-2px) rotate(5deg); }
+    77%, 89% { transform: translateY(-1px) rotate(-4deg); }
+  }
+  @keyframes michi-look { 0%, 19%, 62%, 100% { transform: none; } 26%, 43% { transform: translate(3px,-1px); } 76%, 89% { transform: translate(-2px,1px); } }
+  @keyframes michi-glance { 0%, 17%, 61%, 100% { transform: none; } 21%, 42% { transform: translateX(1.4px); } 74%, 88% { transform: translateX(-1px); } }
+  @keyframes michi-nod { 45% { transform: translateY(-4px) rotate(-7deg); } }
+}

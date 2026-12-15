@@ -440,6 +440,7 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
   cursor: pointer;
 }
 .language-row select:focus-visible { outline: 2px solid var(--account-accent); outline-offset: 3px; }
+.profile-game-mark.michi-club { color: #ffba87; background: #d3859b24; }
 
 /* Consentimiento, datos personales y enlaces legales (AUDITORIA.md L-10, L-11, L-20, L-21). */
 .platform-form .consent-row { flex-direction: row; align-items: flex-start; gap: 10px; font: 500 .86rem/1.4 system-ui; color: #dedce8; }

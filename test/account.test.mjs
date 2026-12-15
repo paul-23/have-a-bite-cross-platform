@@ -106,6 +106,7 @@ test('borrar la cuenta elimina todo lo asociado en todas las tablas y la saca de
   const db = database(f);
   t.after(() => db.close());
   await db.execute({ sql: 'INSERT INTO subscriptions VALUES (?, ?, ?, ?)', args: ['android', 'token-de-prueba-ana-000000', ana.id, '{}'] });
+  await db.execute({ sql: 'INSERT INTO michi_scores VALUES (?, 1, ?, 2, 120, 1)', args: [ana.id, '2026-12-15'] });
 
   const wrong = await f.api('/profile', 'DELETE', { confirm: 'otra_persona' }, ana.token, 400);
   assert.match(wrong.error, /nombre de usuario/);

@@ -13,7 +13,8 @@ window.GAME_URLS = Object.freeze({
   'fake-news': 'https://have-a-bite-cross-platform.onrender.com/fake-news/',
   'motitas': 'https://have-a-bite-cross-platform.onrender.com/motitas/',
   'totem-relampago': 'https://have-a-bite-cross-platform.onrender.com/totem-relampago/',
-  'espectro-7': 'https://have-a-bite-cross-platform.onrender.com/espectro-7/'
+  'espectro-7': 'https://have-a-bite-cross-platform.onrender.com/espectro-7/',
+  'michi-club': 'https://have-a-bite-cross-platform.onrender.com/michi-club/'
 });
 
 window.HAB_INVITE_ORIGIN = 'https://have-a-bite-cross-platform.onrender.com';

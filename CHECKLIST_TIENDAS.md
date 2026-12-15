@@ -137,16 +137,17 @@ Con anuncios hay ingresos, así que es una actividad económica. Puntos para hab
 
 **Nombre:** Have a Bite
 **Subtítulo (iOS, 30):** Juegos de fiesta con amigos
-**Descripción corta (Play, 80):** 15 juegos de fiesta para jugar con tus amigos, cada uno desde su móvil.
+**Descripción corta (Play, 80):** 16 juegos de fiesta para jugar con tus amigos, cada uno desde su móvil.
 
 **Descripción larga:**
 
 > Reúne a tu grupo y elegid juego. En Have a Bite cada persona juega desde su propio móvil, en la misma sala y en tiempo real, estéis en el mismo sofá o en ciudades distintas.
 >
-> **15 juegos y 34 minijuegos** de cartas, reflejos, palabras, faroleo y cooperación:
+> **16 juegos y 34 minijuegos** de cartas, reflejos, palabras, faroleo y cooperación:
 > • Anticuerpos, Ojo Avizor, Sintonía, Alto el Lápiz, Motitas, Tótem Relámpago, Espectro 7, Tripulación Chispa, Clave Cero, Órbita, Codicia y Fake News.
 > • Bite Party: 14 minijuegos para romper el hielo, ponerse a prueba y leer la mesa.
 > • Bite Chaos: 24 microjuegos de reflejos en partidas de 3 a 5 minutos, también en solitario.
+> • Michi Club: puzles de gatos en solitario, con niveles, retos diarios y ranking mundial, o carreras de hasta ocho jugadores.
 > • Lengua Suelta: completa frases con las respuestas más absurdas (solo para mayores de 18).
 >
 > **Hecho para jugar en grupo**
@@ -206,7 +207,7 @@ Mismas respuestas que en el IARC. Además:
 
 ## 10. Notas para la revisión de Apple (copiar en App Review Information)
 
-> Have a Bite is a collection of 15 real-time multiplayer party games. Each player uses their own device in a shared room.
+> Have a Bite is a collection of 16 real-time multiplayer party games. Each player uses their own device in a shared room.
 >
 > **Demo account:** [correo] / [contraseña]. To test multiplayer, open a game on two devices (or one device and a browser at <tu origen>) and join with the room code.
 >

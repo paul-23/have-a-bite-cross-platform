@@ -276,11 +276,13 @@ if (client) {
     list.replaceChildren(...listed.map(room => {
       const row = button(undefined, () => mobile.openRoom(room.game, room.code, !!account), 'recovery-card');
       const detail = element('span', undefined, 'recovery-detail');
-      detail.append(element('strong', games[room.game][0]), element('small', room.code));
+      const label = room.solo ? room.solo.mode === 'daily' ? tr('Reto diario')
+        : room.solo.level ? tr('Nivel') + ' ' + room.solo.level : tr('Partida libre') : room.code;
+      detail.append(element('strong', games[room.game][0]), element('small', label));
       const play = element('span', undefined, 'recovery-play');
       play.setAttribute('aria-hidden', 'true');
       play.append(icon('play'));
-      row.setAttribute('aria-label', tr('Reanudar ') + games[room.game][0] + ' · ' + room.code);
+      row.setAttribute('aria-label', tr('Reanudar ') + games[room.game][0] + ' · ' + label);
       row.append(gameMark(room.game), detail, play);
       return row;
     }));
@@ -357,13 +359,6 @@ if (client) {
       refreshVisibleInbox();
       if (notice.type === 'finish') discardPane('activity');
       if (notice.type === 'friend_request') discardPane('friends');
-      if (mobile.relayNotice(notice)) return;
-      mobile.feedback('notice');
-      const live = $('platform-live');
-      live.textContent = noticeText(notice.text, window.habLocale.t);
-      live.hidden = false;
-      clearTimeout(connectInbox.timer);
-      connectInbox.timer = setTimeout(() => { live.hidden = true; }, 5000);
     });
     socket.connect();
   }
@@ -638,7 +633,6 @@ if (client) {
     account = null; inbox = []; accountRooms = [];
     client.set('profile', null);
     client.set('push', null);
-    $('platform-live').hidden = true;
     updateHeader();
     showCount();
     if (deviceCode) await claimDevice();
@@ -1274,6 +1268,7 @@ if (client) {
   } catch { /* Session storage is optional. */ }
   updateHeader();
   const refreshRecovery = () => {
+    if (!dialog.open) discardPane('activity');
     showRecovery();
     void loadProfile().catch(() => {});
   };
