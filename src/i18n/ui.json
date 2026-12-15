@@ -1111,6 +1111,7 @@
   "Cartas, victorias y avisos dentro de la app.": ["Cartes, victòries i avisos dins de l’aplicació.", "Card sounds, wins and in-app alerts."],
   "Vibración": ["Vibració", "Haptics"],
   "Respuesta táctil en dispositivos compatibles.": ["Resposta tàctil en dispositius compatibles.", "Vibration feedback on supported devices."],
+  "Toca este interruptor para probar el pulso del sistema. Safari no permite vibraciones programadas.": ["Toca aquest interruptor per provar el toc hàptic del sistema. Safari no permet programar vibracions.", "Tap this switch to try the system haptic. Safari can’t trigger custom vibrations."],
   "Probar vibración": ["Prova la vibració", "Test vibration"],
   "Activa la vibración para probarla.": ["Activa la vibració per provar-la.", "Turn on haptics first."],
   "Este navegador o dispositivo no admite la vibración o la tiene bloqueada.": ["Aquest navegador o dispositiu no admet la vibració o la té bloquejada.", "Vibration is unavailable or blocked on this browser or device."],

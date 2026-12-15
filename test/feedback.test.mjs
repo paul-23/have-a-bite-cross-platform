@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { createFeedback } from '../src/feedback.js';
+import { usesSystemSwitch } from '../src/web-haptics.js';
 
 test('Michi Club celebra una vez por victoria y conserva el sonido de los demás juegos', t => {
   globalThis.document = new EventTarget();
@@ -64,36 +65,30 @@ test('El navegador reintenta al soltar solo si rechazó la vibración durante el
   assert.equal(pulses.length, 3);
 });
 
-test('Sin API de vibración se reutiliza el interruptor táctil y se respeta el ajuste', t => {
-  let ticks = 0, mounted = 0, enabled = true;
-  const body = { append(label) { mounted++; label.parentNode = this; } };
-  globalThis.document = Object.assign(new EventTarget(), {
-    body,
-    querySelector: () => null,
-    createElement(tag) {
-      if (tag === 'input') return { switch: false, setAttribute(key) { this[key] = true; } };
-      assert.equal(tag, 'label');
-      return {
-        append(input) { this.control = input; },
-        click() {
-          assert.equal(this.hidden, true);
-          assert.equal(this.control.switch, true);
-          assert.equal(this.control.type, 'checkbox');
-          ticks++;
-        }
-      };
-    }
-  });
+test('Solo se usan interruptores del sistema en la web táctil sin vibración programable', t => {
+  globalThis.HTMLInputElement = class {};
   Object.defineProperty(navigator, 'maxTouchPoints', { value: 5, configurable: true });
   t.after(() => {
-    delete globalThis.document;
+    delete globalThis.HTMLInputElement;
     delete navigator.maxTouchPoints;
+    delete navigator.vibrate;
   });
-  const feedback = createFeedback({ get: key => key === 'haptics' && enabled }, false);
-  feedback.play('test-haptics');
-  feedback.play('michi-release');
-  enabled = false;
-  feedback.play('michi-mark');
-  assert.equal(mounted, 1);
-  assert.equal(ticks, 2);
+  assert.equal(usesSystemSwitch(false), false);
+  HTMLInputElement.prototype.switch = false;
+  assert.equal(usesSystemSwitch(false), true);
+  assert.equal(usesSystemSwitch(true), false);
+  navigator.vibrate = () => true;
+  assert.equal(usesSystemSwitch(false), false);
+  delete navigator.vibrate;
+  Object.defineProperty(navigator, 'maxTouchPoints', { value: 0 });
+  assert.equal(usesSystemSwitch(false), false);
+});
+
+test('Sin vibración programable, una llamada de JavaScript no indica que el teléfono haya vibrado', t => {
+  globalThis.document = new EventTarget();
+  t.after(() => { delete globalThis.document; });
+  const feedback = createFeedback({ get: key => key === 'haptics' }, false);
+  assert.equal(feedback.play('test-haptics'), false);
+  assert.equal(feedback.play('michi-release'), false);
+  assert.equal(feedback.play('michi-win'), false);
 });

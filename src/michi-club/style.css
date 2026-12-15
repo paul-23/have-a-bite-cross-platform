@@ -81,8 +81,14 @@ body[data-screen=michi-club] {
 }
 .mc-grid:not(.playing) .mc-tile { cursor: default; }
 .mc-tile > * { pointer-events: none; }
+/* The visible label is the switch's touch target and shows its checked
+   state as the hand-drawn cross. Keep the input available to VoiceOver. */
+.mc-tile > input[switch] {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: 0;
+  clip-path: inset(50%); overflow: hidden;
+}
 .mc-tile.dim { opacity: .3; }
-.mc-tile:focus-visible { z-index: 1; outline: 4px solid white; outline-offset: -5px; }
+.mc-tile:focus-visible, .mc-tile:has(input:focus-visible) { z-index: 1; outline: 4px solid white; outline-offset: -5px; }
 .mc-tile span { position: absolute; inset: 3%; display: grid; place-items: center; }
 .mc-tile span svg { display: block; width: 100%; height: 100%; position: absolute; }
 .mc-tile[data-kind=excluded] span svg { width: 58%; height: 58%; opacity: .35; }

@@ -1,4 +1,5 @@
 import { tr } from '../mobile-utils.js';
+import { usesSystemSwitch } from '../web-haptics.js';
 import { node, figure } from '../table/elements.js';
 import { cats, silhouette, portrait } from './cats.js';
 import { stampPaw, eraseCross, sparkle, waveDelay, crownHeading, celebrate } from './effects.js';
@@ -25,8 +26,9 @@ export function makeBoard(initial, send, storage, feedback) {
   const autoKey = 'michi-auto-crosses';
   const key = 'michi-notes:' + s.code;
   const stamp = [s.me, s.match, s.round].join(':');
-  let saved, autoCrosses = false;
+  let saved, autoCrosses = false, switches = false;
   try {
+    switches = usesSystemSwitch(window.mobile.isNative) && storage?.get('haptics', true) !== false;
     saved = storage?.get(key);
     autoCrosses = storage?.get(autoKey) === true;
   } catch {}
@@ -90,12 +92,30 @@ export function makeBoard(initial, send, storage, feedback) {
   field.append(hud, viewport);
   sidebar.append(heading, note, tray);
   root.append(field, sidebar);
+  let dragged = false;
+  const controls = [];
   const cells = regions.map((zone, i) => {
-    const b = button(undefined, e => {
-      // Pointer gestures are handled on the grid. A click without pointer
-      // detail comes from an assistive device or the keyboard.
-      if (e.detail === 0) toggle(i);
-    }, 'mc-tile');
+    const b = node(switches ? 'label' : 'button', undefined, 'mc-tile');
+    if (switches) {
+      // The tile itself labels the real mark switch. Let Safari perform its
+      // native activation, including the system tick, on a tap.
+      const input = node('input');
+      input.type = 'checkbox';
+      input.setAttribute('switch', '');
+      input.onchange = () => tapCell(i);
+      b.onclick = event => {
+        if (dragged && event.target === b) event.preventDefault();
+      };
+      controls.push(input);
+      b.append(input);
+    } else {
+      b.type = 'button';
+      b.onclick = e => {
+        // Keyboard and assistive activation without a pointer.
+        if (e.detail === 0) toggle(i);
+      };
+      controls.push(b);
+    }
     b.dataset.index = i;
     if (i < n) b.classList.add('mc-top');
     b.style.setProperty('--tile', cats[s.cats[zone]][1]);
@@ -103,7 +123,7 @@ export function makeBoard(initial, send, storage, feedback) {
     b.onkeydown = e => {
       if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) search(i); }
       const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: n, ArrowUp: -n }[e.key];
-      if (step) { e.preventDefault(); cells[i+step]?.focus(); }
+      if (step) { e.preventDefault(); controls[i+step]?.focus(); }
     };
     grid.append(b);
     return b;
@@ -148,7 +168,6 @@ export function makeBoard(initial, send, storage, feedback) {
       if (!reduced.matches) cells[i].animate?.([{ opacity: .35 }, { opacity: 1 }], 240);
       return;
     }
-    // On iPhone the switch tick must coincide with the gesture, before the server replies.
     feedback('michi-release');
     if (!reduced.matches) stampPaw(cells[i]);
     send('guess', { cell: i });
@@ -170,7 +189,9 @@ export function makeBoard(initial, send, storage, feedback) {
     const target = e.target.closest('.mc-tile');
     if (!target || pointer || e.button !== 0 || !active()) return;
     const i = Number(target.dataset.index);
-    grid.setPointerCapture(e.pointerId);
+    dragged = false;
+    // A native label must receive the click after pointerup.
+    (switches ? target : grid).setPointerCapture(e.pointerId);
     pointer = { id: e.pointerId, start: i, last: i, lastTick: -Infinity, erase: marks.has(i), rect: grid.getBoundingClientRect() };
   };
   grid.onpointermove = e => {
@@ -194,9 +215,13 @@ export function makeBoard(initial, send, storage, feedback) {
     const { drag, lastTick, start: i } = pointer;
     pointer = null;
     if (drag) {
+      dragged = true;
       if (Number.isFinite(lastTick)) feedback('michi-release');
       save(); paint(); return;
     }
+    if (!switches) tapCell(i);
+  };
+  function tapCell(i) {
     if (!editable(i)) return;
     const now = performance.now();
     if (tap?.cell === i && now - tap.time < 400) {
@@ -207,7 +232,7 @@ export function makeBoard(initial, send, storage, feedback) {
       toggle(i);
       tap = { cell: i, time: now };
     }
-  };
+  }
   grid.onpointercancel = grid.onlostpointercapture = e => {
     if (pointer?.id !== e.pointerId) return;
     if (pointer.drag) { marks = history.pop() || marks; paint(); }
@@ -227,6 +252,10 @@ export function makeBoard(initial, send, storage, feedback) {
       : s.misses.includes(i) ? 'miss' : marks.has(i) ? 'cross'
         : autoCrosses && s.found.some(c => blocked(i, c, n, regions)) ? 'excluded' : 'empty';
     b.classList.toggle('dim', focus !== -1 && zone !== focus);
+    if (switches) {
+      controls[i].checked = kind === 'cross';
+      controls[i].disabled = !editable(i);
+    }
     const previous = b.dataset.kind;
     if (previous === kind) return;
     const mark = b.lastElementChild;
@@ -244,7 +273,7 @@ export function makeBoard(initial, send, storage, feedback) {
     b.dataset.kind = kind;
     const labels = { found: tr('Encontrado'), answer: tr('Solución'), miss: tr('Fallo'), cross: tr('Marcada'),
       excluded: tr('Descartada'), empty: tr('Sin marcar') };
-    b.setAttribute('aria-label', String.fromCharCode(65 + i%n) + (1 + Math.floor(i/n)) + ' · ' + cats[id][0] + ' · ' + labels[kind]);
+    controls[i].setAttribute('aria-label', String.fromCharCode(65 + i%n) + (1 + Math.floor(i/n)) + ' · ' + cats[id][0] + ' · ' + labels[kind]);
     if (kind === 'found' || kind === 'answer') {
       const cat = figure(portrait(id));
       if (kind === 'found' && reveal) {

@@ -315,10 +315,11 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 .profile-win { color: var(--account-accent); white-space: nowrap; }
 .profile-empty { color: var(--account-quiet); font-size: .9rem; margin: 11px 0; }
 .preference-row { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 13px 0; border-bottom: 1px solid var(--account-border); cursor: pointer; }
-.preference-row input { appearance: none; display: inline-grid; align-items: center; flex: none; width: 45px; height: 27px; padding: 3px; border: 1px solid #ffffff28; border-radius: 20px; background: #3b3949; cursor: pointer; transition: background .18s; }
-.preference-row input::before { content: ''; width: 17px; height: 17px; border-radius: 50%; background: #f7f6f2; transition: transform .18s; }
-.preference-row input:checked { background: var(--account-accent); }
-.preference-row input:checked::before { background: #222912; transform: translateX(18px); }
+.preference-row:not(.haptic-test) input { appearance: none; display: inline-grid; align-items: center; flex: none; width: 45px; height: 27px; padding: 3px; border: 1px solid #ffffff28; border-radius: 20px; background: #3b3949; cursor: pointer; transition: background .18s; }
+.preference-row:not(.haptic-test) input::before { content: ''; width: 17px; height: 17px; border-radius: 50%; background: #f7f6f2; transition: transform .18s; }
+.preference-row:not(.haptic-test) input:checked { background: var(--account-accent); }
+.preference-row:not(.haptic-test) input:checked::before { background: #222912; transform: translateX(18px); }
+.haptic-test input { all: revert; flex: none; accent-color: var(--account-accent); }
 .preference-row input:focus-visible { outline: 2px solid var(--account-accent); outline-offset: 3px; }
 .preferences-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 17px; }
 
