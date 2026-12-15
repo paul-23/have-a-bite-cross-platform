@@ -1,11 +1,26 @@
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
+import { createWebHaptics } from './web-haptics.js';
 
 const tunes = {
   deal: ['sine', [[330, 0, .055], [494, .038, .10]]],
   vote: ['sine', [[554, 0, .13], [740, .055, .15]]],
   win: ['sine', [[440, 0, .22], [554, .055, .25], [659, .12, .28]]],
-  notice: ['sine', [[698, 0, .17], [1046, .055, .20]]]
+  notice: ['sine', [[698, 0, .17], [1046, .055, .20]]],
+  // Short, quiet glides for drawing and erasing. The discovery and victory
+  // melodies share the same notes, with a higher finish for a win.
+  'michi-mark': ['sine', [[620, 0, .06, 900]], .027],
+  'michi-erase': ['sine', [[540, 0, .065, 335]], .024],
+  'michi-found': ['sine', [[587, 0, .14, 659], [880, .075, .19], [1175, .15, .26]], .052],
+  'michi-miss': ['sine', [[392, 0, .12, 330], [294, .085, .2, 247]]],
+  'michi-win': ['sine', [[587, 0, .20], [740, .075, .21], [880, .15, .26],
+    [1175, .245, .38], [880, .39, .36], [1480, .39, .5]], .052]
 };
+const tactile = {
+  select: 'light', win: 'success', attack: 'warning', 'test-haptics': 'medium',
+  'michi-mark': 'light', 'michi-erase': 'light', 'michi-release': 'light', 'michi-found': 'medium',
+  'michi-miss': 'warning', 'michi-win': 'success'
+};
+const vibrations = { light: 20, medium: [26, 35, 32], success: [30, 45, 50], warning: [45, 35, 45] };
 const voting = phase => ['vote', 'review', 'star'].includes(phase);
 const deal = (game, state) => {
   if (game === 'frases' && state.phase === 'submit') return state.match + ':' + state.round;
@@ -25,6 +40,7 @@ function attacked(before, after) {
 }
 
 export function createFeedback(client, native, host) {
+  const webHaptics = native ? null : createWebHaptics();
   let audio;
   function enableAudio() {
     if (host?.feedback) return host.feedback.enableAudio();
@@ -40,13 +56,14 @@ export function createFeedback(client, native, host) {
   function playTune(type) {
     const tune = tunes[type];
     if (tune && audio?.state === 'running' && client.get('sound', true)) {
-      const [wave, notes] = tune, now = audio.currentTime;
-      for (const [frequency, delay, duration] of notes) {
+      const [wave, notes, volume = .045] = tune, now = audio.currentTime;
+      for (const [frequency, delay, duration, glide] of notes) {
         const oscillator = audio.createOscillator(), envelope = audio.createGain(), start = now + delay;
         oscillator.type = wave;
-        oscillator.frequency.value = frequency;
+        oscillator.frequency.setValueAtTime(frequency, start);
+        if (glide) oscillator.frequency.exponentialRampToValueAtTime(glide, start + duration * .7);
         envelope.gain.setValueAtTime(.001, start);
-        envelope.gain.exponentialRampToValueAtTime(.045, start + .012);
+        envelope.gain.exponentialRampToValueAtTime(volume, start + .012);
         envelope.gain.exponentialRampToValueAtTime(.001, start + duration);
         oscillator.connect(envelope).connect(audio.destination);
         oscillator.start(start);
@@ -57,21 +74,24 @@ export function createFeedback(client, native, host) {
 
   function play(type) {
     if (host?.feedback) return host.feedback.play(type);
-    if (type === 'notice' && audio?.state !== 'running') {
+    const release = type === 'michi-release';
+    if (native && release) return;
+    const michi = type.startsWith('michi-') && !release;
+    if ((type === 'notice' || michi) && audio?.state !== 'running') {
       const time = performance.now();
       void Promise.resolve(enableAudio()).then(() => {
-        if (performance.now() - time < 800) playTune(type);
+        if (performance.now() - time < (michi ? 120 : 800)) playTune(type);
       });
     } else playTune(type);
-    if (!client.get('haptics', true) || !['select', 'win', 'attack'].includes(type)) return;
+    const pattern = tactile[type];
+    if (!pattern || !client.get('haptics', true)) return;
     if (native) {
-      const result = type === 'select'
-        ? Haptics.impact({ style: ImpactStyle.Light })
-        : Haptics.notification({ type: type === 'win' ? NotificationType.Success : NotificationType.Warning });
-      void result.catch(() => {});
-    } else {
-      navigator.vibrate?.(type === 'select' ? 12 : type === 'win' ? [30, 45, 50] : [45, 35, 45]);
+      const result = pattern === 'light' || pattern === 'medium'
+        ? Haptics.impact({ style: pattern === 'light' ? ImpactStyle.Light : ImpactStyle.Medium })
+        : Haptics.notification({ type: pattern === 'success' ? NotificationType.Success : NotificationType.Warning });
+      return result.then(() => true, () => false);
     }
+    return webHaptics(vibrations[pattern], release);
   }
 
   document.addEventListener('pointerup', enableAudio, { passive: true, capture: true });
@@ -91,7 +111,7 @@ export function createFeedback(client, native, host) {
         const nextDeal = deal(game, state);
         if (nextDeal && nextDeal !== deal(game, last)) play('deal');
         if (voting(state.phase) && state.phase !== last.phase) play('vote');
-        if (state.won && !last.won) play('win');
+        if (state.won && !last.won) play(game === 'michi-club' ? 'michi-win' : 'win');
         if (game === 'organos' && state.seq > last.seq && state.actor !== state.me
           && attacked(last.players.find(p => p.id === state.me), state.players.find(p => p.id === state.me))) play('attack');
       });

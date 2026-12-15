@@ -1,7 +1,8 @@
 import { tr } from '../mobile-utils.js';
+import { strokeFeedback, trackSwitchStroke, usesSystemSwitch } from '../web-haptics.js';
 import { node, figure } from '../table/elements.js';
-import { cats, catCard, emblem, portrait } from './cats.js';
-import { paw, stampPaw, eraseCross, sparkle, waveDelay, crownHeading, celebrate } from './effects.js';
+import { cats, silhouette, portrait } from './cats.js';
+import { stampPaw, eraseCross, sparkle, waveDelay, crownHeading, celebrate } from './effects.js';
 
 const cross = '<g stroke="currentColor" stroke-width="10" stroke-linecap="round"><path d="M37 37 83 83"/><path d="M83 37 37 83"/></g>';
 const heart = '<path d="M60 106 18 65C-13 30 33-5 60 27C87-5 133 30 102 65Z" fill="currentColor"/>';
@@ -25,8 +26,9 @@ export function makeBoard(initial, send, storage, feedback) {
   const autoKey = 'michi-auto-crosses';
   const key = 'michi-notes:' + s.code;
   const stamp = [s.me, s.match, s.round].join(':');
-  let saved, autoCrosses = false;
+  let saved, autoCrosses = false, switches = false;
   try {
+    switches = usesSystemSwitch(window.mobile.isNative) && storage?.get('haptics', true) !== false;
     saved = storage?.get(key);
     autoCrosses = storage?.get(autoKey) === true;
   } catch {}
@@ -43,7 +45,6 @@ export function makeBoard(initial, send, storage, feedback) {
   const clock = node('strong', undefined, 'mc-clock');
   hud.append(lives, progress, clock);
   const grid = node('div', undefined, 'mc-grid');
-  grid.style.setProperty('--n', n);
   grid.setAttribute('role', 'group');
   grid.setAttribute('aria-label', tr('Tablero de gatos'));
   const sidebar = node('section', undefined, 'mc-side');
@@ -61,6 +62,7 @@ export function makeBoard(initial, send, storage, feedback) {
   const tools = node('div', undefined, 'mc-tools');
   tools.append(undo, clear, hint);
   const viewport = node('div', undefined, 'mc-viewport');
+  viewport.style.setProperty('--n', n);
   viewport.append(grid);
   let zoomed = false;
   function setZoom(value) {
@@ -84,32 +86,47 @@ export function makeBoard(initial, send, storage, feedback) {
   autoSwitch.setAttribute('role', 'switch');
   autoSwitch.setAttribute('aria-checked', String(autoCrosses));
   autoSwitch.append(node('span'));
-  tools.append(autoSwitch);
-  field.append(hud, viewport, tools);
-  sidebar.append(heading, note, deck);
+  deck.style.setProperty('--n', n);
+  const tray = node('div', undefined, 'mc-tray');
+  tray.append(tools, deck, autoSwitch);
+  field.append(hud, viewport);
+  sidebar.append(heading, note, tray);
   root.append(field, sidebar);
+  let strokeStart = -1;
+  const controls = [];
   const cells = regions.map((zone, i) => {
-    const b = button(undefined, e => {
-      // Pointer gestures are handled on the grid. A click without pointer
-      // detail comes from an assistive device or the keyboard.
-      if (e.detail === 0) toggle(i);
-    }, 'mc-tile');
+    const b = node(switches ? 'label' : 'button', undefined, 'mc-tile');
+    if (switches) {
+      // A touch on the switch lets WebKit track the drag. The label
+      // remains the tap target while zoomed so the board can pan.
+      const input = node('input');
+      input.type = 'checkbox';
+      input.setAttribute('switch', '');
+      input.onchange = () => tapCell(i);
+      b.onclick = event => {
+        // Safari can dispatch the switch click before or after pointerup.
+        // The stroke already applied the first mark in both cases.
+        if (strokeStart === i) event.preventDefault();
+      };
+      controls.push(input);
+      b.append(input);
+    } else {
+      b.type = 'button';
+      b.onclick = e => {
+        // Keyboard and assistive activation without a pointer.
+        if (e.detail === 0) toggle(i);
+      };
+      controls.push(b);
+    }
     b.dataset.index = i;
     if (i < n) b.classList.add('mc-top');
-    const boundaries = [i < n, i % n === n-1, i >= regions.length-n, i % n === 0];
-    const sides = [i-n, i+1, i+n, i-1].map((j, k) =>
-      boundaries[k] ? '0' : zone !== regions[j] ? '2px' : '1px');
-    b.style.borderWidth = sides.join(' ');
-    b.style.borderColor = sides.map(v => v === '1px' ? '#3d25492e' : '#2d203b').join(' ');
     b.style.setProperty('--tile', cats[s.cats[zone]][1]);
-    const symbol = figure('<g transform="translate(60 60) scale(5)">' + emblem(s.cats[zone]) + '</g>');
-    symbol.classList.add('mc-symbol');
-    const mark = node('span');
-    b.append(symbol, mark);
+    b.append(node('span'));
     b.onkeydown = e => {
+      strokeStart = -1;
       if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) search(i); }
       const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: n, ArrowUp: -n }[e.key];
-      if (step) { e.preventDefault(); cells[i+step]?.focus(); }
+      if (step) { e.preventDefault(); controls[i+step]?.focus(); }
     };
     grid.append(b);
     return b;
@@ -122,12 +139,10 @@ export function makeBoard(initial, send, storage, feedback) {
     }, 'mc-card');
     b.style.setProperty('--face', cats[id][1]);
     b.setAttribute('aria-label', tr('Resaltar zona') + ' · ' + cats[id][0]);
-    const back = node('span', undefined, 'mc-back');
-    back.append(figure(paw), figure('<g transform="translate(60 60) scale(5)">' + emblem(id) + '</g>'));
-    const front = figure(catCard(id));
-    front.setAttribute('viewBox', '-2 -2 114 154');
-    front.classList.add('mc-front');
-    b.append(back, front);
+    const shape = figure(silhouette);
+    shape.setAttribute('viewBox', '0 0 100 100');
+    shape.classList.add('mc-shape');
+    b.append(shape);
     b.oncontextmenu = event => event.preventDefault();
     deck.append(b);
     return b;
@@ -146,33 +161,43 @@ export function makeBoard(initial, send, storage, feedback) {
   function toggle(i) {
     if (!editable(i)) return;
     remember();
-    if (marks.has(i)) marks.delete(i);
-    else marks.add(i);
+    mark(i, marks.has(i));
     save(); paint();
   }
   function search(i) {
     tap = null;
     if (!editable(i)) return;
-    if (s.found.some(c => blocked(i, c, n, regions))) {
-      if (!reduced.matches) cells[i].animate?.([{ opacity: .35 }, { opacity: 1 }], 240);
-      return;
-    }
+    // Exclusions are visual hints. A fresh guess always goes to the
+    // server, even on a crossed square or next to a confirmed cat.
+    feedback('michi-release');
     if (!reduced.matches) stampPaw(cells[i]);
     send('guess', { cell: i });
   }
-  function markPath(i) {
-    if (!editable(i)) return;
-    if (pointer.erase) marks.delete(i);
+  function mark(i, erase) {
+    if (!editable(i) || marks.has(i) !== erase) return;
+    if (erase) marks.delete(i);
     else marks.add(i);
     paintCell(i);
+    if (pointer?.drag && !reduced.matches) cells[i].classList.add('mc-stroke');
+    if (!pointer?.drag) feedback(erase ? 'michi-erase' : 'michi-mark');
+    return true;
   }
   grid.oncontextmenu = e => e.preventDefault();
   grid.onpointerdown = e => {
     const target = e.target.closest('.mc-tile');
     if (!target || pointer || e.button !== 0 || !active()) return;
     const i = Number(target.dataset.index);
-    grid.setPointerCapture(e.pointerId);
-    pointer = { id: e.pointerId, start: i, last: i, erase: marks.has(i), rect: grid.getBoundingClientRect() };
+    strokeStart = -1;
+    (switches ? e.target : grid).setPointerCapture(e.pointerId);
+    const erase = marks.has(i);
+    pointer = {
+      id: e.pointerId, start: i, last: i, erase,
+      x: e.clientX, y: e.clientY,
+      ticks: strokeFeedback(() => feedback(erase ? 'michi-erase' : 'michi-mark')),
+      rect: grid.getBoundingClientRect(),
+      track: switches && !zoomed && e.pointerType === 'touch' && e.target === controls[i]
+        ? trackSwitchStroke(controls[i]) : null
+    };
   };
   grid.onpointermove = e => {
     if (!pointer || e.pointerId !== pointer.id) return;
@@ -180,21 +205,44 @@ export function makeBoard(initial, send, storage, feedback) {
     const { left, top, width, height } = pointer.rect;
     const x = Math.floor(n * (e.clientX-left) / width), y = Math.floor(n * (e.clientY-top) / height);
     const i = y*n+x;
-    if (x < 0 || y < 0 || x >= n || y >= n || i === pointer.last) return;
-    if (!pointer.drag) { remember(); pointer.drag = true; markPath(pointer.start); }
+    if (x < 0 || y < 0 || x >= n || y >= n || i === pointer.last) {
+      pointer.track?.move();
+      return;
+    }
+    let changed = false;
+    if (!pointer.drag) {
+      // A tiny wobble at a tile boundary must not swallow a double tap.
+      if (e.pointerType === 'touch' && Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y) < 5) return;
+      remember();
+      pointer.drag = true;
+      strokeStart = pointer.start;
+      changed = mark(pointer.start, pointer.erase);
+    }
     // Interpolate quick strokes so a skipped pointer event leaves no gaps.
     const fromX = pointer.last % n, fromY = Math.floor(pointer.last/n);
     const steps = Math.max(Math.abs(x-fromX), Math.abs(y-fromY));
     for (let j = 1; j <= steps; j++) {
-      markPath(Math.round(fromX + (x-fromX)*j/steps) + n * Math.round(fromY + (y-fromY)*j/steps));
+      const cell = Math.round(fromX + (x-fromX)*j/steps) + n * Math.round(fromY + (y-fromY)*j/steps);
+      if (mark(cell, pointer.erase)) changed = true;
     }
+    if (changed) {
+      pointer.ticks.step();
+      pointer.track?.step(x - pointer.start % n, y - Math.floor(pointer.start / n));
+    } else pointer.track?.move();
     pointer.last = i;
   };
   grid.onpointerup = e => {
     if (!pointer || pointer.id !== e.pointerId) return;
-    const { drag, start: i } = pointer;
+    const { drag, ticks, start: i } = pointer;
+    pointer.track?.end();
     pointer = null;
-    if (drag) { save(); paint(); return; }
+    if (drag) {
+      if (ticks.end()) feedback('michi-release');
+      save(); paint(); return;
+    }
+    if (!switches) tapCell(i);
+  };
+  function tapCell(i) {
     if (!editable(i)) return;
     const now = performance.now();
     if (tap?.cell === i && now - tap.time < 400) {
@@ -205,14 +253,19 @@ export function makeBoard(initial, send, storage, feedback) {
       toggle(i);
       tap = { cell: i, time: now };
     }
-  };
+  }
   grid.onpointercancel = grid.onlostpointercapture = e => {
     if (pointer?.id !== e.pointerId) return;
-    if (pointer.drag) { marks = history.pop() || marks; paint(); }
+    const { start, drag } = pointer;
+    pointer.ticks.end();
+    pointer.track?.end();
     pointer = null;
+    strokeStart = start;
+    if (drag) { marks = history.pop() || marks; paint(); }
   };
 
   grid.addEventListener('animationend', event => {
+    if (event.animationName === 'mc-stroke') event.target.classList.remove('mc-stroke');
     if (event.animationName !== 'mc-hint') return;
     const tile = event.target.closest('.mc-wave');
     tile?.classList.remove('mc-wave');
@@ -225,6 +278,12 @@ export function makeBoard(initial, send, storage, feedback) {
       : s.misses.includes(i) ? 'miss' : marks.has(i) ? 'cross'
         : autoCrosses && s.found.some(c => blocked(i, c, n, regions)) ? 'excluded' : 'empty';
     b.classList.toggle('dim', focus !== -1 && zone !== focus);
+    if (switches) {
+      // Setting checked during a live switch drag stops WebKit's native
+      // tracking. Paint the mark now and sync that switch on release.
+      if (pointer?.start !== i) controls[i].checked = kind === 'cross';
+      controls[i].disabled = !editable(i);
+    }
     const previous = b.dataset.kind;
     if (previous === kind) return;
     const mark = b.lastElementChild;
@@ -242,7 +301,7 @@ export function makeBoard(initial, send, storage, feedback) {
     b.dataset.kind = kind;
     const labels = { found: tr('Encontrado'), answer: tr('Solución'), miss: tr('Fallo'), cross: tr('Marcada'),
       excluded: tr('Descartada'), empty: tr('Sin marcar') };
-    b.setAttribute('aria-label', String.fromCharCode(65 + i%n) + (1 + Math.floor(i/n)) + ' · ' + cats[id][0] + ' · ' + labels[kind]);
+    controls[i].setAttribute('aria-label', String.fromCharCode(65 + i%n) + (1 + Math.floor(i/n)) + ' · ' + cats[id][0] + ' · ' + labels[kind]);
     if (kind === 'found' || kind === 'answer') {
       const cat = figure(portrait(id));
       if (kind === 'found' && reveal) {
@@ -258,10 +317,14 @@ export function makeBoard(initial, send, storage, feedback) {
     cells.forEach((_, i) => paintCell(i, origins));
     cards.forEach((card, zone) => {
       const solved = s.found.some(i => regions[i] === zone);
-      if (solved && origins?.length && !card.classList.contains('caught') && !reduced.matches) {
-        card.classList.add('mc-shine');
+      if ((solved || s.solution) && !card.classList.contains('caught')) {
+        const face = figure(portrait(s.cats[zone], 'deck'));
+        face.setAttribute('viewBox', '-6 -6 112 112');
+        face.classList.add('mc-front');
+        card.append(face);
+        card.classList.add('caught');
+        if (solved && origins?.length && !reduced.matches) card.classList.add('mc-shine');
       }
-      card.classList.toggle('caught', solved || !!s.solution);
       card.classList.toggle('missed', !solved && !!s.solution);
       card.setAttribute('aria-pressed', String(focus === zone));
     });
@@ -279,9 +342,10 @@ export function makeBoard(initial, send, storage, feedback) {
     const won = next.phase === 'finished' && next.won && s.phase !== 'finished';
     s = next;
     if (gained || missed || !active()) {
-      if (gained) feedback('deal');
-      if (missed) feedback('attack');
-      tap = null;
+      if (gained && !won) feedback('michi-found');
+      if (missed && !won) feedback('michi-miss');
+      // A reply to a different guess can arrive between two taps.
+      if (tap && !editable(tap.cell)) tap = null;
       focus = -1;
       save();
     }
@@ -297,7 +361,7 @@ export function makeBoard(initial, send, storage, feedback) {
     }
     lives.setAttribute('aria-label', 3 - s.misses.length + tr(' vidas'));
     if (zoomed && !active()) setZoom(false);
-    tools.hidden = !active();
+    tools.hidden = autoSwitch.hidden = !active();
     grid.classList.toggle('playing', active());
     const title = s.found.length === n ? tr('¡Todos a salvo!') : s.misses.length === 3 ? tr('Sin vidas')
       : s.solution ? tr('Tiempo agotado') : tr('¿Dónde se esconden?');

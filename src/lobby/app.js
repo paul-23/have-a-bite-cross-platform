@@ -1,4 +1,5 @@
 import { tr } from '../mobile-utils.js';
+import { usesSystemSwitch } from '../web-haptics.js';
 import { noticeText } from '../i18n/notice.js';
 import QRCode from 'qrcode';
 import { createPanelMotion } from './panel-motion.js';
@@ -810,6 +811,7 @@ if (client) {
     };
     row.append(label, select);
     parent.append(row, element('h3', tr('Sonidos y avisos')));
+    const systemSwitch = usesSystemSwitch(mobile.isNative);
     const options = [
       ['sound', tr('Sonidos'), tr('Cartas, victorias y avisos dentro de la app.')],
       ['haptics', tr('Vibración'), tr('Respuesta táctil en dispositivos compatibles.')]
@@ -826,11 +828,31 @@ if (client) {
       checkbox.onchange = () => client.set(key, checkbox.checked);
       label.append(text, checkbox);
       parent.append(label);
+      if (key === 'haptics' && systemSwitch) {
+        const test = element('label', undefined, 'preference-row haptic-test');
+        const info = element('span');
+        info.append(element('strong', tr('Probar vibración')),
+          element('small', tr('Toca este interruptor para probar el pulso del sistema. Safari no permite vibraciones programadas.')));
+        const input = element('input');
+        input.type = 'checkbox';
+        input.setAttribute('switch', '');
+        input.setAttribute('aria-label', tr('Probar vibración'));
+        input.disabled = !checkbox.checked;
+        checkbox.addEventListener('change', () => { input.disabled = !checkbox.checked; });
+        test.append(info, input);
+        parent.append(test);
+      }
     }
     const actions = element('div', undefined, 'preferences-actions');
     actions.append(button(tr('Probar sonido'), () => {
       if (!client.get('sound', true)) throw Error(tr('Activa los sonidos para escucharlos.'));
       mobile.feedback('notice');
+    }));
+    if (!systemSwitch) actions.append(button(tr('Probar vibración'), async () => {
+      if (!client.get('haptics', true)) throw Error(tr('Activa la vibración para probarla.'));
+      if (!await mobile.feedback('test-haptics')) {
+        status(tr('Este navegador o dispositivo no admite la vibración o la tiene bloqueada.'));
+      }
     }));
     if (account) {
       const registered = client.get('push');
