@@ -22,3 +22,24 @@ export function createWebHaptics() {
     }
   };
 }
+
+// A switch only tracks the finger that pressed it. Keep that control under
+// native tracking for the stroke, alternating the end of the track presented
+// to the finger at each step. WebKit decides when to provide a tactile tick.
+export function trackSwitchStroke(input) {
+  let on = input.checked;
+  return {
+    step(dx, dy) {
+      if (!dx && !dy) return;
+      const vertical = Math.abs(dy) > Math.abs(dx);
+      const forward = (vertical ? dy : dx) > 0;
+      on = !on;
+      input.style.writingMode = vertical ? 'vertical-lr' : 'horizontal-tb';
+      input.style.direction = forward === on ? 'ltr' : 'rtl';
+    },
+    end() {
+      input.style.removeProperty('writing-mode');
+      input.style.removeProperty('direction');
+    }
+  };
+}

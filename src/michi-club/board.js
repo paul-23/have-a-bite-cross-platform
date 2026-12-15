@@ -1,5 +1,5 @@
 import { tr } from '../mobile-utils.js';
-import { usesSystemSwitch } from '../web-haptics.js';
+import { trackSwitchStroke, usesSystemSwitch } from '../web-haptics.js';
 import { node, figure } from '../table/elements.js';
 import { cats, silhouette, portrait } from './cats.js';
 import { stampPaw, eraseCross, sparkle, waveDelay, crownHeading, celebrate } from './effects.js';
@@ -92,19 +92,21 @@ export function makeBoard(initial, send, storage, feedback) {
   field.append(hud, viewport);
   sidebar.append(heading, note, tray);
   root.append(field, sidebar);
-  let dragged = false;
+  let strokeStart = -1;
   const controls = [];
   const cells = regions.map((zone, i) => {
     const b = node(switches ? 'label' : 'button', undefined, 'mc-tile');
     if (switches) {
-      // The tile itself labels the real mark switch. Let Safari perform its
-      // native activation, including the system tick, on a tap.
+      // A touch on the switch lets WebKit track the drag. The label
+      // remains the tap target while zoomed so the board can pan.
       const input = node('input');
       input.type = 'checkbox';
       input.setAttribute('switch', '');
       input.onchange = () => tapCell(i);
       b.onclick = event => {
-        if (dragged && event.target === b) event.preventDefault();
+        // Safari can dispatch the switch click before or after pointerup.
+        // The stroke already applied the first mark in both cases.
+        if (strokeStart === i) event.preventDefault();
       };
       controls.push(input);
       b.append(input);
@@ -121,6 +123,7 @@ export function makeBoard(initial, send, storage, feedback) {
     b.style.setProperty('--tile', cats[s.cats[zone]][1]);
     b.append(node('span'));
     b.onkeydown = e => {
+      strokeStart = -1;
       if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) search(i); }
       const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: n, ArrowUp: -n }[e.key];
       if (step) { e.preventDefault(); controls[i+step]?.focus(); }
@@ -177,6 +180,7 @@ export function makeBoard(initial, send, storage, feedback) {
     if (erase) marks.delete(i);
     else marks.add(i);
     paintCell(i);
+    if (pointer?.drag && !reduced.matches) cells[i].classList.add('mc-stroke');
     // One pointer event can interpolate several tiles. Keep the ticks distinct.
     const now = performance.now();
     if (!pointer || now - pointer.lastTick >= 48) {
@@ -189,10 +193,14 @@ export function makeBoard(initial, send, storage, feedback) {
     const target = e.target.closest('.mc-tile');
     if (!target || pointer || e.button !== 0 || !active()) return;
     const i = Number(target.dataset.index);
-    dragged = false;
-    // A native label must receive the click after pointerup.
-    (switches ? target : grid).setPointerCapture(e.pointerId);
-    pointer = { id: e.pointerId, start: i, last: i, lastTick: -Infinity, erase: marks.has(i), rect: grid.getBoundingClientRect() };
+    strokeStart = -1;
+    (switches ? e.target : grid).setPointerCapture(e.pointerId);
+    pointer = {
+      id: e.pointerId, start: i, last: i, lastTick: -Infinity, erase: marks.has(i),
+      rect: grid.getBoundingClientRect(),
+      track: switches && !zoomed && e.pointerType === 'touch' && e.target === controls[i]
+        ? trackSwitchStroke(controls[i]) : null
+    };
   };
   grid.onpointermove = e => {
     if (!pointer || e.pointerId !== pointer.id) return;
@@ -201,21 +209,30 @@ export function makeBoard(initial, send, storage, feedback) {
     const x = Math.floor(n * (e.clientX-left) / width), y = Math.floor(n * (e.clientY-top) / height);
     const i = y*n+x;
     if (x < 0 || y < 0 || x >= n || y >= n || i === pointer.last) return;
-    if (!pointer.drag) { remember(); pointer.drag = true; mark(pointer.start, pointer.erase); }
+    const previousTick = pointer.lastTick;
+    if (!pointer.drag) {
+      remember();
+      pointer.drag = true;
+      strokeStart = pointer.start;
+      mark(pointer.start, pointer.erase);
+    }
     // Interpolate quick strokes so a skipped pointer event leaves no gaps.
     const fromX = pointer.last % n, fromY = Math.floor(pointer.last/n);
     const steps = Math.max(Math.abs(x-fromX), Math.abs(y-fromY));
     for (let j = 1; j <= steps; j++) {
       mark(Math.round(fromX + (x-fromX)*j/steps) + n * Math.round(fromY + (y-fromY)*j/steps), pointer.erase);
     }
+    if (pointer.track && previousTick !== pointer.lastTick) {
+      pointer.track.step(x - pointer.start % n, y - Math.floor(pointer.start / n));
+    }
     pointer.last = i;
   };
   grid.onpointerup = e => {
     if (!pointer || pointer.id !== e.pointerId) return;
     const { drag, lastTick, start: i } = pointer;
+    pointer.track?.end();
     pointer = null;
     if (drag) {
-      dragged = true;
       if (Number.isFinite(lastTick)) feedback('michi-release');
       save(); paint(); return;
     }
@@ -235,11 +252,15 @@ export function makeBoard(initial, send, storage, feedback) {
   }
   grid.onpointercancel = grid.onlostpointercapture = e => {
     if (pointer?.id !== e.pointerId) return;
-    if (pointer.drag) { marks = history.pop() || marks; paint(); }
+    const { start, drag } = pointer;
+    pointer.track?.end();
     pointer = null;
+    strokeStart = start;
+    if (drag) { marks = history.pop() || marks; paint(); }
   };
 
   grid.addEventListener('animationend', event => {
+    if (event.animationName === 'mc-stroke') event.target.classList.remove('mc-stroke');
     if (event.animationName !== 'mc-hint') return;
     const tile = event.target.closest('.mc-wave');
     tile?.classList.remove('mc-wave');
@@ -253,7 +274,9 @@ export function makeBoard(initial, send, storage, feedback) {
         : autoCrosses && s.found.some(c => blocked(i, c, n, regions)) ? 'excluded' : 'empty';
     b.classList.toggle('dim', focus !== -1 && zone !== focus);
     if (switches) {
-      controls[i].checked = kind === 'cross';
+      // Setting checked during a live switch drag stops WebKit's native
+      // tracking. Paint the mark now and sync that switch on release.
+      if (!pointer?.drag || pointer.start !== i) controls[i].checked = kind === 'cross';
       controls[i].disabled = !editable(i);
     }
     const previous = b.dataset.kind;

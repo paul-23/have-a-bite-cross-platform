@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { createFeedback } from '../src/feedback.js';
-import { usesSystemSwitch } from '../src/web-haptics.js';
+import { trackSwitchStroke, usesSystemSwitch } from '../src/web-haptics.js';
 
 test('Michi Club celebra una vez por victoria y conserva el sonido de los demás juegos', t => {
   globalThis.document = new EventTarget();
@@ -91,4 +91,28 @@ test('Sin vibración programable, una llamada de JavaScript no indica que el tel
   assert.equal(feedback.play('test-haptics'), false);
   assert.equal(feedback.play('michi-release'), false);
   assert.equal(feedback.play('michi-win'), false);
+});
+
+test('El trazo táctil sigue ambos ejes sin cambiar la marca ni simular clics', () => {
+  for (const checked of [false, true]) {
+    const input = {
+      checked,
+      style: { removeProperty(key) { delete this[key === 'direction' ? key : 'writingMode']; } }
+    };
+    const stroke = trackSwitchStroke(input);
+    stroke.step(0, 0);
+    assert.equal(input.style.direction, undefined);
+    stroke.step(1, 0);
+    assert.equal(input.style.direction, checked ? 'rtl' : 'ltr');
+    assert.equal(input.style.writingMode, 'horizontal-tb');
+    stroke.step(2, 0);
+    assert.equal(input.style.direction, checked ? 'ltr' : 'rtl');
+    stroke.step(0, -1);
+    assert.equal(input.style.writingMode, 'vertical-lr');
+    assert.equal(input.style.direction, checked ? 'ltr' : 'rtl');
+    stroke.end();
+    assert.equal(input.checked, checked);
+    assert.equal(input.style.direction, undefined);
+    assert.equal(input.style.writingMode, undefined);
+  }
 });
