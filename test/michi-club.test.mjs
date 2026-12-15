@@ -155,3 +155,18 @@ test('Las pistas de Michi Club avanzan desde el gato más cercano incluso en el 
     assert.equal(waveDelay([0, n * n - 1], n * n - 2, n), delay(1));
   }
 });
+
+test('En carrera, buscar junto a un gato consume una vida solo al jugador que falla y una vez por casilla', () => {
+  const { r, p, guess } = play(2);
+  const friend = r.players[1];
+  const cat = r.board.positions.find(i => !p.found.includes(i));
+  const next = cat % r.board.n ? cat - 1 : cat + 1;
+  guess(p, { cell: cat });
+  guess(friend, { cell: cat });
+  guess(p, { cell: next });
+  assert.throws(() => guess(p, { cell: next }));
+  assert.deepEqual(p.misses, [next]);
+  assert.equal(p.lives, 2);
+  assert.equal(friend.lives, 3);
+  assert.deepEqual(friend.misses, []);
+});

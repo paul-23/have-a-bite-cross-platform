@@ -26,20 +26,56 @@ export function createWebHaptics() {
 // A switch only tracks the finger that pressed it. Keep that control under
 // native tracking for the stroke, alternating the end of the track presented
 // to the finger at each step. WebKit decides when to provide a tactile tick.
-export function trackSwitchStroke(input) {
+export function trackSwitchStroke(input, start = performance.now()) {
+  // Before WebKit starts following a held switch (~200 ms), moves only
+  // position its first tick. Counting them would reverse the next pulse.
   let on = input.checked;
+  let tracking = false;
   return {
-    step(dx, dy) {
+    move(now = performance.now()) {
+      // The first native move can occur while still over the same tile.
+      if (!tracking && input.style.direction && now - start >= 200) tracking = true;
+    },
+    step(dx, dy, now = performance.now()) {
       if (!dx && !dy) return;
       const vertical = Math.abs(dy) > Math.abs(dx);
       const forward = (vertical ? dy : dx) > 0;
-      on = !on;
+      if (tracking) on = !on;
+      else {
+        on = !input.checked;
+        tracking = now - start >= 200;
+      }
       input.style.writingMode = vertical ? 'vertical-lr' : 'horizontal-tb';
       input.style.direction = forward === on ? 'ltr' : 'rtl';
     },
     end() {
       input.style.removeProperty('writing-mode');
       input.style.removeProperty('direction');
+    }
+  };
+}
+
+// Keep the most recent tick during a fast sweep, never a backlog of buzzes.
+// The native switch always follows the touch synchronously, independent of
+// the timer used for audio and browsers with programmable vibration.
+export function strokeFeedback(play) {
+  let timer, last = -Infinity;
+  function tick() {
+    timer = undefined;
+    last = performance.now();
+    play();
+  }
+  return {
+    step() {
+      const remaining = 32 - (performance.now() - last);
+      if (remaining <= 0) {
+        clearTimeout(timer);
+        tick();
+      } else timer ??= setTimeout(tick, remaining);
+    },
+    end() {
+      clearTimeout(timer);
+      return Number.isFinite(last);
     }
   };
 }

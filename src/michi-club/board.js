@@ -1,5 +1,5 @@
 import { tr } from '../mobile-utils.js';
-import { trackSwitchStroke, usesSystemSwitch } from '../web-haptics.js';
+import { strokeFeedback, trackSwitchStroke, usesSystemSwitch } from '../web-haptics.js';
 import { node, figure } from '../table/elements.js';
 import { cats, silhouette, portrait } from './cats.js';
 import { stampPaw, eraseCross, sparkle, waveDelay, crownHeading, celebrate } from './effects.js';
@@ -167,10 +167,8 @@ export function makeBoard(initial, send, storage, feedback) {
   function search(i) {
     tap = null;
     if (!editable(i)) return;
-    if (s.found.some(c => blocked(i, c, n, regions))) {
-      if (!reduced.matches) cells[i].animate?.([{ opacity: .35 }, { opacity: 1 }], 240);
-      return;
-    }
+    // Exclusions are visual hints. A fresh guess always goes to the
+    // server, even on a crossed square or next to a confirmed cat.
     feedback('michi-release');
     if (!reduced.matches) stampPaw(cells[i]);
     send('guess', { cell: i });
@@ -181,12 +179,8 @@ export function makeBoard(initial, send, storage, feedback) {
     else marks.add(i);
     paintCell(i);
     if (pointer?.drag && !reduced.matches) cells[i].classList.add('mc-stroke');
-    // One pointer event can interpolate several tiles. Keep the ticks distinct.
-    const now = performance.now();
-    if (!pointer || now - pointer.lastTick >= 48) {
-      feedback(erase ? 'michi-erase' : 'michi-mark');
-      if (pointer) pointer.lastTick = now;
-    }
+    if (!pointer?.drag) feedback(erase ? 'michi-erase' : 'michi-mark');
+    return true;
   }
   grid.oncontextmenu = e => e.preventDefault();
   grid.onpointerdown = e => {
@@ -195,8 +189,11 @@ export function makeBoard(initial, send, storage, feedback) {
     const i = Number(target.dataset.index);
     strokeStart = -1;
     (switches ? e.target : grid).setPointerCapture(e.pointerId);
+    const erase = marks.has(i);
     pointer = {
-      id: e.pointerId, start: i, last: i, lastTick: -Infinity, erase: marks.has(i),
+      id: e.pointerId, start: i, last: i, erase,
+      x: e.clientX, y: e.clientY,
+      ticks: strokeFeedback(() => feedback(erase ? 'michi-erase' : 'michi-mark')),
       rect: grid.getBoundingClientRect(),
       track: switches && !zoomed && e.pointerType === 'touch' && e.target === controls[i]
         ? trackSwitchStroke(controls[i]) : null
@@ -208,32 +205,39 @@ export function makeBoard(initial, send, storage, feedback) {
     const { left, top, width, height } = pointer.rect;
     const x = Math.floor(n * (e.clientX-left) / width), y = Math.floor(n * (e.clientY-top) / height);
     const i = y*n+x;
-    if (x < 0 || y < 0 || x >= n || y >= n || i === pointer.last) return;
-    const previousTick = pointer.lastTick;
+    if (x < 0 || y < 0 || x >= n || y >= n || i === pointer.last) {
+      pointer.track?.move();
+      return;
+    }
+    let changed = false;
     if (!pointer.drag) {
+      // A tiny wobble at a tile boundary must not swallow a double tap.
+      if (e.pointerType === 'touch' && Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y) < 5) return;
       remember();
       pointer.drag = true;
       strokeStart = pointer.start;
-      mark(pointer.start, pointer.erase);
+      changed = mark(pointer.start, pointer.erase);
     }
     // Interpolate quick strokes so a skipped pointer event leaves no gaps.
     const fromX = pointer.last % n, fromY = Math.floor(pointer.last/n);
     const steps = Math.max(Math.abs(x-fromX), Math.abs(y-fromY));
     for (let j = 1; j <= steps; j++) {
-      mark(Math.round(fromX + (x-fromX)*j/steps) + n * Math.round(fromY + (y-fromY)*j/steps), pointer.erase);
+      const cell = Math.round(fromX + (x-fromX)*j/steps) + n * Math.round(fromY + (y-fromY)*j/steps);
+      if (mark(cell, pointer.erase)) changed = true;
     }
-    if (pointer.track && previousTick !== pointer.lastTick) {
-      pointer.track.step(x - pointer.start % n, y - Math.floor(pointer.start / n));
-    }
+    if (changed) {
+      pointer.ticks.step();
+      pointer.track?.step(x - pointer.start % n, y - Math.floor(pointer.start / n));
+    } else pointer.track?.move();
     pointer.last = i;
   };
   grid.onpointerup = e => {
     if (!pointer || pointer.id !== e.pointerId) return;
-    const { drag, lastTick, start: i } = pointer;
+    const { drag, ticks, start: i } = pointer;
     pointer.track?.end();
     pointer = null;
     if (drag) {
-      if (Number.isFinite(lastTick)) feedback('michi-release');
+      if (ticks.end()) feedback('michi-release');
       save(); paint(); return;
     }
     if (!switches) tapCell(i);
@@ -253,6 +257,7 @@ export function makeBoard(initial, send, storage, feedback) {
   grid.onpointercancel = grid.onlostpointercapture = e => {
     if (pointer?.id !== e.pointerId) return;
     const { start, drag } = pointer;
+    pointer.ticks.end();
     pointer.track?.end();
     pointer = null;
     strokeStart = start;
@@ -276,7 +281,7 @@ export function makeBoard(initial, send, storage, feedback) {
     if (switches) {
       // Setting checked during a live switch drag stops WebKit's native
       // tracking. Paint the mark now and sync that switch on release.
-      if (!pointer?.drag || pointer.start !== i) controls[i].checked = kind === 'cross';
+      if (pointer?.start !== i) controls[i].checked = kind === 'cross';
       controls[i].disabled = !editable(i);
     }
     const previous = b.dataset.kind;
@@ -339,7 +344,8 @@ export function makeBoard(initial, send, storage, feedback) {
     if (gained || missed || !active()) {
       if (gained && !won) feedback('michi-found');
       if (missed && !won) feedback('michi-miss');
-      tap = null;
+      // A reply to a different guess can arrive between two taps.
+      if (tap && !editable(tap.cell)) tap = null;
       focus = -1;
       save();
     }

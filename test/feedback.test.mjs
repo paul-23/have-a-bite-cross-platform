@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { createFeedback } from '../src/feedback.js';
-import { trackSwitchStroke, usesSystemSwitch } from '../src/web-haptics.js';
+import { strokeFeedback, trackSwitchStroke, usesSystemSwitch } from '../src/web-haptics.js';
 
 test('Michi Club celebra una vez por victoria y conserva el sonido de los demás juegos', t => {
   globalThis.document = new EventTarget();
@@ -99,7 +99,7 @@ test('El trazo táctil sigue ambos ejes sin cambiar la marca ni simular clics', 
       checked,
       style: { removeProperty(key) { delete this[key === 'direction' ? key : 'writingMode']; } }
     };
-    const stroke = trackSwitchStroke(input);
+    const stroke = trackSwitchStroke(input, performance.now() - 300);
     stroke.step(0, 0);
     assert.equal(input.style.direction, undefined);
     stroke.step(1, 0);
@@ -115,4 +115,37 @@ test('El trazo táctil sigue ambos ejes sin cambiar la marca ni simular clics', 
     assert.equal(input.style.direction, undefined);
     assert.equal(input.style.writingMode, undefined);
   }
+});
+
+test('El deslizamiento rápido prepara el primer pulso hasta que WebKit sigue el dedo', () => {
+  const input = { checked: false, style: {} };
+  const stroke = trackSwitchStroke(input, 0);
+  stroke.step(1, 0, 40);
+  stroke.step(2, 0, 80);
+  assert.equal(input.style.direction, 'ltr');
+  stroke.step(3, 0, 210);
+  assert.equal(input.style.direction, 'ltr');
+  stroke.step(4, 0, 225);
+  assert.equal(input.style.direction, 'rtl');
+  const second = trackSwitchStroke(input, 300);
+  second.step(1, 0, 400);
+  second.move(510);
+  second.step(2, 0, 540);
+  assert.equal(input.style.direction, 'rtl');
+});
+
+test('El trazo agrupa pulsos rápidos y cancela el último al levantar el dedo', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let now = 0, count = 0;
+  t.mock.method(performance, 'now', () => now);
+  const stroke = strokeFeedback(() => count++);
+  for (let i = 0; i < 10; i++) stroke.step();
+  assert.equal(count, 1);
+  now = 32;
+  t.mock.timers.tick(32);
+  assert.equal(count, 2);
+  stroke.step();
+  assert.equal(stroke.end(), true);
+  t.mock.timers.tick(100);
+  assert.equal(count, 2);
 });
