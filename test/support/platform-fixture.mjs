@@ -43,7 +43,8 @@ export async function fixture(t, options) {
   });
 
   async function api(route, method = 'GET', body, token, expected = 200) {
-    const headers = token ? { Authorization: 'Bearer ' + token } : {};
+    const headers = { Accept: 'application/json; catalog=2' };
+    if (token) headers.Authorization = 'Bearer ' + token;
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     const response = await fetch(url + '/api' + route, {
       method, headers, body: body === undefined ? undefined : JSON.stringify(body)

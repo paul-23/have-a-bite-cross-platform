@@ -18,6 +18,14 @@ import { legalConfig, requireConsent, termsVersion } from './legal.js';
 import { commonPassword, createLimiter, createLoginGuard, socketAddress } from './limits.js';
 import { createRequire } from 'node:module';
 
+// Clients installed before the rename read games[room.game] directly.
+// Keep their API vocabulary until they load the new web bundle.
+const oldIds = new Map(Object.entries(legacyGameIds).map(([old, id]) => [id, old]));
+function catalogItem(req, item) {
+  const legacy = oldIds.get(item.game);
+  return legacy && req.get('Accept') !== 'application/json; catalog=2' ? { ...item, game: legacy } : item;
+}
+
 const require = createRequire(import.meta.url);
 const { CATEGORIES } = require('./engines/stop/game.js');
 const { categories } = require('./engines/frases/cards.json');
@@ -163,6 +171,7 @@ export async function createPlatform({
   api.get('/config', (_req, res) => res.json({ avatars, push: push.config, google: !!google, apple: !!apple, legal: legalConfig() }));
   api.use(asynchronous(async (req, res, next) => {
     const token = req.get('Authorization')?.match(/^Bearer (.+)$/)?.[1];
+    res.vary('Accept').set('Cache-Control', 'private, no-store');
     req.profile = await store.authenticate(token);
     req.profileToken = token;
     if (!req.profile && !(req.method === 'POST' && ['/profile', '/profile/claim', '/profile/login', '/auth/google/start', '/auth/google/complete', '/auth/apple/start', '/auth/apple/complete'].includes(req.path) && !token)) {
@@ -299,7 +308,8 @@ export async function createPlatform({
       store.profileApple(id)
     ]);
     res.json({
-      ...profile, email, google: !!googleLinked, googleEmail: googleLinked?.email ?? null, stats, rooms: active,
+      ...profile, email, google: !!googleLinked, googleEmail: googleLinked?.email ?? null,
+      stats: stats.map(item => catalogItem(req, item)), rooms: active.map(item => catalogItem(req, item)),
       apple: !!appleLinked, appleEmail: appleLinked?.email ?? null,
       legal: { accepted: consent?.version ?? null, current: termsVersion, adult: !!consent?.adult }
     });
@@ -439,13 +449,16 @@ export async function createPlatform({
       res.sendStatus(204);
     }));
   }
-  api.get('/notifications', asynchronous(async (req, res) => res.json(await store.inbox(req.profile.id))));
+  api.get('/notifications', asynchronous(async (req, res) => {
+    const inbox = await store.inbox(req.profile.id);
+    res.json(inbox.map(item => catalogItem(req, item)));
+  }));
   api.post('/notifications/:id/respond', asynchronous(async (req, res) => {
     const accept = req.body?.accept;
     if (typeof accept !== 'boolean') return res.status(400).json({ error: 'Elige aceptar o rechazar.' });
     const invitation = await rooms.respondInvitation(req.profile.id, req.params.id, accept);
     if (!invitation) return res.status(404).json({ error: 'Esta invitación ya no está disponible.' });
-    return accept ? res.json(invitation) : res.sendStatus(204);
+    return accept ? res.json(catalogItem(req, invitation)) : res.sendStatus(204);
   }));
   api.post('/notifications/:id/read', asynchronous(async (req, res) => {
     await store.readNotice(req.profile.id, req.params.id);

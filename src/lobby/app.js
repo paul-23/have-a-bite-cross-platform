@@ -304,7 +304,7 @@ if (client) {
     if (!token) return null;
     const profile = await client.api('/profile');
     if (account?.token !== token) return null;
-    accountRooms = profile.rooms;
+    accountRooms = profile.rooms.filter(room => Object.hasOwn(games, room.game));
     const { rooms, stats, legal, ...summary } = profile;
     remember(summary);
     if (legal && legal.accepted !== legal.current) promptConsent();

@@ -17,7 +17,7 @@ export function platformClient(endpoint) {
     set,
     async api(route, method = 'GET', body) {
       const account = get('profile');
-      const headers = {};
+      const headers = { Accept: 'application/json; catalog=2' };
       if (account?.token) headers.Authorization = 'Bearer ' + account.token;
       if (body !== undefined) headers['Content-Type'] = 'application/json';
       const request = timeout => fetch(endpoint + '/api' + route, {

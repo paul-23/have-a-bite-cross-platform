@@ -40,6 +40,8 @@ test('las apps antiguas siguen jugando a través del namespace anterior', async 
   await state(legacy, s => s.players.length === 2);
   const rooms = (await f.api('/profile', 'GET', undefined, ana.token)).rooms;
   assert.deepEqual(rooms.map(item => item.game), ['organos']);
+  const oldClient = await f.page('/api/profile', { headers: { Authorization: 'Bearer ' + ana.token } });
+  assert.deepEqual((await oldClient.json()).rooms.map(item => item.game), ['virus']);
 });
 
 test('las salas, partidas y avisos guardados con ids antiguos se migran al arrancar', { skip: !!remoteTestUrl }, async t => {

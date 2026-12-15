@@ -13,7 +13,7 @@ Este documento reúne los pasos **manuales** para publicar Have a Bite: cuentas,
 - [ ] **D-1. Nombres de los cuatro juegos.** Ahora: Lengua Suelta, Anticuerpos, Ojo Avizor y Sintonía, en `src/game-titles.js`. Búscalos en [TMview](https://www.tmdn.org/tmview/) (clases 9, 28 y 41) antes de quedártelos. Si cambias alguno: `git grep -n "Nombre provisional"` para actualizar las páginas, las traducciones, el README y las imágenes.
 - [ ] **D-2. Contenido +18 en las apps.** Para quitarlo de las apps y dejarlo solo en la web: `window.HAB_APP_ADULT_CONTENT = false` en `src/config.js` **y** `HAB_APP_ADULT_CONTENT=0` en Render.
 - [ ] **D-3. Espectro 7.** Cambiar mazo y puntuación para que no sea igual que *Flip 7*, cambiar el nombre, o consultarlo. ⚖️
-- [ ] **D-4. Edad mínima.** 16 por defecto (`HAB_MIN_AGE`). Si eliges otra, cámbiala también en `[EDAD_MÍNIMA]` de las páginas legales. ⚖️
+- [ ] **D-4. Edad mínima.** 16 por defecto (`HAB_MIN_AGE`). Usa el mismo valor de `HAB_MIN_AGE` al compilar la web y las apps y al arrancar el servidor. ⚖️
 - [ ] **D-5. Fotos de perfil:** visibles para toda la sala (como ahora) o solo para amigos.
 - [ ] **D-6. Dominio propio** antes de publicar las apps (los enlaces de invitación quedan grabados en ellas).
 - [ ] **D-7. Sign in with Apple:** ya está hecho; solo falta darlo de alta (apartado 4.2). La alternativa es quitar Google en iOS.
@@ -22,16 +22,18 @@ Este documento reúne los pasos **manuales** para publicar Have a Bite: cuentas,
 
 ## 1. Datos legales en las páginas
 
-Abre `src/legal/*.html` y sustituye los marcadores (salen resaltados en amarillo al verlas en el navegador):
+Los documentos de `src/legal/*.html` son borradores. Revisa los datos con el titular antes de publicarlos. Tanto la web como el historial de un repositorio público son accesibles a terceros. Incluye únicamente los datos destinados a publicación y nunca claves ni documentos de identidad.
+
+Sustituye el elemento completo `<span class="placeholder">…</span>` por el texto definitivo, excepto la edad mínima. Resuelve también las notas entre corchetes que piden una revisión jurídica. Para comprobar los documentos en local ejecuta `npm run build` y `npm start`. La compilación de producción, Render, los paquetes OTA firmados y los flujos de publicación en tiendas se detienen si quedan marcadores. Superar la comprobación técnica no acredita el cumplimiento legal.
 
 | Marcador | Qué poner | Dónde |
 | :-- | :-- | :-- |
 | `[TITULAR]` | Tu nombre y apellidos, o la razón social | aviso-legal, privacidad, terminos, borrar-cuenta |
 | `[NIF]` | Tu NIF | aviso-legal, privacidad, terminos |
-| `[DIRECCIÓN]` | Domicilio o apartado de correos (D-8) | aviso-legal, privacidad, terminos |
+| `[DIRECCIÓN]` | Domicilio que corresponda legalmente al titular (D-8) | aviso-legal, privacidad, terminos |
 | `[EMAIL]` | Correo de contacto, privacidad y abusos (mejor uno exclusivo) | todas |
 | `[FECHA]` | Fecha de publicación | todas |
-| `[EDAD_MÍNIMA]` | La de D-4 (16 si no la cambias) | privacidad, terminos |
+| `[EDAD_MÍNIMA]` | Se genera al compilar desde `HAB_MIN_AGE` (D-4). Conserva este marcador | privacidad, terminos |
 | `[REGIÓN_RENDER]` / `[REGIÓN_TURSO]` | La región de tu servicio y de tu base de datos (mejor en la UE, p. ej. Frankfurt) | privacidad |
 | `[PLAZO_COPIAS]` | Retención de copias de seguridad de tu plan de Turso | privacidad, borrar-cuenta |
 | `[PLAZO_LOGS]` | Retención de los registros de tu plan de Render | privacidad |
@@ -39,7 +41,7 @@ Abre `src/legal/*.html` y sustituye los marcadores (salen resaltados en amarillo
 
 - [ ] Acepta (o firma) el **acuerdo de tratamiento de datos (DPA)** de Render, Turso y Google/Firebase desde sus paneles.
 - [ ] ⚖️ Que un abogado revise los términos (limitación de responsabilidad, ley aplicable) y la política de privacidad.
-- [ ] Si cambias el texto de los términos o de la privacidad más adelante, sube la fecha de `termsVersion` en `platform/legal.js`: las cuentas tendrán que aceptarlo de nuevo.
+- [ ] Si cambias el texto de los términos o de la privacidad más adelante, actualiza la versión en `platform/legal.js` y en ambos documentos. Las cuentas tendrán que aceptarlos de nuevo.
 
 ## 2. Hacienda y Seguridad Social ⚖️ (gestor)
 
