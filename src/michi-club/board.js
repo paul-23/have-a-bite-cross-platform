@@ -2,7 +2,7 @@ import { tr } from '../mobile-utils.js';
 import { strokeFeedback, trackSwitchStroke, usesSystemSwitch } from '../web-haptics.js';
 import { node, figure } from '../table/elements.js';
 import { cats, silhouette, portrait } from './cats.js';
-import { stampPaw, eraseCross, sparkle, waveDelay, crownHeading, celebrate } from './effects.js';
+import { stampPaw, eraseCross, sparkle, collectCat, waveDelay, crownHeading, celebrate } from './effects.js';
 
 const cross = '<g stroke="currentColor" stroke-width="10" stroke-linecap="round"><path d="M37 37 83 83"/><path d="M83 37 37 83"/></g>';
 const heart = '<path d="M60 106 18 65C-13 30 33-5 60 27C87-5 133 30 102 65Z" fill="currentColor"/>';
@@ -11,6 +11,25 @@ export function button(text, onClick, classes) {
   b.type = 'button';
   b.onclick = onClick;
   return b;
+}
+
+// A mobile browser can swallow the first click after a fast swipe.
+// Handle a short, stationary touch on the note tools at release. Cancel
+// only its compatibility click; scrolling, keyboard and mouse stay native.
+function noteTool(text, action) {
+  const tool = button(text, action);
+  let start;
+  tool.addEventListener('touchstart', event => {
+    start = event.touches.length === 1 ? event.touches[0] : null;
+  }, { passive: true });
+  tool.addEventListener('touchend', event => {
+    const end = event.changedTouches[0];
+    if (!start || !event.cancelable || event.touches.length || tool.disabled ||
+        end.identifier !== start.identifier || Math.hypot(end.clientX - start.clientX, end.clientY - start.clientY) > 8) return;
+    event.preventDefault();
+    action();
+  }, { passive: false });
+  return tool;
 }
 
 function blocked(a, b, n, regions) {
@@ -51,10 +70,11 @@ export function makeBoard(initial, send, storage, feedback) {
   const heading = node('h2');
   const note = node('p');
   const deck = node('div', undefined, 'mc-deck');
-  const clear = button(tr('Borrar cruces'), () => {
+  const clear = noteTool(tr('Borrar cruces'), () => {
     remember(); marks.clear(); save(); paint();
   });
-  const undo = button(tr('Deshacer'), () => {
+  const undo = noteTool(tr('Deshacer'), () => {
+    tap = null;
     marks = history.pop() || marks;
     save(); paint();
   });
@@ -92,7 +112,10 @@ export function makeBoard(initial, send, storage, feedback) {
   field.append(hud, viewport);
   sidebar.append(heading, note, tray);
   root.append(field, sidebar);
-  let strokeStart = -1;
+  let strokeStart = -1, ticks;
+  // A new interaction always supersedes the tail of the previous stroke.
+  root.addEventListener('pointerdown', () => ticks?.cancel(), true);
+  root.addEventListener('keydown', () => ticks?.cancel(), true);
   const controls = [];
   const cells = regions.map((zone, i) => {
     const b = node(switches ? 'label' : 'button', undefined, 'mc-tile');
@@ -102,11 +125,13 @@ export function makeBoard(initial, send, storage, feedback) {
       const input = node('input');
       input.type = 'checkbox';
       input.setAttribute('switch', '');
-      input.onchange = () => tapCell(i);
+      input.onchange = () => {
+        if (!pointer?.drag) tapCell(i);
+      };
       b.onclick = event => {
         // Safari can dispatch the switch click before or after pointerup.
         // The stroke already applied the first mark in both cases.
-        if (strokeStart === i) event.preventDefault();
+        if (strokeStart === i && event.isTrusted) event.preventDefault();
       };
       controls.push(input);
       b.append(input);
@@ -142,6 +167,7 @@ export function makeBoard(initial, send, storage, feedback) {
     const shape = figure(silhouette);
     shape.setAttribute('viewBox', '0 0 100 100');
     shape.classList.add('mc-shape');
+    shape.style.setProperty('--arrival', Math.round(220 * zone / n) + 'ms');
     b.append(shape);
     b.oncontextmenu = event => event.preventDefault();
     deck.append(b);
@@ -162,7 +188,7 @@ export function makeBoard(initial, send, storage, feedback) {
     if (!editable(i)) return;
     remember();
     mark(i, marks.has(i));
-    save(); paint();
+    save(); updateTools();
   }
   function search(i) {
     tap = null;
@@ -173,10 +199,15 @@ export function makeBoard(initial, send, storage, feedback) {
     if (!reduced.matches) stampPaw(cells[i]);
     send('guess', { cell: i });
   }
-  function mark(i, erase) {
+  function mark(i, erase, activate = false) {
     if (!editable(i) || marks.has(i) !== erase) return;
     if (erase) marks.delete(i);
     else marks.add(i);
+    // For short swipes WebKit may not have started following the thumb yet.
+    // Activate the actual crossed switch during the gesture. Never dispatch
+    // touch events or reactivate the switch that is tracking the finger.
+    if (activate && pointer.track && !pointer.track.held && i !== pointer.start &&
+        controls[i].checked === erase) controls[i].click();
     paintCell(i);
     if (pointer?.drag && !reduced.matches) cells[i].classList.add('mc-stroke');
     if (!pointer?.drag) feedback(erase ? 'michi-erase' : 'michi-mark');
@@ -190,55 +221,71 @@ export function makeBoard(initial, send, storage, feedback) {
     strokeStart = -1;
     (switches ? e.target : grid).setPointerCapture(e.pointerId);
     const erase = marks.has(i);
+    ticks = strokeFeedback(() => {
+      if (grid.isConnected && !document.hidden && active()) feedback(erase ? 'michi-erase' : 'michi-mark');
+    });
     pointer = {
       id: e.pointerId, start: i, last: i, erase,
       x: e.clientX, y: e.clientY,
-      ticks: strokeFeedback(() => feedback(erase ? 'michi-erase' : 'michi-mark')),
       rect: grid.getBoundingClientRect(),
       track: switches && !zoomed && e.pointerType === 'touch' && e.target === controls[i]
         ? trackSwitchStroke(controls[i]) : null
     };
   };
-  grid.onpointermove = e => {
-    if (!pointer || e.pointerId !== pointer.id) return;
-    if (zoomed) return;
+  function sample(e) {
     const { left, top, width, height } = pointer.rect;
     const x = Math.floor(n * (e.clientX-left) / width), y = Math.floor(n * (e.clientY-top) / height);
     const i = y*n+x;
-    if (x < 0 || y < 0 || x >= n || y >= n || i === pointer.last) {
-      pointer.track?.move();
-      return;
-    }
-    let changed = false;
+    if (x < 0 || y < 0 || x >= n || y >= n || i === pointer.last) return 0;
+    let changes = 0;
     if (!pointer.drag) {
       // A tiny wobble at a tile boundary must not swallow a double tap.
-      if (e.pointerType === 'touch' && Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y) < 5) return;
+      if (e.pointerType === 'touch' && Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y) < 5) return 0;
       remember();
       pointer.drag = true;
       strokeStart = pointer.start;
-      changed = mark(pointer.start, pointer.erase);
+      if (mark(pointer.start, pointer.erase)) changes++;
     }
-    // Interpolate quick strokes so a skipped pointer event leaves no gaps.
     const fromX = pointer.last % n, fromY = Math.floor(pointer.last/n);
     const steps = Math.max(Math.abs(x-fromX), Math.abs(y-fromY));
     for (let j = 1; j <= steps; j++) {
       const cell = Math.round(fromX + (x-fromX)*j/steps) + n * Math.round(fromY + (y-fromY)*j/steps);
-      if (mark(cell, pointer.erase)) changed = true;
+      if (mark(cell, pointer.erase, e.isTrusted && j === steps)) changes++;
     }
-    if (changed) {
-      pointer.ticks.step();
-      pointer.track?.step(x - pointer.start % n, y - Math.floor(pointer.start / n));
-    } else pointer.track?.move();
     pointer.last = i;
+    return changes;
+  }
+  function follow(e) {
+    if (zoomed || !active()) return;
+    // Preserve turns in the path when the browser merges several moves.
+    // The final coordinates can also arrive only on pointerup.
+    let changes = 0;
+    for (const point of e.getCoalescedEvents?.() || []) changes += sample(point);
+    changes += sample(e);
+    if (!changes) return pointer.track?.move();
+    ticks.step(changes);
+    const { last, start, track } = pointer;
+    track?.step(last % n - start % n, Math.floor(last / n) - Math.floor(start / n));
+  }
+  grid.onpointermove = e => {
+    if (pointer?.id === e.pointerId) follow(e);
   };
   grid.onpointerup = e => {
-    if (!pointer || pointer.id !== e.pointerId) return;
-    const { drag, ticks, start: i } = pointer;
-    pointer.track?.end();
+    if (pointer?.id !== e.pointerId) return;
+    follow(e);
+    const { drag, start: i, track, erase } = pointer;
+    track?.end();
+    // Commit the starting mark while the user is still releasing the
+    // switch. A held drag has already had its own native tracking.
+    if (drag && track && !track.held && e.isTrusted && marks.has(i) !== erase &&
+        controls[i].checked === erase) controls[i].click();
     pointer = null;
     if (drag) {
       if (ticks.end()) feedback('michi-release');
-      save(); paint(); return;
+      save();
+      if (switches) paintCell(i);
+      updateTools();
+      return;
     }
     if (!switches) tapCell(i);
   };
@@ -257,7 +304,7 @@ export function makeBoard(initial, send, storage, feedback) {
   grid.onpointercancel = grid.onlostpointercapture = e => {
     if (pointer?.id !== e.pointerId) return;
     const { start, drag } = pointer;
-    pointer.ticks.end();
+    ticks.cancel();
     pointer.track?.end();
     pointer = null;
     strokeStart = start;
@@ -281,8 +328,10 @@ export function makeBoard(initial, send, storage, feedback) {
     if (switches) {
       // Setting checked during a live switch drag stops WebKit's native
       // tracking. Paint the mark now and sync that switch on release.
-      if (pointer?.start !== i) controls[i].checked = kind === 'cross';
-      controls[i].disabled = !editable(i);
+      const control = controls[i];
+      if (pointer?.start !== i && control.checked !== (kind === 'cross')) control.checked = kind === 'cross';
+      const disabled = !editable(i);
+      if (control.disabled !== disabled) control.disabled = disabled;
     }
     const previous = b.dataset.kind;
     if (previous === kind) return;
@@ -328,6 +377,9 @@ export function makeBoard(initial, send, storage, feedback) {
       card.classList.toggle('missed', !solved && !!s.solution);
       card.setAttribute('aria-pressed', String(focus === zone));
     });
+    updateTools();
+  }
+  function updateTools() {
     undo.disabled = !history.length;
     clear.disabled = !marks.size;
     hint.disabled = s.hint !== null;
@@ -342,6 +394,7 @@ export function makeBoard(initial, send, storage, feedback) {
     const won = next.phase === 'finished' && next.won && s.phase !== 'finished';
     s = next;
     if (gained || missed || !active()) {
+      ticks?.cancel();
       if (gained && !won) feedback('michi-found');
       if (missed && !won) feedback('michi-miss');
       // A reply to a different guess can arrive between two taps.
@@ -371,6 +424,10 @@ export function makeBoard(initial, send, storage, feedback) {
     }
     describe();
     paint(origins);
+    if (gained && !reduced.matches && !zoomed) {
+      const cell = origins.at(-1);
+      collectCat(root, cells[cell], cards[regions[cell]]);
+    }
     if (won && !reduced.matches) celebrate(viewport, s.cats.map(id => cats[id][1]));
   }
   function describe() {

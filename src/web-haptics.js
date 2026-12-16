@@ -32,6 +32,7 @@ export function trackSwitchStroke(input, start = performance.now()) {
   let on = input.checked;
   let tracking = false;
   return {
+    get held() { return performance.now() - start >= 200; },
     move(now = performance.now()) {
       // The first native move can occur while still over the same tile.
       if (!tracking && input.style.direction && now - start >= 200) tracking = true;
@@ -55,27 +56,39 @@ export function trackSwitchStroke(input, start = performance.now()) {
   };
 }
 
-// Keep the most recent tick during a fast sweep, never a backlog of buzzes.
-// The native switch always follows the touch synchronously, independent of
-// the timer used for audio and browsers with programmable vibration.
+// A single touch sample may span several tiles. Space the ticks far enough
+// apart that navigator.vibrate doesn't replace the previous pulse. Bound the
+// tail to two ticks (at most 76 ms) even on the largest daily board.
 export function strokeFeedback(play) {
-  let timer, last = -Infinity;
-  function tick() {
+  const spacing = 38;
+  let timer, pending = 0, last = -Infinity;
+  function flush() {
     timer = undefined;
+    if (!pending) return;
+    pending--;
     last = performance.now();
     play();
+    if (pending) timer = setTimeout(flush, spacing);
   }
   return {
-    step() {
-      const remaining = 32 - (performance.now() - last);
-      if (remaining <= 0) {
+    step(count = 1) {
+      pending = Math.min(3, pending + count);
+      const wait = spacing - (performance.now() - last);
+      if (wait <= 0) {
         clearTimeout(timer);
-        tick();
-      } else timer ??= setTimeout(tick, remaining);
+        flush();
+      } else {
+        pending = Math.min(pending, 2);
+        timer ??= setTimeout(flush, wait);
+      }
     },
     end() {
-      clearTimeout(timer);
       return Number.isFinite(last);
+    },
+    cancel() {
+      clearTimeout(timer);
+      timer = undefined;
+      pending = 0;
     }
   };
 }

@@ -134,18 +134,34 @@ test('El deslizamiento rápido prepara el primer pulso hasta que WebKit sigue el
   assert.equal(input.style.direction, 'rtl');
 });
 
-test('El trazo agrupa pulsos rápidos y cancela el último al levantar el dedo', t => {
+test('Un barrido en una sola muestra conserva pulsos separados y acotados al soltar', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const pulses = [];
+  let now = 0;
+  t.mock.method(performance, 'now', () => now);
+  const stroke = strokeFeedback(() => pulses.push(now));
+  stroke.step(14);
+  assert.equal(stroke.end(), true);
+  for (let i = 0; i < 6; i++) {
+    now += 38;
+    t.mock.timers.tick(38);
+  }
+  assert.deepEqual(pulses, [0, 38, 76]);
+});
+
+test('Los trazos lentos conservan cada pulso y cancelar descarta los pendientes', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   let now = 0, count = 0;
   t.mock.method(performance, 'now', () => now);
   const stroke = strokeFeedback(() => count++);
-  for (let i = 0; i < 10; i++) stroke.step();
-  assert.equal(count, 1);
-  now = 32;
-  t.mock.timers.tick(32);
-  assert.equal(count, 2);
-  stroke.step();
-  assert.equal(stroke.end(), true);
-  t.mock.timers.tick(100);
-  assert.equal(count, 2);
+  for (let i = 0; i < 6; i++) {
+    stroke.step();
+    now += 60;
+    t.mock.timers.tick(60);
+  }
+  assert.equal(count, 6);
+  for (let i = 0; i < 8; i++) stroke.step();
+  stroke.cancel();
+  t.mock.timers.tick(200);
+  assert.equal(count, 7);
 });

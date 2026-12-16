@@ -37,6 +37,7 @@ body[data-screen=michi-club] {
 .mc-live .game-roster strong { max-width: 13ch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mc-live .game-status { margin-block: 4px; font-size: .94rem; }
 .mc-arena {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, min(58%, 545px, 68vh)) minmax(280px, 390px);
   align-items: center;
@@ -121,7 +122,16 @@ body[data-screen=michi-club] {
 .mc-tile[data-kind=found] span svg { filter: drop-shadow(0 2px 1px #5127393d); }
 .mc-tile[data-kind=answer] span svg { filter: grayscale(1); opacity: .76; }
 .mc-tile[data-kind=miss] span { color: #fff; background: #b02c46; border-radius: 50%; inset: 20%; }
-.mc-tile[data-kind=cross] span { opacity: .75; }
+.mc-tile[data-kind=cross] span, .mc-erase { color: white; }
+.mc-tile[data-kind=cross] span svg, .mc-erase {
+  filter: drop-shadow(0 1px 1.3px #35234880);
+}
+.mc-tile[data-kind=cross] span g, .mc-erase g { stroke-width: 15; }
+.mc-arena .mc-flight {
+  position: absolute; width: clamp(24px, 7vw, 36px); aspect-ratio: 1;
+  pointer-events: none; z-index: 4; color: #fff6bf;
+  filter: drop-shadow(0 1px 2px #703748ab) drop-shadow(0 0 4px #ffbd6299);
+}
 .mc-tools { display: grid; grid-template-columns: 1fr 1.36fr .88fr; gap: 7px; }
 .mc-tools button { font-size: .85rem; padding: 5px; }
 .mc-tray .mc-auto-crosses {
@@ -193,6 +203,21 @@ body[data-screen=michi-club] {
 }
 @media (prefers-reduced-motion: no-preference) {
   .mc-grid { animation: mc-in .26s ease-out; }
+  .mc-card:not(.caught) .mc-shape { animation: mc-arrive .36s var(--arrival) ease-out backwards; }
+  @keyframes mc-arrive {
+    from { opacity: 0; transform: translateY(18%) scale(.68) rotate(-8deg); }
+    67% { opacity: 1; transform: translateY(-4%) scale(1.06) rotate(3deg); }
+  }
+  .mc-tile.mc-stroke[data-kind=cross] span path { animation-duration: .08s; }
+  .mc-tile.mc-stroke[data-kind=cross] span path + path { animation-delay: .035s; }
+  .mc-tile.mc-stroke[data-kind=cross] span::after {
+    border-width: 0; inset: 10%; background: radial-gradient(circle, #fff8, transparent 70%);
+    animation: mc-trail .27s ease-out;
+  }
+  @keyframes mc-trail {
+    from { opacity: 1; transform: scale(.65); }
+    to { opacity: 0; transform: scale(1.45); }
+  }
   .mc-tile.mc-stroke::before { animation: mc-stroke .16s ease-out; }
   @keyframes mc-stroke {
     28% { transform: scale(.91); filter: brightness(1.14); }

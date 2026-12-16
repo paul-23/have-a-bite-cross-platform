@@ -276,6 +276,7 @@ body .hab-room-toolbar [data-room-action=leave]{opacity:.85}
 .hab-players-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:12px;background:#ffffff0d}
 .hab-players-list li span{overflow-wrap:anywhere}
 .hab-players-dialog button,.hab-moderation-dialog button{font:600 .92rem system-ui;padding:9px 14px;border-radius:12px;border:1px solid #ffffff3d;background:#ffffff14;color:inherit;cursor:pointer;min-height:44px}
+#hab-moderation-title:focus{outline:none}
 .hab-moderation-body{display:grid;gap:8px;margin-bottom:12px}
 .hab-moderation-dialog .hab-danger{border-color:#ff6b81;color:#ffc2cc}
 .hab-report-form{display:grid;gap:10px}

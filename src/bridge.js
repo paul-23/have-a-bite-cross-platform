@@ -563,6 +563,7 @@ function moderate(target,{socket,canKick=false}={}){
  const me=client?.get('profile');
  const dialog=document.createElement('dialog');dialog.className='hab-platform-dialog hab-moderation-dialog';dialog.setAttribute('aria-labelledby','hab-moderation-title');
  const title=document.createElement('h2');title.id='hab-moderation-title';title.textContent=target.name;
+ title.tabIndex=-1;title.setAttribute('autofocus','');
  const body=document.createElement('div');body.className='hab-moderation-body';
  const note=document.createElement('p');note.className='hab-moderation-status';note.setAttribute('role','status');
  const close=document.createElement('button');close.type='button';close.className='hab-moderation-close';close.textContent=tr('Cerrar');close.onclick=()=>dialog.close();

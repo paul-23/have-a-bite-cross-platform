@@ -218,6 +218,9 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
   overflow-wrap: anywhere;
 }
 .account-view { min-width: 0; }
+#platform-pane-friends { -webkit-tap-highlight-color: transparent; }
+#platform-pane-friends:focus { outline: none; }
+#platform-pane-friends:focus-visible { outline: 2px solid var(--account-accent); outline-offset: 3px; border-radius: 12px; }
 .account-view[hidden] { display: none; }
 .account-google-method:empty { display: none; }
 .account-google-method { margin: 0 0 9px; }
@@ -297,7 +300,16 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 .profile-metrics dd { margin: 2px 0 0; font: 790 clamp(20px, 6vw, 30px)/1.15 system-ui; font-variant-numeric: tabular-nums; }
 .profile-account-section { margin: 20px 0 9px; }
 .profile-details { padding: 10px 0; border-top: 1px solid var(--account-border); font-size: .89rem; }
-.profile-details summary { padding: 5px 0; cursor: pointer; color: #dedce8; font-weight: 650; }
+.profile-details summary { display: flex; align-items: center; gap: 10px; list-style: none; padding: 5px 0; cursor: pointer; color: #dedce8; font-weight: 650; }
+.profile-details summary::-webkit-details-marker { display: none; }
+.profile-details summary::before {
+  content: ""; flex: none; width: 7px; height: 7px; margin-inline: 2px;
+  border: solid var(--account-quiet); border-width: 2px 2px 0 0; transform: rotate(45deg);
+}
+.profile-details[open] summary::before { transform: rotate(135deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .profile-details summary::before { transition: transform .18s ease; }
+}
 .profile-details[open] summary { margin-bottom: 7px; }
 .profile-pairing { display: grid; justify-items: start; gap: 8px; padding: 8px 0; }
 .profile-pairing:empty { display: none; }
@@ -309,6 +321,7 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 .profile-friend-code>div { min-width: 0; font-weight: 720; overflow-wrap: anywhere; }
 .profile-game-list, .profile-notices { padding: 0; margin: 4px 0; list-style: none; }
 .profile-game-list li { display: flex; align-items: center; gap: 9px; padding: 8px 0; border-bottom: 1px solid var(--account-border); font-size: .87rem; }
+#platform-pane-friends .profile-game-list li:last-child { border-bottom: 0; }
 .profile-game-list li>div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .profile-friend-result:not(:empty) { padding: 0 8px; border-radius: 11px; background: var(--account-surface); }
 .profile-game-list small, .profile-notices small, .preference-row small { display: block; color: var(--account-quiet); font-size: .75rem; }
@@ -443,7 +456,7 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 .language-row select:focus-visible { outline: 2px solid var(--account-accent); outline-offset: 3px; }
 .profile-game-mark.michi-club { color: #ffba87; background: #d3859b24; }
 
-.profile-data-section .hab-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.profile-data-section .hab-actions { margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
 .profile-delete-form p { margin: 0 0 6px; color: #d6d2e2; font-size: .86rem; }
 #platform-dialog .profile-danger { background: #ff6b81; color: #1a0b0f; border-color: transparent; }
 #platform-dialog .profile-danger:not(:disabled):hover { background: #ff8a9b; color: #1a0b0f; }

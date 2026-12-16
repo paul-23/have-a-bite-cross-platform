@@ -56,6 +56,39 @@ export function sparkle(cell) {
   ], { duration: 620, delay: 85, fill: 'backwards' });
 }
 
+// A short trail links the discovered cat to its silhouette. Animate
+// decoration only, keeping every board hit target and the tray in place.
+export function collectCat(arena, cell, card) {
+  if (!arena.animate || !arena.isConnected) return;
+  const from = cell.getBoundingClientRect(), to = card.getBoundingClientRect();
+  if (!from.width || !to.width || to.top >= innerHeight || to.bottom <= 0) return;
+  const bounds = arena.getBoundingClientRect();
+  const x = from.left + from.width / 2, y = from.top + from.height / 2;
+  const dx = to.left + to.width / 2 - x, dy = to.top + to.height / 2 - y;
+  const lift = Math.min(80, Math.hypot(dx, dy) * .22);
+  for (let i = 0; i < 4; i++) {
+    const light = figure(i ? glint : paw);
+    light.classList.add('mc-flight');
+    light.style.left = x - bounds.left + 'px';
+    light.style.top = y - bounds.top + 'px';
+    const frames = Array.from({ length: 15 }, (_, j) => {
+      const t = j / 14;
+      const arc = 4 * lift * t * (1 - t);
+      const scale = (i ? .52 - i * .09 : 1) * (.4 + .6 * Math.sin(Math.PI * t));
+      return {
+        opacity: Math.min(1, t * 5, (1 - t) * 5),
+        transform: `translate(-50%, -50%) translate(${dx*t}px, ${dy*t-arc}px) rotate(${-24+t*54}deg) scale(${scale})`
+      };
+    });
+    arena.append(light);
+    playOnce(light, frames, { duration: 390, delay: 75 + i * 36, fill: 'both', easing: 'ease-in-out' });
+  }
+  card.querySelector('.mc-front')?.animate([
+    { transform: 'scale(1)' }, { transform: 'scale(1.13) rotate(4deg)' },
+    { transform: 'scale(.96) rotate(-2deg)' }, { transform: 'scale(1)' }
+  ], { duration: 320, delay: 430 });
+}
+
 // A single wavefront for rows, columns, diagonals and irregular regions.
 // Compress the steps on larger boards so even the last hint arrives promptly.
 export function waveDelay(origins, index, size) {
