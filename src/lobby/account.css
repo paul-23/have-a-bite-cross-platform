@@ -219,7 +219,7 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 }
 .account-view { min-width: 0; }
 #platform-pane-friends { -webkit-tap-highlight-color: transparent; }
-#platform-pane-friends:focus { outline: none; }
+#platform-dialog:focus, #platform-title:focus, #platform-pane-friends:focus { outline: none; }
 #platform-pane-friends .account-text-button:focus-visible { outline-color: #e2dced; outline-offset: 1px; }
 .account-view[hidden] { display: none; }
 .account-google-method:empty { display: none; }

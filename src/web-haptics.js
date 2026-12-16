@@ -6,20 +6,22 @@ export function usesSystemSwitch(native) {
 }
 
 export function createWebHaptics() {
-  let retryOnRelease = false;
+  let retryOnRelease;
   return (pattern, release) => {
+    const retry = retryOnRelease;
+    retryOnRelease = undefined;
     if (document.hidden || typeof navigator.vibrate !== 'function') return false;
-    // Chrome may decline the first stroke until the finger is lifted.
-    // Avoid replacing a successful pattern with a second vibration.
-    if (release && !retryOnRelease) return;
-    retryOnRelease = false;
-    try {
-      const accepted = navigator.vibrate(pattern);
-      retryOnRelease = accepted === false && !release;
-      return accepted !== false;
-    } catch {
-      return false;
+    // A browser can require the trusted click after pointerup. Only retry
+    // a rejected mark or stroke, once, within the same interaction.
+    if (release) {
+      if (!retry || performance.now() - retry.time > 500) return;
+      pattern = retry.pattern;
     }
+    try {
+      if (navigator.vibrate(pattern) !== false) return true;
+    } catch {}
+    if (!release) retryOnRelease = { pattern, time: performance.now() };
+    return false;
   };
 }
 

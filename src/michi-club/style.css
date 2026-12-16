@@ -85,6 +85,9 @@ body[data-screen=michi-club] {
 /* The cross is the visual state of the switch. Give the native control
    the whole tile for touch tracking, except when dragging pans the board. */
 .mc-tile > input[switch] {
+  /* Keep the system switch free of form field styling. */
+  all: revert; box-sizing: border-box; pointer-events: none;
+  -webkit-tap-highlight-color: transparent; -webkit-user-select: none;
   position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0; min-height: 0;
   opacity: 0; padding: 0; margin: 0; cursor: pointer;
 }
@@ -217,6 +220,13 @@ body[data-screen=michi-club] {
   @keyframes mc-trail {
     from { opacity: 1; transform: scale(.65); }
     to { opacity: 0; transform: scale(1.45); }
+  }
+  /* Simulate a short tactile click only on the painted square. */
+  .mc-tile.mc-tick::before { animation: mc-tick .135s ease-out; }
+  @keyframes mc-tick {
+    18% { transform: translateX(-1px) scale(.93); filter: brightness(1.16); }
+    41% { transform: translateX(1px) scale(.98); }
+    66% { transform: translateX(-.5px) scale(1.015); }
   }
   .mc-tile.mc-stroke::before { animation: mc-stroke .16s ease-out; }
   @keyframes mc-stroke {
@@ -431,6 +441,7 @@ body:has(.mc-dialog[open]) { overflow: hidden; }
   content: ''; display: inline-block; width: .43em; height: .43em; margin: 0 0 .04em .6em;
   border-top: 2px solid; border-right: 2px solid; transform: rotate(45deg);
 }
+#mc-win-title:focus { outline: none; }
 .mc-victory .primary:focus-visible { outline-color: white; }
 @media (max-height: 480px) {
   .mc-victory section { gap: 1px; padding-block: 10px; }

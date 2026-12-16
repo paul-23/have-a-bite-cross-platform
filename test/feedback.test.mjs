@@ -39,7 +39,7 @@ test('Las vibraciones de Michi Club distinguen el trazo, el gato y la victoria c
   feedback.play('michi-slide');
   feedback.play('michi-wipe');
   assert.equal(pulses[4], pulses[5]);
-  assert.ok(pulses[4] > pulses[0] && pulses[4] < 48);
+  assert.ok(pulses[0] > pulses[4] && pulses[0] < 48);
   settings.haptics = false;
   feedback.play('michi-slide');
   feedback.play('michi-mark');
@@ -68,6 +68,28 @@ test('El navegador reintenta al soltar solo si rechazó la vibración durante el
   document.hidden = true;
   feedback.play('michi-win');
   assert.equal(pulses.length, 3);
+});
+
+test('Una marca rechazada conserva su pulso solo hasta el clic del mismo gesto', t => {
+  const pulses = [];
+  let now = 0;
+  t.mock.method(performance, 'now', () => now);
+  globalThis.document = new EventTarget();
+  navigator.vibrate = pattern => { pulses.push(pattern); return false; };
+  t.after(() => {
+    delete globalThis.document;
+    delete navigator.vibrate;
+  });
+  const feedback = createFeedback({ get: key => key === 'haptics' }, false);
+  feedback.play('michi-mark');
+  now = 30;
+  feedback.play('michi-release');
+  feedback.play('michi-release');
+  assert.deepEqual(pulses, [36, 36]);
+  feedback.play('michi-erase');
+  now = 850;
+  feedback.play('michi-release');
+  assert.deepEqual(pulses, [36, 36, 36]);
 });
 
 test('Solo se usan interruptores del sistema en la web táctil sin vibración programable', t => {

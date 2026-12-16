@@ -616,9 +616,10 @@ if (client) {
     const options = button(tr('Opciones'), () => mobile.moderate({
       name: friend.name, profile: friend.id, onBlocked: () => void render('profile', 'friends').catch(() => {})
     }), 'account-text-button');
-    // WebKit can restore :focus-visible after a nested modal, even on touch.
+    // Give the nested dialog a neutral return target on touch and mouse.
+    // Keyboard users return to their own Options button.
     options.addEventListener('click', event => {
-      if (event.detail > 0) options.blur();
+      if (event.detail > 0) $('platform-title').focus({ preventScroll: true });
     }, { capture: true });
     return options;
   }

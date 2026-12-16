@@ -19,11 +19,11 @@ const tunes = {
 };
 const tactile = {
   select: 'light', win: 'success', attack: 'warning', 'test-haptics': 'medium',
-  'michi-mark': 'light', 'michi-erase': 'light', 'michi-release': 'light', 'michi-found': 'medium',
+  'michi-mark': 'mark', 'michi-erase': 'mark', 'michi-release': 'light', 'michi-found': 'medium',
   'michi-slide': 'stroke', 'michi-wipe': 'stroke',
   'michi-miss': 'warning', 'michi-win': 'success'
 };
-const vibrations = { light: 20, stroke: 28, medium: [26, 35, 32], success: [30, 45, 50], warning: [45, 35, 45] };
+const vibrations = { light: 20, mark: 36, stroke: 28, medium: [26, 35, 32], success: [30, 45, 50], warning: [45, 35, 45] };
 const voting = phase => ['vote', 'review', 'star'].includes(phase);
 const deal = (game, state) => {
   if (game === 'frases' && state.phase === 'submit') return state.match + ':' + state.round;
@@ -80,16 +80,21 @@ export function createFeedback(client, native, host) {
     const release = type === 'michi-release';
     if (native && release) return;
     const michi = type.startsWith('michi-') && !release;
+    // In browsers without programmable vibration, pair the visual tick
+    // with the short percussive sound used when drawing multiple marks.
+    const pattern = tactile[type];
+    const haptic = pattern && client.get('haptics', true);
+    const simulate = haptic && !native && pattern === 'mark' && typeof navigator.vibrate !== 'function';
+    const cue = simulate ? (type === 'michi-mark' ? 'michi-slide' : 'michi-wipe') : type;
     if ((type === 'notice' || michi) && audio?.state !== 'running') {
       const time = performance.now();
       void Promise.resolve(enableAudio()).then(() => {
-        if (performance.now() - time < (michi ? 120 : 800)) playTune(type);
+        if (performance.now() - time < (michi ? 120 : 800)) playTune(cue);
       });
-    } else playTune(type);
-    const pattern = tactile[type];
-    if (!pattern || !client.get('haptics', true)) return;
+    } else playTune(cue);
+    if (!haptic) return;
     if (native) {
-      const result = pattern === 'light' || pattern === 'stroke' || pattern === 'medium'
+      const result = pattern !== 'success' && pattern !== 'warning'
         ? Haptics.impact({ style: pattern === 'medium' ? ImpactStyle.Medium : ImpactStyle.Light })
         : Haptics.notification({ type: pattern === 'success' ? NotificationType.Success : NotificationType.Warning });
       return result.then(() => true, () => false);

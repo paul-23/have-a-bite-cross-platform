@@ -196,7 +196,8 @@ function levelComplete(s, actions, animate) {
   const score = node('strong', '+' + s.players[0].score + ' pts', 'mc-reward');
   const close = button('×', () => dialog.close(), 'mc-dismiss');
   close.setAttribute('aria-label', tr('Ver tablero completo'));
-  actions.querySelector('.primary').autofocus = true;
+  title.tabIndex = -1;
+  title.autofocus = true;
   panel.append(node('small', soloTitle(s.solo), 'mc-kicker'), art, title, score, actions, close);
   dialog.append(panel);
   arena.append(dialog);

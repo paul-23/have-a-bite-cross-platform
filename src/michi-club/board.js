@@ -113,7 +113,8 @@ export function makeBoard(initial, send, storage, feedback) {
   field.append(hud, viewport);
   sidebar.append(heading, note, tray);
   root.append(field, sidebar);
-  let strokeStart = -1, ticks;
+  let strokeStart = -1, ticks, retryMark = false;
+  const released = new Map();
   // A new interaction always supersedes the tail of the previous stroke.
   root.addEventListener('pointerdown', () => ticks?.cancel(), true);
   root.addEventListener('keydown', () => ticks?.cancel(), true);
@@ -127,7 +128,13 @@ export function makeBoard(initial, send, storage, feedback) {
       input.type = 'checkbox';
       input.setAttribute('switch', '');
       input.onchange = () => {
-        if (!pointer?.drag) tapCell(i);
+        if (pointer?.drag || (!zoomed && pointer?.start === i)) return;
+        // The native click still activates the iOS switch. A touch already
+        // committed at release must not count twice or trigger a search.
+        const releaseTime = released.get(i);
+        released.delete(i);
+        if (releaseTime !== undefined && performance.now() - releaseTime < 500) paintCell(i);
+        else tapCell(i);
       };
       b.onclick = event => {
         // Safari can dispatch the switch click before or after pointerup.
@@ -149,6 +156,7 @@ export function makeBoard(initial, send, storage, feedback) {
     b.style.setProperty('--tile', cats[s.cats[zone]][1]);
     b.append(node('span'));
     b.onkeydown = e => {
+      released.delete(i);
       strokeStart = -1;
       if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) search(i); }
       const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: n, ArrowUp: -n }[e.key];
@@ -211,14 +219,30 @@ export function makeBoard(initial, send, storage, feedback) {
         controls[i].checked === erase) cells[i].click();
     paintCell(i);
     if (pointer?.drag && !reduced.matches) cells[i].classList.add('mc-stroke');
-    if (!pointer?.drag) feedback(erase ? 'michi-erase' : 'michi-mark');
+    if (!pointer?.drag) {
+      // Only a successful manual change gets feedback. Restoring a saved
+      // board, repainting hints or pressing a locked tile stays silent.
+      const accepted = feedback(erase ? 'michi-erase' : 'michi-mark');
+      retryMark = accepted === false && typeof navigator.vibrate === 'function';
+      if (accepted === false && !reduced.matches) {
+        cells[i].classList.add('mc-tick');
+      }
+    }
     return true;
   }
   grid.oncontextmenu = e => e.preventDefault();
+  grid.addEventListener('click', event => {
+    if (retryMark && event.isTrusted && event.detail > 0) {
+      retryMark = false;
+      feedback('michi-release');
+    }
+  });
   grid.onpointerdown = e => {
     const target = e.target.closest('.mc-tile');
     if (!target || pointer || e.button !== 0 || !active()) return;
     const i = Number(target.dataset.index);
+    retryMark = false;
+    released.delete(i);
     strokeStart = -1;
     (switches ? e.target : grid).setPointerCapture(e.pointerId);
     const erase = marks.has(i);
@@ -292,6 +316,16 @@ export function makeBoard(initial, send, storage, feedback) {
     // switch. A held drag has already had its own native tracking.
     if (drag && track && !track.held && e.isTrusted && marks.has(i) !== erase &&
         controls[i].checked === erase) cells[i].click();
+    if (switches && !zoomed && !drag && editable(i)) {
+      // Commit now even if a very short touch never generates a click.
+      // Keep native activation intact, then reconcile any missing change.
+      const releaseTime = performance.now();
+      released.set(i, releaseTime);
+      tapCell(i);
+      setTimeout(() => {
+        if (released.get(i) === releaseTime && grid.isConnected) paintCell(i);
+      }, 64);
+    }
     pointer = null;
     if (drag) {
       if (ticks.end()) feedback('michi-release');
@@ -325,7 +359,9 @@ export function makeBoard(initial, send, storage, feedback) {
   };
 
   grid.addEventListener('animationend', event => {
-    if (event.animationName === 'mc-stroke') event.target.classList.remove('mc-stroke');
+    if (event.animationName === 'mc-stroke' || event.animationName === 'mc-tick') {
+      event.target.classList.remove(event.animationName);
+    }
     if (event.animationName !== 'mc-hint') return;
     const tile = event.target.closest('.mc-wave');
     tile?.classList.remove('mc-wave');
