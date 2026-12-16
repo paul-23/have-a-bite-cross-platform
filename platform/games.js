@@ -13,6 +13,7 @@ import { spark } from './party/spark.js';
 import { clue } from './party/clue.js';
 import { orbit } from './party/orbit.js';
 import { codicia } from './party/codicia.js';
+import { ahorcado } from './party/ahorcado.js';
 import { fakeNews } from './party/fake-news.js';
 import { check } from './party/rules.js';
 import { biteParty } from './bite-party/game.js';
@@ -176,6 +177,7 @@ export function createGames() {
     'bite-party': biteParty(simpleGame),
     'fake-news': partyGame(fakeNews),
     'michi-club': partyGame(michiClub),
+    ahorcado: partyGame(ahorcado),
     motitas: partyGame(motitas), 'totem-relampago': partyGame(totemRelampago), 'espectro-7': partyGame(espectro),
     secuencia: classGame(secuencia.Game, {
       start: 'start', ready: 'ready', play: 'play', pause: 'pause', star: 'star', vote: 'vote',

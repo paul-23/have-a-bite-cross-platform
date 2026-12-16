@@ -119,12 +119,12 @@ for (const id of partyIds) {
     waitingArt: partyArt(id, '../party/', 'waiting'),
     appPath: table ? 'table' : standalone ? id : 'party',
     extraStyle: table ? '<link rel="stylesheet" href="../table/style.css">'
-      : standalone ? '<link rel="stylesheet" href="style.css">' : '',
+      : standalone || id === 'ahorcado' ? '<link rel="stylesheet" href="style.css">' : '',
     homeExtra: id === 'bite-party' ? '<section id="party-catalog" aria-labelledby="party-catalog-title"></section>' : ''
   };
   await writeFile(at('www', id, 'index.html'), shell.replace(/\{\{(\w+)\}\}/g, (_mark, name) => values[name]));
 }
-await Promise.all(standalonePartyApps.map(id => cp(at('src', id, 'style.css'), at('www', id, 'style.css'))));
+await Promise.all([...standalonePartyApps, 'ahorcado'].map(id => cp(at('src', id, 'style.css'), at('www', id, 'style.css'))));
 await mkdir(at('www', 'table'));
 await cp(at('src', 'table', 'style.css'), at('www', 'table', 'style.css'));
 await cp(at('src', 'bite-party', 'meme-art.svg'), at('www', 'bite-party', 'meme-art.svg'));

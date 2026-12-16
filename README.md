@@ -1,9 +1,9 @@
 <div align="center">
   <h1><a><img src="docs/readme/brand.svg" width="390" alt="Have a Bite" /></a></h1>
   <p><strong>TU GRUPO. TUS REGLAS. TU MESA.</strong></p>
-  <p>Dieciséis juegos, con 34 minijuegos repartidos entre Bite Party y Bite Chaos. Una mesa virtual para jugar otra ronda.</p>
+  <p>Diecisiete juegos, con 34 minijuegos repartidos entre Bite Party y Bite Chaos. Una mesa virtual para jugar otra ronda.</p>
   <p><a href="https://have-a-bite-cross-platform.onrender.com/"><img src="docs/readme/play.svg" width="260" alt="Jugar ahora" /></a></p>
-  <p><a><img src="https://img.shields.io/badge/16_juegos_y_34_minijuegos-181818?style=flat-square" alt="16 juegos y 34 minijuegos" /></a> <a><img src="https://img.shields.io/badge/Multijugador-online-BAFF39?style=flat-square" alt="Multijugador online" /></a> <a><img src="https://img.shields.io/badge/Web_%C2%B7_Android_%C2%B7_iOS-181818?style=flat-square" alt="Multiplataforma" /></a></p>
+  <p><a><img src="https://img.shields.io/badge/17_juegos_y_34_minijuegos-181818?style=flat-square" alt="17 juegos y 34 minijuegos" /></a> <a><img src="https://img.shields.io/badge/Multijugador-online-BAFF39?style=flat-square" alt="Multijugador online" /></a> <a><img src="https://img.shields.io/badge/Web_%C2%B7_Android_%C2%B7_iOS-181818?style=flat-square" alt="Multiplataforma" /></a></p>
 </div>
 
 ---
@@ -48,6 +48,9 @@ No importa si sois de cartas, reflejos, palabras o estrategia: elegid vuestra pr
 <tr>
 <td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/fake-news/"><img src="docs/readme/fake-news.svg" width="480" alt="Fake News — 3–8 jugadores · Engaño y humor. Completa noticias reales con mentiras creíbles y descubre la respuesta auténtica. Jugar ahora" /></a></td>
 <td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/michi-club/"><img src="docs/readme/michi-club.svg" width="480" alt="Michi Club — 1–8 jugadores · Encuentra un gato por fila, columna y color. Resuelve un tablero a tu ritmo o compite en tres rondas entre amigos." /></a></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/ahorcado/"><img src="docs/readme/ahorcado.svg" width="480" alt="El Ahorcado — 1–8 jugadores · Adivina palabras al azar o inventa las tuyas. Seis fallos completan el robot." /></a></td>
 </tr>
 </table>
 

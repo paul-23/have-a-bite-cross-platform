@@ -22,7 +22,7 @@ export function parseDeepLink(value, origin, games) {
     const code = (url.searchParams.get('room') || '').toUpperCase();
     if (!pattern.test(code) || url.searchParams.getAll('room').length !== 1) return null;
     if (url.origin === home.origin) {
-      const match = url.pathname.match(/^\/invite-(frases|organos|simbolos|secuencia|hdp|virus|dobble|mind|stop|spark|clue|orbit|bite-chaos|codicia|bite-party|fake-news|motitas|totem-relampago|espectro-7|michi-club)\.html$/);
+      const match = url.pathname.match(/^\/invite-(frases|organos|simbolos|secuencia|hdp|virus|dobble|mind|stop|spark|clue|orbit|bite-chaos|codicia|bite-party|fake-news|motitas|totem-relampago|espectro-7|michi-club|ahorcado)\.html$/);
       const requested = match?.[1] || (url.pathname === '/invite.html' ? url.searchParams.get('game') : null);
       const game = legacyIds[requested] ?? requested;
       const fields = url.searchParams.getAll('game');
@@ -64,6 +64,7 @@ const shareInfo=Object.freeze({
  'fake-news':['🗞️','Fake News',tr('¿Te crees este titular?'),tr('Inventa una respuesta falsa y encuentra la noticia verdadera.')],
  motitas:['✸','Motitas',tr('¡Ven a recoger motitas!'),tr('Roba cartas y guárdalas antes de que salga un número repetido.')],
  'totem-relampago':['⚡','Tótem Relámpago',tr('¡Te reto al tótem!'),tr('Busca el símbolo gemelo y gana el duelo.')],
+ ahorcado:['🤖','El Ahorcado',tr('¿Adivinas la palabra secreta?'),tr('Seis fallos y el robot estará completo.')],
  'michi-club':['🐾','Michi Club',tr('¿Quién encuentra primero a los gatos?'),tr('Un gato por fila, columna y color. Tres tableros y una carrera entre amigos.')],
  'espectro-7':['✦','Espectro 7',tr('¿Pides otra o te plantas?'),tr('Siete números distintos cierran la ronda. Repetir uno te deja a cero.')]
 });

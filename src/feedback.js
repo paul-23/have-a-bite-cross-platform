@@ -2,6 +2,8 @@ import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { createWebHaptics } from './web-haptics.js';
 
 const tunes = {
+  'ah-hit': ['sine', [[659, 0, .11], [988, .055, .15]], .032],
+  'ah-miss': ['triangle', [[330, 0, .12, 247], [196, .08, .14, 147]], .034],
   deal: ['sine', [[330, 0, .055], [494, .038, .10]]],
   vote: ['sine', [[554, 0, .13], [740, .055, .15]]],
   win: ['sine', [[440, 0, .22], [554, .055, .25], [659, .12, .28]]],
@@ -18,6 +20,7 @@ const tunes = {
     [1175, .245, .38], [880, .39, .36], [1480, .39, .5]], .052]
 };
 const tactile = {
+  'ah-hit': 'light', 'ah-miss': 'medium',
   select: 'light', win: 'success', attack: 'warning', 'test-haptics': 'medium',
   'michi-mark': 'mark', 'michi-erase': 'mark', 'michi-release': 'light', 'michi-found': 'medium',
   'michi-slide': 'stroke', 'michi-wipe': 'stroke',

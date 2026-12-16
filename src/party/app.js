@@ -1,3 +1,4 @@
+import { createHangman } from '../ahorcado/board.js';
 import { tr } from '../mobile-utils.js';
 import { cloneShowcase, enableArtworkHover } from './art-motion.js';
 import { codiciaPayout } from './codicia-score.js';
@@ -429,20 +430,27 @@ function render(s) {
   $('home').hidden = true;
   $('room').hidden = false;
   document.querySelector('[data-room-code]').textContent = s.code;
-  renderRoster(s);
+  if (hangman) {
+    $('room').classList.toggle('ah-live', s.phase !== 'lobby');
+    $('room').classList.toggle('ah-solo', s.players.length === 1 && s.phase !== 'lobby');
+  }
+  if (!hangman || s.phase === 'lobby') renderRoster(s);
   const oldInput = document.activeElement?.hasAttribute('data-draft');
   const selection = oldInput ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
   let controls = [];
   $('room-intro').hidden = s.phase !== 'lobby';
   if (s.phase === 'lobby') {
-    const min = ['clue', 'codicia', 'fake-news'].includes(game) ? 3 : 2;
+    const min = hangman ? 1 : ['clue', 'codicia', 'fake-news'].includes(game) ? 3 : 2;
     $('game-status').textContent = s.players.length < min ? tr('Hacen falta ') + min + tr(' jugadores.') : tr('La mesa está preparada.');
     showScene('lobby', () => document.createDocumentFragment());
-    if (s.host === s.me) controls.push(action(tr('Empezar partida'), 'start', undefined, true,
+    const label = hangman && s.players.length === 1 ? tr('Jugar en solitario') : tr('Empezar partida');
+    if (s.host === s.me) controls.push(action(label, 'start', undefined, true,
       s.players.length < min || s.players.some(player => !player.online)));
   } else if (s.matchClosed) {
     $('game-status').textContent = tr('Partida cerrada');
     showScene('closed', () => node('p', tr('Podéis volver a la sala para empezar otra partida.'), 'game-panel'));
+  } else if (hangman) {
+    controls = hangman(s);
   } else {
     controls = game === 'spark' && s.phase === 'finished' ? []
       : { spark: sparkBoard, clue: clueBoard, orbit: orbitBoard, codicia: codiciaBoard, 'fake-news': newsBoard }[game](s);
@@ -473,3 +481,5 @@ function render(s) {
 socket.on('state', render);
 window.returnToLobby = () => mobile.leaveToLobby(socket, session, 'leave', () => mobile.saveRoom(null));
 mobile.bindGame(socket, window.returnToLobby);
+
+const hangman = game === 'ahorcado' ? createHangman({ socket, send, enter, showScene, person, action, toast }) : null;

@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="420" viewBox="0 0 480 420">
+  <title>El Ahorcado</title>
+  <rect x="1" y="1" width="478" height="418" rx="22" fill="#17191d" stroke="#42464c" stroke-width="2"/>
+  <defs>
+    <radialGradient id="wash" cx="48%" cy="37%" r="73%"><stop stop-color="#397c92"/><stop offset="1" stop-color="#24244c"/></radialGradient>
+    <pattern id="stripes" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v20" stroke="white" opacity=".1"/></pattern>
+  </defs>
+  <rect x="10" y="10" width="460" height="209" rx="16" fill="url(#wash)"/>
+  <rect x="10" y="10" width="460" height="209" rx="16" fill="url(#stripes)"/>
+  <g transform="translate(65 -2.1666666666666714) scale(0.9722222222222222)">
+    <g fill="none" stroke="#182045" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <g class="ah-rail">
+      <path d="M77 202V27h137v15H94v160Z" fill="#768bbd"/>
+      <path d="M81 195V31h129" stroke="#bce3ff"/>
+      <path d="M92 75l36-35h-16L92 58Z" fill="#556f9f"/>
+      <rect x="69" y="19" width="31" height="31" rx="7" fill="#9fc6e5"/>
+      <circle cx="84" cy="34" r="6" fill="#182045"/>
+      <rect x="183" y="22" width="30" height="29" rx="7" fill="#ffbd59"/>
+      <path d="M198 50v18" stroke-width="7"/><path d="M198 50v18" stroke="#92bbdd" stroke-width="3"/>
+      <path d="M54 213l9-21h41l9 21Z" fill="#859fca"/>
+      <path d="M52 214h227" stroke="#121a3b" stroke-width="6"/>
+      <path d="M132 214h118" stroke="#73f3e1"/>
+      <path d="M83 116v22m0 9v8" stroke="#73f3e1"/>
+    </g>
+    <g class="showcase-main"><g class="ah-bot">
+      <g class="ah-part" data-part="1">
+        <rect x="136" y="77" width="124" height="30" rx="12" fill="#ffbd59"/>
+        <rect x="148" y="60" width="100" height="61" rx="24" fill="#a2c2e5"/>
+        <rect x="148" y="56" width="100" height="60" rx="24" fill="#f3faff"/>
+        <rect x="157" y="65" width="82" height="43" rx="19" fill="#132449"/>
+        <path d="M163 86q2-15 17-15h36" stroke="#35507d"/>
+        <g class="ah-eyes" fill="#73f3e1" stroke="none">
+          <rect x="173" y="78" width="10" height="17" rx="5"/><rect x="213" y="78" width="10" height="17" rx="5"/>
+        </g>
+        <path d="M192 92q6 8 12 0" stroke="#73f3e1"/>
+        <path d="M167 96h5m52 0h5" stroke="#ff8098"/>
+      </g>
+      <g class="ah-part" data-part="2">
+        <rect x="184" y="120" width="28" height="13" rx="4" fill="#83a0cb"/>
+        <rect x="164" y="127" width="68" height="50" rx="15" fill="#a4c4e1"/>
+        <rect x="164" y="126" width="68" height="44" rx="14" fill="#f0f9ff"/>
+        <rect x="176" y="133" width="44" height="29" rx="8" fill="#2b3963"/>
+        <path d="M198 156l-9-9c-6-7 5-12 9-5 4-7 15-2 9 5Z" fill="#ff798e" stroke="none"/>
+      </g>
+      <g class="ah-part" data-part="3">
+    <g transform="translate(0 0)">
+      <g transform="rotate(32 163 137)">
+        <rect x="152" y="129" width="21" height="40" rx="10" fill="#7092be"/>
+        <rect x="148" y="134" width="29" height="25" rx="9" fill="#edf6ff"/>
+        <path d="M151 151h23" stroke="#95b3db"/>
+        <path d="M150 185a16 16 0 1 1 25 0l-7-8v-8h-11v8Z" fill="#ffbd59"/>
+      </g>
+    </g></g><g class="ah-part" data-part="4">
+    <g transform="translate(396 0) scale(-1 1)">
+      <g transform="rotate(32 163 137)">
+        <rect x="152" y="129" width="21" height="40" rx="10" fill="#7092be"/>
+        <rect x="148" y="134" width="29" height="25" rx="9" fill="#edf6ff"/>
+        <path d="M151 151h23" stroke="#95b3db"/>
+        <path d="M150 185a16 16 0 1 1 25 0l-7-8v-8h-11v8Z" fill="#ffbd59"/>
+      </g>
+    </g></g><g class="ah-part" data-part="5">
+    <g transform="translate(0 0)">
+      <rect x="170" y="168" width="21" height="34" rx="8" fill="#8aabd5"/>
+        <path d="M169 183h22v20q0 5-6 5h-28q-6-12 12-17Z" fill="#ecf7ff"/>
+        <path d="M159 202h30" stroke="#63bfce"/>
+    </g></g><g class="ah-part" data-part="6">
+    <g transform="translate(396 0) scale(-1 1)">
+      <rect x="170" y="168" width="21" height="34" rx="8" fill="#8aabd5"/>
+        <path d="M169 183h22v20q0 5-6 5h-28q-6-12 12-17Z" fill="#ecf7ff"/>
+        <path d="M159 202h30" stroke="#63bfce"/>
+    </g></g>
+    </g></g>
+  </g>
+  <g class="showcase-spark" fill="#fff6bb">
+    <path d="M286 38l4 14 14 4-14 4-4 14-4-14-14-4 14-4Z"/>
+    <path d="M38 61l3 9 9 3-9 3-3 9-3-9-9-3 9-3Z"/>
+    <circle cx="307" cy="94" r="4" fill="#73f3e1"/><circle cx="133" cy="195" r="3" fill="#73f3e1"/>
+  </g>
+  <g class="showcase-left ah-tile">
+    <g transform="translate(76 144) rotate(-16)" stroke="#182045" stroke-width="3">
+      <rect x="-28" y="-25" width="56" height="62" rx="12" fill="#182045"/>
+      <rect x="-28" y="-31" width="56" height="62" rx="12" fill="#73f3e1"/>
+      <path d="M-21 -12v-6q0-6 7-6h10" stroke="#fff" opacity=".65" fill="none" stroke-linecap="round"/>
+      <text x="0" y="12" text-anchor="middle" stroke="none" fill="#182045" font-family="system-ui,sans-serif" font-weight="900" font-size="37">A</text>
+    </g></g>
+  <g class="showcase-right ah-tile">
+    <g transform="translate(307 151) rotate(14)" stroke="#182045" stroke-width="3">
+      <rect x="-28" y="-25" width="56" height="62" rx="12" fill="#182045"/>
+      <rect x="-28" y="-31" width="56" height="62" rx="12" fill="#ffbd59"/>
+      <path d="M-21 -12v-6q0-6 7-6h10" stroke="#fff" opacity=".65" fill="none" stroke-linecap="round"/>
+      <text x="0" y="12" text-anchor="middle" stroke="none" fill="#182045" font-family="system-ui,sans-serif" font-weight="900" font-size="37">?</text>
+    </g></g>
+  </g>
+  <g font-family="Arial,sans-serif">
+    <text x="25" y="246" font-size="12" font-weight="700" fill="#73f3e1">1–8 jugadores · Palabras</text>
+    <text x="24" y="285" font-size="34" font-weight="800" fill="#fbf8fa">El Ahorcado</text>
+    <text x="25" y="315" font-size="16" fill="#d2ccd6"><tspan>Elige una palabra o juega al azar.</tspan><tspan x="25" dy="23">Seis fallos completan el robot.</tspan></text>
+    <rect x="24" y="360" width="142" height="40" rx="13" fill="#73f3e1"/>
+    <text x="39" y="385" font-size="14" font-weight="700" fill="#22202a">Jugar ahora</text>
+    <path d="m138 385 8-8m-7 0h7v7" fill="none" stroke="#22202a" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -662,6 +662,7 @@ body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
 .game.motitas { --accent: #f5cda2; --party-art: #935e77; --party-shadow: #4b394e; }
 .game.totem-relampago { --accent: #b2f9dc; --party-art: #4b7f91; --party-shadow: #303151; }
 .game.espectro-7 { --accent: #e0b0fc; --party-art: #6964a3; --party-shadow: #342743; }
+.game.ahorcado { --accent: #73f3e1; --party-art: #397c92; --party-shadow: #24244c; }
 .game.michi-club { --accent: #ffba87; --party-art: #95617c; --party-shadow: #403056; }
 
 

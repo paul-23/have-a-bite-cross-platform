@@ -20,8 +20,8 @@ function play(count, size = 5) {
   return { game, r, p, guess, solve };
 }
 
-test('Michi Club cierra el catálogo y genera zonas conexas con una única solución visible por deducción', () => {
-  assert.equal(gameIds.at(-1), 'michi-club');
+test('Michi Club sigue a Fake News y genera zonas conexas con una única solución visible por deducción', () => {
+  assert.equal(gameIds[gameIds.indexOf('fake-news') + 1], 'michi-club');
   assert.throws(() => play(1, 11));
   for (let n = 5; n <= 14; n++) {
     for (let count = 0; count < 50; count++) {

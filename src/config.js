@@ -14,6 +14,7 @@ window.GAME_URLS = Object.freeze({
   'motitas': 'https://have-a-bite-cross-platform.onrender.com/motitas/',
   'totem-relampago': 'https://have-a-bite-cross-platform.onrender.com/totem-relampago/',
   'espectro-7': 'https://have-a-bite-cross-platform.onrender.com/espectro-7/',
+  ahorcado: 'https://have-a-bite-cross-platform.onrender.com/ahorcado/',
   'michi-club': 'https://have-a-bite-cross-platform.onrender.com/michi-club/'
 });
 

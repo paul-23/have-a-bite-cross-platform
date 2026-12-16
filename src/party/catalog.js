@@ -57,6 +57,15 @@ export const partyCatalog = {
       ['Reto diario', 'Todos recibís el mismo tablero de 11×11 a 14×14. Cambia a las 00:00 UTC. Con una cuenta, la primera victoria del día suma en el ranking mundial y entra en la clasificación de hoy. En los tableros grandes, pulsa + para ampliar y desliza para moverte.'],
       ['Carrera entre amigos', 'Jugad tres rondas. En cada una, todos resolvéis el mismo tablero a la vez. Cada gato vale 10 puntos y completar el tablero da 20 más. Los dos primeros ganan 10 y 5 extra. Cuando alguien termina, quedan como máximo 15 segundos. Gana quien acumule más puntos.']
     ]
+  },
+  ahorcado: {
+    title: 'El Ahorcado', mark: 'A', players: '1–8 jugadores', genre: 'Palabras',
+    description: 'Esconde una palabra o deja que la elija el azar. ¿Podréis descubrirla antes de que se monte el robot?',
+    rules: [
+      ['Una palabra secreta', 'En solitario juegas cinco rondas al azar. Con amigos, os turnáis para escribir una palabra o frase con una pista opcional. Si eliges al azar, tú también puedes adivinar.'],
+      ['Seis piezas, seis fallos', 'Toca una letra para descubrir todas sus apariciones. Cada fallo añade una pieza al robot. Si se completa, se acaba la ronda. Las vocales valen con o sin tilde. Ñ y Ç tienen su propia tecla.'],
+      ['Una misión en equipo', 'Todos compartís teclado y fallos. Quien escribe la palabra observa la ronda. Para ganar hay que resolver al menos la mitad de las palabras.']
+    ]
   }
 };
 
