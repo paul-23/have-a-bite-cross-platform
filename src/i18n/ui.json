@@ -1751,6 +1751,7 @@
   "¿Dejar el tablero?": ["Vols deixar el tauler?", "Leave this board?"],
   "El intento cuenta. Para continuar más tarde, elige Guardar y volver.": ["L’intent compta. Per continuar més tard, tria Desa i torna.", "This attempt will count. To continue later, choose Save and exit."],
   "Invita a alguien para empezar la carrera.": ["Convida algú per començar la cursa.", "Invite a friend to start the race."],
+  "¡Nivel superado!": ["Nivell superat!", "Level complete!"],
   "Siguiente nivel": ["Nivell següent", "Next level"],
   "Volver al menú": ["Torna al menú", "Back to menu"],
   "Vuelve a intentarlo en el mismo tablero.": ["Torna-ho a provar al mateix tauler.", "Try again on the same board."],

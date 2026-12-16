@@ -36,10 +36,15 @@ test('Las vibraciones de Michi Club distinguen el trazo, el gato y la victoria c
   assert.equal(pulses[0], pulses[1]);
   assert.notDeepEqual(pulses[0], pulses[2]);
   assert.notDeepEqual(pulses[2], pulses[3]);
+  feedback.play('michi-slide');
+  feedback.play('michi-wipe');
+  assert.equal(pulses[4], pulses[5]);
+  assert.ok(pulses[4] > pulses[0] && pulses[4] < 48);
   settings.haptics = false;
+  feedback.play('michi-slide');
   feedback.play('michi-mark');
   feedback.play('michi-win');
-  assert.equal(pulses.length, 4);
+  assert.equal(pulses.length, 6);
 });
 
 test('El navegador reintenta al soltar solo si rechazó la vibración durante el trazo', t => {
@@ -143,10 +148,10 @@ test('Un barrido en una sola muestra conserva pulsos separados y acotados al sol
   stroke.step(14);
   assert.equal(stroke.end(), true);
   for (let i = 0; i < 6; i++) {
-    now += 38;
-    t.mock.timers.tick(38);
+    now += 48;
+    t.mock.timers.tick(48);
   }
-  assert.deepEqual(pulses, [0, 38, 76]);
+  assert.deepEqual(pulses, [0, 48, 96, 144, 192]);
 });
 
 test('Los trazos lentos conservan cada pulso y cancelar descarta los pendientes', t => {

@@ -388,3 +388,66 @@ body:has(.mc-dialog[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   .mc-dialog[open] { animation: mc-in .22s ease-out; }
 }
+
+/* The solved board remains visible behind the level reward. */
+.mc-dialog.mc-victory {
+  width: min(91vw, 360px); max-height: 92dvh; text-align: center;
+  background: radial-gradient(ellipse at 50% 28%, #704357, transparent 62%), #282035;
+  border-color: #ffdab449; border-radius: 28px;
+}
+.mc-victory section {
+  position: relative; max-height: none; gap: 5px; isolation: isolate; overflow: hidden;
+  padding: clamp(16px, 3vh, 26px) 20px 16px;
+}
+.mc-victory .mc-confetti { inset: 0 0 16%; z-index: -1; }
+.mc-victory .mc-confetti svg { width: 4.5%; }
+.mc-victory .mc-kicker { color: #ffe2b7; margin: 0; }
+.mc-victory h2 { font-size: clamp(1.38rem, 6vw, 1.72rem); line-height: 1.15; }
+.mc-victory .mc-reward {
+  color: #ffda84; font-size: 1.4rem; letter-spacing: -.03em; font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+.mc-victory .mc-dismiss {
+  position: absolute; top: 5px; right: 5px; display: grid; place-items: center;
+  width: 44px; height: 44px; padding: 0; font-size: 1.5rem;
+  background: transparent; border: 0; border-radius: 50%; color: var(--muted);
+}
+.mc-podium {
+  position: relative; width: min(91%, 41vh); aspect-ratio: 2; margin: 0 auto 6px;
+  filter: drop-shadow(0 5px 5px #1c102c55);
+}
+.mc-podium svg { position: absolute; bottom: 3%; width: 37%; left: 0; transform: rotate(-12deg); }
+.mc-podium svg:first-child { width: 18%; left: 41%; top: -1%; z-index: 2; transform: rotate(7deg); }
+.mc-podium svg:nth-child(3) { width: 46%; left: 27%; bottom: -3%; transform: none; z-index: 1; }
+.mc-podium svg:last-child { left: 63%; transform: rotate(12deg); }
+.mc-victory .mc-results { margin-top: 7px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mc-victory .mc-results button { padding: 7px; font-size: .82rem; border-radius: 15px; }
+.mc-victory .mc-results .primary {
+  grid-column: 1/-1; min-height: 52px; font-size: 1.02rem; font-weight: 850;
+  background: linear-gradient(110deg, #ffdb95, #ffae83);
+  box-shadow: inset 0 2px #fff3, 0 3px #be6d5f, 0 8px 19px #ed90551a;
+}
+.mc-victory .mc-results .primary::after {
+  content: ''; display: inline-block; width: .43em; height: .43em; margin: 0 0 .04em .6em;
+  border-top: 2px solid; border-right: 2px solid; transform: rotate(45deg);
+}
+.mc-victory .primary:focus-visible { outline-color: white; }
+@media (max-height: 480px) {
+  .mc-victory section { gap: 1px; padding-block: 10px; }
+  .mc-podium { width: 28vh; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mc-dialog.mc-victory[open] { animation: mc-prize .42s .42s cubic-bezier(.16,.85,.27,1.22) backwards; }
+  .mc-victory[open]::backdrop { animation: mc-shade .35s .36s backwards; }
+  .mc-podium svg { animation: mc-hop .38s .42s backwards; }
+  .mc-podium svg:nth-child(3) { animation-delay: .5s; }
+  .mc-podium svg:first-child { animation-delay: .7s; }
+  .mc-victory .mc-reward { animation: mc-hop .32s .52s backwards; }
+  @keyframes mc-prize { from { opacity: 0; transform: translateY(28px) scale(.84); } }
+  @keyframes mc-shade { from { opacity: 0; } }
+  @keyframes mc-hop {
+    from { opacity: 0; scale: .58; translate: 0 12%; }
+    60% { scale: 1.08; translate: 0 -7%; }
+    82% { scale: .96; translate: 0 1%; }
+  }
+}

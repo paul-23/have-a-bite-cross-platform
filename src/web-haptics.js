@@ -58,9 +58,10 @@ export function trackSwitchStroke(input, start = performance.now()) {
 
 // A single touch sample may span several tiles. Space the ticks far enough
 // apart that navigator.vibrate doesn't replace the previous pulse. Bound the
-// tail to two ticks (at most 76 ms) even on the largest daily board.
+// tail to four ticks (192 ms) even on the largest daily board. A whole
+// five-cell flick can still play one distinct tick per changed square.
 export function strokeFeedback(play) {
-  const spacing = 38;
+  const spacing = 48, maxTail = 4;
   let timer, pending = 0, last = -Infinity;
   function flush() {
     timer = undefined;
@@ -72,13 +73,13 @@ export function strokeFeedback(play) {
   }
   return {
     step(count = 1) {
-      pending = Math.min(3, pending + count);
+      pending = Math.min(maxTail + 1, pending + count);
       const wait = spacing - (performance.now() - last);
       if (wait <= 0) {
         clearTimeout(timer);
         flush();
       } else {
-        pending = Math.min(pending, 2);
+        pending = Math.min(pending, maxTail);
         timer ??= setTimeout(flush, wait);
       }
     },

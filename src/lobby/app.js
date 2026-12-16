@@ -612,9 +612,16 @@ if (client) {
     return row;
   }
   // Reportar o bloquear a otra cuenta desde el lobby (AUDITORIA.md L-40).
-  const moderationButton = friend => button(tr('Opciones'), () => mobile.moderate({
-    name: friend.name, profile: friend.id, onBlocked: () => void render('profile', 'friends').catch(() => {})
-  }), 'account-text-button');
+  function moderationButton(friend) {
+    const options = button(tr('Opciones'), () => mobile.moderate({
+      name: friend.name, profile: friend.id, onBlocked: () => void render('profile', 'friends').catch(() => {})
+    }), 'account-text-button');
+    // WebKit can restore :focus-visible after a nested modal, even on touch.
+    options.addEventListener('click', event => {
+      if (event.detail > 0) options.blur();
+    }, { capture: true });
+    return options;
+  }
 
   function clearFriendLink() {
     pendingFriend = null;
@@ -1115,7 +1122,8 @@ if (client) {
       section.id = 'platform-pane-' + tab;
       section.setAttribute('role', 'tabpanel');
       section.setAttribute('aria-labelledby', 'platform-tab-' + tab);
-      section.tabIndex = 0;
+      // Friends always has its own interactive controls. Focus them directly.
+      if (tab !== 'friends') section.tabIndex = 0;
     }
 
     try {

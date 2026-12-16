@@ -1,6 +1,8 @@
 import { tr } from '../mobile-utils.js';
 import { enableArtworkHover } from '../party/art-motion.js';
-import { node } from '../table/elements.js';
+import { node, figure } from '../table/elements.js';
+import { cats, portrait } from './cats.js';
+import { celebrate, crownHeading } from './effects.js';
 import { soloMenu, soloTitle } from './solo.js';
 import { makeBoard, button } from './board.js';
 
@@ -88,6 +90,7 @@ function reset() {
   state = session = board = null;
   mobile.saveRoom(null);
   mobile.clearRoomQuery();
+  $('scene').replaceChildren();
   invitation(null);
   menu.refresh();
   $('room').hidden = true;
@@ -174,6 +177,40 @@ function results(s) {
   return panel;
 }
 
+// Keep the same actions available below the solved board after dismissal.
+function levelComplete(s, actions, animate) {
+  const arena = board.root;
+  const dialog = node('dialog', undefined, 'mc-dialog mc-victory');
+  dialog.setAttribute('aria-labelledby', 'mc-win-title');
+  const panel = node('section');
+  const art = node('div', undefined, 'mc-podium');
+  art.setAttribute('aria-hidden', 'true');
+  for (const id of s.cats.slice(0, 3)) {
+    const cat = figure(portrait(id, 'podium'));
+    cat.setAttribute('viewBox', '0 0 100 100');
+    art.append(cat);
+  }
+  crownHeading(art);
+  const title = node('h2', tr('¡Nivel superado!'));
+  title.id = 'mc-win-title';
+  const score = node('strong', '+' + s.players[0].score + ' pts', 'mc-reward');
+  const close = button('×', () => dialog.close(), 'mc-dismiss');
+  close.setAttribute('aria-label', tr('Ver tablero completo'));
+  actions.querySelector('.primary').autofocus = true;
+  panel.append(node('small', soloTitle(s.solo), 'mc-kicker'), art, title, score, actions, close);
+  dialog.append(panel);
+  arena.append(dialog);
+  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+  dialog.addEventListener('close', () => {
+    if (arena.isConnected && dialog.isConnected) arena.querySelector('.mc-side').append(actions);
+    dialog.remove();
+  }, { once: true });
+  dialog.showModal();
+  if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    celebrate(panel, s.cats.map(id => cats[id][1]));
+  }
+}
+
 function updateClock(s) {
   clearInterval(countdown);
   if (!s.deadline) {
@@ -194,6 +231,8 @@ function updateClock(s) {
 socket.on('state', s => {
   const entering = !state;
   const fresh = s.match !== state?.match || s.round !== state?.round || !board;
+  const wonLevel = s.phase === 'finished' && s.won && s.solo?.mode === 'level';
+  const replay = !fresh && wonLevel && state?.phase === 'finished';
   state = s;
   const waiting = s.phase === 'lobby';
   $('home').hidden = true;
@@ -246,10 +285,13 @@ socket.on('state', s => {
     $('scene').replaceChildren(board.root);
     if (s.phase === 'play') mobile.feedback('deal');
   }
+  // A repeated snapshot must not reopen a dismissed reward or restart its effects.
+  if (replay) return;
   board.root.querySelector('.mc-results')?.remove();
   board.update(s);
   updateClock(s);
-  if (s.phase !== 'play') board.root.querySelector('.mc-side').append(results(s));
+  if (wonLevel) levelComplete(s, results(s), !fresh);
+  else if (s.phase !== 'play') board.root.querySelector('.mc-side').append(results(s));
 });
 window.returnToLobby = () => {
   if (session?.solo && (state?.phase === 'play' || !socket.connected)) {

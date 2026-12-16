@@ -10,6 +10,8 @@ const tunes = {
   // melodies share the same notes, with a higher finish for a win.
   'michi-mark': ['sine', [[620, 0, .06, 900]], .027],
   'michi-erase': ['sine', [[540, 0, .065, 335]], .024],
+  'michi-slide': ['sine', [[780, 0, .048, 1100], [305, 0, .065, 145]], .031],
+  'michi-wipe': ['sine', [[640, 0, .048, 450], [255, 0, .065, 125]], .029],
   'michi-found': ['sine', [[587, 0, .14, 659], [880, .075, .19], [1175, .15, .26]], .052],
   'michi-miss': ['sine', [[392, 0, .12, 330], [294, .085, .2, 247]]],
   'michi-win': ['sine', [[587, 0, .20], [740, .075, .21], [880, .15, .26],
@@ -18,9 +20,10 @@ const tunes = {
 const tactile = {
   select: 'light', win: 'success', attack: 'warning', 'test-haptics': 'medium',
   'michi-mark': 'light', 'michi-erase': 'light', 'michi-release': 'light', 'michi-found': 'medium',
+  'michi-slide': 'stroke', 'michi-wipe': 'stroke',
   'michi-miss': 'warning', 'michi-win': 'success'
 };
-const vibrations = { light: 20, medium: [26, 35, 32], success: [30, 45, 50], warning: [45, 35, 45] };
+const vibrations = { light: 20, stroke: 28, medium: [26, 35, 32], success: [30, 45, 50], warning: [45, 35, 45] };
 const voting = phase => ['vote', 'review', 'star'].includes(phase);
 const deal = (game, state) => {
   if (game === 'frases' && state.phase === 'submit') return state.match + ':' + state.round;
@@ -86,8 +89,8 @@ export function createFeedback(client, native, host) {
     const pattern = tactile[type];
     if (!pattern || !client.get('haptics', true)) return;
     if (native) {
-      const result = pattern === 'light' || pattern === 'medium'
-        ? Haptics.impact({ style: pattern === 'light' ? ImpactStyle.Light : ImpactStyle.Medium })
+      const result = pattern === 'light' || pattern === 'stroke' || pattern === 'medium'
+        ? Haptics.impact({ style: pattern === 'medium' ? ImpactStyle.Medium : ImpactStyle.Light })
         : Haptics.notification({ type: pattern === 'success' ? NotificationType.Success : NotificationType.Warning });
       return result.then(() => true, () => false);
     }

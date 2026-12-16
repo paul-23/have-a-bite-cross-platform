@@ -1,4 +1,4 @@
-import { catCard } from '../src/michi-club/cats.js';
+import { cats, portrait } from '../src/michi-club/cats.js';
 import { creatureColors, motitaShape, prismColors, prismShape, runeShape, totemShape } from '../src/table/figures.js';
 
 export const showcaseSize = [360, 240];
@@ -152,10 +152,29 @@ function prism() {
 }
 
 function michi(scope = 'cover') {
-  return piece('left', place(41, 74, -19, catCard(2, scope)))
-    + piece('right', place(222, 42, 18, catCard(1, scope)))
-    + piece('main', place(118, 38, -5, '<g transform="scale(1.13)">' + catCard(0, scope) + '</g>'))
-    + piece('spark', spark(292, 41, 1.15, '#ffe397') + spark(74, 36, .77, '#ffd7ee') + spark(64, 194, 1.05, '#fff3a5'));
+  // Three glossy puzzle tiles. Use the same cat colours and faces as the board.
+  const tile = (id, x, y, angle, scale) => {
+    const color = cats[id][1];
+    const paint = `tile-${scope}-${id}`;
+    return place(x, y, angle, `<g transform="scale(${scale}) translate(-50 -50)">
+      <defs><linearGradient id="${paint}" x2=".28" y2="1">
+        <stop stop-color="#fff" stop-opacity=".58"/><stop offset=".47" stop-color="#fff" stop-opacity=".06"/>
+        <stop offset="1" stop-color="#6b2759" stop-opacity=".14"/>
+      </linearGradient></defs>
+      <rect y="6" width="100" height="100" rx="23" fill="#281132" opacity=".27"/>
+      <rect y="4" width="100" height="100" rx="23" fill="${color}"/>
+      <rect y="4" width="100" height="100" rx="23" fill="#4d1440" opacity=".31"/>
+      <rect width="100" height="100" rx="23" fill="${color}" stroke="#fff9ef" stroke-width="2.1"/>
+      <rect width="100" height="100" rx="23" fill="url(#${paint})"/>
+      <path d="M7 25Q7 7 25 7h17" fill="none" stroke="#fff" opacity=".69" stroke-width="3.3" stroke-linecap="round"/>
+      <g transform="translate(2 1) scale(.96)">${portrait(id, scope)}</g>
+    </g>`);
+  };
+  return piece('left', tile(2, 89, 88, -14, 1.10))
+    + piece('right', tile(1, 271, 92, 14, 1.10))
+    + piece('main', tile(0, 179, 151, -4, 1.30))
+    + piece('spark', spark(175, 41, 1.4, '#ffe397') + spark(198, 57, .72, '#fff0d4')
+      + spark(80, 190, 1.05, '#fff3a5') + spark(283, 188, .85, '#ffdcf2'));
 }
 
 export const showcases = {

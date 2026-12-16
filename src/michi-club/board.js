@@ -1,3 +1,4 @@
+import { strokeCell } from './stroke.js';
 import { tr } from '../mobile-utils.js';
 import { strokeFeedback, trackSwitchStroke, usesSystemSwitch } from '../web-haptics.js';
 import { node, figure } from '../table/elements.js';
@@ -131,7 +132,7 @@ export function makeBoard(initial, send, storage, feedback) {
       b.onclick = event => {
         // Safari can dispatch the switch click before or after pointerup.
         // The stroke already applied the first mark in both cases.
-        if (strokeStart === i && event.isTrusted) event.preventDefault();
+        if (strokeStart === i && event.isTrusted && !pointer?.drag) event.preventDefault();
       };
       controls.push(input);
       b.append(input);
@@ -203,11 +204,11 @@ export function makeBoard(initial, send, storage, feedback) {
     if (!editable(i) || marks.has(i) !== erase) return;
     if (erase) marks.delete(i);
     else marks.add(i);
-    // For short swipes WebKit may not have started following the thumb yet.
-    // Activate the actual crossed switch during the gesture. Never dispatch
-    // touch events or reactivate the switch that is tracking the finger.
+    // Some mobile WebKit versions provide feedback when activation goes
+    // through the tile label. This is best effort, never proof of a buzz.
+    // Leave the switch under the finger alone until the real release.
     if (activate && pointer.track && !pointer.track.held && i !== pointer.start &&
-        controls[i].checked === erase) controls[i].click();
+        controls[i].checked === erase) cells[i].click();
     paintCell(i);
     if (pointer?.drag && !reduced.matches) cells[i].classList.add('mc-stroke');
     if (!pointer?.drag) feedback(erase ? 'michi-erase' : 'michi-mark');
@@ -222,32 +223,44 @@ export function makeBoard(initial, send, storage, feedback) {
     (switches ? e.target : grid).setPointerCapture(e.pointerId);
     const erase = marks.has(i);
     ticks = strokeFeedback(() => {
-      if (grid.isConnected && !document.hidden && active()) feedback(erase ? 'michi-erase' : 'michi-mark');
+      if (grid.isConnected && !document.hidden && active()) feedback(erase ? 'michi-wipe' : 'michi-slide');
     });
+    const rect = grid.getBoundingClientRect();
     pointer = {
       id: e.pointerId, start: i, last: i, erase,
       x: e.clientX, y: e.clientY,
-      rect: grid.getBoundingClientRect(),
+      rect, u: (e.clientX - rect.left) / rect.width, v: (e.clientY - rect.top) / rect.height,
       track: switches && !zoomed && e.pointerType === 'touch' && e.target === controls[i]
         ? trackSwitchStroke(controls[i]) : null
     };
   };
   function sample(e) {
     const { left, top, width, height } = pointer.rect;
-    const x = Math.floor(n * (e.clientX-left) / width), y = Math.floor(n * (e.clientY-top) / height);
+    const u = (e.clientX - left) / width, v = (e.clientY - top) / height;
+    const outside = u < 0 || v < 0 || u >= 1 || v >= 1;
+    const reentry = pointer.outside && !outside;
+    if (outside && pointer.outside) return 0;
+    pointer.outside = outside;
+    const [x, y] = strokeCell(pointer.u, pointer.v, u, v, n);
+    if (!outside) {
+      pointer.u = u;
+      pointer.v = v;
+    }
     const i = y*n+x;
-    if (x < 0 || y < 0 || x >= n || y >= n || i === pointer.last) return 0;
+    if (i === pointer.last) return 0;
     let changes = 0;
     if (!pointer.drag) {
       // A tiny wobble at a tile boundary must not swallow a double tap.
       if (e.pointerType === 'touch' && Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y) < 5) return 0;
       remember();
+      tap = null;
       pointer.drag = true;
       strokeStart = pointer.start;
       if (mark(pointer.start, pointer.erase)) changes++;
     }
     const fromX = pointer.last % n, fromY = Math.floor(pointer.last/n);
-    const steps = Math.max(Math.abs(x-fromX), Math.abs(y-fromY));
+    // Never draw a line between two unrelated edges when re-entering.
+    const steps = reentry ? 1 : Math.max(Math.abs(x-fromX), Math.abs(y-fromY));
     for (let j = 1; j <= steps; j++) {
       const cell = Math.round(fromX + (x-fromX)*j/steps) + n * Math.round(fromY + (y-fromY)*j/steps);
       if (mark(cell, pointer.erase, e.isTrusted && j === steps)) changes++;
@@ -278,7 +291,7 @@ export function makeBoard(initial, send, storage, feedback) {
     // Commit the starting mark while the user is still releasing the
     // switch. A held drag has already had its own native tracking.
     if (drag && track && !track.held && e.isTrusted && marks.has(i) !== erase &&
-        controls[i].checked === erase) controls[i].click();
+        controls[i].checked === erase) cells[i].click();
     pointer = null;
     if (drag) {
       if (ticks.end()) feedback('michi-release');
@@ -428,7 +441,7 @@ export function makeBoard(initial, send, storage, feedback) {
       const cell = origins.at(-1);
       collectCat(root, cells[cell], cards[regions[cell]]);
     }
-    if (won && !reduced.matches) celebrate(viewport, s.cats.map(id => cats[id][1]));
+    if (won && s.solo?.mode !== 'level' && !reduced.matches) celebrate(viewport, s.cats.map(id => cats[id][1]));
   }
   function describe() {
     note.textContent = zoomed ? tr('Desliza para mover el tablero. Vuelve a reducirlo para marcar varias casillas.')

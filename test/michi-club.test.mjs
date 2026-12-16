@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGames, gameIds } from '../platform/games.js';
 import { puzzle, solutions } from '../platform/michi-club/puzzles.js';
+import { strokeCell } from '../src/michi-club/stroke.js';
 import { waveDelay } from '../src/michi-club/effects.js';
 
 const start = 100000;
@@ -169,4 +170,13 @@ test('En carrera, buscar junto a un gato consume una vida solo al jugador que fa
   assert.equal(p.lives, 2);
   assert.equal(friend.lives, 3);
   assert.deepEqual(friend.misses, []);
+});
+
+test('Un barrido rápido termina en el primer borde atravesado, incluso en diagonal', () => {
+  assert.deepEqual(strokeCell(.1, .9, 1.4, .9, 5), [4, 4]);
+  assert.deepEqual(strokeCell(.9, .1, -.2, .1, 5), [0, 0]);
+  assert.deepEqual(strokeCell(.5, .5, 1.5, 2.5, 5), [3, 4]);
+  assert.deepEqual(strokeCell(.5, .5, -.5, -1.5, 5), [1, 0]);
+  assert.deepEqual(strokeCell(.1, .1, 1, 1, 14), [13, 13]);
+  assert.deepEqual(strokeCell(.5, .5, .35, .76, 10), [3, 7]);
 });

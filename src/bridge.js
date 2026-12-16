@@ -568,6 +568,19 @@ function moderate(target,{socket,canKick=false}={}){
  const note=document.createElement('p');note.className='hab-moderation-status';note.setAttribute('role','status');
  const close=document.createElement('button');close.type='button';close.className='hab-moderation-close';close.textContent=tr('Cerrar');close.onclick=()=>dialog.close();
  dialog.append(title,body,note,close);document.body.append(dialog);
+ // Only dismiss a whole tap on the backdrop, never a drag from the form.
+ const outside=event=>{
+  if(event.target!==dialog)return false;
+  const {left,right,top,bottom}=dialog.getBoundingClientRect();
+  return event.clientX<left||event.clientX>right||event.clientY<top||event.clientY>bottom;
+ };
+ let backdrop=false;
+ dialog.addEventListener('pointerdown',event=>{backdrop=outside(event);});
+ dialog.addEventListener('pointercancel',()=>{backdrop=false;});
+ dialog.addEventListener('click',event=>{
+  if(backdrop&&outside(event))dialog.close();
+  backdrop=false;
+ });
  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
  const emit=(event,data)=>new Promise((resolve,reject)=>socket.timeout(6000).emit(event,data,(error,result)=>error||!result?.ok?reject(Error(result?.error||tr('No se recibió una respuesta.'))):resolve(result)));
  const action=(text,run,danger=false)=>{const b=document.createElement('button');b.type='button';b.textContent=text;if(danger)b.className='hab-danger';b.onclick=async()=>{b.disabled=true;try{await run();}catch(e){note.textContent=e.message;}finally{b.disabled=false;}};return b;};
