@@ -3,7 +3,6 @@
 // /auth/apple/callback y la app pregunta por él con un ticket de un solo uso.
 import { createHash, createPrivateKey, createPublicKey, randomBytes, sign, verify } from 'node:crypto';
 import { emailAddress } from './credentials.js';
-import { requireConsent } from './legal.js';
 import { usernameOf } from './store.js';
 
 const issuer = 'https://appleid.apple.com';
@@ -114,7 +113,7 @@ export function createAppleAuth(store, {
       await store.finishAppleCallback(body.state, outcome);
       return !outcome.error;
     },
-    async complete({ ticket, username, name, acceptTerms, ageConfirmed } = {}, profile) {
+    async complete({ ticket, username, name } = {}, profile) {
       if (!validSecret(ticket)) throw Error('Solicitud de Apple no válida.');
       const flow = await store.appleFlow(ticket);
       if (!flow || flow.profile !== (profile ?? null)) throw Error('La solicitud de Apple ya se ha usado o ha caducado.');
@@ -139,8 +138,7 @@ export function createAppleAuth(store, {
         return { status: 'signed-in', account: { ...account, apple: true } };
       }
       if (username === undefined) return { status: 'username', name: flow.name };
-      const consent = requireConsent({ acceptTerms, ageConfirmed });
-      const account = await store.saveProfile(null, { name, username: usernameOf(username) }, undefined, undefined, consent,
+      const account = await store.saveProfile(null, { name, username: usernameOf(username) }, undefined, undefined,
         store.appleLink(ticket, flow));
       return { status: 'signed-in', account: { ...account, apple: true } };
     }

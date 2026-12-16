@@ -1,5 +1,4 @@
 import sharp from 'sharp';
-import { readLegalPages } from './legal-pages.mjs';
 import { tableIds } from '../src/table/catalog.js';
 import { partyCatalog, partyIds } from '../src/party/catalog.js';
 import { gameShareDetails } from '../src/mobile-utils.js';
@@ -12,7 +11,6 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const at=(...parts)=>path.join(root,...parts);
-const legalPages = await readLegalPages();
 await rm(at('www'),{recursive:true,force:true});
 await mkdir(at('www'),{recursive:true});
 await cp(at('src','lobby'),at('www'),{recursive:true});
@@ -21,10 +19,6 @@ for(const game of games)await cp(at('src',game),at('www',game),{recursive:true})
 // El formato de cartas lo comparten el motor del servidor y el cliente: una sola copia.
 await cp(at('platform','engines','frases','card-format.js'),at('www','frases','card-format.js'));
 await cp(at('src','brand.svg'),at('www','brand.svg'));
-// Páginas legales (aviso legal, privacidad, términos, cookies y borrado de cuenta). Ver AUDITORIA.md, L-10.
-await mkdir(at('www', 'legal'));
-await cp(at('src', 'legal', 'legal.css'), at('www', 'legal', 'legal.css'));
-await Promise.all(legalPages.map(({ name, html }) => writeFile(at('www', 'legal', name + '.html'), html)));
 // Fuentes alojadas en local (AUDITORIA.md L-31).
 await cp(at('src','fonts'),at('www','fonts'),{recursive:true});
 const winterLogo = await readFile(at('src', 'brand-winter.svg'));
@@ -182,8 +176,7 @@ await Promise.all(pages.map(async page => {
 }));
 
 // SEO básico (AUDITORIA.md Q-02): robots.txt y sitemap.xml con el origen público.
-const sitemapPaths = ['/', ...[...games, ...partyIds].map(id => `/${id}/`),
-  ...legalPages.filter(page => !page.draft).map(page => `/legal/${page.name}.html`)];
+const sitemapPaths = ['/', ...[...games, ...partyIds].map(id => `/${id}/`)];
 await writeFile(at('www', 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${sitemapPaths.map(path => `  <url><loc>${escape(new URL(path, origin).href)}</loc></url>`).join('\n')}

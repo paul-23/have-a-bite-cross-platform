@@ -14,7 +14,6 @@ import { webPushReason } from './web-push.js';
 import { createGoogleAuth } from './google-auth.js';
 import { createAppleAuth } from './apple-auth.js';
 import { mountRooms } from './rooms.js';
-import { legalConfig, requireConsent, termsVersion } from './legal.js';
 import { commonPassword, createLimiter, createLoginGuard, socketAddress } from './limits.js';
 import { createRequire } from 'node:module';
 
@@ -168,7 +167,7 @@ export async function createPlatform({
     res.set({ 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' });
     res.type('image/webp').send(Buffer.from(photo.contents));
   }));
-  api.get('/config', (_req, res) => res.json({ avatars, push: push.config, google: !!google, apple: !!apple, legal: legalConfig() }));
+  api.get('/config', (_req, res) => res.json({ avatars, push: push.config, google: !!google, apple: !!apple }));
   api.use(asynchronous(async (req, res, next) => {
     const token = req.get('Authorization')?.match(/^Bearer (.+)$/)?.[1];
     res.vary('Accept').set('Cache-Control', 'private, no-store');
@@ -241,9 +240,8 @@ export async function createPlatform({
   api.post('/profile', limitAccount, asynchronous(async (req, res) => {
     const body = req.body || {};
     // Un alta nueva (con o sin correo) exige aceptar los términos y confirmar la edad mínima.
-    const consent = req.profile ? undefined : requireConsent(body);
     const login = !req.profile && (body.email || body.password) ? await credentials(body) : undefined;
-    const profile = await store.saveProfile(req.profile?.id, body, login, undefined, consent);
+    const profile = await store.saveProfile(req.profile?.id, body, login);
     rooms.updateProfile(profile);
     res.json(login ? { ...profile, email: login.email } : profile);
   }));
@@ -303,21 +301,16 @@ export async function createPlatform({
   }));
   api.get('/profile', asynchronous(async (req, res) => {
     const { id } = req.profile;
-    const [profile, email, stats, active, googleLinked, consent, appleLinked] = await Promise.all([
-      store.profile(id), store.profileEmail(id), store.stats(id), rooms.activeRooms(id), store.profileGoogle(id), store.consent(id),
+    const [profile, email, stats, active, googleLinked, adultConfirmed, appleLinked] = await Promise.all([
+      store.profile(id), store.profileEmail(id), store.stats(id), rooms.activeRooms(id), store.profileGoogle(id), store.adultConfirmed(id),
       store.profileApple(id)
     ]);
     res.json({
       ...profile, email, google: !!googleLinked, googleEmail: googleLinked?.email ?? null,
       stats: stats.map(item => catalogItem(req, item)), rooms: active.map(item => catalogItem(req, item)),
       apple: !!appleLinked, appleEmail: appleLinked?.email ?? null,
-      legal: { accepted: consent?.version ?? null, current: termsVersion, adult: !!consent?.adult }
+      adultConfirmed
     });
-  }));
-  // Nueva aceptación cuando cambian los términos (o para cuentas creadas antes de que existieran).
-  api.post('/profile/consent', asynchronous(async (req, res) => {
-    await store.saveConsent(req.profile.id, requireConsent(req.body));
-    res.sendStatus(204);
   }));
   // Confirmación de mayoría de edad para los juegos +18 (AUDITORIA.md L-41).
   api.post('/profile/adult', asynchronous(async (req, res) => {

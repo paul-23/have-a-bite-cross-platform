@@ -1,5 +1,7 @@
 # Checklist de lanzamiento: lo que tienes que hacer tú
 
+> **Pendiente de revisión.** Esta guía se refiere a la propuesta de lanzamiento. La versión integrada en `master` omite las páginas legales, la edad mínima de registro y la aceptación de condiciones. Los borradores y sus comprobaciones se conservan en [la rama de revisión](https://github.com/paul-23/have-a-bite-cross-platform/tree/25d63fd40466bb6804fd0a6aaa4158912afe658b/src/legal). La confirmación para juegos de mayores de edad sigue activa.
+
 Este documento reúne los pasos **manuales** para publicar Have a Bite: cuentas, paneles, datos personales, Hacienda y tiendas. Lo que se podía resolver con código ya está en la rama `revision-lanzamiento` (el detalle, en `AUDITORIA.md`, sección «Estado tras la fase 2»).
 
 - ⚖️ = conviene confirmarlo con un abogado o un gestor.

@@ -3,61 +3,45 @@ import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { createClient } from '@libsql/client';
 import sharp from 'sharp';
-import { termsVersion } from '../platform/legal.js';
-import { acceptFriend, action, fixture, legal, profile, remoteTestUrl, state } from './support/platform-fixture.mjs';
+import { acceptFriend, action, fixture, profile, remoteTestUrl, state } from './support/platform-fixture.mjs';
 
 // Lee directamente la base de datos de la prueba para comprobar lo que queda guardado.
 function database(f) {
   return createClient({ url: pathToFileURL(f.filename).href });
 }
 
-test('el alta exige aceptar los términos vigentes y confirmar la edad mínima', async t => {
+test('El registro y la edición de cuentas no piden aceptar documentos que no se han publicado', async t => {
   const f = await fixture(t);
-  const config = await f.api('/config');
-  assert.deepEqual(config.legal, { termsVersion, minimumAge: 16 });
-
-  const missing = await f.api('/profile', 'POST', { name: 'Sin aceptar' }, undefined, 400);
-  assert.match(missing.error, /Términos/);
-  const outdated = await f.api('/profile', 'POST', { name: 'Antigua', acceptTerms: '2000-01-01', ageConfirmed: true }, undefined, 400);
-  assert.match(outdated.error, /Términos/);
-  const young = await f.api('/profile', 'POST', { name: 'Peque', acceptTerms: termsVersion, ageConfirmed: false }, undefined, 400);
-  assert.match(young.error, /16 años/);
-  const withEmail = await f.api('/profile', 'POST', {
-    name: 'Con correo', email: 'consent@example.test', password: 'una contraseña larga'
-  }, undefined, 400);
-  assert.match(withEmail.error, /Términos/);
-
+  assert.equal((await f.api('/config')).legal, undefined);
   const ana = await profile(f, 'Ana');
-  const view = await f.api('/profile', 'GET', undefined, ana.token);
-  assert.deepEqual(view.legal, { accepted: termsVersion, current: termsVersion, adult: false });
-  // Editar el perfil de una cuenta existente no vuelve a pedir la aceptación.
   await f.api('/profile', 'POST', { name: 'Ana María' }, ana.token);
-  await f.api('/profile/consent', 'POST', { acceptTerms: 'otra', ageConfirmed: true }, ana.token, 400);
-  await f.api('/profile/consent', 'POST', legal, ana.token, 204);
+  const view = await f.api('/profile', 'GET', undefined, ana.token);
+  assert.equal(view.name, 'Ana María');
+  assert.equal(view.legal, undefined);
+  assert.equal(view.adultConfirmed, false);
+  const old = await f.api('/profile', 'POST', {
+    name: 'Anterior', acceptTerms: '2000-01-01', ageConfirmed: true
+  });
+  assert.equal((await f.api('/profile', 'GET', undefined, old.token)).adultConfirmed, false);
+  const response = await f.page('/api/profile/consent', { method: 'POST', headers: { Authorization: 'Bearer ' + ana.token } });
+  assert.equal(response.status, 404);
 });
 
-test('la edad mínima se puede configurar y las cuentas antiguas deben aceptar los términos', async t => {
-  const previous = process.env.HAB_MIN_AGE;
-  process.env.HAB_MIN_AGE = '14';
-  t.after(() => {
-    if (previous === undefined) delete process.env.HAB_MIN_AGE;
-    else process.env.HAB_MIN_AGE = previous;
-  });
+test('Los borradores no se sirven ni aparecen en el índice de la web', async t => {
   const f = await fixture(t);
-  assert.equal((await f.api('/config')).legal.minimumAge, 14);
-  const ana = await profile(f, 'Ana');
-  const db = database(f);
-  t.after(() => db.close());
-  await db.execute({ sql: 'DELETE FROM consents WHERE profile = ?', args: [ana.id] });
-  assert.equal((await f.api('/profile', 'GET', undefined, ana.token)).legal.accepted, null);
-  await f.api('/profile/consent', 'POST', legal, ana.token, 204);
-  assert.equal((await f.api('/profile', 'GET', undefined, ana.token)).legal.accepted, termsVersion);
+  for (const page of ['aviso-legal', 'privacidad', 'terminos', 'cookies', 'borrar-cuenta']) {
+    assert.equal((await f.page('/legal/' + page + '.html')).status, 404);
+  }
+  for (const page of ['/', '/sitemap.xml']) {
+    const response = await f.page(page);
+    if (response.ok) assert.doesNotMatch(await response.text(), /legal\/|\[TITULAR\]/);
+  }
 });
 
 test('la exportación incluye los datos de la cuenta sin secretos', async t => {
   const f = await fixture(t);
   const ana = await f.api('/profile', 'POST', {
-    name: 'Ana', username: 'ana_export', email: 'export@example.test', password: 'contraseña de prueba', ...legal
+    name: 'Ana', username: 'ana_export', email: 'export@example.test', password: 'contraseña de prueba'
   });
   const bruno = await profile(f, 'Bruno');
   await acceptFriend(f, ana, bruno);
@@ -68,7 +52,8 @@ test('la exportación incluye los datos de la cuenta sin secretos', async t => {
   assert.equal(data.profile.id, ana.id);
   assert.equal(data.profile.username, 'ana_export');
   assert.equal(data.email, 'export@example.test');
-  assert.equal(data.consent.version, termsVersion);
+  assert.equal(data.consent, undefined);
+  assert.equal(data.profile.adultConfirmedAt, null);
   assert.deepEqual(data.friends.map(friend => friend.id), [bruno.id]);
   assert.equal(data.signedInDevices, 0);
   assert.ok(Number.isInteger(data.profile.created));
@@ -81,7 +66,7 @@ test('la exportación incluye los datos de la cuenta sin secretos', async t => {
 test('borrar la cuenta elimina todo lo asociado en todas las tablas y la saca de sus salas', async t => {
   const f = await fixture(t);
   const ana = await f.api('/profile', 'POST', {
-    name: 'Ana Borrable', username: 'ana_borra', email: 'borra@example.test', password: 'contraseña de prueba', ...legal
+    name: 'Ana Borrable', username: 'ana_borra', email: 'borra@example.test', password: 'contraseña de prueba'
   });
   const bruno = await profile(f, 'Bruno');
   const carla = await profile(f, 'Carla');
@@ -140,7 +125,7 @@ test('borrar la cuenta elimina todo lo asociado en todas las tablas y la saca de
 test('cerrar sesión en todos los dispositivos invalida cada token', async t => {
   const f = await fixture(t);
   const ana = await f.api('/profile', 'POST', {
-    name: 'Ana', email: 'todos@example.test', password: 'contraseña de prueba', ...legal
+    name: 'Ana', email: 'todos@example.test', password: 'contraseña de prueba'
   });
   const phone = await f.api('/profile/login', 'POST', { email: 'todos@example.test', password: 'contraseña de prueba' });
   await f.api('/profile/logout-all', 'POST', undefined, phone.token, 204);

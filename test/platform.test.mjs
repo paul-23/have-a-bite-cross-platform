@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { openStore } from '../platform/store.js';
-import { acceptFriend, action, fixture, legal, profile, remoteTestUrl, state } from './support/platform-fixture.mjs';
+import { acceptFriend, action, fixture, profile, remoteTestUrl, state } from './support/platform-fixture.mjs';
 
 test('un servidor conserva salas y datos privados de los juegos tras reiniciar', async t => {
   const f = await fixture(t);
@@ -199,7 +199,7 @@ test('el perfil con correo puede iniciar sesión, guardar foto y revocar un solo
   const f = await fixture(t);
   const email = 'ana-' + Date.now() + '@example.test';
   const a = await f.api('/profile', 'POST', {
-    name: 'Ana Martín', email: '  ' + email.toUpperCase() + ' ', password: 'passphrase de prueba', ...legal
+    name: 'Ana Martín', email: '  ' + email.toUpperCase() + ' ', password: 'passphrase de prueba'
   });
   assert.equal(a.avatar, 'initials');
   await f.api('/profile/login', 'POST', { email, password: 'incorrecta' }, undefined, 401);
@@ -249,11 +249,11 @@ test('la URL y el token de Turso deben configurarse juntos', async () => {
 
 test('usuario único, invitaciones persistentes, limpieza de avisos y cierre de sesión por dispositivo', async t => {
   const f = await fixture(t);
-  const a = await f.api('/profile', 'POST', { name: 'Alba', username: 'Alba_23', ...legal });
+  const a = await f.api('/profile', 'POST', { name: 'Alba', username: 'Alba_23' });
   assert.equal(a.username, 'alba_23');
-  const duplicate = await f.api('/profile', 'POST', { name: 'Otra Alba', username: 'ALBA_23', ...legal }, undefined, 400);
+  const duplicate = await f.api('/profile', 'POST', { name: 'Otra Alba', username: 'ALBA_23' }, undefined, 400);
   assert.match(duplicate.error, /ya está en uso/);
-  const b = await f.api('/profile', 'POST', { name: 'Bruno', username: 'bruno_23', ...legal });
+  const b = await f.api('/profile', 'POST', { name: 'Bruno', username: 'bruno_23' });
   assert.equal((await f.api('/friends/search?username=%40BRUNO_23', 'GET', undefined, a.token)).id, b.id);
   await acceptFriend(f, a, b, '@BRUNO_23');
   assert.equal((await f.api('/friends', 'GET', undefined, a.token))[0].username, 'bruno_23');
@@ -342,11 +342,11 @@ test('Google valida la devolución, pide nombre de usuario y permite recuperar e
   }
   const ticket = await googleFlow();
   assert.deepEqual(await f.api('/auth/google/complete', 'POST', { ticket }), { status: 'username', name: 'Usuario Google' });
-  const request = { ticket, username: 'g_test', name: 'Usuario Google', ...legal };
+  const request = { ticket, username: 'g_test', name: 'Usuario Google' };
   const signedIn = await f.api('/auth/google/complete', 'POST', request);
   assert.equal(signedIn.account.username, 'g_test');
   const googleEmail = 'google-account-test@example.test';
-  const registration = { name: 'Duplicado', email: googleEmail, password: 'minueva-pass12', ...legal };
+  const registration = { name: 'Duplicado', email: googleEmail, password: 'minueva-pass12' };
   const duplicate = await f.api('/profile', 'POST', registration, undefined, 400);
   assert.match(duplicate.error, /Entra con Google/);
   const googleProfile = await f.api('/profile', 'GET', undefined, signedIn.account.token);

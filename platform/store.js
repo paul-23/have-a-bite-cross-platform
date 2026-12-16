@@ -109,10 +109,6 @@ const schema = `
       expires INTEGER NOT NULL, callback INTEGER NOT NULL DEFAULT 0, subject TEXT, name TEXT, email TEXT,
       refresh_token TEXT, error TEXT
     );
-    CREATE TABLE IF NOT EXISTS consents (
-      profile TEXT PRIMARY KEY REFERENCES profiles(id), terms_version TEXT NOT NULL,
-      minimum_age INTEGER NOT NULL, accepted INTEGER NOT NULL, adult INTEGER
-    );
 `;
 
 export function usernameOf(value) {
@@ -194,7 +190,8 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
     // Columnas añadidas después de la primera versión. ALTER TABLE es idempotente gracias a la comprobación previa.
     for (const [table, column, type] of [
       ['google_accounts', 'email', 'TEXT'], ['google_flows', 'email', 'TEXT'],
-      ['profiles', 'created', 'INTEGER'], ['profiles', 'last_seen', 'INTEGER'], ['profiles', 'suspended', 'INTEGER']
+      ['profiles', 'created', 'INTEGER'], ['profiles', 'last_seen', 'INTEGER'], ['profiles', 'suspended', 'INTEGER'],
+      ['profiles', 'adult_confirmed', 'INTEGER']
     ]) {
       const hasColumn = async () => (await all('PRAGMA table_info(' + table + ')')).some(item => item.name === column);
       if (!await hasColumn()) {
@@ -226,10 +223,6 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
     notice.type, notice.text, notice.game, notice.room, notice.created);
   const inviteByRoom = (game, room) => sql("DELETE FROM notifications WHERE type = 'invite' AND game = ? AND room = ? RETURNING id, profile", game, room);
   const credentialsInsert = 'INSERT INTO profile_credentials VALUES (?, ?, ?)';
-  const consentUpsert = `INSERT INTO consents (profile, terms_version, minimum_age, accepted) VALUES (?, ?, ?, ?)
-    ON CONFLICT(profile) DO UPDATE SET terms_version = excluded.terms_version,
-      minimum_age = excluded.minimum_age, accepted = excluded.accepted`;
-
   const friendCode = value => String(value || '').trim();
   function findFriend(value) {
     const code = friendCode(value);
@@ -403,7 +396,7 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
       if (!ids.length) return [];
       return all(profileSelect + ' WHERE p.id IN (' + ids.map(() => '?').join(',') + ')', ...ids);
     },
-    async saveProfile(id, { name, avatar = 'initials', username }, credentials, google, consent, linked = () => []) {
+    async saveProfile(id, { name, avatar = 'initials', username }, credentials, google, linked = () => []) {
       name = typeof name === 'string' ? name.trim() : '';
       if (!name || name.length > 36 || !avatars.includes(avatar)) throw Error('Escribe un nombre de hasta 36 caracteres.');
       requireCleanName(name);
@@ -415,10 +408,6 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
         ? sql('UPDATE profiles SET name = ?, avatar = ? WHERE id = ?', name, avatar, id)
         : sql('INSERT INTO profiles (id, secret, name, avatar, created, last_seen) VALUES (?, ?, ?, ?, ?, ?)',
           id, hash(token), name, avatar, Date.now(), Date.now())];
-      if (!existing) {
-        if (!consent) throw Error('Acepta los Términos y la Política de privacidad para continuar.');
-        statements.push(sql(consentUpsert, id, consent.version, consent.minimumAge, Date.now()));
-      }
       if (username) statements.push(sql(`INSERT INTO profile_handles VALUES (?, ?)
         ON CONFLICT(profile) DO UPDATE SET username = excluded.username`, id, username));
       if (credentials) statements.push(sql(credentialsInsert, id, credentials.email, credentials.password));
@@ -720,12 +709,8 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
       sql("DELETE FROM reports WHERE status <> 'open' AND resolved < ?", now - 365 * day)
     ]),
 
-    consent: id => get('SELECT terms_version AS version, minimum_age AS minimumAge, accepted, adult FROM consents WHERE profile = ?', id),
-    saveConsent: (id, consent) => exec(consentUpsert, id, consent.version, consent.minimumAge, Date.now()),
-    async confirmAdult(id) {
-      const result = await exec('UPDATE consents SET adult = ? WHERE profile = ?', Date.now(), id);
-      if (!result.rowsAffected) throw Error('Acepta los Términos y la Política de privacidad para continuar.');
-    },
+    adultConfirmed: async id => !!(await get('SELECT adult_confirmed FROM profiles WHERE id = ?', id))?.adult_confirmed,
+    confirmAdult: id => exec('UPDATE profiles SET adult_confirmed = ? WHERE id = ?', Date.now(), id),
 
     // Cierra la sesión en todos los dispositivos: invalida los tokens de dispositivo y el token original.
     revokeAllDevices: id => batch([
@@ -767,7 +752,6 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
         sql('DELETE FROM apple_accounts WHERE profile = ?', id),
         sql('DELETE FROM profile_credentials WHERE profile = ?', id),
         sql('DELETE FROM profile_handles WHERE profile = ?', id),
-        sql('DELETE FROM consents WHERE profile = ?', id),
         sql('DELETE FROM blocks WHERE profile = ?1 OR blocked = ?1', id),
         // Los reportes que envió se conservan sin autor; los que la señalaban contienen sus datos y se borran.
         sql('UPDATE reports SET reporter = NULL WHERE reporter = ?', id),
@@ -846,10 +830,9 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
 
     // Copia de los datos de la cuenta (derecho de acceso y portabilidad). Sin hashes ni tokens.
     async exportProfile(id) {
-      const [profile, dates, consent, credentials, google, friends, sent, received, stats, notices, subscriptions, tournaments, photo, devices] = await Promise.all([
+      const [profile, dates, credentials, google, friends, sent, received, stats, notices, subscriptions, tournaments, photo, devices] = await Promise.all([
         get(profileWhere, id),
-        get('SELECT created, last_seen AS lastSeen FROM profiles WHERE id = ?', id),
-        get('SELECT terms_version AS version, minimum_age AS minimumAge, accepted, adult FROM consents WHERE profile = ?', id),
+        get('SELECT created, last_seen AS lastSeen, adult_confirmed AS adultConfirmedAt FROM profiles WHERE id = ?', id),
         get('SELECT email FROM profile_credentials WHERE profile = ?', id),
         get('SELECT email FROM google_accounts WHERE profile = ?', id),
         all(profileSelect + ' JOIN friends fr ON fr.friend = p.id WHERE fr.profile = ? ORDER BY p.name COLLATE NOCASE', id),
@@ -873,8 +856,8 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
       if (!profile) throw Error('La cuenta ya no existe.');
       return {
         exportedAt: new Date().toISOString(),
-        profile: { ...profile, created: dates?.created ?? null, lastSeen: dates?.lastSeen ?? null },
-        consent: consent ?? null,
+        profile: { ...profile, created: dates?.created ?? null, lastSeen: dates?.lastSeen ?? null,
+          adultConfirmedAt: dates?.adultConfirmedAt ?? null },
         email: credentials?.email ?? null,
         google: google ? { linked: true, email: google.email ?? null } : { linked: false },
         apple: apple ? { linked: true, email: apple.email ?? null } : { linked: false },

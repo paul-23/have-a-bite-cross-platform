@@ -33,16 +33,6 @@ const serverWaking = document.getElementById('server-waking');
 addEventListener('hab-waking', () => { serverWaking.hidden = false; });
 addEventListener('hab-awake', () => { serverWaking.hidden = true; });
 
-// En las apps, las páginas legales se abren en el navegador integrado para no perder el lobby.
-for (const link of document.querySelectorAll('a[data-legal]')) {
-  link.addEventListener('click', event => {
-    if (!mobile.isNative) return;
-    event.preventDefault();
-    const origin = window.HAB_SERVER_ORIGIN || window.HAB_INVITE_ORIGIN || location.origin;
-    void mobile.open(new URL(link.getAttribute('href'), origin + '/').href);
-  });
-}
-
 // Decisión D-2: en las apps se puede ocultar el contenido +18 (window.HAB_APP_ADULT_CONTENT = false).
 if (mobile.adultAllowed?.() === false) document.querySelector('article.game.frases')?.remove();
 
@@ -196,73 +186,6 @@ if (client) {
     type: 'password', maxLength: 128, autocomplete: creating ? 'new-password' : 'current-password', minLength: creating ? 10 : undefined
   });
 
-  // Legal y consentimiento (AUDITORIA.md L-10, L-11 y L-42).
-  let legalSettings = { termsVersion: null, minimumAge: 16 };
-  void setup.then(config => { if (config?.legal) legalSettings = config.legal; });
-  const legalPages = {
-    notice: ['/legal/aviso-legal.html', tr('Aviso legal')],
-    privacy: ['/legal/privacidad.html', tr('Política de privacidad')],
-    terms: ['/legal/terminos.html', tr('Términos y condiciones')],
-    cookies: ['/legal/cookies.html', tr('Política de cookies')],
-    deletion: ['/legal/borrar-cuenta.html', tr('Borrar la cuenta')]
-  };
-  function legalLink(page, text = legalPages[page][1]) {
-    const link = element('a', text, 'legal-link');
-    link.href = new URL(legalPages[page][0], client.endpoint).href;
-    link.target = '_blank';
-    link.rel = 'noopener';
-    link.addEventListener('click', event => {
-      if (!mobile.isNative) return;
-      event.preventDefault();
-      void mobile.open(link.href);
-    });
-    return link;
-  }
-  function checkboxRow(name, ...content) {
-    const label = element('label', undefined, 'consent-row');
-    const input = element('input');
-    input.type = 'checkbox';
-    input.name = name;
-    input.required = true;
-    const text = element('span');
-    text.append(...content);
-    label.append(input, text);
-    return label;
-  }
-  const consentFields = () => [
-    checkboxRow('age', tr('Confirmo que tengo al menos %s años.').replace('%s', legalSettings.minimumAge)),
-    checkboxRow('terms', tr('He leído y acepto los '), legalLink('terms'), tr(' y la '), legalLink('privacy'), '.')
-  ];
-  function withConsent({ age, terms, ...data }) {
-    if (!legalSettings.termsVersion) throw Error(tr('No se pudo conectar con Have a Bite.'));
-    return { ...data, acceptTerms: terms ? legalSettings.termsVersion : undefined, ageConfirmed: age === 'on' };
-  }
-  let consentPrompted = false;
-  function promptConsent() {
-    if (consentPrompted || document.querySelector('.consent-dialog')) return;
-    consentPrompted = true;
-    const prompt = element('dialog', undefined, 'hab-platform-dialog consent-dialog');
-    prompt.setAttribute('aria-labelledby', 'consent-title');
-    const heading = element('h2', tr('Hemos actualizado nuestras condiciones'));
-    heading.id = 'consent-title';
-    const later = element('button', tr('Ahora no'), 'account-text-button');
-    later.type = 'button';
-    later.onclick = () => prompt.close();
-    const note = element('p', undefined, 'consent-error');
-    note.setAttribute('role', 'status');
-    const accept = form(tr('Aceptar y continuar'), consentFields(), async data => {
-      try {
-        await client.api('/profile/consent', 'POST', withConsent(data));
-        prompt.close();
-      } catch (error) { note.textContent = error.message; }
-    });
-    prompt.append(heading, element('p', tr('Para seguir usando tu cuenta, revisa y acepta los Términos y la Política de privacidad vigentes.')),
-      accept, note, later);
-    prompt.addEventListener('close', () => prompt.remove(), { once: true });
-    document.body.append(prompt);
-    try { prompt.showModal(); } catch { prompt.setAttribute('open', ''); }
-  }
-
   function showRecovery() {
     const local = mobile.savedRooms();
     const keys = new Set(local.map(room => room.game + ':' + room.code));
@@ -305,9 +228,8 @@ if (client) {
     const profile = await client.api('/profile');
     if (account?.token !== token) return null;
     accountRooms = profile.rooms.filter(room => Object.hasOwn(games, room.game));
-    const { rooms, stats, legal, ...summary } = profile;
+    const { rooms, stats, adultConfirmed, ...summary } = profile;
     remember(summary);
-    if (legal && legal.accepted !== legal.current) promptConsent();
     return profile;
   }
   async function loadInbox() {
@@ -415,8 +337,8 @@ if (client) {
           else {
             const registration = element('div', undefined, 'profile-google-registration');
             registration.append(element('h3', tr('Elige tu nombre de usuario')), form(tr('Terminar registro'),
-              [nameField(result.name || ''), handleField(''), ...consentFields()], async data => {
-                const complete = await client.api('/auth/' + provider + '/complete', 'POST', { ...withConsent(data), ticket: flow.ticket });
+              [nameField(result.name || ''), handleField('')], async data => {
+                const complete = await client.api('/auth/' + provider + '/complete', 'POST', { ...data, ticket: flow.ticket });
                 await entered(complete.account);
               }));
             const accessPane = parent.closest('.account-view');
@@ -452,10 +374,10 @@ if (client) {
       login: [tr('Tu sitio en la mesa'), tr('Entra para recuperar tus partidas y amigos.'),
         () => form(tr('Iniciar sesión'), [emailField(), passwordField()], data => enteredFrom('/profile/login', data))],
       register: [tr('Crea tu cuenta'), tr('Elige cómo te encontrarán tus amigos.'),
-        () => form(tr('Crear cuenta'), [nameField(''), handleField(''), emailField(), passwordField(true), ...consentFields()],
-          data => enteredFrom('/profile', withConsent(data)))],
+        () => form(tr('Crear cuenta'), [nameField(''), handleField(''), emailField(), passwordField(true)],
+          data => enteredFrom('/profile', data))],
       local: [tr('Crea tu perfil'), tr('Podrás vincular un correo más adelante.'),
-        () => form(tr('Crear perfil'), [nameField(''), handleField(''), ...consentFields()], data => enteredFrom('/profile', withConsent(data)))],
+        () => form(tr('Crear perfil'), [nameField(''), handleField('')], data => enteredFrom('/profile', data))],
       link: [tr('Vincula tu perfil'), tr('Introduce el código que generaste en tu otro dispositivo.'),
         () => form(tr('Vincular perfil'), [field(tr('Código de vinculación'), 'code', { maxLength: 32 })], data => enteredFrom('/profile/claim', data))]
     };
@@ -677,9 +599,7 @@ if (client) {
     });
     removal.classList.add('profile-delete-form');
     removal.querySelector('.profile-primary').classList.add('profile-danger');
-    section.append(details(tr('Eliminar cuenta'), removal), element('p', undefined, 'legal-links'));
-    const links = section.lastChild;
-    links.append(legalLink('privacy'), ' · ', legalLink('terms'), ' · ', legalLink('cookies'), ' · ', legalLink('notice'));
+    section.append(details(tr('Eliminar cuenta'), removal));
     parent.append(section);
   }
 
@@ -875,9 +795,6 @@ if (client) {
       }));
     }
     parent.append(actions);
-    const legal = element('p', undefined, 'legal-links');
-    legal.append(legalLink('privacy'), ' · ', legalLink('terms'), ' · ', legalLink('cookies'), ' · ', legalLink('notice'), ' · ', legalLink('deletion'));
-    parent.append(element('h3', tr('Información legal')), legal);
   }
 
   const noticeTime = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: 'medium', timeStyle: 'short' });

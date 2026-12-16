@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import sharp from 'sharp';
 import { maskFields, maskText, offensive, offensiveCode, requireCleanName } from '../platform/moderation.js';
-import { acceptFriend, action, fixture, legal, profile, state } from './support/platform-fixture.mjs';
+import { acceptFriend, action, fixture, profile, state } from './support/platform-fixture.mjs';
 
 test('el filtro detecta insultos y odio sin bloquear palabras inocentes', () => {
   for (const clean of ['Ana', 'Computadora', 'Pollastre de pagès', 'Disputa final', 'Marta_23', 'Escúter']) {
@@ -27,8 +27,8 @@ test('el filtro detecta insultos y odio sin bloquear palabras inocentes', () => 
 
 test('los nombres ofensivos se rechazan en perfiles, @usuarios y apodos de sala', async t => {
   const f = await fixture(t);
-  await f.api('/profile', 'POST', { name: 'Gilipollas', ...legal }, undefined, 400);
-  await f.api('/profile', 'POST', { name: 'Ana', username: 'puto_amo', ...legal }, undefined, 400);
+  await f.api('/profile', 'POST', { name: 'Gilipollas' }, undefined, 400);
+  await f.api('/profile', 'POST', { name: 'Ana', username: 'puto_amo' }, undefined, 400);
   const ana = await profile(f, 'Ana');
   await f.api('/profile', 'POST', { name: 'Ana la zorra' }, ana.token, 400);
   const socket = await f.peer('organos', ana);
@@ -101,7 +101,7 @@ test('los reportes llegan a moderación y permiten actuar sobre la cuenta', asyn
   const admin = await profile(f, 'Moderación');
   // El primer perfil se crea antes de conocer su id; se reinicia el servidor con él como administrador.
   const offender = await f.api('/profile', 'POST', {
-    name: 'Molesto', email: 'molesto@example.test', password: 'contraseña de prueba', ...legal
+    name: 'Molesto', email: 'molesto@example.test', password: 'contraseña de prueba'
   });
   const victim = await profile(f, 'Víctima');
   const image = await sharp({ create: { width: 80, height: 80, channels: 3, background: '#aa4444' } }).png().toBuffer();

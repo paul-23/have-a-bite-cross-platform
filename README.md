@@ -91,18 +91,11 @@ Have a Bite comparte juegos, salas y perfiles entre sus clientes web, Android e 
 
 Se necesita conexión a internet para jugar online. Las versiones móviles forman parte del proyecto; aquí no se anuncian descargas de tiendas que no estén verificadas. El acceso con Google requiere que el servicio esté configurado.
 
-## Puesta en marcha
-
-- `npm ci`, `npm run build` y `npm start` (Node 22.13 o superior). `npm test` ejecuta todas las pruebas.
-- Variables de entorno documentadas en [`.env.example`](.env.example). En Render: una sola instancia y `HAB_TRUST_PROXY=1`.
-- Antes de publicar en las tiendas: [`AUDITORIA.md`](AUDITORIA.md) (estado de la revisión de lanzamiento) y [`CHECKLIST_TIENDAS.md`](CHECKLIST_TIENDAS.md) (pasos manuales).
-- Licencias de las dependencias y recursos: [`LICENCIAS_TERCEROS.md`](LICENCIAS_TERCEROS.md).
-
 ## Hagamos que la próxima ronda sea mejor
 
 ¿Tienes una idea para un juego, una mejora o has encontrado un error? [Cuéntanoslo en GitHub](https://github.com/paul-23/have-a-bite-cross-platform/issues).
 
-Los juegos de Have a Bite tienen nombres, textos e ilustraciones propios y no están afiliados a ningún editor de juegos de mesa. Información legal: [aviso legal](https://have-a-bite-cross-platform.onrender.com/legal/aviso-legal.html), [privacidad](https://have-a-bite-cross-platform.onrender.com/legal/privacidad.html) y [términos](https://have-a-bite-cross-platform.onrender.com/legal/terminos.html).
+Have a Bite incluye juegos originales y adaptaciones independientes. Los nombres y marcas de terceros pertenecen a sus respectivos titulares. Las ilustraciones de este README están inspiradas en el lobby y no son imágenes oficiales de juegos comerciales.
 
 ---
 

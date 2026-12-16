@@ -1,7 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { emailAddress } from './credentials.js';
 import { usernameOf } from './store.js';
-import { requireConsent } from './legal.js';
 
 const secret = () => randomBytes(32).toString('base64url');
 const validSecret = value => typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value);
@@ -65,7 +64,7 @@ export function createGoogleAuth(store, {
       await store.finishGoogleCallback(query.state, outcome);
       return !outcome.error;
     },
-    async complete({ ticket, username, name, acceptTerms, ageConfirmed } = {}, profile) {
+    async complete({ ticket, username, name } = {}, profile) {
       if (!validSecret(ticket)) throw Error('Solicitud de Google no válida.');
       const flow = await store.googleFlow(ticket);
       if (!flow || flow.profile !== (profile ?? null)) throw Error('La solicitud de Google ya se ha usado o ha caducado.');
@@ -90,9 +89,8 @@ export function createGoogleAuth(store, {
         return { status: 'signed-in', account: { ...account, google: true } };
       }
       if (username === undefined) return { status: 'username', name: flow.name };
-      const consent = requireConsent({ acceptTerms, ageConfirmed });
       const account = await store.saveProfile(null, { name, username: usernameOf(username) }, undefined,
-        { subject: flow.subject, email: flow.email, ticket }, consent);
+        { subject: flow.subject, email: flow.email, ticket });
       return { status: 'signed-in', account: { ...account, google: true } };
     }
   };

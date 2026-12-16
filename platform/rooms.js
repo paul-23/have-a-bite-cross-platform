@@ -251,7 +251,7 @@ export async function mountRooms(io, store, notify, {
         Promise.resolve(store.authenticate(socket.handshake.auth.profileToken)).then(async profile => {
           socket.data.profile = profile;
           // Mayoría de edad declarada en este dispositivo o guardada en la cuenta.
-          socket.data.adult = socket.handshake.auth.adult === true || !!(profile && (await store.consent(profile.id))?.adult);
+          socket.data.adult = socket.handshake.auth.adult === true || !!profile && await store.adultConfirmed(profile.id);
           socket.data.app = ['ios', 'android'].includes(socket.handshake.auth.platform);
           next();
         }, () => next(Error('No se pudo consultar el perfil. Inténtalo de nuevo.')));

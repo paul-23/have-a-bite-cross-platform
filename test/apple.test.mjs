@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, sign, verify } from 'node:crypto';
-import { fixture, legal, profile } from './support/platform-fixture.mjs';
+import { fixture, profile } from './support/platform-fixture.mjs';
 
 const serviceId = 'com.haveabite.web';
 const b64 = value => Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -68,13 +68,12 @@ test('Sign in with Apple crea la cuenta, vuelve a entrar, vincula y revoca el ac
   assert.equal((await first.callback()).status, 200);
   assert.equal((await first.callback()).status, 400, 'el callback es de un solo uso');
   assert.deepEqual(await f.api('/auth/apple/complete', 'POST', { ticket: first.ticket }), { status: 'username', name: 'Ana Apple' });
-  await f.api('/auth/apple/complete', 'POST', { ticket: first.ticket, username: 'ana_apple', name: 'Ana' }, undefined, 400);
-  const created = await f.api('/auth/apple/complete', 'POST', { ticket: first.ticket, username: 'ana_apple', name: 'Ana', ...legal });
+  const created = await f.api('/auth/apple/complete', 'POST', { ticket: first.ticket, username: 'ana_apple', name: 'Ana' });
   assert.equal(created.status, 'signed-in');
   const view = await f.api('/profile', 'GET', undefined, created.account.token);
   assert.equal(view.apple, true);
   assert.equal(view.appleEmail, 'ana@privaterelay.appleid.com');
-  assert.equal(view.legal.accepted, legal.acceptTerms);
+  assert.equal(view.legal, undefined);
 
   const again = await appleFlow(f, apple);
   await again.callback();

@@ -6,10 +6,6 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { once } from 'node:events';
 import { io as connect } from 'socket.io-client';
 import { createPlatform } from '../../platform/server.js';
-import { termsVersion } from '../../platform/legal.js';
-
-// Datos de aceptación que envía cualquier alta nueva desde la app.
-export const legal = { acceptTerms: termsVersion, ageConfirmed: true };
 
 export const remoteTestUrl = process.env.HAB_TEST_LIBSQL_HTTP;
 if (remoteTestUrl && !/^http:\/\/127\.0\.0\.1:\d+\/?$/.test(remoteTestUrl)) {
@@ -87,7 +83,7 @@ export async function state(socket, check) {
   }
   assert.fail('No llegó el estado esperado para ' + socket.nsp);
 }
-export const profile = (f, name, avatar = '🍋') => f.api('/profile', 'POST', { name, avatar, ...legal });
+export const profile = (f, name, avatar = '🍋') => f.api('/profile', 'POST', { name, avatar });
 
 export async function acceptFriend(f, sender, recipient, code = recipient.id) {
   await f.api('/friends', 'POST', { code }, sender.token, 204);

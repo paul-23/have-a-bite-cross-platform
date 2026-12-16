@@ -1,13 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
+import { existsSync } from 'node:fs';
 import { commonPassword, createLoginGuard } from '../platform/limits.js';
-import { action, fixture, legal, profile, state } from './support/platform-fixture.mjs';
+import { action, fixture, profile, state } from './support/platform-fixture.mjs';
 
 test('las páginas y la API envían cabeceras de seguridad', async t => {
   const f = await fixture(t);
-  for (const path of ['/', '/api/config', '/legal/privacidad.html']) {
+  const paths = ['/health', '/api/config', '/frases/categories'];
+  if (existsSync(new URL('../www/index.html', import.meta.url))) paths.push('/', '/michi-club/');
+  for (const path of paths) {
     const response = await f.page(path);
+    assert.equal(response.status, 200, path);
     const csp = response.headers.get('content-security-policy');
     assert.match(csp, /default-src 'self'/, path);
     assert.match(csp, /script-src 'self'(;|$)/, path);
@@ -30,7 +34,7 @@ test('los inicios de sesión fallidos con un mismo correo esperan cada vez más'
   assert.equal(guard.lockedFor('a@example.test'), 0);
 
   const f = await fixture(t);
-  await f.api('/profile', 'POST', { name: 'Ana', email: 'bloqueo@example.test', password: 'contraseña de prueba', ...legal });
+  await f.api('/profile', 'POST', { name: 'Ana', email: 'bloqueo@example.test', password: 'contraseña de prueba' });
   for (let i = 0; i < 5; i++) {
     await f.api('/profile/login', 'POST', { email: 'bloqueo@example.test', password: 'incorrecta-' + i }, undefined, 401);
   }
@@ -44,7 +48,7 @@ test('se rechazan contraseñas demasiado comunes', async t => {
   assert.equal(commonPassword('martagarcia2024', 'martagarcia@example.test'), true);
   assert.equal(commonPassword('una frase larga de verdad'), false);
   const f = await fixture(t);
-  const weak = await f.api('/profile', 'POST', { name: 'Ana', email: 'debil@example.test', password: 'qwertyuiop', ...legal }, undefined, 400);
+  const weak = await f.api('/profile', 'POST', { name: 'Ana', email: 'debil@example.test', password: 'qwertyuiop' }, undefined, 400);
   assert.match(weak.error, /demasiado fácil/);
 });
 

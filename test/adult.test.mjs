@@ -8,9 +8,9 @@ test('el juego +18 exige confirmar la mayoría de edad y la confirmación de la 
   const minor = await f.peer('frases', ana, undefined, undefined, { adult: false });
   const denied = await action(minor, 'createRoom', { name: 'Ana' }, false);
   assert.match(denied.error, /mayores de 18/);
-  assert.equal((await f.api('/profile', 'GET', undefined, ana.token)).legal.adult, false);
+  assert.equal((await f.api('/profile', 'GET', undefined, ana.token)).adultConfirmed, false);
   await f.api('/profile/adult', 'POST', undefined, ana.token, 204);
-  assert.equal((await f.api('/profile', 'GET', undefined, ana.token)).legal.adult, true);
+  assert.equal((await f.api('/profile', 'GET', undefined, ana.token)).adultConfirmed, true);
   // Otro dispositivo de la misma cuenta ya no necesita declararlo.
   const other = await f.peer('frases', ana, undefined, undefined, { adult: false });
   await action(other, 'createRoom', { name: 'Ana' });

@@ -1,5 +1,7 @@
 # Auditoría de lanzamiento de Have a Bite
 
+> **Pendiente de revisión.** Esta guía se refiere a la propuesta de lanzamiento. La versión integrada en `master` omite las páginas legales, la edad mínima de registro y la aceptación de condiciones. Los borradores y sus comprobaciones se conservan en [la rama de revisión](https://github.com/paul-23/have-a-bite-cross-platform/tree/25d63fd40466bb6804fd0a6aaa4158912afe658b/src/legal). La confirmación para juegos de mayores de edad sigue activa.
+
 **Fecha:** 14 de diciembre de 2026 · **Rama:** `revision-lanzamiento` · **Commit auditado:** `4cef448` (master)
 
 Este documento recoge lo que he encontrado al revisar el repositorio antes de publicar Have a Bite en la web, Google Play y App Store, con anuncios y para el público de España y la UE. En esta fase no he cambiado nada del código: solo he leído, ejecutado los tests y hecho pruebas en local.
