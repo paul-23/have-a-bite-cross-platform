@@ -3,7 +3,7 @@ import { tr } from '../mobile-utils.js';
 import { strokeFeedback, trackSwitchStroke, usesSystemSwitch } from '../web-haptics.js';
 import { node, figure } from '../table/elements.js';
 import { cats, silhouette, portrait } from './cats.js';
-import { stampPaw, eraseCross, sparkle, collectCat, waveDelay, crownHeading, celebrate } from './effects.js';
+import { stampPaw, eraseCross, sparkle, collectCat, sweepDelay, waveDelay, crownHeading, celebrate } from './effects.js';
 
 const cross = '<g stroke="currentColor" stroke-width="10" stroke-linecap="round"><path d="M37 37 83 83"/><path d="M83 37 37 83"/></g>';
 const heart = '<path d="M60 106 18 65C-13 30 33-5 60 27C87-5 133 30 102 65Z" fill="currentColor"/>';
@@ -118,6 +118,10 @@ export function makeBoard(initial, send, storage, feedback) {
   // A new interaction always supersedes the tail of the previous stroke.
   root.addEventListener('pointerdown', () => ticks?.cancel(), true);
   root.addEventListener('keydown', () => ticks?.cancel(), true);
+  // The same ink is used for up to 196 squares on a daily board.
+  const ink = figure(cross);
+  const labels = { found: tr('Encontrado'), answer: tr('Solución'), miss: tr('Fallo'), cross: tr('Marcada'),
+    excluded: tr('Descartada'), empty: tr('Sin marcar') };
   const controls = [];
   const cells = regions.map((zone, i) => {
     const b = node(switches ? 'label' : 'button', undefined, 'mc-tile');
@@ -287,7 +291,12 @@ export function makeBoard(initial, send, storage, feedback) {
     const steps = reentry ? 1 : Math.max(Math.abs(x-fromX), Math.abs(y-fromY));
     for (let j = 1; j <= steps; j++) {
       const cell = Math.round(fromX + (x-fromX)*j/steps) + n * Math.round(fromY + (y-fromY)*j/steps);
-      if (mark(cell, pointer.erase, e.isTrusted && j === steps)) changes++;
+      if (mark(cell, pointer.erase, e.isTrusted && j === steps)) {
+        changes++;
+        if (steps > 1 && !reduced.matches) {
+          cells[cell].style.setProperty('--sweep', sweepDelay(j, steps) + 'ms');
+        }
+      }
     }
     pointer.last = i;
     return changes;
@@ -361,11 +370,8 @@ export function makeBoard(initial, send, storage, feedback) {
   grid.addEventListener('animationend', event => {
     if (event.animationName === 'mc-stroke' || event.animationName === 'mc-tick') {
       event.target.classList.remove(event.animationName);
+      if (event.animationName === 'mc-stroke') event.target.style.removeProperty('--sweep');
     }
-    if (event.animationName !== 'mc-hint') return;
-    const tile = event.target.closest('.mc-wave');
-    tile?.classList.remove('mc-wave');
-    tile?.style.removeProperty('--wave');
   });
 
   function paintCell(i, origins) {
@@ -386,29 +392,31 @@ export function makeBoard(initial, send, storage, feedback) {
     if (previous === kind) return;
     const mark = b.lastElementChild;
     const reveal = origins?.length > 0 && !reduced.matches;
+    // Keep the drawing style until the mark changes. Removing the short
+    // press effect must not restart the ink animation underneath.
+    mark.classList.toggle('mc-swept', kind === 'cross' && !!pointer?.drag);
     if (kind === 'excluded' && reveal) {
-      b.style.setProperty('--wave', waveDelay(origins, i, n) + 'ms');
+      mark.style.animationDelay = waveDelay(origins, i, n) + 'ms';
       b.classList.add('mc-wave');
     } else if (previous === 'excluded') {
       b.classList.remove('mc-wave');
-      b.style.removeProperty('--wave');
+      mark.style.removeProperty('animation-delay');
     }
     if (previous === 'cross' && !reduced.matches && (kind === 'empty' || kind === 'excluded')) {
       eraseCross(b, mark.firstElementChild);
     }
     b.dataset.kind = kind;
-    const labels = { found: tr('Encontrado'), answer: tr('Solución'), miss: tr('Fallo'), cross: tr('Marcada'),
-      excluded: tr('Descartada'), empty: tr('Sin marcar') };
     controls[i].setAttribute('aria-label', String.fromCharCode(65 + i%n) + (1 + Math.floor(i/n)) + ' · ' + cats[id][0] + ' · ' + labels[kind]);
     if (kind === 'found' || kind === 'answer') {
       const cat = figure(portrait(id));
+      if (kind === 'found') mark.style.setProperty('--sway', -(id * 1.37) + 's');
       if (kind === 'found' && reveal) {
         b.classList.add('mc-land');
         sparkle(b);
       }
       cat.setAttribute('viewBox', '0 0 100 100');
       mark.replaceChildren(cat);
-    } else if (kind === 'miss' || kind === 'cross' || kind === 'excluded') mark.replaceChildren(figure(cross));
+    } else if (kind === 'miss' || kind === 'cross' || kind === 'excluded') mark.replaceChildren(ink.cloneNode(true));
     else mark.replaceChildren();
   }
   function paint(origins) {
@@ -424,7 +432,8 @@ export function makeBoard(initial, send, storage, feedback) {
         if (solved && origins?.length && !reduced.matches) card.classList.add('mc-shine');
       }
       card.classList.toggle('missed', !solved && !!s.solution);
-      card.setAttribute('aria-pressed', String(focus === zone));
+      const pressed = String(focus === zone);
+      if (card.getAttribute('aria-pressed') !== pressed) card.setAttribute('aria-pressed', pressed);
     });
     updateTools();
   }
@@ -435,6 +444,13 @@ export function makeBoard(initial, send, storage, feedback) {
   }
   function update(next) {
     const gained = next.found.length > s.found.length, missed = next.misses.length > s.misses.length;
+    // While playing, both lists are append-only for this round. Other
+    // players' turns only affect the roster and clock outside the grid.
+    if (next !== initial && next.phase === 'play' && s.phase === 'play' &&
+        next.found.length === s.found.length && next.misses.length === s.misses.length && next.hint === s.hint) {
+      s = next;
+      return;
+    }
     // The server appends confirmed cats, including those revealed by a hint.
     // Other players' moves and restored boards must not replay the effects.
     const starter = next === initial && next.phase === 'play' && saved?.stamp !== stamp &&
@@ -454,7 +470,7 @@ export function makeBoard(initial, send, storage, feedback) {
     progress.textContent = s.found.length + ' / ' + n + tr(' gatos');
     hearts.forEach((heart, i) => heart.classList.toggle('lost', i >= 3 - s.misses.length));
     if (gained && !reduced.matches) {
-      progress.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.14)', color: '#ffcb91' },
+      progress.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.14)' },
         { transform: 'scale(1)' }], 360);
       if (s.found.length === n) {
         for (const i of s.found) cells[i].style.setProperty('--step', waveDelay(origins, i, n) + 'ms');
@@ -473,7 +489,7 @@ export function makeBoard(initial, send, storage, feedback) {
     }
     describe();
     paint(origins);
-    if (gained && !reduced.matches && !zoomed) {
+    if (gained && !reduced.matches && !zoomed && !(won && s.solo?.mode === 'level')) {
       const cell = origins.at(-1);
       collectCat(root, cells[cell], cards[regions[cell]]);
     }

@@ -120,6 +120,7 @@ socket.on('disconnect', reason => {
 function roster(s) {
   const lobby = s.phase === 'lobby';
   $('players').hidden = !lobby && s.rounds === 1;
+  if ($('players').hidden) return;
   $('players').replaceChildren(...s.players.map(p => {
     const item = node('li');
     const text = node('div');
@@ -223,7 +224,8 @@ function updateClock(s) {
   const tick = () => {
     const seconds = Math.max(0, Math.ceil((end - performance.now()) / 1000));
     board.clock.classList.toggle('rush', seconds <= 15);
-    board.clock.textContent = Math.floor(seconds/60) + ':' + String(seconds % 60).padStart(2, '0');
+    const time = Math.floor(seconds/60) + ':' + String(seconds % 60).padStart(2, '0');
+    if (board.clock.textContent !== time) board.clock.textContent = time;
   };
   tick();
   countdown = setInterval(tick, 200);
@@ -248,8 +250,10 @@ socket.on('state', s => {
   roomCode.textContent = single ? '' : s.code;
   soloLabel.hidden = !single;
   if (single) {
-    soloLabel.replaceChildren(node('strong', soloTitle(mode) + ' · ' + s.n + '×' + s.n));
-    if (mode.attempt) soloLabel.append(node('small', tr('Intento') + ' ' + mode.attempt));
+    if (fresh || !soloLabel.childElementCount) {
+      soloLabel.replaceChildren(node('strong', soloTitle(mode) + ' · ' + s.n + '×' + s.n));
+      if (mode.attempt) soloLabel.append(node('small', tr('Intento') + ' ' + mode.attempt));
+    }
     if (session && !session.solo) {
       session.solo = mode;
       mobile.saveRoom(session);

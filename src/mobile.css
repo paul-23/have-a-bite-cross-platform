@@ -289,3 +289,6 @@ body .hab-room-toolbar [data-room-action=leave]{opacity:.85}
    molestar en los juegos rápidos, y en iOS los campos usan 16 px para que Safari no haga zoom al escribir. */
 html{touch-action:manipulation}
 @supports (-webkit-touch-callout:none){input,select,textarea{font-size:max(16px,1em)}}
+/* Reserve the outer gutter for back navigation without covering the first column. */
+body[data-screen=michi-club]:has(.mc-live:not([hidden])) .hab-edge,
+body:has(> .hab-game-frame[src*="/michi-club/"]) .hab-host-edge { width: 5px; }

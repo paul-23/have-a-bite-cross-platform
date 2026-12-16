@@ -203,8 +203,10 @@
     transform-box: fill-box; transform-origin: center; animation-delay: var(--mc-delay);
   }
   :is(.game-hero,.mc-card.caught,.mc-tile[data-kind=found]) .michi-eyes { animation: michi-blink 5.2s ease-in-out infinite var(--mc-delay); }
-  :is(.game-hero,.mc-tile[data-kind=found]) .mc-head { animation: michi-curious 7.8s ease-in-out infinite var(--mc-delay); }
-  :is(.game-hero,.mc-tile[data-kind=found]) .mc-expression { animation: michi-look 7.8s ease-in-out infinite var(--mc-delay); }
+  .game-hero .mc-head { animation: michi-curious 7.8s ease-in-out infinite var(--mc-delay); }
+  /* Move the cached portrait as one unit instead of animating nested SVG groups. */
+  .mc-grid.playing .mc-tile[data-kind=found] span { animation: michi-curious 7.8s ease-in-out infinite var(--sway); }
+  .game-hero .mc-expression { animation: michi-look 7.8s ease-in-out infinite var(--mc-delay); }
   .game-hero .mc-gaze { animation: michi-glance 7.8s ease-in-out infinite var(--mc-delay); }
   .mc-tile[data-kind=found]:active .mc-head, .mc-card[aria-pressed=true] .mc-head { animation: michi-nod .44s ease-out; }
   @keyframes michi-blink { 0%, 74%, 79%, 100% { transform: scaleY(1); } 76.5% { transform: scaleY(.055); } }

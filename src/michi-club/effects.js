@@ -62,15 +62,17 @@ export function collectCat(arena, cell, card) {
   if (!arena.animate || !arena.isConnected) return;
   const from = cell.getBoundingClientRect(), to = card.getBoundingClientRect();
   if (!from.width || !to.width || to.top >= innerHeight || to.bottom <= 0) return;
+  // In landscape the room itself positions both sides of the board.
   const bounds = arena.getBoundingClientRect();
+  const origin = bounds.width ? bounds : arena.closest('#room').getBoundingClientRect();
   const x = from.left + from.width / 2, y = from.top + from.height / 2;
   const dx = to.left + to.width / 2 - x, dy = to.top + to.height / 2 - y;
   const lift = Math.min(80, Math.hypot(dx, dy) * .22);
   for (let i = 0; i < 4; i++) {
     const light = figure(i ? glint : paw);
     light.classList.add('mc-flight');
-    light.style.left = x - bounds.left + 'px';
-    light.style.top = y - bounds.top + 'px';
+    light.style.left = x - origin.left + 'px';
+    light.style.top = y - origin.top + 'px';
     const frames = Array.from({ length: 15 }, (_, j) => {
       const t = j / 14;
       const arc = 4 * lift * t * (1 - t);
@@ -83,10 +85,12 @@ export function collectCat(arena, cell, card) {
     arena.append(light);
     playOnce(light, frames, { duration: 390, delay: 75 + i * 36, fill: 'both', easing: 'ease-in-out' });
   }
-  card.querySelector('.mc-front')?.animate([
-    { transform: 'scale(1)' }, { transform: 'scale(1.13) rotate(4deg)' },
-    { transform: 'scale(.96) rotate(-2deg)' }, { transform: 'scale(1)' }
-  ], { duration: 320, delay: 430 });
+}
+
+// A fast swipe can deliver an entire row as one event. The marks commit
+// immediately. Only the decorative bounce travels from square to square.
+export function sweepDelay(step, steps) {
+  return Math.round(step * Math.min(9, 45 / steps));
 }
 
 // A single wavefront for rows, columns, diagonals and irregular regions.
@@ -112,7 +116,8 @@ export function celebrate(viewport, palette) {
   const layer = node('div', undefined, 'mc-confetti');
   layer.setAttribute('aria-hidden', 'true');
   viewport.append(layer);
-  const { width, height } = layer.getBoundingClientRect();
+  // Use local dimensions, independent of the dialog's entrance scale.
+  const width = layer.clientWidth, height = layer.clientHeight;
   const gravity = height * 3.65;
   for (let i = 0; i < 42; i++) {
     const direction = i % 2 ? 1 : -1;

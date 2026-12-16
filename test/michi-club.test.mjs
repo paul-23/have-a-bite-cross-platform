@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createGames, gameIds } from '../platform/games.js';
 import { puzzle, solutions } from '../platform/michi-club/puzzles.js';
 import { strokeCell } from '../src/michi-club/stroke.js';
-import { waveDelay } from '../src/michi-club/effects.js';
+import { sweepDelay, waveDelay } from '../src/michi-club/effects.js';
 
 const start = 100000;
 function play(count, size = 5) {
@@ -179,4 +179,13 @@ test('Un barrido rápido termina en el primer borde atravesado, incluso en diago
   assert.deepEqual(strokeCell(.5, .5, -.5, -1.5, 5), [1, 0]);
   assert.deepEqual(strokeCell(.1, .1, 1, 1, 14), [13, 13]);
   assert.deepEqual(strokeCell(.5, .5, .35, .76, 10), [3, 7]);
+});
+
+test('El rebote de un barrido es progresivo y dura como máximo 45 ms entre la primera y la última casilla', () => {
+  for (const steps of [2, 4, 9, 13]) {
+    const times = Array.from({ length: steps + 1 }, (_, step) => sweepDelay(step, steps));
+    assert.equal(times[0], 0);
+    assert.ok(times.at(-1) <= 45);
+    assert.ok(times.slice(1).every((time, i) => time > times[i]));
+  }
 });
