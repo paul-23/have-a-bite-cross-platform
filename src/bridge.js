@@ -7,6 +7,7 @@ import { Clipboard } from '@capacitor/clipboard';
 import { LiveUpdate } from '@capawesome/capacitor-live-update';
 import { io, Manager } from 'socket.io-client';
 import { platformClient } from './platform-client.js';
+import { classicTitles } from './game-titles.js';
 import { createMobileUpdates } from './mobile-update.js';
 import { createFeedback } from './feedback.js';
 import { avatarNode } from './profile-avatar.js';
@@ -22,7 +23,7 @@ const android=native&&platform==='android';
 const persistent=native&&(platform==='ios'||platform==='android');
 const frameFallbackKey=platform==='ios'?'hab-ios-no-frame':'hab-android-no-frame';
 const nativeAPI=host?.api||{Share,Clipboard,Browser};
-const game=location.pathname.match(/\/(hdp|virus|dobble|mind|stop|spark|clue|orbit|bite-chaos|codicia|bite-party|fake-news|motitas|totem-relampago|espectro-7|michi-club)\/(?:index\.html)?$/)?.[1];
+const game=location.pathname.match(/\/(frases|organos|simbolos|secuencia|stop|spark|clue|orbit|bite-chaos|codicia|bite-party|fake-news|motitas|totem-relampago|espectro-7|michi-club)\/(?:index\.html)?$/)?.[1];
 const games=window.GAME_URLS||{},base=games[game];
 const params=new URL(location.href).searchParams;
 const legacy=params.get('legacy')==='1';
@@ -31,6 +32,17 @@ const central=legacy ? null : centralOrigin;
 const inviteOrigin=central||window.HAB_INVITE_ORIGIN;
 const client=central ? platformClient(central) : null;
 const feedback=client ? createFeedback(client,native,host) : null;
+// Salas guardadas con los ids anteriores al renombrado (AUDITORIA.md L-03).
+(function migrateLegacyRooms(){
+ try{
+  for(const [old,id] of Object.entries({hdp:'frases',virus:'organos',dobble:'simbolos',mind:'secuencia'})){
+   const session=localStorage.getItem(old+'-session');
+   if(session!==null){if(localStorage.getItem(id+'-session')===null)localStorage.setItem(id+'-session',session);localStorage.removeItem(old+'-session');}
+   const rooms=client?.get('rooms:'+old,null);
+   if(rooms){client.set('rooms:'+id,[...client.get('rooms:'+id,[]),...rooms].slice(0,15));client.set('rooms:'+old,null);}
+  }
+ }catch{}
+})();
 const mobileBuild = window.HAB_MOBILE_BUILD;
 const updater = persistent && !host && central && mobileBuild?.enabled && Capacitor.isPluginAvailable('LiveUpdate')
  ? createMobileUpdates({ plugin: LiveUpdate, origin: central, build: mobileBuild.bundleId, canReload: idleLobby }) : null;
@@ -60,7 +72,7 @@ window.addEventListener('pagehide', () => {
  if (inboxSocket?.connected) inboxSocket.emit('foreground', false);
 });
 const motion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
-const keys={hdp:'hdp-session',virus:'virus-session',dobble:'dobble-session',mind:'mind-session',stop:'altoSession',spark:'spark-session',clue:'clue-session',orbit:'orbit-session','bite-chaos':'bite-chaos-session',codicia:'codicia-session','bite-party':'bite-party-session','fake-news':'fake-news-session',motitas:'motitas-session','totem-relampago':'totem-relampago-session','espectro-7':'espectro-7-session','michi-club':'michi-club-session'};
+const keys={frases:'frases-session',organos:'organos-session',simbolos:'simbolos-session',secuencia:'secuencia-session',stop:'altoSession',spark:'spark-session',clue:'clue-session',orbit:'orbit-session','bite-chaos':'bite-chaos-session',codicia:'codicia-session','bite-party':'bite-party-session','fake-news':'fake-news-session',motitas:'motitas-session','totem-relampago':'totem-relampago-session','espectro-7':'espectro-7-session','michi-club':'michi-club-session'};
 const options={transports:['websocket'],autoConnect:false,reconnection:true,reconnectionDelay:500,reconnectionDelayMax:5000,timeout:15000};
 let manager, presence;
 const frameChannels=new Map();
@@ -86,7 +98,7 @@ function releaseChannels(owner){
   frameChannels.delete(namespace);
  }
 }
-const titles={hdp:'HDP',virus:'Virus!',dobble:'Dobble',mind:'The Mind',stop:'Alto el Lápiz',spark:'Tripulación Chispa',clue:'Clave Cero',orbit:'Órbita','bite-chaos':'Bite Chaos',codicia:'Codicia','bite-party':'Bite Party','fake-news':'Fake News',motitas:'Motitas','totem-relampago':'Tótem Relámpago','espectro-7':'Espectro 7','michi-club':'Michi Club'};
+const titles={...classicTitles,stop:'Alto el Lápiz',spark:'Tripulación Chispa',clue:'Clave Cero',orbit:'Órbita','bite-chaos':'Bite Chaos',codicia:'Codicia','bite-party':'Bite Party','fake-news':'Fake News',motitas:'Motitas','totem-relampago':'Tótem Relámpago','espectro-7':'Espectro 7','michi-club':'Michi Club'};
 const wordmark=()=>{const el=document.createElement('div');el.className='hab-wordmark';el.setAttribute('aria-label','Have a Bite');el.innerHTML='<span class="hab-mark" aria-hidden="true">△</span><span class="hab-name">have a bite</span><span class="hab-dot" aria-hidden="true">.</span>';return el;};
 let shell=null,screen=document.body,edge=null,underlay=null,navigating=false,leaving=false,sharing=false,dialogPromise=null,offset=0,animation=null,gesture=null,frame=0,queuedX=0;
 const readSession=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
@@ -157,7 +169,7 @@ if(persistent&&!host&&!game&&!sessionStorage.getItem(frameFallbackKey)){
  let active=null,opening=null,queuedInvite=null,returnFocus=null;
  const insetNames=['top','right','bottom','left'];
  const copyInsets=child=>{try{const style=getComputedStyle(probe);for(const side of insetNames)child.document.documentElement.style.setProperty('--hab-safe-'+side,style.getPropertyValue('padding-'+side));}catch{}};
- const validTarget=u=>u.protocol===location.protocol&&u.host===location.host&&!u.username&&!u.password&&/^\/(hdp|virus|dobble|mind|stop|spark|clue|orbit|bite-chaos|codicia|bite-party|fake-news|motitas|totem-relampago|espectro-7|michi-club)\/(?:index\.html)?$/.test(u.pathname);
+ const validTarget=u=>u.protocol===location.protocol&&u.host===location.host&&!u.username&&!u.password&&/^\/(frases|organos|simbolos|secuencia|stop|spark|clue|orbit|bite-chaos|codicia|bite-party|fake-news|motitas|totem-relampago|espectro-7|michi-club)\/(?:index\.html)?$/.test(u.pathname);
  const dispose=f=>{if(!f)return;f.motion?.cancel();clearTimeout(f.timer);f.contentWindow?.mobile?.disposeGame?.();releaseChannels(f.contentWindow);f.remove();};
  const move=(f,x)=>{if(!f)return;f.x=x;f.style.transform=x?`translate3d(${x}px,0,0)`:'';};
  const freeze=(f,on)=>{if(!f)return;try{const layer=f.contentWindow.document.querySelector('.hab-screen');if(layer)layer.classList[on?'add':'remove']('hab-moving');}catch{}};
@@ -231,6 +243,9 @@ function monitor(socket,valid=true){
  let connectedOnce=false;
  const update=state=>{if(!leaving&&!navigating)setStatus(!valid?'offline':!navigator.onLine?'offline':state);};
  update('connecting');
+ // Si el servidor tarda en responder, probablemente se está despertando (plan gratuito de Render).
+ const waking=setTimeout(()=>{if(!connectedOnce&&!socket.connected&&navigator.onLine)update('waking');},6000);
+ socket.on('connect',()=>clearTimeout(waking));
  socket.on('connect',()=>{connectedOnce=true;update('online');});
  socket.on('disconnect',reason=>{if(reason!=='io client disconnect')update('reconnecting');});
  socket.on('connect_error',()=>update(connectedOnce?'reconnecting':'offline'));
@@ -313,7 +328,7 @@ window.mobile={
  connect(){
   const url=validBase();
   const account=client?.get('profile');
-  const auth=client?{profileToken:account?.token,language:window.habLocale?.locale}:undefined;
+  const auth=client?{profileToken:account?.token,language:window.habLocale?.locale,adult:adultConfirmed(),platform}:undefined;
   return client&&host?.channel?host.channel('/'+game,auth,window):io(url||location.origin,{...options,auth});
  },
  async copy(text){
@@ -346,6 +361,14 @@ window.mobile={
   throw Error(tr('No se pudo copiar el enlace.'));
  },
  async open(url){if(native)await nativeAPI.Browser.open({url});else location.assign(url);},
+ moderate,confirmAdult,adultConfirmed,adultAllowed,
+ // Guarda un archivo de texto: descarga en la web y hoja de compartir en las apps (exportación de datos).
+ async saveFile(name,text){
+  if(native){await nativeAPI.Share.share({title:name,text});return 'shared';}
+  const url=URL.createObjectURL(new Blob([text],{type:'application/json'}));
+  const link=document.createElement('a');link.href=url;link.download=name;link.hidden=true;document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);return 'downloaded';
+ },
  disposeGame(){leaving=true;gameSocket?.disconnect();gameInbox?.disconnect();},
  bindGame(socket,back){
   gameSocket=socket;bindRoomCode();
@@ -363,7 +386,18 @@ window.mobile={
   window.addEventListener('hab-resume',()=>{if(valid&&!socket.connected&&!navigating&&!leaving)socket.connect();});
   window.addEventListener('pagehide',()=>socket.disconnect());
   window.addEventListener('pageshow',event=>{if(event.persisted&&valid&&!socket.connected)socket.connect();});
-  if(valid)socket.connect();else ask({title:tr('Servidor no configurado'),message:tr('Configura la URL HTTPS de ')+titles[game]+tr(' en src/config.js.'),accept:tr('Entendido'),cancel:tr('Cerrar')});
+  if(game==='bite-party'){
+   let prompted=false;
+   socket.on('state',state=>{
+    if(!state.settings?.spicy||adultConfirmed()||prompted)return;
+    prompted=true;
+    void confirmAdult().then(ok=>{if(!ok){socket.timeout(5000).emit('leave',{},()=>{});navigate('../index.html',true);}});
+   });
+  }
+  if(valid&&isAdultGame(game)&&!adultConfirmed()){
+   if(!adultAllowed())void ask({title:tr('No disponible en la app'),message:tr('Este juego solo está disponible en la web.'),accept:tr('Volver'),cancel:tr('Cerrar')}).then(()=>navigate('../index.html',true));
+   else void confirmAdult().then(ok=>ok?socket.connect():navigate('../index.html',true));
+  }else if(valid)socket.connect();else ask({title:tr('Servidor no configurado'),message:tr('Configura la URL HTTPS de ')+titles[game]+tr(' en src/config.js.'),accept:tr('Entendido'),cancel:tr('Cerrar')});
   window.mobile.initialized=true;
   void updater?.markReady().catch(() => {});
  },
@@ -507,11 +541,82 @@ function bindGameNotices(){
  inbox.connect();
 }
 
+// Mayoría de edad para el juego +18 (frases) y el tono picante (AUDITORIA.md L-41).
+function isAdultGame(id){return id==='frases';}
+function adultAllowed(){return !native||window.HAB_APP_ADULT_CONTENT!==false;}
+function adultConfirmed(){try{return !!(client?client.get('adult'):localStorage.getItem('hab:adult'));}catch{return false;}}
+async function confirmAdult(){
+ if(adultConfirmed())return true;
+ if(!adultAllowed())return false;
+ const ok=await ask({title:tr('Contenido para mayores de 18 años'),message:tr('Este juego incluye humor adulto y temas picantes. Confirma que tienes 18 años o más para continuar.'),accept:tr('Tengo 18 años o más'),cancel:tr('Volver'),danger:false});
+ if(!ok)return false;
+ try{if(client)client.set('adult',Date.now());else localStorage.setItem('hab:adult','1');}catch{}
+ if(client?.get('profile')?.token)void client.api('/profile/adult','POST').catch(()=>{});
+ if(gameSocket){gameSocket.auth={...(gameSocket.auth||{}),adult:true};if(gameSocket.connected)gameSocket.timeout(5000).emit('confirmAdult',{},()=>{});}
+ return true;
+}
+
+// Reportar, bloquear y expulsar (AUDITORIA.md L-40). Lo usan el lobby y la barra de todas las salas.
+const reportReasons=[['harassment',tr('Acoso o insultos')],['hate',tr('Odio o discriminación')],['sexual',tr('Contenido sexual')],['name',tr('Nombre inapropiado')],['photo',tr('Foto de perfil inapropiada')],['cheating',tr('Trampas')],['spam',tr('Spam')],['other',tr('Otro motivo')]];
+function moderate(target,{socket,canKick=false}={}){
+ if(document.querySelector('dialog.hab-moderation-dialog'))return;
+ const me=client?.get('profile');
+ const dialog=document.createElement('dialog');dialog.className='hab-platform-dialog hab-moderation-dialog';dialog.setAttribute('aria-labelledby','hab-moderation-title');
+ const title=document.createElement('h2');title.id='hab-moderation-title';title.textContent=target.name;
+ const body=document.createElement('div');body.className='hab-moderation-body';
+ const note=document.createElement('p');note.className='hab-moderation-status';note.setAttribute('role','status');
+ const close=document.createElement('button');close.type='button';close.className='hab-moderation-close';close.textContent=tr('Cerrar');close.onclick=()=>dialog.close();
+ dialog.append(title,body,note,close);document.body.append(dialog);
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ const emit=(event,data)=>new Promise((resolve,reject)=>socket.timeout(6000).emit(event,data,(error,result)=>error||!result?.ok?reject(Error(result?.error||tr('No se recibió una respuesta.'))):resolve(result)));
+ const action=(text,run,danger=false)=>{const b=document.createElement('button');b.type='button';b.textContent=text;if(danger)b.className='hab-danger';b.onclick=async()=>{b.disabled=true;try{await run();}catch(e){note.textContent=e.message;}finally{b.disabled=false;}};return b;};
+ function menu(){
+  const actions=[action(tr('Reportar'),async()=>reportForm())];
+  if(client&&me?.token&&target.profile&&target.profile!==me.id)actions.push(action(tr('Bloquear'),async()=>{
+   if(!await ask({title:tr('¿Bloquear a ')+target.name+'?',message:tr('Dejaréis de ser amigos y no podrá enviarte solicitudes, invitarte ni entrar en salas donde estés.'),accept:tr('Bloquear'),cancel:tr('Cancelar'),danger:true}))return;
+   await client.api('/blocks','POST',{profile:target.profile});
+   body.replaceChildren();note.textContent=tr('Has bloqueado a esta persona. Puedes desbloquearla desde Perfil → Amigos.');
+   target.onBlocked?.();
+  },true));
+  if(canKick&&socket&&target.player)actions.push(action(tr('Expulsar de la sala'),async()=>{
+   if(!await ask({title:tr('¿Expulsar a ')+target.name+'?',message:tr('Saldrá de la sala y no podrá volver a entrar con su perfil.'),accept:tr('Expulsar'),cancel:tr('Cancelar'),danger:true}))return;
+   await emit('kickPlayer',{player:target.player});
+   dialog.close();
+  },true));
+  body.replaceChildren(...actions);
+ }
+ function reportForm(){
+  const form=document.createElement('form');form.className='hab-report-form';
+  const reasonLabel=document.createElement('label');reasonLabel.textContent=tr('Motivo');
+  const reason=document.createElement('select');reason.name='reason';reason.required=true;
+  for(const [value,text] of reportReasons)reason.append(new Option(text,value));
+  reasonLabel.append(reason);
+  const detailsLabel=document.createElement('label');detailsLabel.textContent=tr('Cuéntanos qué ha pasado (opcional)');
+  const details=document.createElement('textarea');details.name='details';details.maxLength=500;details.rows=3;
+  detailsLabel.append(details);
+  const send=document.createElement('button');send.type='submit';send.textContent=tr('Enviar reporte');
+  form.append(reasonLabel,detailsLabel,send);
+  form.onsubmit=async event=>{
+   event.preventDefault();send.disabled=true;
+   try{
+    const data={reason:reason.value,details:details.value};
+    if(socket&&target.player)await emit('reportPlayer',{player:target.player,...data});
+    else if(client&&target.profile)await client.api('/reports','POST',{profile:target.profile,...data});
+    else throw Error(tr('No se pudo enviar el reporte.'));
+    body.replaceChildren();note.textContent=tr('Gracias. Revisaremos el reporte lo antes posible.');
+   }catch(e){note.textContent=e.message;send.disabled=false;}
+  };
+  body.replaceChildren(form);note.textContent='';reason.focus();
+ }
+ menu();
+ try{dialog.showModal();}catch{dialog.setAttribute('open','');}
+}
+
 function bindRoomTools(socket,profile) {
  const share=document.querySelector('#share, #share-room');
  if(!share)return;
  const toolbar=share.parentElement;
- if(game!=='hdp'){
+ if(game!=='frases'){
   toolbar.classList.add('hab-room-toolbar');
   toolbar.parentElement.classList.add('hab-room-heading');
   share.textContent=tr('Compartir');
@@ -521,7 +626,7 @@ function bindRoomTools(socket,profile) {
   if(leave)leave.dataset.roomAction='leave';
  }
  share.hidden=true;
- const allowsShare=state=>state.canInvite??(state.phase==='lobby'||game==='mind'&&state.phase==='lost');
+ const allowsShare=state=>state.canInvite??(state.phase==='lobby'||game==='secuencia'&&state.phase==='lost');
  socket.on('state',state=>{share.hidden=!allowsShare(state);});
  const pause=document.createElement('button');
  pause.type='button';
@@ -562,10 +667,39 @@ function bindRoomTools(socket,profile) {
   updateSeats();
  });
  window.addEventListener('pagehide',()=>clearTimeout(timer));
+ const people=document.createElement('button');
+ people.type='button';
+ people.className=share.className;
+ people.textContent=tr('Jugadores');
+ people.dataset.roomAction='players';
+ people.hidden=true;
+ seats.after(people);
+ socket.on('state',state=>{people.hidden=!(state.players?.length>1);});
+ people.addEventListener('click',()=>{
+  if(!latest||document.querySelector('dialog[open]'))return;
+  const hostId=latest.host??latest.hostId,myId=latest.me??latest.myId;
+  const host=latest.players.find(p=>p.id===hostId),now=Date.now();
+  const acting=host?.online||host?.releaseAt>now?host:latest.players.find(p=>p.online);
+  const dialog=document.createElement('dialog');dialog.className='hab-platform-dialog hab-players-dialog';dialog.setAttribute('aria-labelledby','hab-players-title');
+  const title=document.createElement('h2');title.id='hab-players-title';title.textContent=tr('Jugadores de la sala');
+  const list=document.createElement('ul');list.className='hab-players-list';
+  for(const player of latest.players.filter(p=>p.id!==myId)){
+   const item=document.createElement('li');
+   const name=document.createElement('span');name.textContent=player.name+(player.id===hostId?' ♛':'');
+   const more=document.createElement('button');more.type='button';more.textContent=tr('Opciones');
+   more.setAttribute('aria-label',tr('Opciones para ')+player.name);
+   more.onclick=()=>{dialog.close();moderate({name:player.name,player:player.id,profile:player.profile?.id},{socket,canKick:acting?.id===myId});};
+   item.append(name,more);list.append(item);
+  }
+  const close=document.createElement('button');close.type='button';close.textContent=tr('Cerrar');close.onclick=()=>dialog.close();
+  dialog.append(title,list,close);document.body.append(dialog);
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  try{dialog.showModal();}catch{dialog.setAttribute('open','');}
+ });
  seats.onclick=async()=>{
   const target=releasable()[0];
   if(!target)return;
-  if(!await ask({title:tr('¿Liberar la plaza de ')+target.name+'?',message:game==='mind'?tr('La persona perderá su plaza y podréis empezar una nueva partida.'):tr('La persona perderá su plaza en esta sala.'),accept:tr('Liberar plaza'),cancel:tr('Esperar'),danger:true}))return;
+  if(!await ask({title:tr('¿Liberar la plaza de ')+target.name+'?',message:game==='secuencia'?tr('La persona perderá su plaza y podréis empezar una nueva partida.'):tr('La persona perderá su plaza en esta sala.'),accept:tr('Liberar plaza'),cancel:tr('Esperar'),danger:true}))return;
   socket.timeout(5000).emit('releaseSeat',{player:target.id},(error,result)=>{
    if(error||!result?.ok)void ask({title:tr('Plaza reservada'),message:result?.error||tr('No se recibió una respuesta.'),accept:tr('Entendido'),cancel:tr('Cerrar')});
   });

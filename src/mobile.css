@@ -5,10 +5,10 @@ button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-act
 input,textarea,select,[contenteditable]{font-size:max(16px,1em);-webkit-user-select:text;user-select:text}
 button:focus-visible,a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 :is(body,.hab-screen)>header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:58px;height:auto;padding:7px clamp(14px,4vw,36px);max-width:none;letter-spacing:0;border-bottom:1px solid #8883;box-shadow:none;background:var(--hab-bar,#101016);color:var(--hab-ink,#fff)}
-body[data-screen=hdp]{--hab-bar:#111;--hab-ink:#fff}
-body[data-screen=virus]{--hab-bar:#101822}
-body[data-screen=dobble]{--hab-bar:#211044}
-body[data-screen=mind]{--hab-bar:#0b0e1c}
+body[data-screen=frases]{--hab-bar:#111;--hab-ink:#fff}
+body[data-screen=organos]{--hab-bar:#101822}
+body[data-screen=simbolos]{--hab-bar:#211044}
+body[data-screen=secuencia]{--hab-bar:#0b0e1c}
 body[data-screen=stop]{--hab-bar:#fffaf2;--hab-ink:#252039}
 :is(body,.hab-screen)>header .logo,:is(body,.hab-screen)>header .brand{font-size:clamp(19px,4vw,25px);letter-spacing:-.7px;line-height:1.15;white-space:nowrap;min-width:0;margin-right:auto}
 :is(body,.hab-screen)>header .hab-back{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:0;margin:0;border:1px solid #8884;border-radius:14px;background:#8882;color:inherit;box-shadow:none;font:400 36px/1 system-ui;cursor:pointer;transform:none}
@@ -24,13 +24,13 @@ body:not([data-screen=lobby]) > main,body:not([data-screen=lobby]) > .hab-screen
 body:not([data-screen=lobby]) #home .hero{padding-top:8px;padding-bottom:18px;margin-bottom:12px}
 body:not([data-screen=lobby]) #home .hero h1{font-size:clamp(38px,7vw,76px);margin:10px 0 14px;letter-spacing:-.065em}
 body:not([data-screen=lobby]) #home .hero p{margin:10px auto;max-width:460px}
-body[data-screen=mind] .preview{margin-top:0;height:150px}
+body[data-screen=secuencia] .preview{margin-top:0;height:150px}
 body[data-screen=stop] .hero-art{margin-top:0;height:105px}
-body[data-screen=virus] .orb{font-size:48px}
-body[data-screen=dobble] .demo{margin:8px}
+body[data-screen=organos] .orb{font-size:48px}
+body[data-screen=simbolos] .demo{margin:8px}
 body:not([data-screen=lobby]) form button:not([data-step]),body:not([data-screen=lobby]) .room-btn,body:not([data-screen=lobby]) #share,body:not([data-screen=lobby]) #leave{min-height:44px}
-body[data-screen=hdp] #toast,body:not([data-screen=lobby]) #toast{bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 24px);z-index:50}
-@media(max-width:600px){:is(body,.hab-screen)>header{gap:9px;padding-inline:12px}body:not([data-screen=lobby]) > main,body:not([data-screen=lobby]) > .hab-screen > main{padding-inline:14px}body[data-screen=lobby] main{padding-inline:16px}body[data-screen=lobby] .hero{padding-bottom:20px}body:not([data-screen=lobby]) #home .hero h1{font-size:clamp(36px,10vw,54px)}body[data-screen=hdp] #home .hero h1{letter-spacing:-.06em}body[data-screen=hdp] .panel{padding:18px}body[data-screen=hdp] .black-card{padding:20px}body[data-screen=hdp] .game-head{gap:8px;flex-wrap:wrap}body[data-screen=hdp] .room-code-line{overflow-wrap:anywhere}body[data-screen=mind] .preview{height:142px}}
+body[data-screen=frases] #toast,body:not([data-screen=lobby]) #toast{bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 24px);z-index:50}
+@media(max-width:600px){:is(body,.hab-screen)>header{gap:9px;padding-inline:12px}body:not([data-screen=lobby]) > main,body:not([data-screen=lobby]) > .hab-screen > main{padding-inline:14px}body[data-screen=lobby] main{padding-inline:16px}body[data-screen=lobby] .hero{padding-bottom:20px}body:not([data-screen=lobby]) #home .hero h1{font-size:clamp(36px,10vw,54px)}body[data-screen=frases] #home .hero h1{letter-spacing:-.06em}body[data-screen=frases] .panel{padding:18px}body[data-screen=frases] .black-card{padding:20px}body[data-screen=frases] .game-head{gap:8px;flex-wrap:wrap}body[data-screen=frases] .room-code-line{overflow-wrap:anywhere}body[data-screen=secuencia] .preview{height:142px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 :is(body,.hab-screen)>header{top:env(safe-area-inset-top,0px)}
 :is(body,.hab-screen)>header::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:env(safe-area-inset-top,0px);background:inherit;pointer-events:none}
@@ -123,7 +123,7 @@ html.hab-ios .hab-screen.hab-moving{will-change:auto}
 html.hab-ios body[data-screen=lobby] .hab-screen>header{width:100%;max-width:none;align-self:stretch;margin:0;justify-content:flex-start;padding-inline:max(16px,var(--hab-safe-left,env(safe-area-inset-left,0px))) max(16px,var(--hab-safe-right,env(safe-area-inset-right,0px)))}
 html.hab-ios body[data-screen=lobby] .hab-screen>header .logo{font-size:25px;line-height:1.15;letter-spacing:-1px;margin:0 auto 0 0;flex:0 0 auto}
 html.hab-android .hab-screen>header{width:100%;max-width:none;margin-inline:0;height:calc(56px + var(--hab-safe-top,env(safe-area-inset-top,0px)));min-height:calc(56px + var(--hab-safe-top,env(safe-area-inset-top,0px)));padding-top:calc(5px + var(--hab-safe-top,env(safe-area-inset-top,0px)));background:var(--hab-bar,#101016)}
-html.hab-android body[data-screen=hdp]{--hab-bar:#000}
+html.hab-android body[data-screen=frases]{--hab-bar:#000}
 html.hab-android .hab-screen{padding-left:0;padding-right:0}
 html.hab-android .hab-screen>header{padding-left:max(12px,var(--hab-safe-left,env(safe-area-inset-left,0px)));padding-right:max(12px,var(--hab-safe-right,env(safe-area-inset-right,0px)))}
 html.hab-android .hab-screen>main{padding-left:max(14px,var(--hab-safe-left,env(safe-area-inset-left,0px)));padding-right:max(14px,var(--hab-safe-right,env(safe-area-inset-right,0px)))}
@@ -150,7 +150,7 @@ html.hab-android .hab-screen>header{background-color:var(--hab-bar,#101016);back
 .platform-recovery h2{font-size:1rem;margin:0 0 8px}
 
 
-body[data-screen=hdp] .room-actions{flex-wrap:wrap}
+body[data-screen=frases] .room-actions{flex-wrap:wrap}
 
 
 :is(body,.hab-screen)>header .hab-back svg{display:block;flex:none;transition:transform .18s ease}
@@ -171,7 +171,7 @@ body[data-screen=hdp] .room-actions{flex-wrap:wrap}
 .hab-copy-status:empty{padding:0;box-shadow:none}
 .hab-copy-status:not(:empty){animation:hab-tooltip-in .16s ease-out both}
 @keyframes hab-tooltip-in{from{opacity:0;translate:0 -4px}}
-body[data-screen=hdp] .room-code-line .hab-room-code{font-size:20px;font-family:"Space Grotesk",sans-serif;font-weight:800;margin-left:4px}
+body[data-screen=frases] .room-code-line .hab-room-code{font-size:20px;font-family:"Space Grotesk",sans-serif;font-weight:800;margin-left:4px}
 
 body[data-screen=lobby] .hero{position:relative;padding:clamp(35px,8vw,95px) 0 clamp(28px,6vw,65px)}
 body[data-screen=lobby] .hero h1{font-size:clamp(48px,9vw,108px);margin:12px 0 16px}
@@ -208,7 +208,7 @@ body .hab-room-toolbar button[hidden]{display:none}
 .hab-room-heading .hab-room-toolbar{margin-inline-start:auto}
 body [data-room-action][hidden],body #share[hidden],body #share-room[hidden]{display:none}
 @media (hover:hover){
-  body[data-screen=dobble] .hab-room-toolbar button:not(:disabled):hover{background:#ffffff27;transform:translateY(-2px)}
+  body[data-screen=simbolos] .hab-room-toolbar button:not(:disabled):hover{background:#ffffff27;transform:translateY(-2px)}
   body[data-screen=stop] .hab-room-toolbar button:not(:disabled):hover{background:#ece2f6;transform:translateY(-2px)}
 }
 @media (prefers-reduced-motion:reduce){
@@ -220,6 +220,7 @@ body .hab-room-toolbar [data-room-action=leave]{opacity:.85}
 :is(.hab-room-toolbar [data-room-action],.room-actions [data-room-action=leave])::before{content:'';flex:none;width:15px;height:15px;background:currentColor;-webkit-mask:var(--room-action-icon) center/contain no-repeat;mask:var(--room-action-icon) center/contain no-repeat}
 .hab-room-toolbar [data-room-action=share]{--room-action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V3m-4 4 4-4 4 4M5 12v8h14v-8'/%3E%3C/svg%3E")}
 .hab-room-toolbar [data-room-action=invite]{--room-action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='9' cy='8' r='3'/%3E%3Cpath d='M3 19v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m4-8v6m-3-3h6'/%3E%3C/svg%3E")}
+.hab-room-toolbar [data-room-action=players]{--room-action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='9' cy='8' r='3'/%3E%3Ccircle cx='17' cy='9' r='2.5'/%3E%3Cpath d='M3 19v-1a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v1m2-5h1a3 3 0 0 1 3 3v2'/%3E%3C/svg%3E")}
 .hab-room-toolbar [data-room-action=save]{--room-action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 3h12l3 3v15H4V3zm3 0v7h8V3m-8 18v-6h8v6'/%3E%3C/svg%3E")}
 [data-room-action=leave]{--room-action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 5H5v14h6m-1-7h11m-4-4 4 4-4 4'/%3E%3C/svg%3E")}
 @media(max-width:620px){
@@ -268,3 +269,22 @@ body .hab-room-toolbar [data-room-action=leave]{opacity:.85}
   color: transparent;
   background: url('./favicon.svg') center / contain no-repeat;
 }
+/* Jugadores, reportes y bloqueos (AUDITORIA.md L-40). */
+.hab-players-dialog,.hab-moderation-dialog{max-width:26rem}
+.hab-players-dialog h2,.hab-moderation-dialog h2{margin:0 0 12px;font-size:1.2rem}
+.hab-players-list{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
+.hab-players-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:12px;background:#ffffff0d}
+.hab-players-list li span{overflow-wrap:anywhere}
+.hab-players-dialog button,.hab-moderation-dialog button{font:600 .92rem system-ui;padding:9px 14px;border-radius:12px;border:1px solid #ffffff3d;background:#ffffff14;color:inherit;cursor:pointer;min-height:44px}
+.hab-moderation-body{display:grid;gap:8px;margin-bottom:12px}
+.hab-moderation-dialog .hab-danger{border-color:#ff6b81;color:#ffc2cc}
+.hab-report-form{display:grid;gap:10px}
+.hab-report-form label{display:grid;gap:6px;font:600 .88rem system-ui}
+.hab-report-form select,.hab-report-form textarea{font:16px system-ui;padding:8px 10px;border-radius:10px;border:1px solid #ffffff3d;background:#101016;color:inherit}
+.hab-report-form button[type=submit]{background:#baff39;color:#111;border-color:transparent}
+.hab-moderation-status:empty{display:none}
+.hab-moderation-status{margin:0 0 12px;color:#dedce8}
+/* Accesibilidad (AUDITORIA.md L-43): se permite ampliar con dos dedos. El doble toque no amplía, para no
+   molestar en los juegos rápidos, y en iOS los campos usan 16 px para que Safari no haga zoom al escribir. */
+html{touch-action:manipulation}
+@supports (-webkit-touch-callout:none){input,select,textarea{font-size:max(16px,1em)}}

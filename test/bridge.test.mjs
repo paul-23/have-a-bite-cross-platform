@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {createMobileUpdates} from '../src/mobile-update.js';
+import {classicTitles} from '../src/game-titles.js';
 const src=new URL('../src/',import.meta.url);
-const source=readFileSync(new URL('mobile-utils.js',src),'utf8').replace(/export function/g,'function')+'\n'+readFileSync(new URL('bridge.js',src),'utf8').replace(/^import .*?;\n/gm,'');
-const games={hdp:'https://hdp-online.onrender.com/',virus:'https://virus-online-3hni.onrender.com/',dobble:'https://dobble-online-wb3s.onrender.com/',mind:'https://the-mind-9y2n.onrender.com/',stop:'https://alto-el-lapiz.onrender.com/'};
+const source=readFileSync(new URL('mobile-utils.js',src),'utf8').replace(/^import .*?;\n/gm,'').replace(/export function/g,'function')+'\n'+readFileSync(new URL('bridge.js',src),'utf8').replace(/^import .*?;\n/gm,'');
+const games={frases:'https://have-a-bite.onrender.com/frases/',organos:'https://have-a-bite.onrender.com/organos/',simbolos:'https://have-a-bite.onrender.com/simbolos/',secuencia:'https://have-a-bite.onrender.com/secuencia/',stop:'https://have-a-bite.onrender.com/stop/'};
 function emitter(){const handlers=new Map();return {on(name,fn){if(!handlers.has(name))handlers.set(name,[]);handlers.get(name).push(fn);},fire(name,...args){for(const fn of handlers.get(name)||[])fn(...args);}};}
 function element(tag='div'){
  const events=emitter(),classes=new Set(),el={tagName:tag.toUpperCase(),children:[],dataset:{},style:{setProperty(key,value){this[key]=value}},clientWidth:390,isConnected:true,hidden:false,textContent:'',open:false,className:'',classList:{add(x){classes.add(x)},remove(x){classes.delete(x)},contains(x){return classes.has(x)}},append(...nodes){for(const n of nodes){n.parentElement=el;el.children.push(n);}},prepend(n){n.parentElement=el;el.children.unshift(n)},setAttribute(key,value){if(key==='open')el.open=true;el[key]=value},addEventListener:events.on,setPointerCapture(){},focus(){},matches(){return false},remove(){el.isConnected=false;if(el.parentElement)el.parentElement.children=el.parentElement.children.filter(x=>x!==el)},showModal(){el.open=true},close(value){el.returnValue=value;el.open=false;events.fire('close')},fire:events.fire};return el;
@@ -22,7 +23,7 @@ function setup(game,{rejectShare=false,ack=true,started=false,platform='android'
  window.parent=parentHost?{habIOSHost:parentHost}:window;
  const localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};const sessionStorage={getItem:k=>session.get(k)||null,setItem:(k,v)=>session.set(k,v)};
  const socketEvents=emitter(),manager=emitter();const socket={connected:false,io:manager,on:socketEvents.on,connect(){socket.connected=true;socketEvents.fire('connect');return socket},disconnect(){socket.connected=false;socketEvents.fire('disconnect');return socket},timeout(){return socket},emit(name,data,done){emits.push(name);done(null,{ok:ack});return socket}};
- const context={window,document,location,navigator,localStorage,sessionStorage,URL,Event,innerWidth:390,matchMedia:()=>({matches:reducedMotion}),getComputedStyle:()=>({getPropertyValue:key=>key==='padding-top'?`${safeTop}px`:'0px'}),performance,setTimeout,clearTimeout,requestAnimationFrame:fn=>setTimeout(fn,0),cancelAnimationFrame:clearTimeout,Capacitor:{isNativePlatform:()=>true,getPlatform:()=>platform},SystemBars:{setStyle:async value=>{barStyles.push(value.style)}},SystemBarsStyle:{Light:'LIGHT',Dark:'DARK'},SystemBarType:{StatusBar:'StatusBar'},App:{addListener:(name,fn)=>{appEvents[name]=fn;return Promise.resolve()},getLaunchUrl:()=>Promise.resolve(null),exitApp(){}},Browser:{open:async()=>{}},Share:{share:async data=>{shares.push(data);if(rejectShare)throw Error('Share canceled')}},SplashScreen:{hide:async()=>{}},Clipboard:{write:async()=>{}},io:()=>socket};
+ const context={classicTitles,window,document,location,navigator,localStorage,sessionStorage,URL,Event,innerWidth:390,matchMedia:()=>({matches:reducedMotion}),getComputedStyle:()=>({getPropertyValue:key=>key==='padding-top'?`${safeTop}px`:'0px'}),performance,setTimeout,clearTimeout,requestAnimationFrame:fn=>setTimeout(fn,0),cancelAnimationFrame:clearTimeout,Capacitor:{isNativePlatform:()=>true,getPlatform:()=>platform},SystemBars:{setStyle:async value=>{barStyles.push(value.style)}},SystemBarsStyle:{Light:'LIGHT',Dark:'DARK'},SystemBarType:{StatusBar:'StatusBar'},App:{addListener:(name,fn)=>{appEvents[name]=fn;return Promise.resolve()},getLaunchUrl:()=>Promise.resolve(null),exitApp(){}},Browser:{open:async()=>{}},Share:{share:async data=>{shares.push(data);if(rejectShare)throw Error('Share canceled')}},SplashScreen:{hide:async()=>{}},Clipboard:{write:async()=>{}},io:()=>socket};
  if(ota){
   window.HAB_SERVER_ORIGIN='https://have-a-bite.onrender.com';
   window.HAB_MOBILE_BUILD={enabled:true,bundleId:'a'.repeat(64)};
@@ -36,25 +37,25 @@ function setup(game,{rejectShare=false,ack=true,started=false,platform='android'
  vm.runInNewContext(source,context);return {mobile:window.mobile,socket,status,navigator,winEvents,socketEvents,manager,shares,emits,paths,appEvents,active,body,storage,session,docEvents,win:window,html,platform,barStyles};
 }
 for(const game of Object.keys(games))test(`bridge ${game}: conexión y menú nativo de invitación`,async()=>{
- const f=setup(game);f.mobile.bindGame(f.mobile.connect(),()=>{});assert.equal(f.status.textContent,'En línea');assert.equal(f.status.dataset.status,'online');
+ const f=setup(game);if(game==='frases')f.storage.set('hab:adult','1');f.mobile.bindGame(f.mobile.connect(),()=>{});assert.equal(f.status.textContent,'En línea');assert.equal(f.status.dataset.status,'online');
  f.socket.connected=false;f.socketEvents.fire('disconnect');assert.equal(f.status.textContent,'Reconectando…');f.navigator.onLine=false;f.winEvents.fire('offline');assert.equal(f.status.textContent,'Sin conexión');f.navigator.onLine=true;f.winEvents.fire('online');assert.equal(f.status.textContent,'En línea');
  await f.mobile.shareRoom('ABC234');assert.equal(f.shares.length,1);assert.equal(new URL(f.shares[0].url).pathname,`/invite-${game}.html`);assert.equal(f.active(),undefined);
 });
-test('cancelar el menú de compartir no copia ni muestra otro diálogo',async()=>{const f=setup('hdp',{rejectShare:true});await f.mobile.shareRoom('ABC234');assert.equal(f.shares.length,1);assert.equal(f.active(),undefined);});
+test('cancelar el menú de compartir no copia ni muestra otro diálogo',async()=>{const f=setup('frases',{rejectShare:true});await f.mobile.shareRoom('ABC234');assert.equal(f.shares.length,1);assert.equal(f.active(),undefined);});
 test('confirmación de salida: cancelar conserva la sesión y aceptar avisa al servidor',async()=>{
- const f=setup('virus');f.socket.connect();let cleared=false;
+ const f=setup('organos');f.socket.connect();let cleared=false;
  const first=f.mobile.leaveToLobby(f.socket,true,'leave',()=>{cleared=true});assert.equal(f.active().children[1].textContent,'¿Salir del juego?');f.appEvents.backButton();await first;assert.equal(cleared,false);assert.deepEqual(f.emits,[]);
  const second=f.mobile.leaveToLobby(f.socket,true,'leave',()=>{cleared=true});f.active().children.at(-1).children[1].onclick();await second;assert.equal(cleared,true);assert.deepEqual(f.emits,['leave']);assert.equal(f.socket.connected,false);assert.equal(f.paths[0],'https://localhost/index.html');
 });
 
 test('la capa de transición nunca muestra el logotipo central',()=>{
- const f=setup('hdp');const layer=f.body.children.find(e=>e.className==='hab-underlay');assert.ok(layer);assert.equal(layer.children.length,0);assert.equal(layer.hidden,true);
+ const f=setup('frases');const layer=f.body.children.find(e=>e.className==='hab-underlay');assert.ok(layer);assert.equal(layer.children.length,0);assert.equal(layer.hidden,true);
 });
 test('volver al lobby no reproduce la animación de arranque',()=>{
  const f=setup(null,{started:true});f.docEvents.fire('DOMContentLoaded');assert.equal(f.body.children.some(e=>e.className==='hab-splash'),false);
 });
 test('la navegación interna conserva la marca de arranque',()=>{
- const f=setup('hdp');f.mobile.lobby();assert.equal(f.session.get('hab-started'),'1');assert.equal(f.paths[0],'https://localhost/index.html');
+ const f=setup('frases');f.mobile.lobby();assert.equal(f.session.get('hab-started'),'1');assert.equal(f.paths[0],'https://localhost/index.html');
 });
 test('la barra nativa aplica la zona segura superior una sola vez',()=>{
  const css=readFileSync(new URL('mobile.css',src),'utf8');const screen=css.match(/\.hab-screen\{([^}]+)\}/g).find(rule=>rule.includes('position:fixed'));assert.match(screen,/padding:0 env\(safe-area-inset-right/);assert.match(css,/html\.hab-native \.hab-screen>header\{[^}]*top:0;[^}]*padding-block:calc\(5px \+ env\(safe-area-inset-top,0px\)\) 5px/);assert.match(css,/html\.hab-native \.hab-screen>header::before\{content:none\}/);
@@ -89,7 +90,7 @@ test('iOS aplica el paquete preparado cuando se cierra la sala y el lobby vuelve
  const lobby=setup(null,{platform:'ios',started:true,ota});
  lobby.mobile.readyLobby();
  await started.promise;
- const {child,frame}=embedGame(lobby,'mind');
+ const {child,frame}=embedGame(lobby,'secuencia');
  download.resolve();
  await staged.promise;
  await new Promise(resolve=>setImmediate(resolve));
@@ -121,14 +122,14 @@ test(`${platform} conserva el lobby real al abrir y cerrar los cinco juegos`,asy
  }
 });
 test(`${platform} reenvía compartir y reconexión desde el marco al componente nativo principal`,async()=>{
- const lobby=setup(null,{platform,started:true});const {child}=embedGame(lobby,'mind');
+ const lobby=setup(null,{platform,started:true});const {child}=embedGame(lobby,'secuencia');
  assert.equal(child.appEvents.appUrlOpen,undefined);assert.equal(child.appEvents.appStateChange,undefined);
  await child.mobile.shareRoom('ABC234');assert.equal(lobby.shares.length,1);assert.equal(child.shares.length,0);
  child.socket.disconnect();lobby.appEvents.appStateChange({isActive:true});assert.equal(child.socket.connected,true);
  await child.win.returnToLobby();
 });
 test(`${platform} desliza el marco desde el lobby real y cancela o confirma sin recargar`,async()=>{
- const lobby=setup(null,{platform,started:true,reducedMotion:false});const {frame,child}=embedGame(lobby,'dobble');
+ const lobby=setup(null,{platform,started:true,reducedMotion:false});const {frame,child}=embedGame(lobby,'simbolos');
  const edge=lobby.body.children.find(e=>e.className==='hab-edge');
  const pointer=(x,y=150)=>({isPrimary:true,button:0,pointerId:1,clientX:x,clientY:y});
  edge.fire('pointerdown',pointer(8));edge.fire('pointermove',pointer(39));await new Promise(r=>setTimeout(r,5));
@@ -138,8 +139,8 @@ test(`${platform} desliza el marco desde el lobby real y cancela o confirma sin 
  assert.equal(frame.isConnected,false);assert.equal(child.socket.connected,false);assert.deepEqual(lobby.paths,[]);
 });
 test(`${platform} cancelar la salida de una sala conserva marco, sesión y WebSocket`,async()=>{
- const lobby=setup(null,{platform,started:true});const {frame,child}=embedGame(lobby,'virus');
- child.storage.set('virus-session',JSON.stringify({code:'ABC234',token:'t'}));
+ const lobby=setup(null,{platform,started:true});const {frame,child}=embedGame(lobby,'organos');
+ child.storage.set('organos-session',JSON.stringify({code:'ABC234',token:'t'}));
  const leaving=child.win.returnToLobby();assert.equal(child.active().children[1].textContent,'¿Salir del juego?');
  child.active().children.at(-1).children[0].onclick();await leaving;
  assert.equal(frame.isConnected,true);assert.equal(child.socket.connected,true);assert.equal(child.mobile.hasSession(),true);assert.deepEqual(child.emits,[]);
@@ -158,21 +159,21 @@ test('iOS limita desplazamiento nativo al contenido, sin sumar dos zonas seguras
 
 for(const platform of ['ios','android']){
 test(`${platform} recibe una invitación mientras un juego está abierto sin sustituir el lobby`,async()=>{
- const lobby=setup(null,{platform,started:true});const {frame,child,host}=embedGame(lobby,'mind');
+ const lobby=setup(null,{platform,started:true});const {frame,child,host}=embedGame(lobby,'secuencia');
  const url='https://have-a-bite.onrender.com/invite-virus.html?room=ABC234';
  assert.equal(await lobby.mobile.routeInvitation(url),true);
  const next=lobby.body.children.find(e=>e.className==='hab-game-frame'&&e!==frame);assert.ok(next);assert.equal(new URL(next.src).searchParams.get('room'),'ABC234');assert.equal(frame.isConnected,true);
- const virus=setup('virus',{platform,parentHost:host});next.contentWindow=virus.win;virus.mobile.bindGame(virus.socket,()=>{});virus.docEvents.fire('DOMContentLoaded');
- assert.equal(frame.isConnected,false);assert.equal(host.current,virus.mobile);assert.deepEqual(lobby.paths,[]);await virus.mobile.leaveToLobby(virus.socket,false,'leave',()=>{});
+ const organos=setup('organos',{platform,parentHost:host});next.contentWindow=organos.win;organos.mobile.bindGame(organos.socket,()=>{});organos.docEvents.fire('DOMContentLoaded');
+ assert.equal(frame.isConnected,false);assert.equal(host.current,organos.mobile);assert.deepEqual(lobby.paths,[]);await organos.mobile.leaveToLobby(organos.socket,false,'leave',()=>{});
 });
 test(`${platform} conserva un modo compatible sin transición oscura si el marco no está disponible`,()=>{
  const lobby=setup(null,{platform,started:true,legacyFrame:true});assert.equal(lobby.win.habIOSHost,undefined);
- lobby.mobile.navigate('https://localhost/hdp/index.html');assert.deepEqual(lobby.paths,['https://localhost/hdp/index.html']);assert.equal(lobby.body.children.some(e=>e.className==='hab-game-frame'),false);
+ lobby.mobile.navigate('https://localhost/frases/index.html');assert.deepEqual(lobby.paths,['https://localhost/frases/index.html']);assert.equal(lobby.body.children.some(e=>e.className==='hab-game-frame'),false);
 });
 }
 
 test('Android: botón de sistema vuelve al lobby persistente',async()=>{
- const lobby=setup(null,{platform:'android',started:true});const {frame,child}=embedGame(lobby,'hdp');
+ const lobby=setup(null,{platform:'android',started:true});const {frame,child}=embedGame(lobby,'frases');
  lobby.appEvents.backButton();await new Promise(r=>setTimeout(r,5));
  assert.equal(frame.isConnected,false);assert.equal(child.socket.connected,false);assert.deepEqual(lobby.paths,[]);
 });
@@ -182,3 +183,14 @@ test('la cabecera del lobby iOS ocupa el ancho completo sin márgenes automátic
 
 test('Android mantiene iconos claros cuando el WebView no ocupa la barra nativa',async()=>{const lobby=setup(null,{platform:'android',started:true});const {child}=embedGame(lobby,'stop');assert.equal(lobby.barStyles.at(-1),'DARK');await child.win.returnToLobby();assert.equal(lobby.barStyles.at(-1),'DARK');});
 test('iOS no recibe cambios de estilo de barra de estado',async()=>{const lobby=setup(null,{platform:'ios',started:true,safeTop:47});const {child}=embedGame(lobby,'stop');await child.win.returnToLobby();assert.deepEqual(lobby.barStyles,[]);});
+
+test('el juego +18 pide confirmar la mayoría de edad antes de conectar y vuelve al lobby si se rechaza',async()=>{
+ const accepted=setup('frases');accepted.mobile.bindGame(accepted.mobile.connect(),()=>{});
+ assert.equal(accepted.socket.connected,false);
+ const gate=accepted.active();assert.ok(gate,'debe mostrarse el aviso de edad');
+ gate.close('accept');await new Promise(resolve=>setTimeout(resolve,0));
+ assert.equal(accepted.socket.connected,true);assert.equal(accepted.storage.get('hab:adult'),'1');
+ const declined=setup('frases');declined.mobile.bindGame(declined.mobile.connect(),()=>{});
+ declined.active().close('cancel');await new Promise(resolve=>setTimeout(resolve,0));
+ assert.equal(declined.socket.connected,false);
+});

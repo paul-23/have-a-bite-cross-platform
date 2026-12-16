@@ -25,7 +25,7 @@ test('Web Push de Apple conserva las invitaciones como acciones de bandeja y pru
   const push = createPush(store, {
     VAPID_PUBLIC_KEY: keys.publicKey, VAPID_PRIVATE_KEY: keys.privateKey, VAPID_SUBJECT: 'mailto:avisos@example.com'
   });
-  await push.deliver({ type: 'invite', id: 'primera', profile: 'perfil', game: 'mind', room: 'ABC234', text: 'Invitación' });
+  await push.deliver({ type: 'invite', id: 'primera', profile: 'perfil', game: 'secuencia', room: 'ABC234', text: 'Invitación' });
   assert.equal(messages[0].payload.url, '/?notifications=1');
   assert.equal(messages[0].payload.tag, 'invite-primera');
   assert.equal(messages[0].options.urgency, 'high');

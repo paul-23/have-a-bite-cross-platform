@@ -88,7 +88,7 @@ function share(id) {
 }
 
 const selected = process.argv.slice(2);
-const ids = ['lobby', 'hdp', 'virus', 'dobble', 'mind', 'stop', ...Object.keys(partyCatalog)];
+const ids = ['lobby', 'frases', 'organos', 'simbolos', 'secuencia', 'stop', ...Object.keys(partyCatalog)];
 for (const id of selected.length ? selected : ids) {
   if (!ids.includes(id)) throw Error('Juego desconocido: ' + id);
   const target = new URL(`link-site/previews/${id}.png`, root);

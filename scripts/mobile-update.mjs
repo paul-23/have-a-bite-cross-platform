@@ -41,7 +41,10 @@ async function collect(directory, prefix = '', files = {}) {
 }
 
 export async function buildMobileUpdate(webDir, outputDir, {
-  privateKey = process.env.HAB_OTA_PRIVATE_KEY, publicKey = process.env.HAB_OTA_PUBLIC_KEY
+  privateKey = process.env.HAB_OTA_PRIVATE_KEY, publicKey = process.env.HAB_OTA_PUBLIC_KEY,
+  // Número de compilación nativa mínimo (versionCode / CFBundleVersion) para recibir este paquete: súbelo cuando
+  // el código web necesite un plugin o un permiso nativo nuevo (AUDITORIA.md O-02).
+  minNativeBuild = Number(process.env.HAB_OTA_MIN_NATIVE_BUILD) || 0
 } = {}) {
   const signingKey = privateKey?.trim() ? readKey(privateKey, 'PRIVATE') : null;
   const pluginConfig = nativeUpdateConfig(publicKey);
@@ -70,7 +73,7 @@ export async function buildMobileUpdate(webDir, outputDir, {
   const bundle = zipSync(files, { level: 6, mtime: new Date(2020, 0, 1) });
   const checksum = createHash('sha256').update(bundle).digest('hex');
   const signature = sign('sha256', bundle, signingKey).toString('base64');
-  const manifest = { version: mobileUpdateVersion, bundleId, checksum, signature };
+  const manifest = { version: mobileUpdateVersion, bundleId, checksum, signature, ...(minNativeBuild > 0 ? { minNativeBuild } : {}) };
   await mkdir(directory, { recursive: true });
   const temporary = join(directory, '.' + randomUUID());
   try {

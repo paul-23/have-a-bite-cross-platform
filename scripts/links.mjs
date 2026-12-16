@@ -5,7 +5,8 @@ const at = name => new URL(name, root);
 const app = JSON.parse(await readFile(at('capacitor.config.json'), 'utf8'));
 const team = process.env.APPLE_TEAM_ID || '';
 const fingerprints = (process.env.ANDROID_SHA256 || '').split(',').map(value => value.trim().toUpperCase()).filter(Boolean);
-const games = ['hdp', 'virus', 'dobble', 'mind', 'stop', ...partyIds];
+// Las rutas antiguas se mantienen para que las invitaciones ya enviadas sigan abriendo la app.
+const games = ['frases', 'organos', 'simbolos', 'secuencia', 'stop', ...partyIds, 'hdp', 'virus', 'dobble', 'mind'];
 
 if (!team && !fingerprints.length) throw Error('Define APPLE_TEAM_ID, ANDROID_SHA256 o ambos.');
 if (team && !/^[A-Z0-9]{10}$/.test(team)) throw Error('APPLE_TEAM_ID debe tener 10 caracteres alfanuméricos.');

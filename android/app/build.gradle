@@ -7,8 +7,9 @@ android {
         applicationId "com.haveabite.games"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2
-        versionName "1.0"
+        // En CI: HAB_VERSION_CODE (entero que sube en cada envío a Play) y HAB_VERSION_NAME (por ejemplo, 1.0.0).
+        versionCode((System.getenv('HAB_VERSION_CODE') ?: '2') as Integer)
+        versionName(System.getenv('HAB_VERSION_NAME') ?: "1.0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +17,22 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Firma de release con la clave de subida de Google Play (AUDITORIA.md T-01). El keystore nunca se versiona:
+    // el workflow android-release.yml lo crea a partir de un secreto y pasa la ruta y las claves por entorno.
+    signingConfigs {
+        release {
+            def keystore = System.getenv('HAB_ANDROID_KEYSTORE')
+            if (keystore) {
+                storeFile file(keystore)
+                storePassword System.getenv('HAB_ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('HAB_ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('HAB_ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
+            if (System.getenv('HAB_ANDROID_KEYSTORE')) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

@@ -110,7 +110,7 @@ test('5 segundos abre el jurado al vencer y Quiz Battle revela la respuesta sin 
   assert.ok(quiz.view(1).result.heading.includes(correct));
 });
 
-test('Ranking y Precio justo validan las elecciones y aceptan empate en precio', () => {
+test('Ranking y ¿Cuánto cuesta? validan las elecciones y aceptan empate en precio', () => {
   const rank = setup('ranking');
   assert.throws(() => rank.act(0, 'submit', { value: [rank.players[1].id, rank.players[1].id] }), /toda la mesa/);
   rank.players.forEach((p, index) => rank.act(index, 'submit', { value: rank.players.filter(other => other !== p).map(other => other.id) }));

@@ -14,9 +14,13 @@ const at=(...parts)=>path.join(root,...parts);
 await rm(at('www'),{recursive:true,force:true});
 await mkdir(at('www'),{recursive:true});
 await cp(at('src','lobby'),at('www'),{recursive:true});
-const games=['hdp','virus','dobble','mind','stop'];
+const games=['frases','organos','simbolos','secuencia','stop'];
 for(const game of games)await cp(at('src',game),at('www',game),{recursive:true});
+// El formato de cartas lo comparten el motor del servidor y el cliente: una sola copia.
+await cp(at('platform','engines','frases','card-format.js'),at('www','frases','card-format.js'));
 await cp(at('src','brand.svg'),at('www','brand.svg'));
+// Fuentes alojadas en local (AUDITORIA.md L-31).
+await cp(at('src','fonts'),at('www','fonts'),{recursive:true});
 const winterLogo = await readFile(at('src', 'brand-winter.svg'));
 await writeFile(at('www', 'favicon.svg'), winterLogo);
 await sharp(winterLogo).resize(156, 156).extend({
@@ -32,7 +36,7 @@ if(origin.protocol!=='https:'||origin.username||origin.password||origin.pathname
 }
 let config=sourceConfig;
 if(process.env.HAB_PUBLIC_ORIGIN){
- config=sourceConfig.replace(/window.HAB_SERVER_ORIGIN = '[^']+';/,'window.HAB_SERVER_ORIGIN = '+JSON.stringify(origin.origin)+';');
+ config=sourceConfig.replaceAll(defaultOrigin[1],origin.origin);
 }
 await writeFile(at('www','config.js'),config);
 await cp(at('src','sw.js'),at('www','sw.js'));
@@ -60,10 +64,12 @@ const previewVersions = Object.fromEntries(await Promise.all(['lobby', ...games,
 
 function shareMetadata(id, title, description) {
   const image = escape(new URL(`/previews/${id}.png?v=${previewVersions[id]}`, origin).href);
+  const canonical = escape(new URL(id === 'lobby' ? '/' : `/${id}/`, origin).href);
   const alt = escape(id === 'lobby' ? 'Icono de Have a Bite' : `Ilustración de ${title}`);
   const name = escape(id === 'lobby' ? title : `${title} · Have a Bite`);
   const summary = escape(description);
-  return `<meta name="description" content="${summary}">
+  return `<link rel="canonical" href="${canonical}">
+<meta name="description" content="${summary}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Have a Bite">
 <meta property="og:title" content="${name}">
@@ -86,13 +92,14 @@ function invitePage(id, title, description) {
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${id ? `${name} · Have a Bite` : 'Invitación · Have a Bite'}</title>
 ${shareMetadata(id || 'lobby', title, description)}
-<link rel="stylesheet" href="invite.css"><script defer src="invite-config.js"></script><script defer src="invite.js"></script>
+<link rel="stylesheet" href="invite.css"><script defer src="config.js"></script><script defer src="invite.js"></script>
 </head><body${id ? ` data-game="${id}"` : ''}><main>
 <img src="previews/${id || 'lobby'}.png" alt="" width="${previewWidth}" height="${previewHeight}">
 <h1>${name}</h1><p id="status" role="status">Abriendo tu invitación…</p>
 <a id="join" hidden>Jugar en el navegador</a><noscript>Activa JavaScript para abrir la sala.</noscript></main></body></html>`;
 }
 
+for (const asset of ['invite.css', 'invite.js']) await cp(at('link-site', asset), at('www', asset));
 await cp(at('link-site', 'previews'), at('www', 'previews'), { recursive: true });
 for (const id of partyIds) {
   const entry = partyCatalog[id];
@@ -139,7 +146,7 @@ const cards = ids => ids.map(id => {
     <div class="content">
       <div class="tags"><span>${game.players}</span><span>${game.genre}</span></div>
       <h3>${gameTitleMarkup(partyCatalog[id].title)}</h3><p>${game.description}</p>
-      <a class="play" data-game="${id}" href="./${id}/index.html">Jugar ahora <span>↗</span></a>
+      <a class="play" data-game="${id}" href="./${id}/index.html">Jugar ahora <span aria-hidden="true"></span></a>
     </div>
   </article>`;
 }).join('\n');
@@ -152,7 +159,7 @@ await build({entryPoints:[at('src','party','app.js')],outfile:at('www','party','
 await Promise.all(standalonePartyApps.map(id => build({entryPoints:[at('src',id,'app.js')],outfile:at('www',id,'app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'})));
 await build({entryPoints:[at('src','bridge.js')],outfile:at('www','bridge.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
 await build({entryPoints:[at('src','lobby','app.js')],outfile:at('www','app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
-for(const file of [...games.map(g=>`${g}/app.js`),'hdp/card-format.js','stop/categories.js']){const target=at('www',file);const result=await transform(await readFile(target,'utf8'),{minify:true,target:'es2020',loader:'js'});await writeFile(target,result.code);}
+for(const file of [...games.map(g=>`${g}/app.js`),'frases/card-format.js','stop/categories.js']){const target=at('www',file);const result=await transform(await readFile(target,'utf8'),{minify:true,target:'es2020',loader:'js'});await writeFile(target,result.code);}
 
 // Run after the static markup is parsed and before the first application script.
 await build({ entryPoints: [at('src', 'i18n', 'client.js')], outfile: at('www', 'language.js'),
@@ -167,6 +174,21 @@ await Promise.all(pages.map(async page => {
   const defer = insert < html.indexOf('<body') ? ' defer' : '';
   await writeFile(file, html.slice(0, insert) + `<script${defer} src="${src}"></script>` + html.slice(insert));
 }));
+
+// SEO básico (AUDITORIA.md Q-02): robots.txt y sitemap.xml con el origen público.
+const sitemapPaths = ['/', ...[...games, ...partyIds].map(id => `/${id}/`)];
+await writeFile(at('www', 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${sitemapPaths.map(path => `  <url><loc>${escape(new URL(path, origin).href)}</loc></url>`).join('\n')}
+</urlset>
+`);
+await writeFile(at('www', 'robots.txt'), `User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Disallow: /mobile-updates/
+Sitemap: ${new URL('/sitemap.xml', origin).href}
+`);
 
 const update = await buildMobileUpdate(at('www'), at('mobile-updates'));
 if (update) console.log('Actualización móvil firmada: ' + update.bundleId.slice(0, 12));

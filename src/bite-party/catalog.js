@@ -17,7 +17,7 @@ export const modes = {
   confessions: { title: tr('Confesiones'), icon: '❝', color: 'blue', min: 3, spicy: true, description: tr('Escribid en secreto y adivinad quién firma cada confesión.') },
   ranking: { title: tr('Ranking'), icon: '≡', color: 'orange', min: 3, spicy: true, description: tr('Ordena a tus amigos según la pregunta. Revelamos el ranking de la mesa.') },
   quiz: { title: 'Quiz Battle', icon: 'ϟ', color: 'lime', min: 2, description: tr('Cultura general en directo. Cada acierto suma un punto.') },
-  price: { title: tr('Precio justo'), icon: '€', color: 'orange', min: 2, description: tr('Ponle precio a objetos cotidianos. Gana quien más se acerque.') },
+  price: { title: tr('¿Cuánto cuesta?'), icon: '€', color: 'orange', min: 2, description: tr('Ponle precio a objetos cotidianos. Gana quien más se acerque.') },
   identity: { title: tr('¿Quién soy?'), icon: '?', color: 'blue', min: 2, description: tr('La mesa ve tu personaje. Tú puedes hacer preguntas hasta descubrirlo.') },
   lies: { title: tr('Dos verdades y una mentira'), icon: '½', color: 'violet', min: 2, description: tr('Esconde una mentira entre dos verdades. El resto intentará detectarla.') },
   memes: { title: tr('Batalla de memes'), icon: '☺', color: 'pink', min: 3, description: tr('Escribe un pie para la imagen y vota el meme más divertido.') }

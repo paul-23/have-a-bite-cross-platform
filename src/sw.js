@@ -1,4 +1,4 @@
-const invitation = /^\/invite-(hdp|virus|dobble|mind|stop|spark|clue|orbit|bite-chaos|codicia|bite-party|fake-news|motitas|totem-relampago|espectro-7|michi-club)\.html\?room=[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
+const invitation = /^\/invite-(frases|organos|simbolos|secuencia|hdp|virus|dobble|mind|stop|spark|clue|orbit|bite-chaos|codicia|bite-party|fake-news|motitas|totem-relampago|espectro-7|michi-club)\.html\?room=[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
 const notificationPath = path => path === '/?notifications=1' || invitation.test(path);
 
 self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));

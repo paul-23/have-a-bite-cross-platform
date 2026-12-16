@@ -4,6 +4,7 @@ import { noticeText } from '../i18n/notice.js';
 import QRCode from 'qrcode';
 import { createPanelMotion } from './panel-motion.js';
 import { partyCatalog } from '../party/catalog.js';
+import { classicTitles } from '../game-titles.js';
 
 const mobile = window.mobile;
 const client = mobile.platform;
@@ -26,6 +27,14 @@ shareLobby.addEventListener('click', async () => {
     shareLobby.disabled = false;
   }
 });
+
+// Arranque en frío del servidor (AUDITORIA.md R-01): aviso mientras las lecturas se reintentan.
+const serverWaking = document.getElementById('server-waking');
+addEventListener('hab-waking', () => { serverWaking.hidden = false; });
+addEventListener('hab-awake', () => { serverWaking.hidden = true; });
+
+// Decisión D-2: en las apps se puede ocultar el contenido +18 (window.HAB_APP_ADULT_CONTENT = false).
+if (mobile.adultAllowed?.() === false) document.querySelector('article.game.frases')?.remove();
 
 const prefetched = new Set();
 for (const link of document.querySelectorAll('[data-game]')) {
@@ -50,8 +59,8 @@ for (const link of document.querySelectorAll('[data-game]')) {
 if (client) {
   const $ = id => document.getElementById(id);
   const games = {
-    hdp: ['HDP', '♠'], virus: ['Virus!', '✚'], dobble: ['Dobble', '✿'],
-    mind: ['The Mind', '✧'], stop: ['Alto el Lápiz', '✎'],
+    frases: [classicTitles.frases, '♠'], organos: [classicTitles.organos, '✚'], simbolos: [classicTitles.simbolos, '✿'],
+    secuencia: [classicTitles.secuencia, '✧'], stop: ['Alto el Lápiz', '✎'],
     ...Object.fromEntries(Object.entries(partyCatalog).map(([id, game]) => [id, [game.title, game.mark]]))
   };
   const dialog = $('platform-dialog'), content = $('platform-content');
@@ -218,8 +227,8 @@ if (client) {
     if (!token) return null;
     const profile = await client.api('/profile');
     if (account?.token !== token) return null;
-    accountRooms = profile.rooms;
-    const { rooms, stats, ...summary } = profile;
+    accountRooms = profile.rooms.filter(room => Object.hasOwn(games, room.game));
+    const { rooms, stats, adultConfirmed, ...summary } = profile;
     remember(summary);
     return profile;
   }
@@ -286,43 +295,50 @@ if (client) {
     connectInbox();
     await render('profile', pendingFriend ? 'friends' : 'activity');
   }
-  async function googleButton(parent, linking = false) {
-    if (!(await setup)?.google || !parent.isConnected) return;
-    const start = button(linking ? tr('Vincular Google') : tr('Continuar con Google'), async () => {
+  // Acceso con Google o con Apple (AUDITORIA.md T-10): el mismo flujo con ticket para los dos proveedores.
+  const providerLabels = {
+    google: { name: 'Google', start: tr('Continuar con Google'), link: tr('Vincular Google'), open: tr('Abrir Google'), done: tr('Google vinculado.'), mark: 'G' },
+    apple: { name: 'Apple', start: tr('Continuar con Apple'), link: tr('Vincular Apple'), open: tr('Abrir Apple'), done: tr('Apple vinculado.'), mark: '' }
+  };
+  const googleButton = (parent, linking = false) => providerButton(parent, 'google', linking);
+  async function providerButton(parent, provider, linking = false) {
+    const labels = providerLabels[provider];
+    if (!(await setup)?.[provider] || !parent.isConnected) return;
+    const start = button(linking ? labels.link : labels.start, async () => {
       const popup = mobile.isNative ? null : window.open('', '_blank', 'popup,width=500,height=680');
       if (popup) popup.opener = null;
       start.disabled = true;
       let flow;
       try {
-        flow = await client.api('/auth/google/start', 'POST');
+        flow = await client.api('/auth/' + provider + '/start', 'POST');
         googleFlow = flow;
         if (mobile.isNative) await mobile.open(flow.url);
         else if (popup) popup.location.replace(flow.url);
         else {
-          const link = element('a', tr('Abrir Google'), 'profile-google-link');
+          const link = element('a', labels.open, 'profile-google-link');
           link.href = flow.url;
           link.target = '_blank';
           link.rel = 'noopener noreferrer';
           start.after(link);
         }
-        status(tr('Completa el acceso en Google y vuelve aquí.'));
+        status(provider === 'apple' ? tr('Completa el acceso en Apple y vuelve aquí.') : tr('Completa el acceso en Google y vuelve aquí.'));
         const deadline = Date.now() + 590_000;
         while (dialog.open && googleFlow === flow && Date.now() < deadline) {
           await new Promise(resolve => setTimeout(resolve, 2200));
           if (!dialog.open || googleFlow !== flow) return;
-          const result = await client.api('/auth/google/complete', 'POST', { ticket: flow.ticket });
+          const result = await client.api('/auth/' + provider + '/complete', 'POST', { ticket: flow.ticket });
           if (result.status === 'pending') continue;
           popup?.close();
           if (result.status === 'linked') {
-            remember({ google: true });
+            remember({ [provider]: true });
             await render('profile', 'account');
-            status(tr('Google vinculado.'));
+            status(labels.done);
           } else if (result.status === 'signed-in') await entered(result.account);
           else {
             const registration = element('div', undefined, 'profile-google-registration');
             registration.append(element('h3', tr('Elige tu nombre de usuario')), form(tr('Terminar registro'),
               [nameField(result.name || ''), handleField('')], async data => {
-                const complete = await client.api('/auth/google/complete', 'POST', { ...data, ticket: flow.ticket });
+                const complete = await client.api('/auth/' + provider + '/complete', 'POST', { ...data, ticket: flow.ticket });
                 await entered(complete.account);
               }));
             const accessPane = parent.closest('.account-view');
@@ -337,8 +353,8 @@ if (client) {
         popup?.close();
         start.disabled = false;
       }
-    }, 'profile-google');
-    const mark = element('span', 'G');
+    }, 'profile-google profile-' + provider);
+    const mark = element('span', labels.mark);
     mark.setAttribute('aria-hidden', 'true');
     start.prepend(mark);
     parent.append(start);
@@ -358,7 +374,8 @@ if (client) {
       login: [tr('Tu sitio en la mesa'), tr('Entra para recuperar tus partidas y amigos.'),
         () => form(tr('Iniciar sesión'), [emailField(), passwordField()], data => enteredFrom('/profile/login', data))],
       register: [tr('Crea tu cuenta'), tr('Elige cómo te encontrarán tus amigos.'),
-        () => form(tr('Crear cuenta'), [nameField(''), handleField(''), emailField(), passwordField(true)], data => enteredFrom('/profile', data))],
+        () => form(tr('Crear cuenta'), [nameField(''), handleField(''), emailField(), passwordField(true)],
+          data => enteredFrom('/profile', data))],
       local: [tr('Crea tu perfil'), tr('Podrás vincular un correo más adelante.'),
         () => form(tr('Crear perfil'), [nameField(''), handleField('')], data => enteredFrom('/profile', data))],
       link: [tr('Vincula tu perfil'), tr('Introduce el código que generaste en tu otro dispositivo.'),
@@ -383,7 +400,7 @@ if (client) {
     parent.classList.add('profile-access');
     parent.append(intro, providers, fields, footer);
     change(mode);
-    void googleButton(providers);
+    void providerButton(providers, 'apple').then(() => googleButton(providers));
   }
   async function enteredFrom(path, data) {
     await entered(await client.api(path, 'POST', data));
@@ -495,6 +512,12 @@ if (client) {
       access.append(provider);
       void googleButton(provider, true);
     }
+    if (account.apple) access.append(element('p', account.appleEmail ? 'Apple · ' + account.appleEmail : tr('Apple vinculado'), 'profile-email'));
+    else {
+      const appleMethod = element('div', undefined, 'account-google-method');
+      access.append(appleMethod);
+      void providerButton(appleMethod, 'apple', true);
+    }
     if (account.email) access.append(element('p', tr('Correo · ') + account.email, 'profile-email'));
     else access.append(details(account.google ? tr('Añadir contraseña') : tr('Vincular un correo'),
       form(tr('Guardar acceso'), [emailField(account.googleEmail || ''), passwordField(true)], async data => {
@@ -516,32 +539,82 @@ if (client) {
           status(tr('Enlace de acceso copiado.'));
         }));
     }), pairing));
+    showDataControls(parent);
     parent.append(button(tr('Cerrar sesión'), async () => {
-      if (!account.email && !account.google && !window.confirm(
+      if (!account.email && !account.google && !account.apple && !window.confirm(
         tr('Este perfil solo se puede recuperar desde otro dispositivo vinculado. ¿Cerrar sesión en este dispositivo?')
       )) return;
       if (client.get('push')) await mobile.disableNotices().catch(() => {});
       await client.api('/profile/logout', 'POST');
-      disconnectInbox();
-      for (const id of Object.keys(games)) client.forgetProfileRooms(id, account.id);
-      account = null; inbox = []; accountRooms = [];
-      client.set('profile', null);
-      client.set('push', null);
-      updateHeader();
-      showCount();
-      if (deviceCode) await claimDevice();
-      else await render('profile', 'activity');
+      await forgetAccount();
     }, 'profile-signout'));
   }
+  // Limpia la sesión local tras cerrar sesión o eliminar la cuenta.
+  async function forgetAccount(message) {
+    disconnectInbox();
+    for (const id of Object.keys(games)) client.forgetProfileRooms(id, account.id);
+    account = null; inbox = []; accountRooms = [];
+    client.set('profile', null);
+    client.set('push', null);
+    updateHeader();
+    showCount();
+    if (deviceCode) await claimDevice();
+    else await render('profile', 'activity');
+    if (message) status(message);
+  }
+  // Derechos RGPD: copia de los datos, cierre de sesión global y borrado de la cuenta (AUDITORIA.md L-20, L-21, L-23).
+  function showDataControls(parent) {
+    const section = element('section', undefined, 'profile-account-section profile-data-section');
+    section.append(element('h3', tr('Tus datos')));
+    const actions = element('div', undefined, 'hab-actions');
+    actions.append(button(tr('Descargar mis datos'), async () => {
+      const data = await client.api('/profile/export');
+      await mobile.saveFile('have-a-bite-mis-datos.json', JSON.stringify(data, null, 2));
+      status(tr('Copia de tus datos preparada.'));
+    }), button(tr('Cerrar sesión en todos los dispositivos'), async () => {
+      if (!await mobile.ask({
+        title: tr('¿Cerrar sesión en todos los dispositivos?'),
+        message: tr('Tendrás que volver a entrar en cada uno. Si tu perfil no tiene correo ni Google, no podrás recuperarlo.'),
+        accept: tr('Cerrar todas'), cancel: tr('Cancelar'), danger: true
+      })) return;
+      if (client.get('push')) await mobile.disableNotices().catch(() => {});
+      await client.api('/profile/logout-all', 'POST');
+      await forgetAccount(tr('Se ha cerrado la sesión en todos los dispositivos.'));
+    }));
+    section.append(actions);
+    const handle = account.username ? '@' + account.username : account.name;
+    const confirmField = field(tr('Escribe tu nombre de usuario para confirmar'), 'confirm', { maxLength: 40, autocomplete: 'off' });
+    confirmField.querySelector('input').placeholder = handle;
+    const removal = form(tr('Eliminar mi cuenta'), [
+      element('p', tr('Se borrarán tu perfil, tu foto, tus amigos, tu historial, tus avisos y tus sesiones. Saldrás de las salas en las que estés. No se puede deshacer.')),
+      confirmField
+    ], async data => {
+      if (!await mobile.ask({
+        title: tr('¿Eliminar tu cuenta para siempre?'), message: tr('Esta acción no se puede deshacer.'),
+        accept: tr('Eliminar cuenta'), cancel: tr('Cancelar'), danger: true
+      })) return;
+      if (client.get('push')) await mobile.disableNotices().catch(() => {});
+      await client.api('/profile', 'DELETE', { confirm: data.confirm });
+      await forgetAccount(tr('Tu cuenta se ha eliminado.'));
+    });
+    removal.classList.add('profile-delete-form');
+    removal.querySelector('.profile-primary').classList.add('profile-danger');
+    section.append(details(tr('Eliminar cuenta'), removal));
+    parent.append(section);
+  }
 
-  function friendEntry(friend, action, callback) {
+  function friendEntry(friend, action, callback, extra = []) {
     const row = element('li');
     const detail = element('div');
     detail.append(element('strong', friend.name));
     if (friend.username) detail.append(element('small', '@' + friend.username));
-    row.append(mobile.avatar(friend), detail, button(action, callback));
+    row.append(mobile.avatar(friend), detail, ...extra, button(action, callback));
     return row;
   }
+  // Reportar o bloquear a otra cuenta desde el lobby (AUDITORIA.md L-40).
+  const moderationButton = friend => button(tr('Opciones'), () => mobile.moderate({
+    name: friend.name, profile: friend.id, onBlocked: () => void render('profile', 'friends').catch(() => {})
+  }), 'account-text-button');
 
   function clearFriendLink() {
     pendingFriend = null;
@@ -571,6 +644,11 @@ if (client) {
       }
       if (friend.friendship === 'received') {
         found.replaceChildren(friendEntry(friend, tr('Responder'), () => render('notifications', 'inbox')));
+      } else if (friend.friendship === 'blocked') {
+        found.replaceChildren(friendEntry(friend, tr('Desbloquear'), async () => {
+          await client.api('/blocks/' + friend.id, 'DELETE');
+          await search(friend.id);
+        }));
       } else if (friend.friendship === 'sent') {
         const row = friendEntry(friend, tr('Pendiente'), () => {});
         row.querySelector('button').disabled = true;
@@ -609,8 +687,23 @@ if (client) {
     for (const friend of friends) list.append(friendEntry(friend, tr('Quitar'), async () => {
       await client.api('/friends/' + friend.id, 'DELETE');
       await render('profile', 'friends');
-    }));
+    }, [moderationButton(friend)]));
     parent.append(list);
+    const blocked = element('ul', undefined, 'profile-game-list profile-blocked-list');
+    const blockedSection = details(tr('Personas bloqueadas'), blocked);
+    blockedSection.addEventListener('toggle', () => {
+      if (!blockedSection.open) return;
+      void run(async () => {
+        const people = await client.api('/blocks');
+        blocked.replaceChildren(...(people.length ? people.map(person => friendEntry(person, tr('Desbloquear'), async () => {
+          await client.api('/blocks/' + person.id, 'DELETE');
+          blocked.querySelector('li')?.remove();
+          blockedSection.open = false;
+          status(tr('Has desbloqueado a esta persona.'));
+        })) : [element('li', tr('No has bloqueado a nadie.'), 'profile-empty')]));
+      });
+    });
+    parent.append(blockedSection);
     return pendingFriend ? search(pendingFriend) : undefined;
   }
 
@@ -761,6 +854,12 @@ if (client) {
       detail.append(element('strong', noticeText(notice.text, window.habLocale.t)), element('small', noticeTime.format(notice.created)));
       const actions = element('div', undefined, 'notice-row-actions');
       if (isActionable(notice)) {
+        if (isRequest && notice.sender) {
+          actions.append(button(tr('Opciones'), () => mobile.moderate({
+            name: notice.text.replace(/ quiere añadirte como amigo\.$/, ''), profile: notice.sender,
+            onBlocked: () => void loadInbox().then(() => showInbox(parent)).catch(() => {})
+          }), 'account-text-button'));
+        }
         for (const [text, accept] of [[tr('Rechazar'), false], [tr('Aceptar'), true]]) {
           actions.append(button(text, async () => {
             const buttons = actions.querySelectorAll('button');
@@ -789,7 +888,9 @@ if (client) {
           }, accept ? 'profile-primary' : ''));
         }
       } else {
-        if (notice.type !== 'finish' || mobile.savedRooms().some(room => room.game === notice.game && room.code === notice.room)) {
+        if (notice.type === 'report') {
+          actions.append(iconButton(tr('Revisar reportes'), 'arrow', () => mobile.open(new URL('/admin/reportes', client.endpoint).href), 'notice-open'));
+        } else if (notice.type !== 'finish' || mobile.savedRooms().some(room => room.game === notice.game && room.code === notice.room)) {
           actions.append(iconButton(tr('Abrir partida'), 'arrow', () => {
             void client.api('/notifications/' + notice.id + '/read', 'POST').catch(() => {});
             dialog.close();

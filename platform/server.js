@@ -7,17 +7,27 @@ import express from 'express';
 import { Server } from 'socket.io';
 import sharp from 'sharp';
 import { checkPassword, emailAddress, makePassword } from './credentials.js';
-import { gameIds } from './games.js';
+import { gameIds, legacyGameIds } from './games.js';
 import { openStore, avatars, StorageError } from './store.js';
 import { createPush, webSubscription } from './push.js';
 import { webPushReason } from './web-push.js';
 import { createGoogleAuth } from './google-auth.js';
+import { createAppleAuth } from './apple-auth.js';
 import { mountRooms } from './rooms.js';
+import { commonPassword, createLimiter, createLoginGuard, socketAddress } from './limits.js';
 import { createRequire } from 'node:module';
 
+// Clients installed before the rename read games[room.game] directly.
+// Keep their API vocabulary until they load the new web bundle.
+const oldIds = new Map(Object.entries(legacyGameIds).map(([old, id]) => [id, old]));
+function catalogItem(req, item) {
+  const legacy = oldIds.get(item.game);
+  return legacy && req.get('Accept') !== 'application/json; catalog=2' ? { ...item, game: legacy } : item;
+}
+
 const require = createRequire(import.meta.url);
-const { CATEGORIES } = require('../servers/stop/game.js');
-const { categories } = require('../server/cards.json');
+const { CATEGORIES } = require('./engines/stop/game.js');
+const { categories } = require('./engines/frases/cards.json');
 const root = fileURLToPath(new URL('../', import.meta.url));
 const pngSignature = Buffer.from('89504e470d0a1a0a', 'hex');
 
@@ -30,19 +40,44 @@ function isPhoto(input) {
 export async function createPlatform({
   filename = process.env.HAB_DB || join(root, 'data/have-a-bite.sqlite'),
   databaseUrl = process.env.TURSO_DATABASE_URL, databaseToken = process.env.TURSO_AUTH_TOKEN,
-  retentionMs, seatGraceMs, tournamentsEnabled = false, onStorageFailure, googleOptions
+  retentionMs, seatGraceMs, tournamentsEnabled = false, onStorageFailure, googleOptions, appleOptions, inactiveAfterDays, adminProfiles
 } = {}) {
   const app = express();
   const server = createServer(app);
   const io = new Server(server, { maxHttpBufferSize: 32_768 });
   const store = await openStore(filename, { databaseUrl, databaseToken });
-  let rooms, push, google;
+  let rooms, push, google, apple;
   app.disable('x-powered-by');
   if (process.env.HAB_TRUST_PROXY === '1') app.set('trust proxy', 1);
+  else if (process.env.RENDER) {
+    console.warn('Falta HAB_TRUST_PROXY=1: detrás del proxy de Render todos los usuarios compartirían los límites de peticiones.');
+  }
+
+  // Cabeceras de seguridad (AUDITORIA.md S-12). El código no usa scripts en línea ni eval, así que la CSP es estricta.
+  const contentSecurityPolicy = [
+    "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "font-src 'self'", "img-src 'self' data: blob:", "connect-src 'self'", "media-src 'self'",
+    "worker-src 'self'", "manifest-src 'self'", "frame-src 'self'", "frame-ancestors 'self'", "base-uri 'self'",
+    "form-action 'self'", "object-src 'none'"
+  ].join('; ');
+  app.use((req, res, next) => {
+    res.set({
+      'Content-Security-Policy': contentSecurityPolicy,
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'SAMEORIGIN',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()',
+      'Cross-Origin-Opener-Policy': 'same-origin-allow-popups'
+    });
+    if (req.secure) res.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    next();
+  });
+  const connections = createLimiter({ windowMs: 60_000, max: 120 });
+  const allowConnection = socket => connections.take(socketAddress(socket));
 
   io.of('/lobby');
   const platform = io.of('/platform');
   platform.use((socket, next) => {
+    if (!allowConnection(socket)) return next(Error('Demasiadas conexiones. Inténtalo en un minuto.'));
     Promise.resolve(store.authenticate(socket.handshake.auth.profileToken)).then(profile => {
       if (!profile) return next(Error('Perfil no válido.'));
       socket.data.profile = profile.id;
@@ -73,12 +108,26 @@ export async function createPlatform({
   try {
     push = createPush(store);
     google = createGoogleAuth(store, googleOptions);
-    rooms = await mountRooms(io, store, notify, { retentionMs, seatGraceMs, tournamentsEnabled, onStorageFailure, isVisible,
-      removeNotice: ({ id, profile }) => platform.to(profile).emit('notificationRemoved', id)
+    apple = createAppleAuth(store, appleOptions);
+    rooms = await mountRooms(io, store, notify, { retentionMs, seatGraceMs, tournamentsEnabled, onStorageFailure, allowConnection, isVisible,
+      removeNotice: ({ id, profile }) => platform.to(profile).emit('notificationRemoved', id),
+      onReport: report => submitReport(report)
     });
   } catch (error) {
     store.close();
     throw error;
+  }
+  // Moderación: los perfiles administradores (HAB_ADMIN_PROFILES, separados por comas) revisan los reportes.
+  const admins = new Set(String(adminProfiles ?? process.env.HAB_ADMIN_PROFILES ?? '').split(',').map(id => id.trim().toUpperCase()).filter(Boolean));
+  async function submitReport(report) {
+    const created = await store.createReport(report);
+    for (const admin of admins) {
+      const notice = await store.addNotice({
+        profile: admin, key: 'report:' + created.id, type: 'report', text: 'Hay un reporte nuevo pendiente de revisar.', game: '', room: ''
+      }).catch(() => null);
+      if (notice) notify(notice);
+    }
+    return created;
   }
   const asynchronous = action => (req, res, next) => void action(req, res, next).catch(next);
   const api = express.Router();
@@ -118,17 +167,27 @@ export async function createPlatform({
     res.set({ 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' });
     res.type('image/webp').send(Buffer.from(photo.contents));
   }));
-  api.get('/config', (_req, res) => res.json({ avatars, push: push.config, google: !!google }));
+  api.get('/config', (_req, res) => res.json({ avatars, push: push.config, google: !!google, apple: !!apple }));
   api.use(asynchronous(async (req, res, next) => {
     const token = req.get('Authorization')?.match(/^Bearer (.+)$/)?.[1];
+    res.vary('Accept').set('Cache-Control', 'private, no-store');
     req.profile = await store.authenticate(token);
     req.profileToken = token;
-    if (!req.profile && !(req.method === 'POST' && ['/profile', '/profile/claim', '/profile/login', '/auth/google/start', '/auth/google/complete'].includes(req.path) && !token)) {
+    if (!req.profile && !(req.method === 'POST' && ['/profile', '/profile/claim', '/profile/login', '/auth/google/start', '/auth/google/complete', '/auth/apple/start', '/auth/apple/complete'].includes(req.path) && !token)) {
       return res.status(401).json({ error: 'Necesitas un perfil válido.' });
     }
     if (req.body !== null && (Array.isArray(req.body) || typeof req.body !== 'object')) req.body = {};
     next();
   }));
+  // Límites por perfil (y por IP si no hay perfil) para las acciones que se pueden abusar (AUDITORIA.md S-10).
+  const perProfile = (limiter, message) => (req, res, next) =>
+    limiter.take(req.profile?.id ?? req.ip) ? next() : res.status(429).json({ error: message });
+  const limiters = {
+    photo: createLimiter({ windowMs: 3_600_000, max: 10 }), friends: createLimiter({ windowMs: 3_600_000, max: 30 }),
+    search: createLimiter({ windowMs: 3_600_000, max: 120 }), subscriptions: createLimiter({ windowMs: 3_600_000, max: 30 })
+  };
+  const tooMany = 'Has hecho demasiadas solicitudes. Inténtalo más tarde.';
+  const logins = createLoginGuard();
   const limitAccount = (req, res, next) => {
     const now = Date.now(), key = req.ip;
     let limit = accountRequests.get(key);
@@ -147,18 +206,40 @@ export async function createPlatform({
     if (!google) return res.status(503).json({ error: 'Google aún no está configurado en este servidor.' });
     res.json(await google.complete(req.body || {}, req.profile?.id));
   }));
-  app.get('/auth/google/callback', asynchronous(async (req, res) => {
-    const ok = google && await google.callback(req.query);
-    const message = ok ? 'Google ha confirmado tu identidad.' : 'No se pudo completar el acceso con Google.';
+  function providerPage(res, ok, message) {
     res.status(ok ? 200 : 400).set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
       'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'" }).type('html').send(
       `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
       <title>Have a Bite</title><style>body{margin:8vh auto;padding:24px;max-width:30rem;background:#151322;color:#faf7ff;font:18px system-ui}</style>
       <h1>${message}</h1><p>Cierra esta pestaña y vuelve a Have a Bite.</p></html>`);
+  }
+  app.get('/auth/google/callback', asynchronous(async (req, res) => {
+    const ok = google && await google.callback(req.query);
+    providerPage(res, ok, ok ? 'Google ha confirmado tu identidad.' : 'No se pudo completar el acceso con Google.');
   }));
-  const credentials = async body => ({ email: emailAddress(body.email), password: await makePassword(body.password) });
+  // Apple devuelve el resultado con un POST de formulario (response_mode=form_post).
+  app.post('/auth/apple/callback', express.urlencoded({ extended: false, limit: '16kb' }), asynchronous(async (req, res) => {
+    const ok = apple && await apple.callback(req.body);
+    providerPage(res, ok, ok ? 'Apple ha confirmado tu identidad.' : 'No se pudo completar el acceso con Apple.');
+  }));
+  api.post('/auth/apple/start', limitAccount, asynchronous(async (req, res) => {
+    if (!apple) return res.status(503).json({ error: 'Apple aún no está configurado en este servidor.' });
+    res.json(await apple.start(req.profile?.id));
+  }));
+  api.post('/auth/apple/complete', asynchronous(async (req, res) => {
+    if (!apple) return res.status(503).json({ error: 'Apple aún no está configurado en este servidor.' });
+    res.json(await apple.complete(req.body || {}, req.profile?.id));
+  }));
+  const credentials = async body => {
+    const email = emailAddress(body.email);
+    if (typeof body.password === 'string' && commonPassword(body.password, email)) {
+      throw Error('Esa contraseña es demasiado fácil de adivinar. Elige otra.');
+    }
+    return { email, password: await makePassword(body.password) };
+  };
   api.post('/profile', limitAccount, asynchronous(async (req, res) => {
     const body = req.body || {};
+    // Un alta nueva (con o sin correo) exige aceptar los términos y confirmar la edad mínima.
     const login = !req.profile && (body.email || body.password) ? await credentials(body) : undefined;
     const profile = await store.saveProfile(req.profile?.id, body, login);
     rooms.updateProfile(profile);
@@ -171,23 +252,28 @@ export async function createPlatform({
   }));
   api.post('/profile/login', limitAccount, asynchronous(async (req, res) => {
     if (req.profile) return res.status(409).json({ error: 'Cierra la sesión actual antes de iniciar otra.' });
-    const login = await store.credentials(emailAddress(req.body?.email));
+    const address = emailAddress(req.body?.email);
+    // Fuerza bruta contra una cuenta desde muchas IP: espera creciente por correo (AUDITORIA.md S-11).
+    const wait = logins.lockedFor(address);
+    if (wait) return res.status(429).json({ error: 'Demasiados intentos con este correo. Prueba de nuevo en ' + Math.ceil(wait / 60_000) + ' min.' });
+    const login = await store.credentials(address);
     if (!await checkPassword(req.body?.password, login?.password)) {
+      logins.fail(address);
       return res.status(401).json({ error: 'Correo o contraseña incorrectos.' });
+    }
+    logins.succeed(address);
+    if (await store.suspended(login.profile)) {
+      return res.status(403).json({ error: 'Tu cuenta está suspendida por incumplir las normas.' });
     }
     const [account, email] = await Promise.all([store.issueDevice(login.profile), store.profileEmail(login.profile)]);
     res.json({ ...account, email });
   }));
   api.post('/profile/logout', asynchronous(async (req, res) => {
     await store.revokeDevice(req.profile.id, req.profileToken);
-    for (const namespace of ['platform', ...gameIds]) {
-      for (const socket of io.of('/' + namespace).sockets.values()) {
-        if (socket.handshake.auth.profileToken === req.profileToken) socket.disconnect();
-      }
-    }
+    disconnectProfile(req.profile.id, req.profileToken);
     res.sendStatus(204);
   }));
-  api.post('/profile/photo', asynchronous(async (req, res) => {
+  api.post('/profile/photo', perProfile(limiters.photo, tooMany), asynchronous(async (req, res) => {
     const image = req.body?.image;
     if (typeof image !== 'string' || image.length > 128_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(image)) {
       throw Error('Elige una imagen JPG, PNG o WebP.');
@@ -215,18 +301,68 @@ export async function createPlatform({
   }));
   api.get('/profile', asynchronous(async (req, res) => {
     const { id } = req.profile;
-    const [profile, email, stats, active, googleLinked] = await Promise.all([
-      store.profile(id), store.profileEmail(id), store.stats(id), rooms.activeRooms(id), store.profileGoogle(id)
+    const [profile, email, stats, active, googleLinked, adultConfirmed, appleLinked] = await Promise.all([
+      store.profile(id), store.profileEmail(id), store.stats(id), rooms.activeRooms(id), store.profileGoogle(id), store.adultConfirmed(id),
+      store.profileApple(id)
     ]);
-    res.json({ ...profile, email, google: !!googleLinked, googleEmail: googleLinked?.email ?? null, stats, rooms: active });
+    res.json({
+      ...profile, email, google: !!googleLinked, googleEmail: googleLinked?.email ?? null,
+      stats: stats.map(item => catalogItem(req, item)), rooms: active.map(item => catalogItem(req, item)),
+      apple: !!appleLinked, appleEmail: appleLinked?.email ?? null,
+      adultConfirmed
+    });
+  }));
+  // Confirmación de mayoría de edad para los juegos +18 (AUDITORIA.md L-41).
+  api.post('/profile/adult', asynchronous(async (req, res) => {
+    await store.confirmAdult(req.profile.id);
+    res.sendStatus(204);
+  }));
+  api.get('/profile/export', asynchronous(async (req, res) => {
+    const data = await store.exportProfile(req.profile.id);
+    res.set('Content-Disposition', 'attachment; filename="have-a-bite-mis-datos.json"');
+    res.json(data);
+  }));
+  function disconnectProfile(id, token) {
+    for (const namespace of ['platform', ...gameIds, ...Object.keys(legacyGameIds)]) {
+      for (const socket of io.of('/' + namespace).sockets.values()) {
+        const owner = typeof socket.data.profile === 'string' ? socket.data.profile : socket.data.profile?.id;
+        if (token ? socket.handshake.auth.profileToken === token : owner === id) socket.disconnect();
+      }
+    }
+  }
+  async function deleteAccount(id) {
+    // Apple exige revocar el acceso de Sign in with Apple al borrar la cuenta (guideline 5.1.1(v)).
+    const appleLinked = apple && await store.profileApple(id);
+    if (appleLinked?.refreshToken) await apple.revoke(appleLinked.refreshToken);
+    await rooms.removeProfile(id);
+    const { removedInvitations } = await store.deleteProfile(id);
+    for (const { id: notice, profile } of removedInvitations) platform.to(profile).emit('notificationRemoved', notice);
+    disconnectProfile(id);
+  }
+  api.delete('/profile', limitAccount, asynchronous(async (req, res) => {
+    const { id, username, name } = req.profile;
+    const expected = String(username || name).trim().toLowerCase();
+    const typed = typeof req.body?.confirm === 'string' ? req.body.confirm.trim().replace(/^@/, '').toLowerCase() : '';
+    if (!typed || typed !== expected) {
+      return res.status(400).json({ error: 'Escribe tu nombre de usuario para confirmar el borrado.' });
+    }
+    await deleteAccount(id);
+    res.sendStatus(204);
+  }));
+  api.post('/profile/logout-all', asynchronous(async (req, res) => {
+    await store.revokeAllDevices(req.profile.id);
+    disconnectProfile(req.profile.id);
+    res.sendStatus(204);
   }));
   api.get('/friends', asynchronous(async (req, res) => res.json(await store.friends(req.profile.id))));
-  api.get('/friends/search', asynchronous(async (req, res) => {
+  api.get('/friends/search', perProfile(limiters.search, tooMany), asynchronous(async (req, res) => {
     const friend = await store.findFriend(req.query.username);
-    if (!friend || friend.id === req.profile.id) return res.status(404).json({ error: 'No encontramos ese perfil.' });
+    if (!friend || friend.id === req.profile.id || await store.blockedBy(req.profile.id, friend.id)) {
+      return res.status(404).json({ error: 'No encontramos ese perfil.' });
+    }
     res.json({ ...friend, friendship: await store.friendship(req.profile.id, friend.id) });
   }));
-  api.post('/friends', asynchronous(async (req, res) => {
+  api.post('/friends', perProfile(limiters.friends, tooMany), asynchronous(async (req, res) => {
     const notice = await store.requestFriend(req.profile, req.body?.code);
     if (notice) notify(notice);
     res.sendStatus(204);
@@ -243,6 +379,59 @@ export async function createPlatform({
     await store.removeFriend(req.profile.id, req.params.id);
     res.sendStatus(204);
   }));
+  // Bloqueos y reportes desde el lobby (AUDITORIA.md L-40).
+  api.get('/blocks', asynchronous(async (req, res) => res.json(await store.blocks(req.profile.id))));
+  api.post('/blocks', asynchronous(async (req, res) => {
+    const other = typeof req.body?.profile === 'string' ? req.body.profile.toUpperCase() : '';
+    const removed = await store.block(req.profile.id, other);
+    for (const { id, profile } of removed) platform.to(profile).emit('notificationRemoved', id);
+    res.sendStatus(204);
+  }));
+  api.delete('/blocks/:id', asynchronous(async (req, res) => {
+    await store.unblock(req.profile.id, req.params.id.toUpperCase());
+    res.sendStatus(204);
+  }));
+  const reasons = ['harassment', 'hate', 'sexual', 'cheating', 'spam', 'name', 'photo', 'other'];
+  api.post('/reports', asynchronous(async (req, res) => {
+    const { profile: target, reason, details } = req.body || {};
+    const reported = typeof target === 'string' && await store.profile(target.toUpperCase());
+    if (!reported || reported.id === req.profile.id) return res.status(400).json({ error: 'Elige el perfil de otra persona.' });
+    if (!reasons.includes(reason)) return res.status(400).json({ error: 'Elige un motivo.' });
+    if ((await store.recentReports(req.profile.id, Date.now() - 3_600_000)).count >= 20) {
+      return res.status(429).json({ error: 'Has enviado muchos reportes. Inténtalo más tarde.' });
+    }
+    await submitReport({
+      reporter: req.profile.id, target: reported.id, kind: reason === 'photo' ? 'photo' : 'profile', reason,
+      details: typeof details === 'string' ? details.trim().slice(0, 500) || null : null,
+      content: JSON.stringify({ name: reported.name, username: reported.username ?? null, photo: reported.photo ?? null })
+    });
+    res.sendStatus(204);
+  }));
+  const requireAdmin = (req, res, next) => admins.has(req.profile.id) ? next() : res.status(403).json({ error: 'Solo para moderación.' });
+  api.get('/admin/reports', requireAdmin, asynchronous(async (req, res) => {
+    const status = ['open', 'resolved', 'dismissed'].includes(req.query.status) ? req.query.status : 'open';
+    res.json(await store.reports(status));
+  }));
+  api.post('/admin/reports/:id', requireAdmin, asynchronous(async (req, res) => {
+    const report = await store.report(req.params.id);
+    if (!report) return res.status(404).json({ error: 'Reporte no encontrado.' });
+    const { action, note } = req.body || {};
+    const target = report.target;
+    const needsTarget = ['remove-photo', 'reset-name', 'suspend', 'unsuspend'];
+    if (needsTarget.includes(action) && !target) return res.status(400).json({ error: 'Este reporte no tiene una cuenta asociada.' });
+    if (action === 'remove-photo') rooms.updateProfile(await store.savePhoto(target, null));
+    else if (action === 'reset-name') rooms.updateProfile(await store.resetName(target));
+    else if (action === 'suspend') {
+      await store.suspend(target, true);
+      await rooms.removeProfile(target);
+      disconnectProfile(target);
+    } else if (action === 'unsuspend') await store.suspend(target, false);
+    else if (!['dismiss', 'resolve'].includes(action)) return res.status(400).json({ error: 'Acción no válida.' });
+    await store.resolveReport(report.id, action === 'dismiss' ? 'dismissed' : 'resolved',
+      [action, typeof note === 'string' ? note.trim().slice(0, 500) : ''].filter(Boolean).join(': '));
+    res.sendStatus(204);
+  }));
+
   if (tournamentsEnabled) {
     api.get('/tournaments', asynchronous(async (req, res) => res.json(await store.tournaments(req.profile.id))));
     api.post('/tournaments', asynchronous(async (req, res) => res.json(await store.createTournament(req.profile.id, req.body?.name))));
@@ -253,13 +442,16 @@ export async function createPlatform({
       res.sendStatus(204);
     }));
   }
-  api.get('/notifications', asynchronous(async (req, res) => res.json(await store.inbox(req.profile.id))));
+  api.get('/notifications', asynchronous(async (req, res) => {
+    const inbox = await store.inbox(req.profile.id);
+    res.json(inbox.map(item => catalogItem(req, item)));
+  }));
   api.post('/notifications/:id/respond', asynchronous(async (req, res) => {
     const accept = req.body?.accept;
     if (typeof accept !== 'boolean') return res.status(400).json({ error: 'Elige aceptar o rechazar.' });
     const invitation = await rooms.respondInvitation(req.profile.id, req.params.id, accept);
     if (!invitation) return res.status(404).json({ error: 'Esta invitación ya no está disponible.' });
-    return accept ? res.json(invitation) : res.sendStatus(204);
+    return accept ? res.json(catalogItem(req, invitation)) : res.sendStatus(204);
   }));
   api.post('/notifications/:id/read', asynchronous(async (req, res) => {
     await store.readNotice(req.profile.id, req.params.id);
@@ -277,7 +469,7 @@ export async function createPlatform({
     await store.deleteNotice(req.profile.id, req.params.id);
     res.sendStatus(204);
   }));
-  api.post('/subscriptions', asynchronous(async (req, res) => {
+  api.post('/subscriptions', perProfile(limiters.subscriptions, tooMany), asynchronous(async (req, res) => {
     const { kind, token, subscription } = req.body || {};
     if (!Object.hasOwn(push.config, kind) || kind === 'vapidKey' || !push.config[kind]) {
       throw Error('Las notificaciones de este dispositivo no están disponibles.');
@@ -339,15 +531,27 @@ export async function createPlatform({
       console.error('Error de almacenamiento de Have a Bite.', error.code);
       return res.status(503).json({ error: 'No se pudieron guardar los cambios.' });
     }
-    res.status(400).json({ error: error.type ? 'Solicitud no válida.' : error.message });
+    if (error.type) return res.status(400).json({ error: 'Solicitud no válida.' });
+    // Los mensajes para el usuario se lanzan como Error simple; cualquier otro tipo es un fallo interno.
+    if (error.constructor !== Error) {
+      console.error('Error inesperado en la API.', error);
+      return res.status(500).json({ error: 'No se pudo completar la solicitud.' });
+    }
+    res.status(400).json({ error: error.message });
   });
 
   app.use('/api', api);
   app.get(['/link-device.html', '/add-friend.html'], (_req, res) => res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' })
     .sendFile(join(root, 'www', 'index.html')));
+  app.get('/admin/reportes', (_req, res) => res.set({
+    'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex',
+    'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; frame-ancestors 'none'"
+  }).sendFile(join(root, 'platform/admin/reports.html')));
+  app.get('/admin/reports.js', (_req, res) => res.set('Cache-Control', 'no-store').sendFile(join(root, 'platform/admin/reports.js')));
+  app.get('/admin/reports.css', (_req, res) => res.sendFile(join(root, 'platform/admin/reports.css')));
   app.get('/health', (_req, res) =>
     res.status(rooms.healthy ? 200 : 503).json({ ok: rooms.healthy, games: gameIds, storage: store.backend }));
-  app.get('/hdp/categories', (_req, res) => res.json(categories));
+  app.get('/frases/categories', (_req, res) => res.json(categories));
   app.get('/stop/categories', (_req, res) => res.json(CATEGORIES));
   const associated = join(root, 'link-site/.well-known');
   for (const file of ['assetlinks.json', 'apple-app-site-association']) {
@@ -357,6 +561,31 @@ export async function createPlatform({
       res.type('application/json').sendFile(source);
     });
   }
+  // Rutas anteriores al renombrado: redirección permanente conservando la consulta (?room=…).
+  // Generic links predate the per-game invitations. Give them the correct
+  // share image too, without accepting ambiguous game or room parameters.
+  app.get('/invite.html', (req, res, next) => {
+    const params = new URLSearchParams(req.url.slice(req.path.length));
+    const requested = params.get('game');
+    const game = Object.hasOwn(legacyGameIds, requested) ? legacyGameIds[requested] : requested;
+    const room = params.get('room')?.toUpperCase();
+    if (!gameIds.includes(game) || params.getAll('game').length !== 1 ||
+        params.getAll('room').length !== 1 || !/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test(room)) return next();
+    params.delete('game');
+    params.set('room', room);
+    res.redirect(302, '/invite-' + game + '.html?' + params);
+  });
+  const legacy = Object.keys(legacyGameIds).join('|');
+  const legacyRoute = new RegExp('^/(?:(' + legacy + ')(/.*)?|invite-(' + legacy + ')\\.html|previews/(' + legacy + ')\\.png)$');
+  app.use((req, res, next) => {
+    const match = (req.method === 'GET' || req.method === 'HEAD') && req.path.match(legacyRoute);
+    if (!match) return next();
+    const [, folder, rest, invite, preview] = match;
+    const query = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+    const target = folder ? '/' + legacyGameIds[folder] + (rest || '/')
+      : invite ? '/invite-' + legacyGameIds[invite] + '.html' : '/previews/' + legacyGameIds[preview] + '.png';
+    res.redirect(301, target + query);
+  });
   app.use('/mobile-updates', express.static(join(root, 'mobile-updates'), { index: false, redirect: false,
     setHeaders(res, filename) {
       res.set('Access-Control-Allow-Origin', '*');
@@ -366,19 +595,31 @@ export async function createPlatform({
   app.use(express.static(join(root, 'www'), { setHeaders(res, filename) {
     if (/\/(?:config\.js|sw\.js)$/.test(filename)) res.set('Cache-Control', 'no-cache');
   } }));
-  for (const route of ['/invite.html', ...gameIds.map(game => '/invite-' + game + '.html')]) {
-    app.get(route, (_req, res) => res.sendFile(join(root, 'link-site', route.slice(1))));
-  }
   app.get('/invite-config.js', (_req, res) => res.sendFile(join(root, 'www', 'config.js')));
-  for (const asset of ['invite.js', 'invite.css']) {
-    app.get('/' + asset, (_req, res) => res.sendFile(join(root, 'link-site', asset)));
+
+  // Purga opcional de cuentas sin actividad (HAB_INACTIVE_DAYS, desactivada por defecto). Ver AUDITORIA.md, L-22.
+  const inactiveDays = Number(inactiveAfterDays ?? process.env.HAB_INACTIVE_DAYS) || 0;
+  let purging = false;
+  async function purgeInactive() {
+    if (purging || inactiveDays <= 0 || !rooms.healthy) return;
+    purging = true;
+    try {
+      for (const { id } of await store.inactiveProfiles(Date.now() - inactiveDays * 86_400_000)) await deleteAccount(id);
+    } catch {
+      console.warn('Se aplazó la purga de cuentas inactivas.');
+    } finally {
+      purging = false;
+    }
   }
+  const purge = setInterval(() => void purgeInactive(), 3_600_000).unref();
 
   let closing;
   function close() {
     closing ??= (async () => {
       rooms.stop();
       clearInterval(cleanup);
+      clearInterval(purge);
+      for (const limiter of [connections, logins, ...Object.values(limiters)]) limiter.stop();
       try {
         await io.close();
         await rooms.drain();
@@ -388,7 +629,7 @@ export async function createPlatform({
     })();
     return closing;
   }
-  return { app, server, io, close };
+  return { app, server, io, close, purgeInactive };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
@@ -407,6 +648,19 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     for (const signal of ['SIGINT', 'SIGTERM']) {
       process.once(signal, () => { void close().catch(() => { process.exitCode = 1; }); });
     }
+    // Un fallo inesperado se registra y el proceso se cierra ordenadamente para que Render lo reinicie (S-14).
+    let crashing = false;
+    const crash = kind => error => {
+      console.error('Error no controlado (' + kind + ').', error);
+      if (crashing) return;
+      crashing = true;
+      process.exitCode = 1;
+      const timer = setTimeout(() => process.exit(1), 5_000);
+      timer.unref();
+      void close().catch(() => {}).finally(() => process.exit(1));
+    };
+    process.on('unhandledRejection', crash('promesa'));
+    process.on('uncaughtException', crash('excepción'));
   } catch (error) {
     if (error instanceof StorageError) {
       console.error('Have a Bite no pudo abrir la base de datos. Comprueba los ajustes de conexión.', error.code || '');

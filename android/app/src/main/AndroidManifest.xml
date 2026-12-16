@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -41,10 +41,10 @@
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite.html" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/link-device.html" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/add-friend.html" />
-                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-hdp.html" />
-                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-virus.html" />
-                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-dobble.html" />
-                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-mind.html" />
+                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-frases.html" />
+                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-organos.html" />
+                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-simbolos.html" />
+                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-secuencia.html" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-stop.html" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-spark.html" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-clue.html" />
@@ -57,6 +57,10 @@
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-motitas.html" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-totem-relampago.html" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-espectro-7.html" />
+                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-hdp.html" />
+                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-virus.html" />
+                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-dobble.html" />
+                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-mind.html" />
             </intent-filter>
         </activity>
 

@@ -23,10 +23,10 @@ const tactile = {
 const vibrations = { light: 20, medium: [26, 35, 32], success: [30, 45, 50], warning: [45, 35, 45] };
 const voting = phase => ['vote', 'review', 'star'].includes(phase);
 const deal = (game, state) => {
-  if (game === 'hdp' && state.phase === 'submit') return state.match + ':' + state.round;
-  if (game === 'mind' && state.level > 0) return state.match + ':' + state.level;
+  if (game === 'frases' && state.phase === 'submit') return state.match + ':' + state.round;
+  if (game === 'secuencia' && state.level > 0) return state.match + ':' + state.level;
   if (game === 'codicia' && state.round > 0) return state.match + ':' + state.round;
-  if (game === 'virus' || game === 'dobble') return state.match;
+  if (game === 'organos' || game === 'simbolos') return state.match;
   return null;
 };
 
@@ -112,7 +112,7 @@ export function createFeedback(client, native, host) {
         if (nextDeal && nextDeal !== deal(game, last)) play('deal');
         if (voting(state.phase) && state.phase !== last.phase) play('vote');
         if (state.won && !last.won) play(game === 'michi-club' ? 'michi-win' : 'win');
-        if (game === 'virus' && state.seq > last.seq && state.actor !== state.me
+        if (game === 'organos' && state.seq > last.seq && state.actor !== state.me
           && attacked(last.players.find(p => p.id === state.me), state.players.find(p => p.id === state.me))) play('attack');
       });
     }

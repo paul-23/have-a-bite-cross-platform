@@ -84,11 +84,13 @@ export function createGoogleAuth(store, {
         return { status: 'linked', google: true };
       }
       if (existing) {
+        if (await store.suspended(existing.profile)) throw Error('Tu cuenta está suspendida por incumplir las normas.');
         const account = await store.completeGoogle(ticket, existing.profile, flow.subject, false);
         return { status: 'signed-in', account: { ...account, google: true } };
       }
       if (username === undefined) return { status: 'username', name: flow.name };
-      const account = await store.saveProfile(null, { name, username: usernameOf(username) }, undefined, { subject: flow.subject, email: flow.email, ticket });
+      const account = await store.saveProfile(null, { name, username: usernameOf(username) }, undefined,
+        { subject: flow.subject, email: flow.email, ticket });
       return { status: 'signed-in', account: { ...account, google: true } };
     }
   };

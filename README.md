@@ -18,12 +18,12 @@ No importa si sois de cartas, reflejos, palabras o estrategia: elegid vuestra pr
 
 <table>
 <tr>
-<td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/hdp/index.html"><img src="docs/readme/hdp.svg" width="480" alt="HDP. — 3–12 jugadores · Humor adulto (+18). Completa frases con respuestas absurdas, vota las combinaciones más divertidas y gana haciendo reír al grupo. Jugar ahora" /></a></td>
-<td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/virus/index.html"><img src="docs/readme/virus.svg" width="480" alt="Virus! — 2–6 jugadores · Estrategia. Reúne órganos sanos, protege tu cuerpo y utiliza virus y tratamientos para adelantarte a los demás. Jugar ahora" /></a></td>
+<td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/frases/index.html"><img src="docs/readme/frases.svg" width="480" alt="Lengua Suelta — 3–12 jugadores · Humor adulto (+18). Completa frases con respuestas absurdas, vota las combinaciones más divertidas y gana haciendo reír al grupo. Jugar ahora" /></a></td>
+<td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/organos/index.html"><img src="docs/readme/organos.svg" width="480" alt="Anticuerpos — 2–6 jugadores · Estrategia. Reúne órganos sanos, protege tu cuerpo y utiliza virus y tratamientos para adelantarte a los demás. Jugar ahora" /></a></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/dobble/index.html"><img src="docs/readme/dobble.svg" width="480" alt="Dobble. — 2–8 jugadores · Velocidad. Localiza el símbolo compartido entre dos cartas antes que nadie. Tus reflejos deciden la partida. Jugar ahora" /></a></td>
-<td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/mind/index.html"><img src="docs/readme/the-mind.svg" width="480" alt="The Mind. — 2–4 jugadores · Cooperación. Jugad las cartas en orden ascendente sin hablar ni revelar los números. Solo intuición y sincronía. Jugar ahora" /></a></td>
+<td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/simbolos/index.html"><img src="docs/readme/simbolos.svg" width="480" alt="Ojo Avizor — 2–8 jugadores · Velocidad. Localiza el símbolo compartido entre dos cartas antes que nadie. Tus reflejos deciden la partida. Jugar ahora" /></a></td>
+<td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/secuencia/index.html"><img src="docs/readme/secuencia.svg" width="480" alt="Sintonía — 2–4 jugadores · Cooperación. Jugad las cartas en orden ascendente sin hablar ni revelar los números. Solo intuición y sincronía. Jugar ahora" /></a></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><a href="https://have-a-bite-cross-platform.onrender.com/motitas/"><img src="docs/readme/motitas.svg" width="480" alt="Motitas — Roba cartas y guarda tus puntos antes de repetir un número." /></a></td>
@@ -54,7 +54,7 @@ No importa si sois de cartas, reflejos, palabras o estrategia: elegid vuestra pr
 ### Minijuegos de Bite Party
 
 - **Rompe el hielo** · Quién es más probable, Yo nunca, Verdad o reto, Qué prefieres y Ranking.
-- **Ponte a prueba** · 5 segundos, Quiz Battle y Precio justo.
+- **Ponte a prueba** · 5 segundos, Quiz Battle y ¿Cuánto cuesta?.
 - **Lee la mesa** · Mayoría, Minoría, Confesiones, ¿Quién soy?, Dos verdades y una mentira y Batalla de memes.
 
 ## De una invitación a una partida
@@ -68,7 +68,9 @@ No importa si sois de cartas, reflejos, palabras o estrategia: elegid vuestra pr
 
 | | Función | Qué puedes hacer |
 | :-- | :-- | :-- |
-| 🔐 | **Tu cuenta** | Crea un perfil local o accede con Google (si está habilitado) o correo y contraseña. Elige tu nombre de usuario. |
+| 🔐 | **Tu cuenta** | Crea un perfil local o accede con Google, Apple (si están habilitados) o correo y contraseña. Elige tu nombre de usuario. |
+| 🛡️ | **Juego seguro** | Reporta o bloquea a cualquier jugador, expulsa de tu sala si eres anfitrión y deja que el filtro de palabras haga su parte. |
+| 🗂️ | **Tus datos** | Descarga una copia de tus datos o borra tu cuenta cuando quieras desde Perfil → Cuenta. |
 | 👤 | **Personalización** | Añade una foto o avatar y consulta tus estadísticas. |
 | 🤝 | **Amigos** | Busca por `@usuario`, comparte enlaces de amistad y acepta solicitudes. |
 | 🔔 | **Notificaciones** | Consulta avisos y solicitudes desde tu perfil; las notificaciones push dependen de la configuración y permisos de cada plataforma. |

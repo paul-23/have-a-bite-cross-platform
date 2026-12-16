@@ -9,7 +9,7 @@ test('Michi Club celebra una vez por victoria y conserva el sonido de los demás
   t.after(() => { delete globalThis.document; });
   const cues = [];
   const host = { feedback: { play: type => cues.push(type) } };
-  for (const game of ['michi-club', 'mind']) {
+  for (const game of ['michi-club', 'secuencia']) {
     const socket = new EventEmitter();
     createFeedback(null, true, host).bind(game, socket);
     const state = won => socket.emit('state', { code: 'ROOM', phase: won ? 'finished' : 'play', won });

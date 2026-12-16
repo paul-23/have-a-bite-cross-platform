@@ -174,10 +174,18 @@ function lobby(s) {
   rounds.select.dataset.setting = 'rounds';
   rounds.select.onchange = () => configure({ rounds: Number(rounds.select.value) });
   options.append(rounds.field);
-  if (mode.spicy || settings.mode === 'mix') {
+  if ((mode.spicy || settings.mode === 'mix') && mobile.adultAllowed?.() !== false) {
     const tone = selectedItem(tr('Tono'), settings.spicy ? 'spicy' : 'chill', [['chill', tr('Tranquilo')], ['spicy', tr('Picante +18')]]);
     tone.select.dataset.setting = 'tone';
-    tone.select.onchange = () => configure({ spicy: tone.select.value === 'spicy' });
+    tone.select.onchange = async () => {
+      const spicy = tone.select.value === 'spicy';
+      // El tono picante es +18: quien lo activa confirma su edad (y el resto, al recibir el aviso).
+      if (spicy && mobile.confirmAdult && !await mobile.confirmAdult()) {
+        tone.select.value = 'chill';
+        return;
+      }
+      configure({ spicy });
+    };
     options.append(tone.field);
   }
   if (settings.mode === 'truth' || settings.mode === 'mix') {

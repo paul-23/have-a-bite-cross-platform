@@ -3,10 +3,11 @@ import { orbitArt } from './party-art.mjs';
 import { card, centered, label, place, showcases, spark, text } from './showcase-art.mjs';
 import { catCard } from '../src/michi-club/cats.js';
 import { partyCatalog } from '../src/party/catalog.js';
+import { classicTitles } from '../src/game-titles.js';
 
 // Compose the cards from the same vector symbols used at the table.
 const load = name => readFile(new URL('../src/' + name, import.meta.url), 'utf8');
-const [organs, modules, logo] = await Promise.all(['virus/organs.svg', 'party/cards.svg', 'brand.svg'].map(load));
+const [organs, modules, logo] = await Promise.all(['organos/organs.svg', 'party/cards.svg', 'brand.svg'].map(load));
 const inner = svg => svg.replace(/^<svg[^>]*>|<\/svg>\s*$/g, '');
 const symbol = (source, id) => source.split('id="' + id + '"')[1].split('</symbol>')[0].replace(/^[^>]*>/, '');
 const group = (x, y, scale, shape) => `<g transform="translate(${x} ${y}) scale(${scale})">${shape}</g>`;
@@ -16,23 +17,23 @@ const fan = (a,b,c) => place(33,71,-20,a) + place(224,34,19,c) + place(119,37,-4
 const framed = (fill, body, stroke = paper) => card(112,154,fill,stroke,ink,body);
 const orbit = () => group(59,4,1.1,inner(orbitArt()));
 
-function hdp() {
+function frases() {
   const block = (bg,color,first,second) => framed(bg,
-    text(11,28,14,color,first) + text(11,47,14,color,second) + text(11,139,14,color,'HDP.'), '#ecedf1');
+    text(11,28,14,color,first) + text(11,47,14,color,second) + text(11,139,14,color,'LS.'), '#ecedf1');
   return pair(block('#f9f9f9','#171820','Toma','2 tazas.'),block('#15161c',paper,'Piedra,','papel o…'));
 }
 
-function virus() {
+function organos() {
   const organ = (id, name, fill) => framed(fill,group(14,32,1.32,symbol(organs,id))
     + label(56,135,ink,name) + text(10,21,16,ink,'+'));
   return fan(organ('red','ÓRGANO','#ff8599'), organ('virus','VIRUS','#b0f779'),organ('medicine','MEDICINA','#91d6fc'));
 }
 
-function mind() {
+function secuencia() {
   const number = value => framed('#15243e', `
     <rect x="6" y="6" width="100" height="142" rx="6" stroke="${gold}" fill="none" opacity=".55"/>
     <circle cx="56" cy="76" r="38" fill="#223051" stroke="#525472"/>` +
-    label(56,26,gold,'THE MIND') + centered(56,91,44,gold,value) + spark(56,131,.72,gold), gold);
+    label(56,26,gold,classicTitles.secuencia.toUpperCase()) + centered(56,91,44,gold,value) + spark(56,131,.72,gold), gold);
   return pair(number('27'),number('68'));
 }
 
@@ -59,7 +60,7 @@ function clue() {
   return pair(key, words);
 }
 
-function dobble() {
+function simbolos() {
   const star = '<path d="M0-15 4-5 15-5 7 3 10 14 0 8-10 14-7 3-15-5-4-5Z" fill="#ffb535" stroke="#ef8724" stroke-width="1.5"/>';
   const pieces = [
     '<path d="M0 13V-9M-10-4v7H9V-7" stroke="#45ab70" stroke-width="7" stroke-linecap="round" fill="none"/>',
@@ -89,10 +90,10 @@ function lobby() {
 export const brand = inner(logo);
 const base = {
   lobby: [lobby,'Have a Bite','16 juegos','34 minijuegos','#d8fa65','#758f57','#1b3532','Reúne a tus amigos, elige un juego','y que empiece el caos.'],
-  hdp: [hdp,'HDP.','3–12 jugadores','+18','#f0effb','#6c6976','#24232c','Completa la frase y consigue','que tu respuesta gane la ronda.'],
-  virus: [virus,'Virus!','2–6 jugadores','Estrategia','#a9f573','#328876','#102e3a','Protege tus órganos y contagia','a tus rivales antes de que te pillen.'],
-  dobble: [dobble,'Dobble.','2–8 jugadores','Velocidad','#ffcb63','#9461d6','#402269','Dos cartas, un símbolo en común.','¿Quién lo encuentra primero?'],
-  mind: [mind,'The Mind.','2–4 jugadores','Cooperativo','#ffcf80','#495997','#152443','Sin hablar y sin turnos. Ordenad','las cartas leyendo a vuestro equipo.'],
+  frases: [frases,classicTitles.frases + '.','3–12 jugadores','+18','#f0effb','#6c6976','#24232c','Completa la frase y consigue','que tu respuesta gane la ronda.'],
+  organos: [organos,classicTitles.organos + '.','2–6 jugadores','Estrategia','#a9f573','#328876','#102e3a','Protege tus órganos y contagia','a tus rivales antes de que te pillen.'],
+  simbolos: [simbolos,classicTitles.simbolos + '.','2–8 jugadores','Velocidad','#ffcb63','#9461d6','#402269','Dos cartas, un símbolo en común.','¿Quién lo encuentra primero?'],
+  secuencia: [secuencia,classicTitles.secuencia + '.','2–4 jugadores','Cooperativo','#ffcf80','#495997','#152443','Sin hablar y sin turnos. Ordenad','las cartas leyendo a vuestro equipo.'],
   stop: [stop,'Alto el Lápiz!','2–12 jugadores','Palabras','#ffcd72','#8469bf','#342756','Una letra para todas las categorías.','Rellena la lista y grita ¡alto!'],
   spark: [sparkCrew,'Tripulación Chispa',null,null,'#97f6d8','#347e81','#17313c','Carga energía y protege tus fusibles.','¿Otra carta o te plantas?'],
   clue: [clue,'Clave Cero',null,null,'#ffb896','#a75b6d','#472135','Da pistas para que acierten la clave','sin decir las palabras prohibidas.'],

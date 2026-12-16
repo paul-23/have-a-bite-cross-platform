@@ -43,6 +43,11 @@ export function createMobileUpdates({ plugin, origin, build, canReload, request 
 
     const { bundleId, checksum, signature } = release;
     if (bundleId === build) return;
+    // Un paquete que necesita una app nativa más reciente no se descarga en las versiones antiguas.
+    if (Number.isInteger(release.minNativeBuild) && release.minNativeBuild > 0) {
+      const installed = Number((await plugin.getVersionCode?.())?.versionCode);
+      if (!Number.isFinite(installed) || installed < release.minNativeBuild) return;
+    }
     const [next, blocked, installed] = await Promise.all([
       plugin.getNextBundle(), plugin.getBlockedBundles(), plugin.getBundles()
     ]);

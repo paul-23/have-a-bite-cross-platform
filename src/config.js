@@ -1,9 +1,9 @@
 window.GAME_URLS = Object.freeze({
-  hdp: 'https://hdp-online.onrender.com/',
-  virus: 'https://virus-online-3hni.onrender.com/',
-  dobble: 'https://dobble-online-wb3s.onrender.com/',
-  mind: 'https://the-mind-9y2n.onrender.com',
-  stop: 'https://alto-el-lapiz.onrender.com/',
+  frases: 'https://have-a-bite-cross-platform.onrender.com/frases/',
+  organos: 'https://have-a-bite-cross-platform.onrender.com/organos/',
+  simbolos: 'https://have-a-bite-cross-platform.onrender.com/simbolos/',
+  secuencia: 'https://have-a-bite-cross-platform.onrender.com/secuencia/',
+  stop: 'https://have-a-bite-cross-platform.onrender.com/stop/',
   spark: 'https://have-a-bite-cross-platform.onrender.com/spark/',
   clue: 'https://have-a-bite-cross-platform.onrender.com/clue/',
   orbit: 'https://have-a-bite-cross-platform.onrender.com/orbit/',
@@ -20,6 +20,11 @@ window.GAME_URLS = Object.freeze({
 window.HAB_INVITE_ORIGIN = 'https://have-a-bite-cross-platform.onrender.com';
 
 window.HAB_NATIVE_INVITES = false;
+
+// Contenido +18 (el juego de frases y el tono picante de Bite Party) dentro de las apps de Android e iOS.
+// Decisión D-2 de AUDITORIA.md: pon false para ocultarlo en las apps y dejarlo solo en la web.
+// Si lo cambias, pon también HAB_APP_ADULT_CONTENT=0 en el servidor para que lo rechace.
+window.HAB_APP_ADULT_CONTENT = true;
 
 // El navegador usa su propio origen. Capacitor usa el servidor HTTPS configurado.
 window.HAB_SERVER_ORIGIN = 'https://have-a-bite-cross-platform.onrender.com';

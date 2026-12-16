@@ -1,3 +1,6 @@
+import { classicTitles } from './game-titles.js';
+// Ids anteriores al renombrado: las invitaciones ya enviadas siguen funcionando.
+const legacyIds = { hdp: 'frases', virus: 'organos', dobble: 'simbolos', mind: 'secuencia' };
 export function tr(text) { return globalThis.habLocale?.t(text) ?? text; }
 const pattern = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
 export function invitationUrl(base, code) {
@@ -19,8 +22,9 @@ export function parseDeepLink(value, origin, games) {
     const code = (url.searchParams.get('room') || '').toUpperCase();
     if (!pattern.test(code) || url.searchParams.getAll('room').length !== 1) return null;
     if (url.origin === home.origin) {
-      const match = url.pathname.match(/^\/invite-(hdp|virus|dobble|mind|stop|spark|clue|orbit|bite-chaos|codicia|bite-party|fake-news|motitas|totem-relampago|espectro-7|michi-club)\.html$/);
-      const game = match?.[1] || (url.pathname === '/invite.html' ? url.searchParams.get('game') : null);
+      const match = url.pathname.match(/^\/invite-(frases|organos|simbolos|secuencia|hdp|virus|dobble|mind|stop|spark|clue|orbit|bite-chaos|codicia|bite-party|fake-news|motitas|totem-relampago|espectro-7|michi-club)\.html$/);
+      const requested = match?.[1] || (url.pathname === '/invite.html' ? url.searchParams.get('game') : null);
+      const game = legacyIds[requested] ?? requested;
       const fields = url.searchParams.getAll('game');
       if (game && Object.hasOwn(games, game) && games[game] && (match ? fields.length === 0 : fields.length === 1)) return {game, code};
       return null;
@@ -46,10 +50,10 @@ export function shouldCommitSwipe(start,end,width){
  return start.x>=0&&start.x<=28&&dx>0&&dy<=dx*.6&&(dx>=Math.max(80,width*.32)||(dx>=45&&end.velocity>=.55));
 }
 const shareInfo=Object.freeze({
- hdp:['🃏','HDP',tr('¡Únete a mi partida de HDP!'),tr('Completa las frases más absurdas y vota la mejor respuesta.')],
- virus:['🦠','Virus!',tr('¡Hay un brote! Únete a mi partida de Virus!'),tr('Protege tus órganos, contagia a tus rivales y sobrevive a la partida.')],
- dobble:['🟣','Dobble',tr('¡Te reto a una partida de Dobble!'),tr('Encuentra el símbolo en común antes que nadie.')],
- mind:['✨','The Mind',tr('¡Conectemos nuestras mentes! Juega conmigo a The Mind.'),tr('Conecta con el equipo y jugad las cartas sin hablar.')],
+ frases:['🃏',classicTitles.frases,tr('¡Únete a mi partida de Lengua Suelta!'),tr('Completa las frases más absurdas y vota la mejor respuesta.')],
+ organos:['🦠',classicTitles.organos,tr('¡Hay un brote! Únete a mi partida de Anticuerpos!'),tr('Protege tus órganos, contagia a tus rivales y sobrevive a la partida.')],
+ simbolos:['🟣',classicTitles.simbolos,tr('¡Te reto a una partida de Ojo Avizor!'),tr('Encuentra el símbolo en común antes que nadie.')],
+ secuencia:['✨',classicTitles.secuencia,tr('¡Conectemos nuestras mentes! Juega conmigo a Sintonía.'),tr('Conecta con el equipo y jugad las cartas sin hablar.')],
  stop:['✏️','Alto el Lápiz!',tr('¡Ponte a prueba en Alto el Lápiz!'),tr('Piensa rápido y completa las categorías antes que nadie.')],
  spark:['⚡','Tripulación Chispa',tr('¡Embarca en mi expedición!'),tr('Explora módulos y protege tus fusibles.')],
  clue:['◈','Clave Cero',tr('¡Ayúdame a encontrar la clave!'),tr('Encuentra la palabra a partir de las pistas del equipo.')],
@@ -75,4 +79,4 @@ export function sharePayload(game,code,url,allowLocal=false){
  const [icon,title,intro,description]=shareInfo[game];
  return {title:`${icon} ${title} · Have a Bite`,text:`${icon} ${intro}\n${description}\n${tr("Sala:")} ${code}`,url,dialogTitle:`${tr("Invitar a ")}${title}`};
 }
-export function connectionLabel(status){switch(status){case 'online':return tr('En línea');case 'connecting':return tr('Conectando…');case 'reconnecting':return tr('Reconectando…');default:return tr('Sin conexión');}}
+export function connectionLabel(status){switch(status){case 'online':return tr('En línea');case 'connecting':return tr('Conectando…');case 'waking':return tr('Despertando el servidor…');case 'reconnecting':return tr('Reconectando…');default:return tr('Sin conexión');}}
