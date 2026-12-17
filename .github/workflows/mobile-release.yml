@@ -78,3 +78,42 @@ jobs:
             --notes 'Android incluye un APK de pruebas. El IPA de iOS se distribuye sin firmar para AltStore.' \
             release/AndroidHaveABite.apk release/iOSHaveABite.ipa)
           printf '[Abrir la release](%s)\n' "$release_url" >> "$GITHUB_STEP_SUMMARY"
+
+      # La clave de depuración de cada runner puede cambiar. Registrar solo el
+      # certificado público del APK que se acaba de publicar desde master.
+      - uses: actions/checkout@v6
+        if: github.ref == 'refs/heads/master'
+        with:
+          ref: master
+          path: association
+          sparse-checkout: config
+
+      - name: Asociar el APK publicado con los enlaces del sitio
+        if: github.ref == 'refs/heads/master'
+        working-directory: association
+        shell: bash
+        run: |
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          apk=../release/AndroidHaveABite.apk
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/package-info"
+          grep -q "^package: name='com\.haveabite\.games' " "$RUNNER_TEMP/package-info"
+          "$tools/apksigner" verify --print-certs "$apk" > "$RUNNER_TEMP/verified-apk"
+          python3 - "$RUNNER_TEMP/verified-apk" <<'PY'
+          import json, pathlib, re, sys
+          certs = re.findall(r'^Signer #\d+ certificate SHA-256 digest: ([0-9a-fA-F]{64})$',
+                             pathlib.Path(sys.argv[1]).read_text(), re.M)
+          if len(certs) != 1:
+              sys.exit('Se esperaba un único firmante verificado')
+          fingerprint = ':'.join(re.findall('..', certs[0].upper()))
+          target = pathlib.Path('config/android-fingerprints.json')
+          known = json.loads(target.read_text())
+          if fingerprint not in known:
+              target.write_text(json.dumps(known + [fingerprint], indent=2) + '\n')
+          print('SHA-256', fingerprint)
+          PY
+          git add config/android-fingerprints.json
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m 'Asocia la firma pública del nuevo APK con los enlaces de Android'
+            git push origin HEAD:master
+          fi
