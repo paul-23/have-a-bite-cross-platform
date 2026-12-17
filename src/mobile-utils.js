@@ -24,13 +24,6 @@ export function roomCodeFromUrl(value, base) {
 
 // Los esquemas personalizados no acreditan al propietario de la app. Solo
 // transportan rutas públicas y códigos de sala, nunca credenciales o QR.
-export function appSchemeUrl(game, room, games) {
-  if (!game) return room == null ? 'haveabite://open/' : null;
-  if (!Object.hasOwn(games, game) || !games[game]) return null;
-  if (room == null) return `haveabite://open/${game}/`;
-  return pattern.test(room.toUpperCase()) ? `haveabite://open/${game}/?room=${room.toUpperCase()}` : null;
-}
-
 export function parseAppLink(value, origin, games) {
   try {
     let url = new URL(value);

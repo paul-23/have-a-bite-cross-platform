@@ -9,7 +9,7 @@ import { fixture, action, state } from './support/platform-fixture.mjs';
 import { buildOrigin, previousOrigins, siteOrigin, renderOrigin } from '../src/origins.js';
 import { gameIds } from '../platform/games.js';
 import { createRenderRelay, isRenderRelay } from '../platform/domain-routing.js';
-import { appSchemeUrl, parseAppLink, parseDeepLink, roomCodeFromUrl } from '../src/mobile-utils.js';
+import { parseAppLink, parseDeepLink, roomCodeFromUrl } from '../src/mobile-utils.js';
 import { migrateNativeStorage } from '../src/platform-client.js';
 
 const games = Object.fromEntries(gameIds.map(id => [id, siteOrigin + '/' + id + '/']));
@@ -63,9 +63,9 @@ test('las apps declaran los cuatro dominios para las invitaciones', () => {
   }
 });
 
-function get(url, host) {
+function get(url, host, headers = {}) {
   return new Promise((resolve, reject) => {
-    request(url, { headers: { Host: host } }, res => {
+    request(url, { headers: { Host: host, ...headers } }, res => {
       res.resume();
       resolve([res.statusCode, res.headers.location]);
     }).on('error', reject).end();
@@ -115,7 +115,7 @@ test('Render reenvía API y WebSocket sin crear una segunda mesa ni perder el pe
 test('enlaces públicos y apertura manual conservan el juego y la sala sin transferir secretos', () => {
   for (const id of gameIds) {
     for (const code of [null, 'ABC234']) {
-      const manual = appSchemeUrl(id, code, games);
+      const manual = 'haveabite://open/' + id + '/' + (code ? '?room=' + code : '');
       assert.deepEqual(parseAppLink(manual, siteOrigin, games), { game: id, code });
       for (const origin of all) {
         for (const path of ['/' + id, '/' + id + '/', '/' + id + '/index.html']) {
@@ -158,5 +158,22 @@ test('la asociación de Android es JSON directo y las portadas versionadas se si
     const response = await f.page(image, { redirect: 'error' });
     assert.equal(response.headers.get('content-type'), 'image/png');
     assert.deepEqual(Buffer.from(await response.arrayBuffer()), png);
+  }
+});
+
+test('al abrir una invitación en el navegador se entra al juego sin pantalla intermedia', async t => {
+  if (!existsSync(new URL('../www/index.html', import.meta.url))) return t.skip('Requiere npm run build');
+  const f = await fixture(t);
+  // fetch de Node fuerza Sec-Fetch-Mode a cors. Usamos HTTP para simular una navegación.
+  const navigate = path => get(f.url + path, new URL(f.url).host, { 'Sec-Fetch-Mode': 'navigate' });
+  for (const id of gameIds) {
+    const path = '/invite-' + id + '.html?room=abc234';
+    assert.deepEqual(await navigate(path), [302, '/' + id + '/?room=ABC234']);
+    const preview = await f.page(path, { redirect: 'error' });
+    assert.match(preview.headers.get('vary'), /Sec-Fetch-Mode/i);
+    assert.doesNotMatch(await preview.text(), /Jugar en el navegador|Abriendo tu invitación|<img |<a /);
+  }
+  for (const query of ['room=BAD', 'room=ABC234&room=DEF234', 'room=ABC234&game=orbit']) {
+    assert.deepEqual(await navigate('/invite-ahorcado.html?' + query), [200, undefined]);
   }
 });

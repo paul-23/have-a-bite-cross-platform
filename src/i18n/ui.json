@@ -1,5 +1,4 @@
 {
-  "Abrir en la app": ["Obre a l’app", "Open in app"],
   "Have a Bite — Juegos entre amigos": ["Have a Bite — Jocs amb amics", "Have a Bite — Games with friends"],
   "TU GRUPO. TUS REGLAS. TU MESA.": ["LA TEVA COLLA. LES TEVES REGLES. LA TEVA TAULA.", "YOUR CREW. YOUR RULES. YOUR TABLE."],
   "Hoy se": ["Avui", "Game"],
@@ -90,8 +89,6 @@
   "Cerrar": ["Tanca", "Close"],
   "Secciones del perfil": ["Apartats del perfil", "Profile tabs"],
   "Invitación · Have a Bite": ["Invitació · Have a Bite", "Invitation · Have a Bite"],
-  "Abriendo tu invitación…": ["Obrint la invitació…", "Opening your invitation…"],
-  "Jugar en el navegador": ["Juga al navegador", "Play in browser"],
   "Activa JavaScript para abrir la sala.": ["Activa el JavaScript per entrar a la sala.", "Turn on JavaScript to join the room."],
   "Lengua Suelta — La partida empieza aquí": ["Lengua Suelta — La partida comença aquí", "Lengua Suelta — It starts here"],
   "Conectando…": ["Connectant…", "Connecting…"],

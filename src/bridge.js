@@ -13,7 +13,7 @@ import { createMobileUpdates } from './mobile-update.js';
 import { createFeedback } from './feedback.js';
 import { avatarNode } from './profile-avatar.js';
 import { enablePush, testPush, refreshPush, listenForPush, disablePush, dismissInvitationNotice, dismissResolvedInvitations } from './notifications.js';
-import { tr, invitationUrl, roomCodeFromUrl, parseDeepLink, appSchemeUrl, parseAppLink, appInvitationUrl, sharePayload, shouldCommitSwipe, connectionLabel } from './mobile-utils.js';
+import { tr, invitationUrl, roomCodeFromUrl, parseDeepLink, parseAppLink, appInvitationUrl, sharePayload, shouldCommitSwipe, connectionLabel } from './mobile-utils.js';
 
 let host=null;
 try{if(window.parent&&window.parent!==window)host=window.parent.habIOSHost||null;}catch{}
@@ -459,18 +459,6 @@ if(edge){
 }
 if(native){
  for(const name of ['gesturestart','gesturechange','gestureend'])document.addEventListener(name,e=>{if(e.cancelable)e.preventDefault();},{passive:false});
-}
-if (!native && (navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').matches)) {
- const container = document.querySelector(game ? '#home' : '.hero');
- const href = appSchemeUrl(game, params.get('room'), games);
- if (container && href && params.getAll('room').length <= 1 && !location.hash && !params.has('friend')) {
-  const button = document.createElement('a');
-  button.className = 'hab-open-app';
-  button.href = href;
-  button.textContent = tr('Abrir en la app');
-  if (game) container.prepend(button);
-  else container.append(button);
- }
 }
 async function routeInvitation(value){
  const dest = parseAppLink(value, centralOrigin || inviteOrigin, games)

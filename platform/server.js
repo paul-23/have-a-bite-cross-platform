@@ -589,11 +589,17 @@ export async function createPlatform({
       const room = params.get('room')?.toUpperCase();
       if (params.has('game') || params.getAll('room').length !== 1 ||
           !/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test(room)) return next();
+      // El navegador va directamente al juego. Los lectores de enlaces
+      // conservan la portada y la URL de la invitación con su sala.
+      res.vary('Sec-Fetch-Mode').set('Cache-Control', 'no-store');
+      if (req.get('Sec-Fetch-Mode') === 'navigate') {
+        return res.redirect(302, '/' + id + '/?room=' + room);
+      }
       const page = template.replace(/<link rel="canonical" href="(https:\/\/[^/"]+)\/[^"]*">/, (_, origin) => {
         const url = origin + path + '?room=' + room;
         return `<link rel="canonical" href="${url}">\n<meta property="og:url" content="${url}">`;
       });
-      res.set('Cache-Control', 'no-store').send(page);
+      res.send(page);
     });
   }
   const legacy = Object.keys(legacyGameIds).join('|');

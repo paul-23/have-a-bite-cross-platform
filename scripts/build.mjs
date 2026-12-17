@@ -96,9 +96,8 @@ function invitePage(id, title, description) {
 ${shareMetadata(id || 'lobby', title, description, true)}
 <link rel="stylesheet" href="invite.css"><script defer src="config.js"></script><script defer src="invite.js"></script>
 </head><body${id ? ` data-game="${id}"` : ''}><main>
-<img src="previews/${id || 'lobby'}.png" alt="" width="${previewWidth}" height="${previewHeight}">
-<h1>${name}</h1><p id="status" role="status">Abriendo tu invitación…</p>
-<a id="join" hidden>Jugar en el navegador</a><noscript>Activa JavaScript para abrir la sala.</noscript></main></body></html>`;
+<div id="invalid" hidden><h1>${name}</h1><p role="alert">La invitación no es válida.</p></div>
+<noscript>Activa JavaScript para abrir la sala.</noscript></main></body></html>`;
 }
 
 for (const asset of ['invite.css', 'invite.js']) await cp(at('link-site', asset), at('www', asset));
