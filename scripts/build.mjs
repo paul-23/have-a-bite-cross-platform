@@ -1,3 +1,4 @@
+import { buildOrigin, siteOrigin } from '../src/origins.js';
 import sharp from 'sharp';
 import { tableIds } from '../src/table/catalog.js';
 import { partyCatalog, partyIds } from '../src/party/catalog.js';
@@ -28,16 +29,9 @@ await sharp(winterLogo).resize(156, 156).extend({
 }).flatten({ background: '#101016' }).png().toFile(at('www', 'app-icon.png'));
 await cp(at('src','mobile.css'),at('www','mobile.css'));
 const sourceConfig=await readFile(at('src','config.js'),'utf8');
-const defaultOrigin=sourceConfig.match(/window\.HAB_SERVER_ORIGIN\s*=\s*['"]([^'"]+)['"]/)
- ?? sourceConfig.match(/window\.HAB_INVITE_ORIGIN\s*=\s*['"]([^'"]+)['"]/);
-const origin=new URL(process.env.HAB_PUBLIC_ORIGIN || defaultOrigin?.[1]);
-if(origin.protocol!=='https:'||origin.username||origin.password||origin.pathname!=='/'||origin.search||origin.hash){
- throw Error('HAB_PUBLIC_ORIGIN debe ser un origen HTTPS, sin rutas ni credenciales.');
-}
-let config=sourceConfig;
-if(process.env.HAB_PUBLIC_ORIGIN){
- config=sourceConfig.replaceAll(defaultOrigin[1],origin.origin);
-}
+const origin = buildOrigin(process.env.HAB_PUBLIC_ORIGIN);
+const config = sourceConfig.replaceAll(siteOrigin, origin.origin);
+if (process.env.ANDROID_SHA256 || process.env.APPLE_TEAM_ID) await import('./links.mjs');
 await writeFile(at('www','config.js'),config);
 await cp(at('src','sw.js'),at('www','sw.js'));
 const partyDir = at('www', 'party');

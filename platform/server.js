@@ -1,3 +1,4 @@
+import { canonicalPage, createRenderRelay, isRenderRelay } from './domain-routing.js';
 import { languageOf } from '../src/i18n/language.js';
 import { createServer } from 'node:http';
 import { existsSync } from 'node:fs';
@@ -71,6 +72,7 @@ export async function createPlatform({
     if (req.secure) res.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     next();
   });
+  app.use(canonicalPage);
   const connections = createLimiter({ windowMs: 60_000, max: 120 });
   const allowConnection = socket => connections.take(socketAddress(socket));
 
@@ -634,7 +636,7 @@ export async function createPlatform({
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   try {
-    const { server, close } = await createPlatform({
+    const { server, close } = isRenderRelay(process.env) ? createRenderRelay() : await createPlatform({
       onStorageFailure(error) {
         console.error('Fallo al confirmar una escritura. Reiniciando para recuperar las salas.', error.code || '');
         process.exitCode = 1;

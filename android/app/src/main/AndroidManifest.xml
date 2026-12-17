@@ -21,20 +21,36 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        <intent-filter android:autoVerify="true">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/invite.html" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/link-device.html" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/add-friend.html" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/invite-frases.html" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/invite-organos.html" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/invite-simbolos.html" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/invite-secuencia.html" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/invite-stop.html" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/invite-motitas.html" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/invite-totem-relampago.html" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/invite-espectro-7.html" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/invite-spark.html" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/invite-clue.html" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/invite-orbit.html" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/invite-bite-chaos.html" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/invite-codicia.html" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/invite-bite-party.html" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/invite-fake-news.html" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/invite-michi-club.html" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/invite-ahorcado.html" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/invite-hdp.html" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/invite-virus.html" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/invite-dobble.html" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/invite-mind.html" />
+            </intent-filter>
+            <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
@@ -46,6 +62,9 @@
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-simbolos.html" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-secuencia.html" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-stop.html" />
+                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-motitas.html" />
+                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-totem-relampago.html" />
+                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-espectro-7.html" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-spark.html" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-clue.html" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-orbit.html" />
@@ -55,13 +74,68 @@
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-fake-news.html" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-michi-club.html" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-ahorcado.html" />
-                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-motitas.html" />
-                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-totem-relampago.html" />
-                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-espectro-7.html" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-hdp.html" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-virus.html" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-dobble.html" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-mind.html" />
+            </intent-filter>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/invite.html" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/link-device.html" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/add-friend.html" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/invite-frases.html" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/invite-organos.html" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/invite-simbolos.html" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/invite-secuencia.html" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/invite-stop.html" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/invite-motitas.html" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/invite-totem-relampago.html" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/invite-espectro-7.html" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/invite-spark.html" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/invite-clue.html" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/invite-orbit.html" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/invite-bite-chaos.html" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/invite-codicia.html" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/invite-bite-party.html" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/invite-fake-news.html" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/invite-michi-club.html" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/invite-ahorcado.html" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/invite-hdp.html" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/invite-virus.html" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/invite-dobble.html" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/invite-mind.html" />
+            </intent-filter>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/invite.html" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/link-device.html" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/add-friend.html" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/invite-frases.html" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/invite-organos.html" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/invite-simbolos.html" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/invite-secuencia.html" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/invite-stop.html" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/invite-motitas.html" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/invite-totem-relampago.html" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/invite-espectro-7.html" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/invite-spark.html" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/invite-clue.html" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/invite-orbit.html" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/invite-bite-chaos.html" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/invite-codicia.html" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/invite-bite-party.html" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/invite-fake-news.html" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/invite-michi-club.html" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/invite-ahorcado.html" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/invite-hdp.html" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/invite-virus.html" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/invite-dobble.html" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/invite-mind.html" />
             </intent-filter>
         </activity>
 

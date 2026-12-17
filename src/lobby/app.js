@@ -1,3 +1,4 @@
+import { canonicalOrigin } from '../origins.js';
 import { tr } from '../mobile-utils.js';
 import { usesSystemSwitch } from '../web-haptics.js';
 import { noticeText } from '../i18n/notice.js';
@@ -15,7 +16,7 @@ shareLobby.addEventListener('click', async () => {
   shareLobby.disabled = true;
   try {
     const origin = mobile.isNative ? window.HAB_SERVER_ORIGIN || window.HAB_INVITE_ORIGIN : location.origin;
-    if (await mobile.shareLink(new URL('/', origin).href, tr('Have a Bite · Juegos entre amigos')) === 'copied') {
+    if (await mobile.shareLink(new URL('/', canonicalOrigin(origin)).href, tr('Have a Bite · Juegos entre amigos')) === 'copied') {
       shareLobbyStatus.textContent = tr('Enlace del lobby copiado.');
       shareLobbyStatus.hidden = false;
     }
@@ -528,7 +529,7 @@ if (client) {
     const pairing = element('div', undefined, 'profile-pairing');
     parent.append(details(tr('Vincular otro dispositivo por QR'), button(tr('Generar QR'), async () => {
       const { code } = await client.api('/profile/link', 'POST');
-      const url = new URL('/link-device.html#device=' + code, client.endpoint).href;
+      const url = new URL('/link-device.html#device=' + code, canonicalOrigin(client.endpoint)).href;
       const image = element('img');
       image.src = await QRCode.toDataURL(url, { width: 240, margin: 3 });
       image.alt = tr('QR para vincular otro dispositivo');
@@ -635,7 +636,7 @@ if (client) {
     const row = element('div', undefined, 'profile-friend-code');
     row.append(element('div', account.username ? '@' + account.username : account.name),
       button(tr('Compartir enlace de amistad'), async () => {
-        const url = new URL('/add-friend.html?friend=' + account.id, client.endpoint);
+        const url = new URL('/add-friend.html?friend=' + account.id, canonicalOrigin(client.endpoint));
         if (await mobile.shareLink(url.href, tr('Añádeme en Have a Bite')) === 'copied') status(tr('Enlace de amistad copiado.'));
       }));
     const found = element('ul', undefined, 'profile-game-list profile-friend-result');

@@ -1,9 +1,32 @@
+import { siteOrigin, previousOrigins } from './origins.js';
 import { tr } from './mobile-utils.js';
 const parse = (storage, key, fallback) => {
   try { return JSON.parse(storage.getItem(key)) ?? fallback; } catch { return fallback; }
 };
 
-export function platformClient(endpoint) {
+// Capacitor keeps localStorage across web bundle updates. Consume the old namespace
+// once so signing out cannot revive a previous account, even after another update.
+export function migrateNativeStorage(storage) {
+  const prefix = 'hab:' + siteOrigin + ':';
+  if (storage.getItem(prefix + 'migrated')) return;
+  const keys = Array.from({ length: storage.length }, (_, i) => storage.key(i)).filter(Boolean);
+  if (!keys.some(key => key.startsWith(prefix))) {
+    for (const origin of previousOrigins) {
+      const source = 'hab:' + origin + ':';
+      const entries = keys.filter(key => key.startsWith(source));
+      if (!entries.length) continue;
+      for (const key of entries) storage.setItem(prefix + key.slice(source.length), storage.getItem(key));
+      for (const key of entries) storage.removeItem(key);
+      break;
+    }
+  }
+  storage.setItem(prefix + 'migrated', '1');
+}
+
+export function platformClient(endpoint, native = false) {
+  if (native && endpoint === siteOrigin) {
+    try { migrateNativeStorage(localStorage); } catch { /* Storage may be disabled. */ }
+  }
   const prefix = 'hab:' + endpoint + ':';
   const get = (key, fallback = null) => parse(localStorage, prefix + key, fallback);
   const set = (key, value) => {

@@ -1,3 +1,4 @@
+import { sameService } from './origins.js';
 import { classicTitles } from './game-titles.js';
 // Ids anteriores al renombrado: las invitaciones ya enviadas siguen funcionando.
 const legacyIds = { hdp: 'frases', virus: 'organos', dobble: 'simbolos', mind: 'secuencia' };
@@ -12,7 +13,13 @@ export function invitationUrl(base, code) {
 export function roomCodeFromUrl(value, base) {
   const text = String(value).trim();
   if (pattern.test(text.toUpperCase())) return text.toUpperCase();
-  try { const url = new URL(text), code = (url.searchParams.get('room') || '').toUpperCase(); return url.origin === new URL(base).origin && pattern.test(code) ? code : null; } catch { return null; }
+  try {
+    const url = new URL(text), target = new URL(base);
+    const code = (url.searchParams.get('room') || '').toUpperCase();
+    if (url.username || url.password || !sameService(url.origin, target.origin)
+      || url.searchParams.getAll('room').length !== 1 || url.searchParams.has('game')) return null;
+    return url.pathname === target.pathname && pattern.test(code) ? code : null;
+  } catch { return null; }
 }
 
 export function parseDeepLink(value, origin, games) {
@@ -21,7 +28,14 @@ export function parseDeepLink(value, origin, games) {
     if (!isInvitationProtocol(url) || url.username || url.password) return null;
     const code = (url.searchParams.get('room') || '').toUpperCase();
     if (!pattern.test(code) || url.searchParams.getAll('room').length !== 1) return null;
-    if (url.origin === home.origin) {
+    if (sameService(url.origin, home.origin)) {
+      const direct = url.pathname.match(/^\/([a-z0-9-]+)(?:\/(?:index\.html)?)?$/);
+      if (direct && !url.searchParams.has('game')) {
+        const game = legacyIds[direct[1]] ?? direct[1];
+        if (Object.hasOwn(games, game) && games[game] && sameService(new URL(games[game]).origin, home.origin)) {
+          return { game, code };
+        }
+      }
       const match = url.pathname.match(/^\/invite-(frases|organos|simbolos|secuencia|hdp|virus|dobble|mind|stop|spark|clue|orbit|bite-chaos|codicia|bite-party|fake-news|motitas|totem-relampago|espectro-7|michi-club|ahorcado)\.html$/);
       const requested = match?.[1] || (url.pathname === '/invite.html' ? url.searchParams.get('game') : null);
       const game = legacyIds[requested] ?? requested;
@@ -32,7 +46,7 @@ export function parseDeepLink(value, origin, games) {
     for (const [game, base] of Object.entries(games)) {
       if (!base) continue;
       const target = new URL(base);
-      if (target.origin === url.origin && target.pathname === url.pathname) return {game, code};
+      if (sameService(target.origin, url.origin) && target.pathname === url.pathname && !url.searchParams.has('game')) return {game, code};
     }
   } catch {}
   return null;

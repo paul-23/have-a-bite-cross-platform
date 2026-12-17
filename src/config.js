@@ -1,24 +1,24 @@
 window.GAME_URLS = Object.freeze({
-  frases: 'https://have-a-bite-cross-platform.onrender.com/frases/',
-  organos: 'https://have-a-bite-cross-platform.onrender.com/organos/',
-  simbolos: 'https://have-a-bite-cross-platform.onrender.com/simbolos/',
-  secuencia: 'https://have-a-bite-cross-platform.onrender.com/secuencia/',
-  stop: 'https://have-a-bite-cross-platform.onrender.com/stop/',
-  spark: 'https://have-a-bite-cross-platform.onrender.com/spark/',
-  clue: 'https://have-a-bite-cross-platform.onrender.com/clue/',
-  orbit: 'https://have-a-bite-cross-platform.onrender.com/orbit/',
-  'bite-chaos': 'https://have-a-bite-cross-platform.onrender.com/bite-chaos/',
-  codicia: 'https://have-a-bite-cross-platform.onrender.com/codicia/',
-  'bite-party': 'https://have-a-bite-cross-platform.onrender.com/bite-party/',
-  'fake-news': 'https://have-a-bite-cross-platform.onrender.com/fake-news/',
-  'motitas': 'https://have-a-bite-cross-platform.onrender.com/motitas/',
-  'totem-relampago': 'https://have-a-bite-cross-platform.onrender.com/totem-relampago/',
-  'espectro-7': 'https://have-a-bite-cross-platform.onrender.com/espectro-7/',
-  ahorcado: 'https://have-a-bite-cross-platform.onrender.com/ahorcado/',
-  'michi-club': 'https://have-a-bite-cross-platform.onrender.com/michi-club/'
+  frases: 'https://haveabiteplay.com/frases/',
+  organos: 'https://haveabiteplay.com/organos/',
+  simbolos: 'https://haveabiteplay.com/simbolos/',
+  secuencia: 'https://haveabiteplay.com/secuencia/',
+  stop: 'https://haveabiteplay.com/stop/',
+  spark: 'https://haveabiteplay.com/spark/',
+  clue: 'https://haveabiteplay.com/clue/',
+  orbit: 'https://haveabiteplay.com/orbit/',
+  'bite-chaos': 'https://haveabiteplay.com/bite-chaos/',
+  codicia: 'https://haveabiteplay.com/codicia/',
+  'bite-party': 'https://haveabiteplay.com/bite-party/',
+  'fake-news': 'https://haveabiteplay.com/fake-news/',
+  'motitas': 'https://haveabiteplay.com/motitas/',
+  'totem-relampago': 'https://haveabiteplay.com/totem-relampago/',
+  'espectro-7': 'https://haveabiteplay.com/espectro-7/',
+  ahorcado: 'https://haveabiteplay.com/ahorcado/',
+  'michi-club': 'https://haveabiteplay.com/michi-club/'
 });
 
-window.HAB_INVITE_ORIGIN = 'https://have-a-bite-cross-platform.onrender.com';
+window.HAB_INVITE_ORIGIN = 'https://haveabiteplay.com';
 
 window.HAB_NATIVE_INVITES = false;
 
@@ -28,4 +28,4 @@ window.HAB_NATIVE_INVITES = false;
 window.HAB_APP_ADULT_CONTENT = true;
 
 // El navegador usa su propio origen. Capacitor usa el servidor HTTPS configurado.
-window.HAB_SERVER_ORIGIN = 'https://have-a-bite-cross-platform.onrender.com';
+window.HAB_SERVER_ORIGIN = 'https://haveabiteplay.com';

@@ -1,3 +1,4 @@
+import { buildOrigin, previousOrigins, siteOrigin } from '../src/origins.js';
 import { partyIds } from '../src/party/catalog.js';
 import { legacyGameIds } from '../platform/games.js';
 import { nativeUpdateConfig } from './mobile-update.mjs';
@@ -16,11 +17,9 @@ if (liveUpdate && generatedConfig) {
  nativeConfig.plugins.LiveUpdate = liveUpdate;
  await put(generatedConfig, JSON.stringify(nativeConfig, null, 2) + '\n');
 }
-const config=await readFile(at('src/config.js'),'utf8');
-const origin=config.match(/HAB_SERVER_ORIGIN\s*=\s*['"]([^'"]+)['"]/);
-if(!origin)throw Error('Falta HAB_SERVER_ORIGIN');
-const host=new URL(process.env.HAB_PUBLIC_ORIGIN||origin[1]).hostname;
-if(!/^[a-z0-9.-]+$/.test(host))throw Error('Dominio de invitación no válido.');
+const origin = buildOrigin(process.env.HAB_PUBLIC_ORIGIN);
+const hosts = [origin.origin, ...(origin.origin === siteOrigin ? previousOrigins : [])].map(url => new URL(url).hostname);
+if (hosts.some(host => !/^[a-z0-9.-]+$/.test(host))) throw Error('Dominio de invitación no válido.');
 const appId=JSON.parse(await readFile(at('capacitor.config.json'),'utf8')).appId;
 const iosIcon='ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png';
 const bg='#101016';
@@ -34,10 +33,10 @@ if(platform==='android'){
  const dir='android/app/src/main/';
  const manifest=dir+'AndroidManifest.xml';
  let xml=await readFile(at(manifest),'utf8');
- const filter=`<intent-filter android:autoVerify="true">\n                <action android:name="android.intent.action.VIEW" />\n                <category android:name="android.intent.category.DEFAULT" />\n                <category android:name="android.intent.category.BROWSABLE" />\n                ${["/invite.html","/link-device.html","/add-friend.html",...["frases","organos","simbolos","secuencia","stop",...partyIds,...Object.keys(legacyGameIds)].map(g=>`/invite-${g}.html`)].map(route=>`<data android:scheme="https" android:host="${host}" android:path="${route}" />`).join("\n                ")}\n            </intent-filter>`;
- xml=xml.replace(/<intent-filter android:autoVerify="true">[\s\S]*?<\/intent-filter>/g,m=>(m.includes('android:path="/invite.html"')||m.includes('android:pathPrefix="/invite"'))?'':m);
+ const filter=hosts.map(host => `<intent-filter android:autoVerify="true">\n                <action android:name="android.intent.action.VIEW" />\n                <category android:name="android.intent.category.DEFAULT" />\n                <category android:name="android.intent.category.BROWSABLE" />\n                ${["/invite.html","/link-device.html","/add-friend.html",...["frases","organos","simbolos","secuencia","stop",...partyIds,...Object.keys(legacyGameIds)].map(g=>`/invite-${g}.html`)].map(route=>`<data android:scheme="https" android:host="${host}" android:path="${route}" />`).join("\n                ")}\n            </intent-filter>`).join("\n            ");
+ xml=xml.replace(/<intent-filter android:autoVerify="true">[\s\S]*?<\/intent-filter>\s*/g,m=>(m.includes('android:path="/invite.html"')||m.includes('android:pathPrefix="/invite"'))?'':m);
  if(!xml.includes('</activity>'))throw Error('No se encuentra MainActivity');
- xml=xml.replace('</activity>',`${filter}\n        </activity>`);await put(manifest,xml);
+ xml=xml.replace(/\s*<\/activity>/, '\n            ' + `${filter}\n        </activity>`);await put(manifest,xml);
  const res=dir+'res/';
  for(const [density,size] of Object.entries({mdpi:48,hdpi:72,xhdpi:96,xxhdpi:144,xxxhdpi:192})){
   const png=await sharp(icon).resize(size,size,{fit:'cover'}).png().toBuffer();
@@ -74,8 +73,8 @@ if(platform==='android'){
  const relative=current[0]||'App/App.entitlements';if(!/^[A-Za-z0-9_./-]+$/.test(relative)||relative.includes('..'))throw Error('Ruta de entitlements personalizada: configura Xcode manualmente.');
  const ent='ios/App/'+relative;
  let content=await exists(at(ent))?await readFile(at(ent),'utf8'):'<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict></dict></plist>';
- const entry=`<string>applinks:${host}</string>`;
- if(!content.includes(entry)){
+ const entry = hosts.map(host => `<string>applinks:${host}</string>`).filter(item => !content.includes(item)).join('');
+ if(entry){
   if(/<key>com.apple.developer.associated-domains<\/key>\s*<array>/.test(content))content=content.replace(/(<key>com.apple.developer.associated-domains<\/key>\s*<array>)/,`$1${entry}`);
   else if(content.includes('com.apple.developer.associated-domains'))throw Error('Entitlements no reconocidos; configura Associated Domains en Xcode.');
   else content=content.replace('</dict></plist>','</dict>\n</plist>').replace(/<\/dict>\s*<\/plist>/,`<key>com.apple.developer.associated-domains</key><array>${entry}</array></dict>\n</plist>`);

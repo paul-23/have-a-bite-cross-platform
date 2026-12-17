@@ -62,7 +62,7 @@ Con anuncios hay ingresos, así que es una actividad económica. Puntos para hab
 - [ ] **Una sola instancia**, sin autoescalado (AUDITORIA.md M-04).
 - [ ] **Variables de entorno**: usa `.env.example` como guía. Imprescindibles: `HAB_PUBLIC_ORIGIN`, `HAB_TRUST_PROXY=1`, `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` y `HAB_ADMIN_PROFILES` (tu id de perfil, para revisar reportes).
 - [ ] **Comando de build** en Render: `npm ci && npm run links:prepare && npm run build` (con `APPLE_TEAM_ID` y `ANDROID_SHA256` definidos, para que se generen los archivos de enlaces de las apps). Health check: `/health`.
-- [ ] **Dominio propio** (D-6): añádelo en Render (Custom Domains), cambia `HAB_PUBLIC_ORIGIN` y los orígenes de `src/config.js`, y deja el dominio de onrender.com redirigiendo.
+- [ ] **Dominio propio** (D-6): verifica `HAB_PUBLIC_ORIGIN=https://haveabiteplay.com`, los callbacks de acceso y la compatibilidad con los enlaces de Render.
 - [ ] **Turso**: base de datos en una región de la UE y copias de seguridad activadas.
 - [ ] **Borra los servicios antiguos de Render** que llevaban la marca en el nombre: `hdp-online`, `virus-online-3hni`, `dobble-online-wb3s`, `the-mind-9y2n` y `alto-el-lapiz` (si siguen existiendo).
 - [ ] Actualiza la descripción del repositorio de GitHub si menciona los nombres antiguos.

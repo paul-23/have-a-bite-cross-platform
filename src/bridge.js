@@ -1,3 +1,4 @@
+import { sameService, canonicalOrigin } from './origins.js';
 import { Capacitor, SystemBars, SystemBarsStyle, SystemBarType } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
@@ -29,8 +30,8 @@ const params=new URL(location.href).searchParams;
 const legacy=params.get('legacy')==='1';
 const centralOrigin=window.HAB_SERVER_ORIGIN ? (native ? window.HAB_SERVER_ORIGIN : location.origin) : null;
 const central=legacy ? null : centralOrigin;
-const inviteOrigin=central||window.HAB_INVITE_ORIGIN;
-const client=central ? platformClient(central) : null;
+const inviteOrigin=canonicalOrigin(central||window.HAB_INVITE_ORIGIN);
+const client=central ? platformClient(central, native) : null;
 const feedback=client ? createFeedback(client,native,host) : null;
 // Salas guardadas con los ids anteriores al renombrado (AUDITORIA.md L-03).
 (function migrateLegacyRooms(){
@@ -269,7 +270,7 @@ function checkMobileUpdate(force = false) {
 }
 window.io=io;
 window.mobile={
- invitation:code=>client ? new URL('/invite-'+game+'.html?room='+encodeURIComponent(code),central).href
+ invitation:code=>client ? new URL('/invite-'+game+'.html?room='+encodeURIComponent(code),inviteOrigin).href
   : window.HAB_NATIVE_INVITES?appInvitationUrl(inviteOrigin,game,code,games):invitationUrl(base,code),
  platform:client,isNative:native,feedback:(type)=>feedback?.play(type),avatar:(profile,mode)=>avatarNode(profile,central,mode),
  warmConnection:()=>{if(shell)warmConnection();},
@@ -464,7 +465,7 @@ async function routeInvitation(value){
  const dest=parseDeepLink(value,centralOrigin||inviteOrigin,games)||parseDeepLink(value,window.HAB_INVITE_ORIGIN,games);if(!dest||navigating||leaving||dialogPromise)return false;
  const currentCode=new URL(location.href).searchParams.get('room')||window.mobile.savedRoom()?.code;
  const remoteOrigin=new URL(value).origin;
- const oldEndpoint=window.HAB_SERVER_ORIGIN&&remoteOrigin!==(centralOrigin||inviteOrigin)&&
+ const oldEndpoint=window.HAB_SERVER_ORIGIN&&!sameService(remoteOrigin,centralOrigin||inviteOrigin)&&
   [new URL(games[dest.game]).origin,new URL(window.HAB_INVITE_ORIGIN).origin].includes(remoteOrigin);
  if(game===dest.game&&legacy===!!oldEndpoint&&currentCode===dest.code)return false;
  const current=game?window.mobile.savedRoom():null;
@@ -483,7 +484,7 @@ if(native&&!host){
   lastUrl=url;lastAt=Date.now();
   let target;
   try{target=new URL(url);}catch{return;}
-  if(target.origin===central&&['/link-device.html','/add-friend.html'].includes(target.pathname)){
+  if(!target.username&&!target.password&&sameService(target.origin,central)&&['/link-device.html','/add-friend.html'].includes(target.pathname)){
    const device=target.pathname==='/link-device.html';
    const code=device?/^#device=([A-F0-9]{24})$/.exec(target.hash)?.[1]:target.searchParams.get('friend');
    if(device?!code:!/^[A-F0-9]{12}$/i.test(code||''))return;
