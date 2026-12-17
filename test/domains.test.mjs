@@ -1,14 +1,15 @@
+import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { request } from 'node:http';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { io } from 'socket.io-client';
 import { fixture, action, state } from './support/platform-fixture.mjs';
 import { buildOrigin, previousOrigins, siteOrigin, renderOrigin } from '../src/origins.js';
 import { gameIds } from '../platform/games.js';
 import { createRenderRelay, isRenderRelay } from '../platform/domain-routing.js';
-import { parseDeepLink, roomCodeFromUrl } from '../src/mobile-utils.js';
+import { appSchemeUrl, parseAppLink, parseDeepLink, roomCodeFromUrl } from '../src/mobile-utils.js';
 import { migrateNativeStorage } from '../src/platform-client.js';
 
 const games = Object.fromEntries(gameIds.map(id => [id, siteOrigin + '/' + id + '/']));
@@ -109,4 +110,53 @@ test('Render reenvía API y WebSocket sin crear una segunda mesa ni perder el pe
   assert.equal(page.headers.get('location'), siteOrigin + path);
   const ota = await fetch(base + '/mobile-updates/v1/manifest.json', { redirect: 'error' });
   assert.ok([200, 404].includes(ota.status));
+});
+
+test('enlaces públicos y apertura manual conservan el juego y la sala sin transferir secretos', () => {
+  for (const id of gameIds) {
+    for (const code of [null, 'ABC234']) {
+      const manual = appSchemeUrl(id, code, games);
+      assert.deepEqual(parseAppLink(manual, siteOrigin, games), { game: id, code });
+      for (const origin of all) {
+        for (const path of ['/' + id, '/' + id + '/', '/' + id + '/index.html']) {
+          const url = origin + path + (code ? '?room=' + code : '');
+          assert.deepEqual(parseAppLink(url, siteOrigin, games), { game: id, code });
+        }
+      }
+    }
+  }
+  assert.deepEqual(parseAppLink('haveabite://open/', siteOrigin, games), { game: null, code: null });
+  for (const url of ['haveabite://bad/orbit/', 'haveabite://open//evil.com/', 'haveabite://open/orbit/?room=BAD',
+    'haveabite://open/link-device.html#device=123', 'haveabite://open/?friend=ABC234',
+    'haveabite://open/orbit/?room=ABC234&room=DEF234', 'haveabite://open/orbit/?token=ABC',
+    'https://other.example/orbit/', 'https://haveabiteplay.com/auth/google/callback', 'https://haveabiteplay.com/api/']) {
+    assert.equal(parseAppLink(url, siteOrigin, games), null, url);
+  }
+});
+
+test('la asociación de Android es JSON directo y las portadas versionadas se sirven sin redirigir', async t => {
+  if (!existsSync(new URL('../www/index.html', import.meta.url))) return t.skip('Requiere npm run build');
+  const f = await fixture(t);
+  const links = await f.page('/.well-known/assetlinks.json', { redirect: 'error' });
+  assert.equal(links.status, 200);
+  assert.match(links.headers.get('content-type'), /application\/json/);
+  const [{ target }] = await links.json();
+  assert.equal(target.package_name, 'com.haveabite.games');
+  assert.ok(target.sha256_cert_fingerprints.length);
+  for (const id of ['lobby', ...gameIds]) {
+    const paths = id === 'lobby' ? ['/'] : ['/' + id + '/', '/invite-' + id + '.html?room=ABC234'];
+    const png = readFileSync(new URL('../link-site/previews/' + id + '.png', import.meta.url));
+    const hash = createHash('sha256').update(png).digest('hex').slice(0, 12);
+    const image = '/previews/' + id + '.' + hash + '.png';
+    for (const path of paths) {
+      const html = await (await f.page(path)).text();
+      assert.ok(html.includes('property="og:url" content="' + siteOrigin + path + '"'), path);
+      assert.ok(html.includes('rel="canonical" href="' + siteOrigin + path + '"'), path);
+      assert.ok(html.slice(0, 1024).includes('property="og:image" content="' + siteOrigin + image + '"'), path);
+      assert.ok(html.includes('name="twitter:image" content="' + siteOrigin + image + '"'), path);
+    }
+    const response = await f.page(image, { redirect: 'error' });
+    assert.equal(response.headers.get('content-type'), 'image/png');
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()), png);
+  }
 });

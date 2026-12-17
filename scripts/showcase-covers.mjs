@@ -1,4 +1,4 @@
-import { brand, cover } from './share-art.mjs';
+import { brand, cover, lobby } from './share-art.mjs';
 import { writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
 import { partyCatalog } from '../src/party/catalog.js';
@@ -38,7 +38,26 @@ function card(id, entry) {
 </svg>\n`;
 }
 
+function lobbyCover() {
+  const count = ids.length - 1;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" font-family="DejaVu Sans,sans-serif">
+    <defs><radialGradient id="sky" cx=".8" cy=".45" r=".78"><stop stop-color="#323153"/><stop offset="1" stop-color="#101016"/></radialGradient></defs>
+    <rect width="1200" height="630" fill="url(#sky)"/>
+    <g transform="translate(55 59) scale(.43)">${brand}</g>
+    <text x="123" y="98" font-size="33" letter-spacing="-1.6" font-weight="800" fill="#fff">have a bite<tspan fill="#d8fa65">.</tspan></text>
+    <g font-size="119" font-weight="900" letter-spacing="-7">
+      <text x="49" y="266" fill="#fff">Hoy se</text>
+      <text x="50" y="378" font-style="italic" fill="#d8fa65">juega.</text>
+    </g>
+    <text x="59" y="462" fill="#dad8e5" font-size="29" letter-spacing="-.9">Tu grupo. Tus reglas. Tu mesa.</text>
+    <rect x="58" y="510" rx="23" width="345" height="62" fill="#d8fa65"/>
+    <text x="85" y="550" font-size="23" font-weight="700" letter-spacing="-.7" fill="#14151c">${count} juegos entre amigos</text>
+    <g transform="translate(586 39) rotate(-4 288 276)">${lobby()}</g>
+  </svg>`;
+}
+
 function share(id) {
+  if (id === 'lobby') return lobbyCover();
   const { title, players, genre, ink, light, shade, lines, draw } = cover(id);
   const twoLines = title.length > 14;
   const titleSize = twoLines ? 71 : title.length > 11 ? 66 : title.length >= 9 ? 79 : title.length > 6 ? 92 : 108;
@@ -91,6 +110,10 @@ const selected = process.argv.slice(2);
 const ids = ['lobby', 'frases', 'organos', 'simbolos', 'secuencia', 'stop', ...Object.keys(partyCatalog)];
 for (const id of selected.length ? selected : ids) {
   if (!ids.includes(id)) throw Error('Juego desconocido: ' + id);
+  if (id === 'lobby') {
+    const grid = `<svg xmlns="http://www.w3.org/2000/svg" width="776" height="415"><g transform="translate(2 2)">${lobby(4)}</g></svg>`;
+    await sharp(Buffer.from(grid)).webp({ quality: 91 }).toFile(new URL('src/lobby/games.webp', root).pathname);
+  }
   const target = new URL(`link-site/previews/${id}.png`, root);
   await writeFile(target, await sharp(Buffer.from(share(id))).png({ palette: true, quality: 97, effort: 8 }).toBuffer());
   if (Object.hasOwn(showcases, id)) {

@@ -12,6 +12,17 @@
 		<string>ca</string>
 		<string>en</string>
 	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.haveabite.games</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>haveabite</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleDisplayName</key>
         <string>Have a Bite</string>
 	<key>CFBundleExecutable</key>

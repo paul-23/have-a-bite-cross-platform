@@ -22,6 +22,35 @@ export function roomCodeFromUrl(value, base) {
   } catch { return null; }
 }
 
+// Los esquemas personalizados no acreditan al propietario de la app. Solo
+// transportan rutas públicas y códigos de sala, nunca credenciales o QR.
+export function appSchemeUrl(game, room, games) {
+  if (!game) return room == null ? 'haveabite://open/' : null;
+  if (!Object.hasOwn(games, game) || !games[game]) return null;
+  if (room == null) return `haveabite://open/${game}/`;
+  return pattern.test(room.toUpperCase()) ? `haveabite://open/${game}/?room=${room.toUpperCase()}` : null;
+}
+
+export function parseAppLink(value, origin, games) {
+  try {
+    let url = new URL(value);
+    if (url.username || url.password) return null;
+    if (url.protocol === 'haveabite:') {
+      if (url.host !== 'open' || url.hash || !/^\/(?:[a-z0-9-]+\/)?$/.test(url.pathname)
+        || [...url.searchParams.keys()].some(key => key !== 'room')) return null;
+      url = new URL(url.pathname + url.search, origin);
+    }
+    if (url.searchParams.has('room')) return parseDeepLink(url.href, origin, games);
+    if (!isInvitationProtocol(url) || !sameService(url.origin, new URL(origin).origin)
+      || url.searchParams.has('game') || url.hash) return null;
+    if (url.pathname === '/' || url.pathname === '/index.html') return { game: null, code: null };
+    const id = /^\/([a-z0-9-]+)(?:\/(?:index\.html)?)?$/.exec(url.pathname)?.[1];
+    const game = legacyIds[id] ?? id;
+    if (id && Object.hasOwn(games, game) && games[game]) return { game, code: null };
+  } catch {}
+  return null;
+}
+
 export function parseDeepLink(value, origin, games) {
   try {
     const url = new URL(value), home = new URL(origin);

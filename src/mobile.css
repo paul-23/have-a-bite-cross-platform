@@ -292,3 +292,44 @@ html{touch-action:manipulation}
 /* Reserve the outer gutter for back navigation without covering the first column. */
 body[data-screen=michi-club]:has(.mc-live:not([hidden])) .hab-edge,
 body:has(> .hab-game-frame[src*="/michi-club/"]) .hab-host-edge { width: 5px; }
+
+/* Acceso manual si el navegador retiene el enlace o el IPA usa AltStore. */
+body a.hab-open-app {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  width:fit-content;
+  min-height:44px;
+  padding:0 18px;
+  margin:4px auto 12px;
+  border-radius:999px;
+  font:700 14px/1.2 system-ui,sans-serif;
+  letter-spacing:normal;
+  text-decoration:none;
+  color:#14141a;
+  background:#d8fa65;
+  box-shadow:0 4px 14px #0001;
+}
+.hab-open-app::after {
+  content:'';
+  width:12px;
+  height:12px;
+  background:linear-gradient(135deg, transparent 44%,currentColor 45% 55%,transparent 56%);
+  border-top:2px solid;
+  border-right:2px solid;
+}
+body[data-screen=lobby] .hero .hab-open-app {margin:18px 0 0}
+@media(min-width:960px) {
+  body[data-screen=lobby] .hero h1 {font-size:clamp(64px,6.8vw,88px)}
+  body[data-screen=lobby] .hero .hero-intro {max-width:min(53%,535px)}
+  body[data-screen=lobby] .hero::after {
+    content:'';
+    position:absolute;
+    inset:9% 1% 5% auto;
+    width:39%;
+    background:url('./games.webp') center / contain no-repeat;
+    transform:rotate(-4deg);
+    pointer-events:none;
+  }
+}

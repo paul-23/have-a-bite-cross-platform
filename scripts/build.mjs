@@ -22,16 +22,16 @@ await cp(at('platform','engines','frases','card-format.js'),at('www','frases','c
 await cp(at('src','brand.svg'),at('www','brand.svg'));
 // Fuentes alojadas en local (AUDITORIA.md L-31).
 await cp(at('src','fonts'),at('www','fonts'),{recursive:true});
-const winterLogo = await readFile(at('src', 'brand-winter.svg'));
-await writeFile(at('www', 'favicon.svg'), winterLogo);
-await sharp(winterLogo).resize(156, 156).extend({
+const brandLogo = await readFile(at('src', 'brand.svg'));
+await writeFile(at('www', 'favicon.svg'), brandLogo);
+await sharp(brandLogo).resize(156, 156).extend({
   top: 18, bottom: 18, left: 18, right: 18, background: '#101016'
 }).flatten({ background: '#101016' }).png().toFile(at('www', 'app-icon.png'));
 await cp(at('src','mobile.css'),at('www','mobile.css'));
 const sourceConfig=await readFile(at('src','config.js'),'utf8');
 const origin = buildOrigin(process.env.HAB_PUBLIC_ORIGIN);
 const config = sourceConfig.replaceAll(siteOrigin, origin.origin);
-if (process.env.ANDROID_SHA256 || process.env.APPLE_TEAM_ID) await import('./links.mjs');
+await import('./links.mjs');
 await writeFile(at('www','config.js'),config);
 await cp(at('src','sw.js'),at('www','sw.js'));
 const partyDir = at('www', 'party');
@@ -56,19 +56,21 @@ const previewVersions = Object.fromEntries(await Promise.all(['lobby', ...games,
   return [id, createHash('sha256').update(asset).digest('hex').slice(0, 12)];
 })));
 
-function shareMetadata(id, title, description) {
-  const image = escape(new URL(`/previews/${id}.png?v=${previewVersions[id]}`, origin).href);
+function shareMetadata(id, title, description, invitation = false) {
+  const image = escape(new URL(`/previews/${id}.${previewVersions[id]}.png`, origin).href);
   const canonical = escape(new URL(id === 'lobby' ? '/' : `/${id}/`, origin).href);
-  const alt = escape(id === 'lobby' ? 'Icono de Have a Bite' : `Ilustración de ${title}`);
+  const alt = escape(id === 'lobby' ? 'Doce juegos de Have a Bite' : `Ilustración de ${title}`);
   const name = escape(id === 'lobby' ? title : `${title} · Have a Bite`);
   const summary = escape(description);
   return `<link rel="canonical" href="${canonical}">
 <meta name="description" content="${summary}">
-<meta property="og:type" content="website">
+<meta property="og:type" content="website">${invitation ? '' : `
+<meta property="og:url" content="${canonical}">`}
 <meta property="og:site_name" content="Have a Bite">
 <meta property="og:title" content="${name}">
 <meta property="og:description" content="${summary}">
 <meta property="og:image" content="${image}">
+<meta property="og:image:secure_url" content="${image}">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="${previewWidth}">
 <meta property="og:image:height" content="${previewHeight}">
@@ -77,7 +79,13 @@ function shareMetadata(id, title, description) {
 <meta name="twitter:title" content="${name}">
 <meta name="twitter:description" content="${summary}">
 <meta name="twitter:image" content="${image}">
-<meta name="twitter:image:alt" content="${alt}">`;
+<meta name="twitter:image:alt" content="${alt}">
+<link rel="image_src" href="${image}">`;
+}
+
+// Algunos lectores de enlaces solo inspeccionan los primeros bytes del HTML.
+function withShareMetadata(html, metadata) {
+  return html.replace(/<meta charset="utf-8"\s*\/?>/i, tag => tag + '\n' + metadata);
 }
 
 function invitePage(id, title, description) {
@@ -85,7 +93,7 @@ function invitePage(id, title, description) {
   return `<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${id ? `${name} · Have a Bite` : 'Invitación · Have a Bite'}</title>
-${shareMetadata(id || 'lobby', title, description)}
+${shareMetadata(id || 'lobby', title, description, true)}
 <link rel="stylesheet" href="invite.css"><script defer src="config.js"></script><script defer src="invite.js"></script>
 </head><body${id ? ` data-game="${id}"` : ''}><main>
 <img src="previews/${id || 'lobby'}.png" alt="" width="${previewWidth}" height="${previewHeight}">
@@ -127,7 +135,7 @@ await Promise.all([...games, ...partyIds].map(async id => {
   const page = at('www', id, 'index.html');
   const html = await readFile(page, 'utf8');
   await Promise.all([
-    writeFile(page, html.replace('</head>', `${shareMetadata(id, title, description)}\n</head>`)),
+    writeFile(page, withShareMetadata(html, shareMetadata(id, title, description))),
     writeFile(at('www', `invite-${id}.html`), invitePage(id, title, description))
   ]);
 }));
@@ -145,9 +153,9 @@ const cards = ids => ids.map(id => {
   </article>`;
 }).join('\n');
 const lobbyHtml = await readFile(lobbyIndex, 'utf8');
-await writeFile(lobbyIndex, lobbyHtml.replace('<!-- table-games -->', cards(tableIds))
-  .replace('<!-- party-games -->', cards(partyIds.filter(id => !tableIds.includes(id))))
-  .replace('</head>', `${shareMetadata('lobby', lobbyShareTitle, lobbyShareDescription)}\n</head>`));
+await writeFile(lobbyIndex, withShareMetadata(lobbyHtml, shareMetadata('lobby', lobbyShareTitle, lobbyShareDescription))
+  .replace('<!-- table-games -->', cards(tableIds))
+  .replace('<!-- party-games -->', cards(partyIds.filter(id => !tableIds.includes(id)))));
 await build({entryPoints:[at('src','table','app.js')],outfile:at('www','table','app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
 await build({entryPoints:[at('src','party','app.js')],outfile:at('www','party','app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
 await Promise.all(standalonePartyApps.map(id => build({entryPoints:[at('src',id,'app.js')],outfile:at('www',id,'app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'})));

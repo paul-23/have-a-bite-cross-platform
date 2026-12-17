@@ -1,7 +1,7 @@
 import { canonicalPage, createRenderRelay, isRenderRelay } from './domain-routing.js';
 import { languageOf } from '../src/i18n/language.js';
 import { createServer } from 'node:http';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import express from 'express';
@@ -560,7 +560,7 @@ export async function createPlatform({
     app.get('/.well-known/' + file, (_req, res) => {
       const source = join(associated, file);
       if (!existsSync(source)) return res.sendStatus(404);
-      res.type('application/json').sendFile(source);
+      res.type('application/json').sendFile(source, { dotfiles: 'allow' });
     });
   }
   // Rutas anteriores al renombrado: redirección permanente conservando la consulta (?room=…).
@@ -577,6 +577,25 @@ export async function createPlatform({
     params.set('room', room);
     res.redirect(302, '/invite-' + game + '.html?' + params);
   });
+  // Los lectores sociales pueden usar la URL canónica al reenviar el enlace.
+  // Las plantillas son estáticas. Solo interpolamos un código de sala validado.
+  for (const id of gameIds) {
+    const path = '/invite-' + id + '.html';
+    const file = join(root, 'www', path);
+    if (!existsSync(file)) continue;
+    const template = readFileSync(file, 'utf8');
+    app.get(path, (req, res, next) => {
+      const params = new URLSearchParams(req.url.slice(req.path.length));
+      const room = params.get('room')?.toUpperCase();
+      if (params.has('game') || params.getAll('room').length !== 1 ||
+          !/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test(room)) return next();
+      const page = template.replace(/<link rel="canonical" href="(https:\/\/[^/"]+)\/[^"]*">/, (_, origin) => {
+        const url = origin + path + '?room=' + room;
+        return `<link rel="canonical" href="${url}">\n<meta property="og:url" content="${url}">`;
+      });
+      res.set('Cache-Control', 'no-store').send(page);
+    });
+  }
   const legacy = Object.keys(legacyGameIds).join('|');
   const legacyRoute = new RegExp('^/(?:(' + legacy + ')(/.*)?|invite-(' + legacy + ')\\.html|previews/(' + legacy + ')\\.png)$');
   app.use((req, res, next) => {
@@ -594,6 +613,11 @@ export async function createPlatform({
       res.set('Cache-Control', filename.endsWith('.zip') ? 'public, max-age=31536000, immutable' : 'no-store');
     }
   }));
+  // Los lectores que quitan la consulta de la imagen también ven la versión nueva.
+  // Los enlaces antiguos sin huella siguen sirviendo la portada vigente.
+  app.get(/^\/previews\/([a-z0-9-]+)\.[a-f0-9]{12}\.png$/, (req, res) => {
+    res.sendFile(join(root, 'www/previews', req.params[0] + '.png'), { maxAge: '1d' });
+  });
   app.use(express.static(join(root, 'www'), { setHeaders(res, filename) {
     if (/\/(?:config\.js|sw\.js)$/.test(filename)) res.set('Cache-Control', 'no-cache');
   } }));

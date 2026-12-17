@@ -1,7 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { orbitArt } from './party-art.mjs';
 import { card, centered, label, place, showcases, spark, text } from './showcase-art.mjs';
-import { catCard } from '../src/michi-club/cats.js';
 import { partyCatalog } from '../src/party/catalog.js';
 import { classicTitles } from '../src/game-titles.js';
 
@@ -82,14 +81,26 @@ function simbolos() {
   return disc(112,100,-18,pieces.slice(0,6),star) + disc(245,133,17,[star,...pieces.slice(6,11)],pieces[11]);
 }
 
-function lobby() {
-  const mark = framed('#101016',group(3,19,.85,inner(logo)) + centered(56,135,12,'#dcf78d','have a bite.'));
-  return fan(catCard(0,'social'),mark,framed('#ad9bfc',group(5,20,.85,symbol(modules,'robot'))+label(56,136,ink,'PARTY')));
+// Cada pieza usa la misma ilustración que el enlace del juego.
+const featured = ['simbolos', 'michi-club', 'secuencia', 'organos', 'orbit', 'codicia',
+  'bite-chaos', 'motitas', 'spark', 'espectro-7', 'bite-party', 'ahorcado'];
+export function lobby(columns = 3) {
+  return featured.map((id, i) => {
+    const { draw, light, shade } = cover(id);
+    const key = 'tile-' + id;
+    const x = (i % columns) * 196, y = Math.floor(i / columns) * 141;
+    return `<g transform="translate(${x} ${y})">
+      <defs><radialGradient id="${key}" cx=".48" cy=".35" r=".75">
+        <stop stop-color="${light}"/><stop offset="1" stop-color="${shade}"/>
+      </radialGradient></defs>
+      <rect width="184" height="129" rx="22" fill="url(#${key})" stroke="white" stroke-opacity=".15" stroke-width="2"/>
+      <g transform="translate(2 5) scale(.5)">${draw(key)}</g>
+    </g>`;
+  }).join('');
 }
-
 export const brand = inner(logo);
 const base = {
-  lobby: [lobby,'Have a Bite','16 juegos','34 minijuegos','#d8fa65','#758f57','#1b3532','Reúne a tus amigos, elige un juego','y que empiece el caos.'],
+  lobby: [() => lobby(),'Have a Bite', (5 + Object.keys(partyCatalog).length) + ' juegos','Entre amigos','#d8fa65','#758f57','#1b3532','Reúne a tus amigos, elige un juego','y que empiece el caos.'],
   frases: [frases,classicTitles.frases + '.','3–12 jugadores','+18','#f0effb','#6c6976','#24232c','Completa la frase y consigue','que tu respuesta gane la ronda.'],
   organos: [organos,classicTitles.organos + '.','2–6 jugadores','Estrategia','#a9f573','#328876','#102e3a','Protege tus órganos y contagia','a tus rivales antes de que te pillen.'],
   simbolos: [simbolos,classicTitles.simbolos + '.','2–8 jugadores','Velocidad','#ffcb63','#9461d6','#402269','Dos cartas, un símbolo en común.','¿Quién lo encuentra primero?'],

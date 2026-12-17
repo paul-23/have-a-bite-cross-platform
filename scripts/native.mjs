@@ -1,6 +1,5 @@
 import { buildOrigin, previousOrigins, siteOrigin } from '../src/origins.js';
-import { partyIds } from '../src/party/catalog.js';
-import { legacyGameIds } from '../platform/games.js';
+import { linkPaths } from './link-paths.mjs';
 import { nativeUpdateConfig } from './mobile-update.mjs';
 import {readFile,writeFile,mkdir,access} from 'node:fs/promises';
 import sharp from 'sharp';
@@ -23,7 +22,7 @@ if (hosts.some(host => !/^[a-z0-9.-]+$/.test(host))) throw Error('Dominio de inv
 const appId=JSON.parse(await readFile(at('capacitor.config.json'),'utf8')).appId;
 const iosIcon='ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png';
 const bg='#101016';
-const logo=await readFile(at('src/brand-winter.svg'));
+const logo=await readFile(at('src/brand.svg'));
 const icon=await sharp({create:{width:1024,height:1024,channels:3,background:bg}})
  .composite([{input:await sharp(logo).resize(820,820).png().toBuffer(),gravity:'centre'}])
  .flatten({background:bg}).png().toBuffer();
@@ -33,7 +32,7 @@ if(platform==='android'){
  const dir='android/app/src/main/';
  const manifest=dir+'AndroidManifest.xml';
  let xml=await readFile(at(manifest),'utf8');
- const filter=hosts.map(host => `<intent-filter android:autoVerify="true">\n                <action android:name="android.intent.action.VIEW" />\n                <category android:name="android.intent.category.DEFAULT" />\n                <category android:name="android.intent.category.BROWSABLE" />\n                ${["/invite.html","/link-device.html","/add-friend.html",...["frases","organos","simbolos","secuencia","stop",...partyIds,...Object.keys(legacyGameIds)].map(g=>`/invite-${g}.html`)].map(route=>`<data android:scheme="https" android:host="${host}" android:path="${route}" />`).join("\n                ")}\n            </intent-filter>`).join("\n            ");
+ const filter=hosts.map(host => `<intent-filter android:autoVerify="true">\n                <action android:name="android.intent.action.VIEW" />\n                <category android:name="android.intent.category.DEFAULT" />\n                <category android:name="android.intent.category.BROWSABLE" />\n                ${linkPaths.map(route=>`<data android:scheme="https" android:host="${host}" android:path="${route}" />`).join("\n                ")}\n            </intent-filter>`).join("\n            ");
  xml=xml.replace(/<intent-filter android:autoVerify="true">[\s\S]*?<\/intent-filter>\s*/g,m=>(m.includes('android:path="/invite.html"')||m.includes('android:pathPrefix="/invite"'))?'':m);
  if(!xml.includes('</activity>'))throw Error('No se encuentra MainActivity');
  xml=xml.replace(/\s*<\/activity>/, '\n            ' + `${filter}\n        </activity>`);await put(manifest,xml);

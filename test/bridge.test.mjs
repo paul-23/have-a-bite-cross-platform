@@ -195,3 +195,16 @@ test('el juego +18 pide confirmar la mayoría de edad antes de conectar y vuelve
  declined.active().close('cancel');await new Promise(resolve=>setTimeout(resolve,0));
  assert.equal(declined.socket.connected,false);
 });
+
+for (const platform of ['android', 'ios']) {
+ test(`${platform} abre la sala desde el navegador y el juego sin sala desde HTTPS`, () => {
+  for (const [url, suffix] of [['haveabite://open/organos/?room=abc234','?room=ABC234'],
+   ['https://haveabiteplay.com/organos/', '']]) {
+   const lobby = setup(null, { platform, started:true });
+   lobby.appEvents.appUrlOpen({url});
+   const frame = lobby.body.children.find(e => e.className === 'hab-game-frame');
+   assert.equal(frame?.src, 'https://localhost/organos/index.html' + suffix);
+   frame.fire('load');
+  }
+ });
+}

@@ -13,7 +13,7 @@ import { createMobileUpdates } from './mobile-update.js';
 import { createFeedback } from './feedback.js';
 import { avatarNode } from './profile-avatar.js';
 import { enablePush, testPush, refreshPush, listenForPush, disablePush, dismissInvitationNotice, dismissResolvedInvitations } from './notifications.js';
-import { tr, invitationUrl, roomCodeFromUrl, parseDeepLink, appInvitationUrl, sharePayload, shouldCommitSwipe, connectionLabel } from './mobile-utils.js';
+import { tr, invitationUrl, roomCodeFromUrl, parseDeepLink, appSchemeUrl, parseAppLink, appInvitationUrl, sharePayload, shouldCommitSwipe, connectionLabel } from './mobile-utils.js';
 
 let host=null;
 try{if(window.parent&&window.parent!==window)host=window.parent.habIOSHost||null;}catch{}
@@ -460,17 +460,40 @@ if(edge){
 if(native){
  for(const name of ['gesturestart','gesturechange','gestureend'])document.addEventListener(name,e=>{if(e.cancelable)e.preventDefault();},{passive:false});
 }
+if (!native && (navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').matches)) {
+ const container = document.querySelector(game ? '#home' : '.hero');
+ const href = appSchemeUrl(game, params.get('room'), games);
+ if (container && href && params.getAll('room').length <= 1 && !location.hash && !params.has('friend')) {
+  const button = document.createElement('a');
+  button.className = 'hab-open-app';
+  button.href = href;
+  button.textContent = tr('Abrir en la app');
+  if (game) container.prepend(button);
+  else container.append(button);
+ }
+}
 async function routeInvitation(value){
- if(shell?.pending){if(parseDeepLink(value,centralOrigin||inviteOrigin,games)||parseDeepLink(value,window.HAB_INVITE_ORIGIN,games))shell.deferInvite(value);return false;}if(shell?.current)return shell.current.routeInvitation(value);
- const dest=parseDeepLink(value,centralOrigin||inviteOrigin,games)||parseDeepLink(value,window.HAB_INVITE_ORIGIN,games);if(!dest||navigating||leaving||dialogPromise)return false;
+ const dest = parseAppLink(value, centralOrigin || inviteOrigin, games)
+  || parseAppLink(value, window.HAB_INVITE_ORIGIN, games);
+ if (!dest) return false;
+ if (shell?.pending) { shell.deferInvite(value); return false; }
+ if (shell?.current) return shell.current.routeInvitation(value);
+ if (navigating || leaving || dialogPromise) return false;
+ if (!dest.game) {
+  if (!game) return false;
+  await window.returnToLobby?.();
+  return true;
+ }
+ if (!dest.code && game === dest.game) return false;
  const currentCode=new URL(location.href).searchParams.get('room')||window.mobile.savedRoom()?.code;
  const remoteOrigin=new URL(value).origin;
- const oldEndpoint=window.HAB_SERVER_ORIGIN&&!sameService(remoteOrigin,centralOrigin||inviteOrigin)&&
+ const oldEndpoint=dest.code&&window.HAB_SERVER_ORIGIN&&!sameService(remoteOrigin,centralOrigin||inviteOrigin)&&
   [new URL(games[dest.game]).origin,new URL(window.HAB_INVITE_ORIGIN).origin].includes(remoteOrigin);
  if(game===dest.game&&legacy===!!oldEndpoint&&currentCode===dest.code)return false;
  const current=game?window.mobile.savedRoom():null;
- if(current&&!await ask({title:tr('¿Abrir otra partida?'),message:tr('Podrás recuperar tu sala anterior mientras siga disponible.'),accept:tr('Abrir invitación'),cancel:tr('Seguir jugando')}))return false;
- const target=new URL(`${game?'../':'./'}${dest.game}/index.html?room=${dest.code}`,location.href);
+ if(current&&!await ask({title:tr('¿Abrir otra partida?'),message:tr('Podrás recuperar tu sala anterior mientras siga disponible.'),accept:dest.code?tr('Abrir invitación'):tr('Jugar ahora'),cancel:tr('Seguir jugando')}))return false;
+ const target=new URL(`${game?'../':'./'}${dest.game}/index.html`,location.href);
+ if(dest.code)target.searchParams.set('room',dest.code);
  if(oldEndpoint)target.searchParams.set('legacy','1');
  if(host){host.open(target);return true;}navigate(target.href);return true;
 }
