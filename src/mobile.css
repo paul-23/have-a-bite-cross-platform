@@ -347,12 +347,33 @@ body:has(> .hab-game-frame[src*="/michi-club/"]) .hab-host-edge { width: 5px; }
 .hab-confetti {position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:2147483500;contain:strict}
 .hab-confetti i {position:absolute;top:66%;font:900 20px/1 system-ui}
 .hab-confetti i:empty {width:8px;height:13px;border-radius:3px;background:currentColor}
-@media (prefers-reduced-motion:no-preference) {
-  @view-transition {navigation:auto}
-  ::view-transition-old(root) {animation:hab-view-out .14s ease-in both}
-  ::view-transition-new(root) {animation:hab-view-in .22s ease-out both}
-  @keyframes hab-view-in {from {opacity:0;transform:translateY(7px)}}
-  @keyframes hab-view-out {to {opacity:0;transform:scale(.99)}}
-  html.hab-native::view-transition-group(root) {animation-duration:0s}
-  html.hab-native::view-transition-old(root),html.hab-native::view-transition-new(root) {animation:none}
+.hab-arrival {
+  position:fixed;z-index:3000;left:50%;top:calc(68px + env(safe-area-inset-top,0px));
+  transform:translateX(-50%);display:flex;align-items:center;gap:14px;max-width:90%;width:max-content;
+  border:1px solid var(--arrival);border-radius:20px;box-shadow:0 12px 32px #0007;
+  padding:12px 22px 12px 14px;background:#151623;color:var(--arrival);
+  font:650 .83rem/1.32 system-ui;pointer-events:none;box-sizing:border-box
 }
+.hab-arrival>div {min-width:0}
+.hab-arrival strong {display:block;color:white;font-size:1.04rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hab-arrival::after {content:'✦';font-size:1.4rem}
+@media (prefers-reduced-motion:no-preference) {
+ .hab-arrival {animation:hab-guest 2.55s both}
+ .hab-arrival::after {animation:hab-star .9s ease-out}
+ .hab-arriving {animation:hab-chair 1.35s var(--elapsed) both!important}
+ .hab-arriving .hab-avatar {animation:hab-star .8s var(--elapsed) both}
+ @keyframes hab-chair {
+   0% {transform:translateY(26px) scale(.76);opacity:.2}
+   28% {transform:translateY(-3px) scale(1.025);opacity:1;box-shadow:0 0 0 2px var(--arrival),0 0 20px var(--arrival)}
+   44%,72% {transform:none;box-shadow:0 0 0 2px var(--arrival)}
+ }
+ @keyframes hab-star {0%{transform:rotate(-60deg) scale(0)}60%{transform:rotate(14deg) scale(1.25)}}
+ @keyframes hab-guest {
+   0%,100% {opacity:0;transform:translate(-50%,-24px) scale(.8)}
+   13% {opacity:1;transform:translate(-50%,5px) scale(1.04)}
+   20%,85% {opacity:1;transform:translate(-50%,0)}
+ }
+}
+/* Al entrar desde un lado el contenido no amplía el área desplazable. */
+html.hab-web {overflow-x:clip}
+html.hab-web body {overflow-x:clip}

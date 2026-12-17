@@ -1,3 +1,4 @@
+import { webNavigation } from './web-navigation.js';
 import { sameService, canonicalOrigin } from './origins.js';
 import { Capacitor, SystemBars, SystemBarsStyle, SystemBarType } from '@capacitor/core';
 import { App } from '@capacitor/app';
@@ -130,17 +131,21 @@ async function animateTo(x,duration){
  writePosition(x);animation=null;active.cancel();
 }
 async function settle(){await animateTo(0,170);if(!navigating)clearMotion();}
+const webDepart=!native&&document.querySelector('meta[name=hab-build]')?.content
+ ? webNavigation(game,()=>navigating||leaving||sharing||dialogPromise||!!window.mobile?.savedRoom?.()) : null;
 function navigate(url,back=false){
  if(navigating)return;navigating=true;stopFrame();
  const target=new URL(url,location.href);
  if(!native){
-  if(!back){location.assign(target.href);return;}
+  const commit=()=>{
+   if(!back){location.assign(target.href);return;}
   const referrer=document.referrer ? new URL(document.referrer) : null;
   const fromLobby=game&&referrer?.origin===target.origin&&
    (referrer.pathname===target.pathname||referrer.pathname==='/');
   if(fromLobby&&history.length>1)history.back();
   else location.replace(target.href);
-  return;
+  };
+  return webDepart ? webDepart(back,commit) : commit();
  }
  sessionStorage.setItem('hab-started','1');
  const finish=()=>location.replace(target.href);
@@ -190,7 +195,7 @@ if(persistent&&!host&&!game&&!sessionStorage.getItem(frameFallbackKey)){
   try{if(!child.mobile?.embedded||!child.mobile.initialized)return;}catch{return;}
   clearTimeout(f.timer);copyInsets(child);const old=active;active=f;opening=null;disableLobby();syncStatusBar(new URL(f.src,location.href).pathname.split('/')[1]);
   move(f,old||!motion()?0:innerWidth);f.style.visibility='visible';if(old)dispose(old);
-  void tween(f,0,220).then(flushInvite);
+  void tween(f,0,370).then(flushInvite);
  };
  shell={
   api:nativeAPI,feedback,platform,accepts:validTarget,channel,
@@ -330,6 +335,7 @@ window.mobile={
   const url=validBase();
   const account=client?.get('profile');
   const auth=client?{profileToken:account?.token,language:window.habLocale?.locale,adult:adultConfirmed(),platform}:undefined;
+  if(auth&&game==='bite-escape')auth.prism=true;
   return client&&host?.channel?host.channel('/'+game,auth,window):io(url||location.origin,{...options,auth});
  },
  async copy(text){

@@ -169,6 +169,8 @@ export async function createPlatform({
     res.set({ 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' });
     res.type('image/webp').send(Buffer.from(photo.contents));
   }));
+  const webVersion = join(root, 'www/web-version.json');
+  api.get('/web-version', (_req, res) => res.sendFile(webVersion));
   api.get('/config', (_req, res) => res.json({ avatars, push: push.config, google: !!google, apple: !!apple }));
   api.use(asynchronous(async (req, res, next) => {
     const token = req.get('Authorization')?.match(/^Bearer (.+)$/)?.[1];
@@ -625,7 +627,8 @@ export async function createPlatform({
     res.sendFile(join(root, 'www/previews', req.params[0] + '.png'), { maxAge: '1d' });
   });
   app.use(express.static(join(root, 'www'), { setHeaders(res, filename) {
-    if (/\/(?:config\.js|sw\.js)$/.test(filename)) res.set('Cache-Control', 'no-cache');
+    if (/\.html$/.test(filename)) res.set('Cache-Control', 'private, no-store');
+    else if (/\.(?:js|css|json)$/.test(filename)) res.set('Cache-Control', 'no-cache, must-revalidate');
   } }));
   app.get('/invite-config.js', (_req, res) => res.sendFile(join(root, 'www', 'config.js')));
 

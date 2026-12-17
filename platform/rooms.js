@@ -1,3 +1,4 @@
+import { preview as escapePreview } from './party/escape.js';
 import stop from './engines/stop/game.js';
 import { languageOf } from '../src/i18n/language.js';
 import { localizeState, systemText, ui } from './language.js';
@@ -264,6 +265,21 @@ export async function mountRooms(io, store, notify, {
         const selected = tournamentsEnabled ? socket.handshake.auth.tournament : null;
         const tournament = typeof selected === 'string' && codePattern.test(selected) ? selected : null;
         let windowStart = Date.now(), count = 0;
+        if (gameId === 'bite-escape') {
+          let lastEcho = 0;
+          socket.on('instrument', data => {
+            const now = Date.now();
+            if (now - lastEcho < 100) return;
+            lastEcho = now;
+            const { room, player } = socket.data;
+            if (!player || sockets.get(player.id) !== socket) return;
+            const echo = escapePreview(room,player,data);
+            if (!echo) return;
+            for (const other of room.players) {
+              if (other !== player) sockets.get(other.id)?.volatile.emit('instrument',echo);
+            }
+          });
+        }
         const maxActions = { frases: 45, organos: 45, simbolos: 150, secuencia: 65, stop: 150 }[gameId] ?? 60;
         const events = [game.create, game.join, game.resume, game.leave, 'inviteFriend', 'releaseSeat', 'kickPlayer', 'reportPlayer',
           'confirmAdult', ...Object.keys(game.actions)];
@@ -471,6 +487,10 @@ export async function mountRooms(io, store, notify, {
                   previousPhase = room.phase;
                 }
                 // Los textos libres pasan por el filtro de palabras (en los juegos +18 solo se tapa el odio).
+                if (gameId === 'bite-escape' && event === 'start' && data.expedition) {
+                  // Clientes anteriores a los prismas pueden seguir jugando en grupo.
+                  data.expedition = room.players.every(p => sockets.get(p.id)?.handshake.auth.prism === true);
+                }
                 game.actions[event](room, player, maskFields(data, { adult: adultGames.has(gameId) }), receivedAt);
               }
               room.activity = Date.now();

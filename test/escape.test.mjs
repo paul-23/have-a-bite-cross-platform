@@ -5,11 +5,11 @@ import { action, fixture, profile, state } from './support/platform-fixture.mjs'
 import { milestones } from '../src/rewards.js';
 import { season, trackFestival } from '../src/seasons.js';
 
-function setup(count) {
+function setup(count,expedition=false) {
   const game = createGames()['bite-escape'];
   const { r, p } = game.newRoom({ name:'P0' });
   for (let i=1;i<count;i++) game.joinRoom(r, { name:'P'+i });
-  game.actions.start(r,p,{ rev:0 });
+  game.actions.start(r,p,{ rev:0,expedition });
   return { r, p, game };
 }
 
@@ -141,4 +141,92 @@ test('Los cinco lectores pueden transmitir a la vez solo sus pistas al panel de 
   assert.equal(receiver().legend, undefined);
   game.actions.transmit(r,r.players[3],info);
   assert.deepEqual(receiver().legend,game.state(r,r.players[3]).legend);
+});
+
+test('Los tres prismas se resuelven desde las vistas de 1–6 jugadores y protegen el resto del capítulo', () => {
+  for (let count=1;count<=6;count++) {
+    const {game,r}=setup(count,true);
+    r.match={id:'noche'};
+    for (let round=1;round<=9;round++) {
+      const current = () => r.players.map(player=>game.state(r,player));
+      const data = {round,match:r.match.id,rev:r.rev};
+      const op = r.players[(round-1)%count];
+      if (round%3===1) {
+        const { seal }=game.state(r,op);
+        assert.equal(seal.faces.length,4+2*((round-1)/3));
+        assert.ok(current().every(s=>!s.panel && !s.strips && !s.legend));
+        const keeper = r.players.find(q=>q.id===seal.keeper);
+        const runes = game.state(r,keeper).seal.runes;
+        assert.equal(new Set(runes).size,seal.count);
+        assert.throws(()=>game.actions.hint(r,op,data));
+        assert.throws(()=>game.actions.unlock(r,op,{...data,input:runes}));
+        if (count>1) {
+          assert.equal(seal.runes,undefined);
+          assert.throws(()=>game.actions.inspect(r,keeper,{...data,input:runes}));
+          game.actions.transmit(r,keeper,{...data,seal:true});
+          assert.deepEqual(game.state(r,op).seal.runes,runes);
+        }
+        const before = r.deadline;
+        const wrong = [seal.faces.find(f=>!runes.includes(f)),...runes.slice(1)];
+        game.actions.inspect(r,op,{...data,input:wrong});
+        assert.equal(r.deadline,before-10000);
+        assert.throws(()=>game.actions.inspect(r,op,{...data,input:wrong}));
+        game.actions.inspect(r,op,{...data,rev:r.rev,input:runes});
+        assert.throws(()=>game.actions.inspect(r,op,{...data,rev:r.rev,input:runes}));
+        if (count>1) assert.throws(()=>game.actions.transmit(r,keeper,{...data,seal:true}));
+      }
+      const views=current();
+      const answer=solve(views);
+      const rev=r.rev;
+      if (count>1) {
+        const reader = r.players[round%count];
+        game.actions.transmit(r,reader,{...data,rev});
+      }
+      game.actions.unlock(r,op,{...data,rev,input:answer});
+    }
+    assert.equal(r.phase,'finished');
+    assert.equal(r.escaped,true);
+    assert.equal(r.mistakes,3);
+  }
+});
+
+test('Desconectar a un lector no le quita el turno al operador y una ayuda no agota el reloj', () => {
+  const {game,r,p}=setup(4);
+  const views=()=>r.players.map(q=>game.state(r,q));
+  game.actions.unlock(r,p,{rev:r.rev,input:solve(views())});
+  const operator=r.players[1], before=game.state(r,operator);
+  p.online=false;
+  assert.equal(game.state(r,operator).operator,operator.id);
+  assert.throws(()=>game.actions.hint(r,operator,{rev:r.rev},before.deadline-20000));
+  assert.equal(game.state(r,operator).deadline,before.deadline);
+  assert.equal(r.hints,0);
+});
+
+test('El prisma y el panel colaborativo solo retransmiten selecciones autorizadas y de la ronda actual',async t=>{
+  const f=await fixture(t);
+  const connect=()=>f.peer('bite-escape',null,null,'es',{prism:true});
+  const a=await connect(), b=await connect();
+  const {code}=await action(a,'create',{name:'Ana'});
+  await action(b,'join',{code,name:'Pau'});
+  const room=await state(a,s=>s.players.length===2);
+  await action(a,'start',{rev:room.rev,expedition:true});
+  const scene=await state(a,s=>s.seal);
+  const clue=await state(b,s=>s.seal);
+  const {match,round}=scene;
+  const rune=clue.seal.runes[0];
+  const next=peer=>new Promise((resolve,reject)=>{
+    const wait=setTimeout(()=>reject(Error('Sin eco')),1800);
+    peer.once('instrument',data=>{clearTimeout(wait);resolve(data)});
+  });
+  const reply=next(a);
+  b.emit('instrument',{match,round,rune,extra:'ignored'});
+  assert.deepEqual(await reply,{match,round,reader:clue.me,operator:scene.me,rune});
+  await action(a,'inspect',{rev:scene.rev,input:[rune]});
+  const map=await state(a,s=>s.panel);
+  const other=await state(b,s=>s.strips);
+  const input=solve([map,other]).slice(0,2);
+  const echo=next(b);
+  a.emit('instrument',{match,round,input,extra:'ignored'});
+  assert.deepEqual(await echo,{match,round,input,operator:scene.me});
+  assert.equal(a.state.rev,map.rev);
 });

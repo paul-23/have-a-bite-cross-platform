@@ -1,3 +1,4 @@
+import { tr } from './mobile-utils.js';
 import { celebrate } from './medals.js';
 import { season, trackFestival } from './seasons.js';
 
@@ -40,22 +41,67 @@ function confetti(game, event) {
   setTimeout(() => layer.remove(),2100);
 }
 
+const entrances = new Map();
+let notice;
 export function rosterArrival(game, state, last) {
-  if (state.phase !== 'lobby' || !state.players?.length || reduced()) return;
-  const old = last && last.code === state.code && last.phase === 'lobby' ? last.players || [] : [];
-  const previous = new Set(old.map(p => p.id));
-  const indices = state.players.flatMap((p,i) => previous.has(p.id) ? [] : [i]);
-  if (!indices.length) return;
+  const waiting = state.phase === 'lobby';
+  const same = last?.code === state.code && last?.phase === 'lobby';
+  if (!waiting || !same) {
+    entrances.clear();
+    notice?.remove();
+    notice = null;
+  }
+  if (!waiting) {
+    if (same && !reduced()) requestAnimationFrame(() => {
+      document.querySelector('main')?.animate?.([
+        {opacity:.28,transform:'translateY(25px) scale(.975)'}, {opacity:1,transform:'none'}
+      ],{duration:450,easing:'cubic-bezier(.16,.85,.25,1)'});
+    });
+    return;
+  }
+  if (!state.players?.length) return;
+  const previous = new Map((same ? last.players : []).map(p => [p.id,p]));
+  const arrivals = state.players.filter(p => p.online !== false && (!previous.has(p.id) || previous.get(p.id).online === false));
+  const color = (palettes[game] || palettes.frases)[0];
+  const now = performance.now();
+  for (const p of arrivals) entrances.set(p.id, now);
+  // Los juegos reconstruyen la lista al recibir otro estado. Mantener el
+  // tiempo por jugador permite terminar la animación en el nodo nuevo.
+  for (const [id,start] of entrances) {
+    if (now-start > 1350 || !state.players.some(p=>p.id === id && p.online !== false)) entrances.delete(id);
+  }
+  if (same && arrivals.length) {
+    const guest = arrivals.at(-1);
+    notice?.remove();
+    const card = document.createElement('div');
+    notice = card;
+    card.className = 'hab-arrival';
+    card.style.setProperty('--arrival',color);
+    card.setAttribute('role','status');
+    const info = document.createElement('div');
+    const name = document.createElement('strong');
+    name.textContent = arrivals.map(p => p.name).join(' · ');
+    const label = previous.has(guest.id) ? 'De vuelta en la sala' : 'Se une a la sala';
+    info.append(name,document.createTextNode(tr(label)));
+    card.append(window.mobile.avatar(guest.profile || guest),info);
+    document.body.append(card);
+    setTimeout(() => card.remove(),2550);
+  }
+  if (!entrances.size || reduced()) return;
   requestAnimationFrame(() => {
     const list = document.getElementById(({ frases:'lobby-players', organos:'table' })[game] || 'players');
-    indices.forEach((i,n) => list?.children[i]?.animate?.([
-      {opacity:0,transform:'translateY(9px) scale(.93)'},
-      {opacity:1,transform:'translateY(-2px) scale(1.015)',offset:.7},
-      {opacity:1,transform:'none'}
-    ],{duration:320,delay:Math.min(180,n*40),fill:'backwards',easing:'ease-out'}));
+    if (!list) return;
+    const order = game === 'simbolos' ? [...state.players].sort((a,b)=>b.score-a.score) : state.players;
+    order.forEach((p,i) => {
+      const row = list.children[i];
+      if (!row || !entrances.has(p.id) || row.classList.contains('hab-arriving')) return;
+      row.style.setProperty('--arrival',color);
+      row.style.setProperty('--elapsed',Math.min(0,entrances.get(p.id)-performance.now())+'ms');
+      row.classList.add('hab-arriving');
+      row.addEventListener('animationend',e=>{ if(e.animationName==='hab-chair') row.classList.remove('hab-arriving'); });
+    });
   });
 }
-
 export function completeGame(client, game, state) {
   const event = client.get('events',true) ? season() : null;
   if (state.won) confetti(game,event);

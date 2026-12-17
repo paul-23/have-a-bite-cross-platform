@@ -40,19 +40,8 @@ addEventListener('hab-awake', () => { serverWaking.hidden = true; });
 // Decisión D-2: en las apps se puede ocultar el contenido +18 (window.HAB_APP_ADULT_CONTENT = false).
 if (mobile.adultAllowed?.() === false) document.querySelector('article.game.frases')?.remove();
 
-const prefetched = new Set();
 for (const link of document.querySelectorAll('[data-game]')) {
   link.href = './' + link.dataset.game + '/index.html';
-  function warm() {
-    if (prefetched.has(link.href) || navigator.connection?.saveData) return;
-    prefetched.add(link.href);
-    const prefetch = document.createElement('link');
-    prefetch.rel = 'prefetch';
-    prefetch.href = link.href;
-    document.head.append(prefetch);
-  }
-  link.addEventListener('pointerenter', warm, { once: true });
-  link.addEventListener('focus', warm, { once: true });
   link.addEventListener('click', event => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
     event.preventDefault();

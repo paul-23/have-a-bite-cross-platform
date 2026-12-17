@@ -22,6 +22,9 @@ const tunes = {
   'michi-win': ['sine', [[587, 0, .20], [740, .075, .21], [880, .15, .26],
     [1175, .245, .38], [880, .39, .36], [1480, .39, .5]], .052]
 };
+for (const [i,hz] of [392,440,523,587,659,784].entries()) {
+  tunes['chime-'+i] = ['sine',[[hz,0,.42],[hz*2.01,0,.15]],.047];
+}
 const tactile = {
   'ah-hit': 'light', 'ah-miss': 'medium',
   deal: 'light', result: 'medium', unlock: 'success', select: 'light', win: 'success', attack: 'warning', 'test-haptics': 'medium',
@@ -91,7 +94,7 @@ export function createFeedback(client, native, host) {
     const michi = type.startsWith('michi-') && !release;
     // In browsers without programmable vibration, pair the visual tick
     // with the short percussive sound used when drawing multiple marks.
-    const pattern = tactile[type];
+    const pattern = type.startsWith('chime-') ? 'light' : tactile[type];
     const haptic = pattern && client.get('haptics', true);
     const simulate = haptic && !native && pattern === 'mark' && typeof navigator.vibrate !== 'function';
     const cue = simulate ? (type === 'michi-mark' ? 'michi-slide' : 'michi-wipe') : type;

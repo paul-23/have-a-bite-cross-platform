@@ -1,3 +1,4 @@
+import { versionPages } from './web-assets.mjs';
 import { buildOrigin, siteOrigin } from '../src/origins.js';
 import sharp from 'sharp';
 import { tableIds } from '../src/table/catalog.js';
@@ -191,5 +192,6 @@ Disallow: /mobile-updates/
 Sitemap: ${new URL('/sitemap.xml', origin).href}
 `);
 
+await versionPages(at('www'), pages);
 const update = await buildMobileUpdate(at('www'), at('mobile-updates'));
 if (update) console.log('Actualización móvil firmada: ' + update.bundleId.slice(0, 12));

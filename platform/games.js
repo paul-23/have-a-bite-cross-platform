@@ -97,7 +97,8 @@ function partyGame(rules) {
     const simultaneous = event === 'guess' || event === 'lock' || event === 'transmit';
     return (room, player, data, receivedAt = Date.now()) => {
       const currentRound = data.match === room.match?.id && data.round === room.round;
-      const current = simultaneous ? currentRound : data.rev === room.rev || (event === 'clue' && currentRound);
+      const current = simultaneous ? currentRound : data.rev === room.rev ||
+        (currentRound && (event === 'clue' || rules.acceptsConcurrent?.(room,event,data.rev)));
       check(current, 'La mesa ha cambiado. Inténtalo de nuevo.');
       action(room, player, data, receivedAt);
       room.rev++;
