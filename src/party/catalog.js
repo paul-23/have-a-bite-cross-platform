@@ -66,6 +66,16 @@ export const partyCatalog = {
       ['Seis piezas, seis fallos', 'Toca una letra para descubrir todas sus apariciones. Cada fallo añade una pieza al robot. Si se completa, se acaba la ronda. Las vocales valen con o sin tilde. Ñ y Ç tienen su propia tecla.'],
       ['Una misión en equipo', 'Todos compartís teclado y fallos. Quien escribe la palabra observa la ronda. Para ganar hay que resolver al menos la mitad de las palabras.']
     ]
+  },
+  'bite-escape': {
+    title: 'Bite Escape', mark: '◇', players: '1–6 jugadores', genre: 'Escape · 10–20 min',
+    description: 'Nueve cerraduras y un solo reloj. Comparte las pistas de tu pantalla y escapa con tu equipo.',
+    rules: [
+      ['Una fuga en 15 minutos', 'Superad tres zonas con tres mecanismos cada una. El control cambia en cada prueba. En solitario tienes todas las pistas.'],
+      ['Hablad entre vosotros', 'Leed las pistas en voz alta o enviadlas al panel. Solo quien tiene el control puede probar la solución.'],
+      ['Mapa, señales y turbinas', 'Traza la ruta, traduce los símbolos a teclas y ajusta los diales. Las instrucciones cambian en cada zona.'],
+      ['El tiempo es compartido', 'Un fallo cuesta 15 segundos. Una ayuda revela otro paso de la solución a cambio de 20 segundos.']
+    ]
   }
 };
 

@@ -138,6 +138,7 @@
 }
 
 .party-art--showcase { aspect-ratio: 3 / 2; }
+.party-art--bite-escape,
 .party-art--ahorcado {
   --art-glow: #57f7ed50;
   --drift-main: -4px;

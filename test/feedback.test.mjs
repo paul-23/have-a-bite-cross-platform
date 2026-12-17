@@ -192,3 +192,21 @@ test('Los trazos lentos conservan cada pulso y cancelar descarta los pendientes'
   t.mock.timers.tick(200);
   assert.equal(count, 7);
 });
+
+test('El reparto y el resultado se anuncian una vez y cerrar una partida no cuenta como derrota', t => {
+  globalThis.document = new EventTarget();
+  t.after(() => { delete globalThis.document; });
+  const cues = [];
+  const socket = new EventEmitter();
+  createFeedback(null, true, { feedback: { play: cue => cues.push(cue) } }).bind('organos', socket);
+  const emit = (phase, match, matchClosed = false) => socket.emit('state', { code:'MES123', phase, match, matchClosed });
+  emit('lobby');
+  emit('play', 'a');
+  emit('play', 'a');
+  emit('finished', 'a');
+  emit('finished', 'a');
+  emit('lobby');
+  emit('play', 'b');
+  emit('finished', 'b', true);
+  assert.deepEqual(cues, ['deal', 'result', 'deal']);
+});

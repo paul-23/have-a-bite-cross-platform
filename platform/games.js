@@ -13,6 +13,7 @@ import { spark } from './party/spark.js';
 import { clue } from './party/clue.js';
 import { orbit } from './party/orbit.js';
 import { codicia } from './party/codicia.js';
+import { escape } from './party/escape.js';
 import { ahorcado } from './party/ahorcado.js';
 import { fakeNews } from './party/fake-news.js';
 import { check } from './party/rules.js';
@@ -93,7 +94,7 @@ function simpleGame({ maxPlayers, maxName, player, remove, state, actions, winne
 
 function partyGame(rules) {
   function run(action, event) {
-    const simultaneous = event === 'guess' || event === 'lock';
+    const simultaneous = event === 'guess' || event === 'lock' || event === 'transmit';
     return (room, player, data, receivedAt = Date.now()) => {
       const currentRound = data.match === room.match?.id && data.round === room.round;
       const current = simultaneous ? currentRound : data.rev === room.rev || (event === 'clue' && currentRound);
@@ -177,7 +178,7 @@ export function createGames() {
     'bite-party': biteParty(simpleGame),
     'fake-news': partyGame(fakeNews),
     'michi-club': partyGame(michiClub),
-    ahorcado: partyGame(ahorcado),
+    ahorcado: partyGame(ahorcado), 'bite-escape': partyGame(escape),
     motitas: partyGame(motitas), 'totem-relampago': partyGame(totemRelampago), 'espectro-7': partyGame(espectro),
     secuencia: classGame(secuencia.Game, {
       start: 'start', ready: 'ready', play: 'play', pause: 'pause', star: 'star', vote: 'vote',

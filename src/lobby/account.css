@@ -454,6 +454,7 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
   cursor: pointer;
 }
 .language-row select:focus-visible { outline: 2px solid var(--account-accent); outline-offset: 3px; }
+.profile-game-mark.bite-escape { color: #70f5da; background: #23898133; }
 .profile-game-mark.ahorcado { color: #73f3e1; background: #53d2cf24; }
 .profile-game-mark.michi-club { color: #ffba87; background: #d3859b24; }
 
@@ -468,3 +469,32 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 #platform-dialog .profile-apple::before { content: ''; flex: none; width: 15px; height: 18px; margin-right: 8px; background: currentColor;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 20'%3E%3Cpath d='M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9s-2-.9-3.4-.9C3.6 4.8 2 5.8 1 7.4c-1.9 3.3-.5 8.1 1.4 10.8.9 1.3 2 2.8 3.4 2.7 1.4-.1 1.9-.9 3.5-.9s2.1.9 3.5.9c1.5 0 2.4-1.3 3.3-2.6 1-1.5 1.5-3 1.5-3.1-.1 0-2.6-1-2.5-4.6zM11.6 3c.7-.9 1.2-2.1 1.1-3.3-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.2 1.1.1 2.3-.6 3-1.5z'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 20'%3E%3Cpath d='M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9s-2-.9-3.4-.9C3.6 4.8 2 5.8 1 7.4c-1.9 3.3-.5 8.1 1.4 10.8.9 1.3 2 2.8 3.4 2.7 1.4-.1 1.9-.9 3.5-.9s2.1.9 3.5.9c1.5 0 2.4-1.3 3.3-2.6 1-1.5 1.5-3 1.5-3.1-.1 0-2.6-1-2.5-4.6zM11.6 3c.7-.9 1.2-2.1 1.1-3.3-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.2 1.1.1 2.3-.6 3-1.5z'/%3E%3C/svg%3E") center / contain no-repeat; }
+
+.medal-panel {background:#ffffff06;border:1px solid #ffffff16;padding:12px 14px;border-radius:17px;margin:0 0 17px}
+.medal-panel summary {display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;flex-wrap:wrap;font-size:.9rem;list-style:none}
+.medal-panel summary::-webkit-details-marker {display:none}
+.medal-panel summary::after {content:'+';font-size:1.35rem}
+.medal-panel[open] summary::after {content:'−'}
+.medal-row {display:flex;margin-left:auto}
+.medal-row .hab-medal {width:27px;height:29px}
+.medal-item {display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:12px 0;border-top:1px solid #ffffff12;font-size:.86rem}
+.medal-item:first-of-type {margin-top:12px}
+.medal-item b {color:#d8fa65;font-size:.8rem}
+.medal-item small,.wardrobe small {display:block;color:#bcbbce;font-size:.76rem}
+.medal-item progress {display:block;width:100%;height:6px;accent-color:#c5ed76;margin-top:6px}
+.wardrobe {grid-column:1/-1;display:grid;gap:10px}
+.wardrobe fieldset {border:0;padding:0;margin:0;min-width:0}
+.wardrobe legend {font-size:.84rem;font-weight:650}
+.style-swatches {display:flex;flex-wrap:wrap;gap:6px;padding:5px 0}
+#platform-dialog .style-swatches button {display:grid;place-items:center;min-height:44px;width:44px;padding:0;border-radius:14px}
+#platform-dialog .style-swatches button[aria-pressed=true] {border-color:#d8fa65;background:#d8fa6517}
+.style-swatches span {position:relative;display:grid;place-items:center;border-radius:50%;width:30px;height:30px}
+.style-swatches span[data-rim] {width:24px;height:24px}
+.style-swatches [data-locked=true] span {opacity:.55;font-size:0}
+.style-swatches [data-locked=true] span:after {content:'';background:currentColor;width:10px;height:8px;border-radius:2px;box-shadow:0 -4px 0 -2px #272735,0 -5px 0 -1px currentColor;position:absolute;inset:calc(50% - 2px) auto auto calc(50% - 5px)}
+.wardrobe small {min-height:1.3em}
+.wardrobe fieldset:last-child .style-swatches {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+#platform-dialog .wardrobe fieldset:last-child button {width:100%}
+@media(max-width:385px){.wardrobe fieldset:last-child .style-swatches {grid-template-columns:repeat(4,1fr)}}
+.wardrobe + button {grid-column:1/-1}
+@media(max-width:390px){.medal-row .hab-medal {width:21px;height:23px}}

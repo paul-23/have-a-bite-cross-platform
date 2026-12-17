@@ -11,7 +11,7 @@ import { createLimiter, socketAddress } from './limits.js';
 const endings = new Set(['finished', 'won', 'lost']);
 const openingEvents = new Set(['start', 'startGame', 'blind']);
 const allowsInvitations = (game, phase) => phase === 'lobby' || (game === 'secuencia' && phase === 'lost');
-const pausesWhenEmpty = (game, room) => game === 'stop' || game === 'michi-club' || (game === 'espectro-7' && room.mode === 'deal');
+const pausesWhenEmpty = (game, room) => game === 'bite-escape' || game === 'stop' || game === 'michi-club' || (game === 'espectro-7' && room.mode === 'deal');
 const codePattern = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
 
 const adultMessage = 'Este contenido es solo para mayores de 18 años. Confirma tu edad para continuar.';
@@ -625,8 +625,8 @@ export async function mountRooms(io, store, notify, {
     updateProfile(profile) {
       // Only cache public fields. A freshly created profile response also contains a device token.
       if (profiles.has(profile.id)) {
-        const { id, name, avatar, photo } = profile;
-        profiles.set(id, { id, name, avatar, photo });
+        const { id, name, avatar, photo, backdrop, frame } = profile;
+        profiles.set(id, { id, name, avatar, photo, backdrop, frame });
       }
     },
     drain: () => Promise.all([...queues.values(), maintenance]),

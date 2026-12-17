@@ -14,6 +14,7 @@ window.GAME_URLS = Object.freeze({
   'motitas': 'https://haveabiteplay.com/motitas/',
   'totem-relampago': 'https://haveabiteplay.com/totem-relampago/',
   'espectro-7': 'https://haveabiteplay.com/espectro-7/',
+  'bite-escape': 'https://haveabiteplay.com/bite-escape/',
   ahorcado: 'https://haveabiteplay.com/ahorcado/',
   'michi-club': 'https://haveabiteplay.com/michi-club/'
 });

@@ -1,0 +1,64 @@
+body[data-screen=bite-escape] { --accent:#70f5da; --wash:#154554; --hab-bar:#102633; }
+#room.escape-solo .room-heading > :first-child {display:none}
+#game-status:empty {display:none}
+.escape-board {
+  --light:#9dbfff; --sky:#313c86; max-width:660px; margin:14px auto;
+  background:#101a29; border:1px solid #ffffff25; border-radius:24px;
+  overflow:hidden; box-shadow:0 12px 40px #03081335; font-variant-numeric:tabular-nums;
+}
+.escape-board.zone-1 {--light:#71f9ef;--sky:#137880}
+.escape-board.zone-2 {--light:#ffb584;--sky:#a23f4f}
+.escape-sky {
+  display:flex; align-items:center; justify-content:space-between; height:102px; padding:0 5%;
+  position:relative; isolation:isolate; background:linear-gradient(110deg,#0b172b,var(--sky));
+}
+.escape-sky svg {position:absolute;height:100%;right:5%;z-index:-1}
+.escape-sky h2,.escape-desk h3 {margin:1px 0;font-size:clamp(1.1rem,5vw,1.55rem);letter-spacing:-.035em;text-shadow:0 2px 6px #0007}
+.escape-board small {color:var(--light);font-weight:800;font-size:.73rem;letter-spacing:.07em}
+.escape-board time {background:#0b1528de;border:1px solid #ffffff30;color:#fff;padding:6px 11px;border-radius:12px;font-size:1.28rem;font-weight:800}
+.escape-board time.urgent {color:#ff968a}
+.escape-track {display:flex;gap:4px}
+.escape-track i {height:4px;flex:1;background:#ffffff1a}
+.escape-track .here {background:var(--light);box-shadow:0 0 10px var(--light)}
+.escape-track .done {background:#63eed0}
+.escape-desk,.escape-result {padding:clamp(12px,4vw,25px);overflow-wrap:anywhere}
+.escape-result {text-align:center}
+.escape-result strong {font-size:2rem;color:var(--accent)}
+.escape-desk p {margin:5px 0 10px;color:#cbd6e6;font-size:.92rem}
+.escape-desk .escape-tip {color:#fdda86;margin-top:8px;font-weight:800}
+.escape-strips {display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
+.escape-strips span {min-width:42px;flex:1;text-align:center;padding:5px;background:#ffffff0b;border:1px solid #ffffff17;border-radius:11px}
+.escape-strips b,.escape-strips small {display:block}
+.escape-strips b {font-size:1.25rem}
+.escape-strips .private b {font-size:.77rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#bccbdd}
+.escape-strips .private {min-width:74px;overflow:hidden}
+.escape-solo .escape-strips span {min-width:22px;padding-inline:1px}
+.escape-relay {width:100%;margin-top:12px}
+.escape-board .received {border-color:var(--light);background:#84eaff16}
+.escape-board .received b {animation:door-in .22s}
+.escape-device {display:grid;gap:6px;margin:16px auto 10px;grid-template-columns:repeat(5,minmax(0,1fr))}
+.escape-device button {min-width:0;padding:0;touch-action:manipulation;font-size:1.16rem}
+.escape-device button:active:not(:disabled) {transform:scale(.92)}
+.escape-map {max-width:275px;gap:4px}
+.escape-map button {aspect-ratio:1;border:1px solid var(--light);background:#ffffff18}
+.escape-map button:disabled {background:#ffffff06;border-color:#ffffff12;opacity:1}
+.escape-map .cursor:disabled,.escape-map .trail:disabled {background:var(--light);color:#101624}
+.escape-map .cursor:disabled {box-shadow:0 0 13px var(--light);background:#fff}
+.escape-output {text-align:center;letter-spacing:.1em;min-height:1.8rem;font-weight:800}
+.escape-output:empty {display:none}
+.escape-keys {grid-template-columns:repeat(3,1fr)}
+.escape-legend {background:#080f1c70;border-radius:12px;padding:10px;display:grid;grid-template-columns:repeat(3,1fr);grid-column:1/-1;text-align:center;gap:8px;margin-bottom:12px}
+.escape-keys button {height:55px;background:var(--key);color:#0a1930;box-shadow:inset 0 -4px #0002}
+.escape-dials div {display:grid;text-align:center;gap:8px}
+.escape-dials strong {width:100%;max-width:76px;aspect-ratio:1;display:grid;place-items:center;position:relative;margin:auto;font-size:1.45rem;border-radius:50%;background:#050c19}
+.escape-dials strong:before {content:'';position:absolute;inset:0;border-radius:50%;border:4px solid #ffffff22;border-top-color:var(--light);transform:rotate(var(--angle));transition:transform .18s}
+.escape-tools {display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.escape-tools button {flex:1 0 auto;padding:9px;font-size:.82rem}
+@media(max-width:480px){.escape-sky{height:80px}.escape-sky svg{opacity:.7}.escape-desk p{font-size:.85rem}.escape-map{max-width:239px}.escape-tools button{padding:7px}}
+@media(prefers-reduced-motion:no-preference){
+ .escape-board.arrival {animation:door-in .36s ease-out}
+ .escape-sky svg {animation:orbit-view 8s ease-in-out infinite alternate}
+ .escape-map .cursor {animation:door-in .22s}
+ @keyframes door-in {from {opacity:.3;transform:translateY(6px) scale(.98)}}
+ @keyframes orbit-view {to {transform:translateX(-12px)}}
+}

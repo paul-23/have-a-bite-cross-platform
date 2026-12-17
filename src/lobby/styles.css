@@ -662,6 +662,7 @@ body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
 .game.motitas { --accent: #f5cda2; --party-art: #935e77; --party-shadow: #4b394e; }
 .game.totem-relampago { --accent: #b2f9dc; --party-art: #4b7f91; --party-shadow: #303151; }
 .game.espectro-7 { --accent: #e0b0fc; --party-art: #6964a3; --party-shadow: #342743; }
+.game.bite-escape { --accent: #70f5da; --party-art: #248e96; --party-shadow: #182545; }
 .game.ahorcado { --accent: #73f3e1; --party-art: #397c92; --party-shadow: #24244c; }
 .game.michi-club { --accent: #ffba87; --party-art: #95617c; --party-shadow: #403056; }
 
@@ -671,3 +672,16 @@ body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
 .server-waking::before { content: ''; display: inline-block; width: .7em; height: .7em; margin-right: .6em; border-radius: 50%; background: #baff39; animation: hab-waking 1.2s ease-in-out infinite; }
 @keyframes hab-waking { 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .server-waking::before { animation: none; } }
+
+.hab-season:not([hidden]) {
+  display:flex;align-items:center;gap:14px;padding:12px 18px;margin:0 0 23px;
+  background:linear-gradient(115deg,var(--wash),#1a1928 80%);border:1px solid #ffffff24;border-radius:19px;
+  color:var(--festival);
+}
+.hab-season svg {flex:none;width:52px}
+.hab-season strong,.hab-season small {display:block}
+.hab-season small {color:#eeeeff}
+.hab-season b {margin-left:auto;white-space:nowrap;font-size:1.15rem}
+.hab-season.complete {border-color:var(--festival)}
+@media(max-width:500px){.hab-season:not([hidden]){gap:9px;padding:10px 12px}.hab-season svg{width:39px}.hab-season small{font-size:.76rem}}
+@media(prefers-reduced-motion:no-preference){.hab-season svg{animation:hab-season 4s ease-in-out infinite alternate}@keyframes hab-season{to{transform:translateY(-3px) rotate(7deg)}}}

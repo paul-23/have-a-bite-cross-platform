@@ -1,10 +1,13 @@
+import { completeGame, rosterArrival } from './game-effects.js';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { createWebHaptics } from './web-haptics.js';
 
 const tunes = {
   'ah-hit': ['sine', [[659, 0, .11], [988, .055, .15]], .032],
   'ah-miss': ['triangle', [[330, 0, .12, 247], [196, .08, .14, 147]], .034],
-  deal: ['sine', [[330, 0, .055], [494, .038, .10]]],
+  deal: ['triangle', [[800, 0, .043, 330], [970, .052, .044, 400], [1140, .10, .058, 590]], .028],
+  result: ['sine', [[440, 0, .11], [587, .08, .22]], .035],
+  unlock: ['sine', [[523, 0, .10], [784, .07, .16], [1046, .16, .22]], .038],
   vote: ['sine', [[554, 0, .13], [740, .055, .15]]],
   win: ['sine', [[440, 0, .22], [554, .055, .25], [659, .12, .28]]],
   notice: ['sine', [[698, 0, .17], [1046, .055, .20]]],
@@ -21,7 +24,7 @@ const tunes = {
 };
 const tactile = {
   'ah-hit': 'light', 'ah-miss': 'medium',
-  select: 'light', win: 'success', attack: 'warning', 'test-haptics': 'medium',
+  deal: 'light', result: 'medium', unlock: 'success', select: 'light', win: 'success', attack: 'warning', 'test-haptics': 'medium',
   'michi-mark': 'mark', 'michi-erase': 'mark', 'michi-release': 'light', 'michi-found': 'medium',
   'michi-slide': 'stroke', 'michi-wipe': 'stroke',
   'michi-miss': 'warning', 'michi-win': 'success'
@@ -29,6 +32,9 @@ const tactile = {
 const vibrations = { light: 20, mark: 36, stroke: 28, medium: [26, 35, 32], success: [30, 45, 50], warning: [45, 35, 45] };
 const voting = phase => ['vote', 'review', 'star'].includes(phase);
 const deal = (game, state) => {
+  if (!state.match || ['lobby','finished','lost','won'].includes(state.phase)) return null;
+  if (['motitas','totem-relampago','espectro-7','clue','orbit','fake-news','bite-party'].includes(game)) return state.match + ':' + state.round;
+  if (game === 'spark') return state.match;
   if (game === 'frases' && state.phase === 'submit') return state.match + ':' + state.round;
   if (game === 'secuencia' && state.level > 0) return state.match + ':' + state.level;
   if (game === 'codicia' && state.round > 0) return state.match + ':' + state.round;
@@ -118,11 +124,19 @@ export function createFeedback(client, native, host) {
       socket.on('state', state => {
         const last = previous;
         previous = state;
+        if (document.body) rosterArrival(game, state, last);
         if (!last || last.code !== state.code) return;
+        const ended = phase => ['finished','lost','won'].includes(phase);
+        if (ended(state.phase) && !ended(last.phase) && !state.matchClosed) {
+          play(state.won ? (game === 'michi-club' ? 'michi-win' : 'win') : 'result');
+          if (client && document.body) completeGame(client, game, state);
+          return;
+        }
+        if (state.phase === 'result' && last.phase !== 'result') play('result');
         const nextDeal = deal(game, state);
         if (nextDeal && nextDeal !== deal(game, last)) play('deal');
         if (voting(state.phase) && state.phase !== last.phase) play('vote');
-        if (state.won && !last.won) play(game === 'michi-club' ? 'michi-win' : 'win');
+
         if (game === 'organos' && state.seq > last.seq && state.actor !== state.me
           && attacked(last.players.find(p => p.id === state.me), state.players.find(p => p.id === state.me))) play('attack');
       });

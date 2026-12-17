@@ -1,9 +1,9 @@
 <div align="center">
   <h1><a><img src="docs/readme/brand.svg" width="390" alt="Have a Bite" /></a></h1>
   <p><strong>TU GRUPO. TUS REGLAS. TU MESA.</strong></p>
-  <p>Diecisiete juegos, con 34 minijuegos repartidos entre Bite Party y Bite Chaos. Una mesa virtual para jugar otra ronda.</p>
+  <p>Dieciocho juegos, con 34 minijuegos repartidos entre Bite Party y Bite Chaos. Una mesa virtual para jugar otra ronda.</p>
   <p><a href="https://haveabiteplay.com/"><img src="docs/readme/play.svg" width="260" alt="Jugar ahora" /></a></p>
-  <p><a><img src="https://img.shields.io/badge/17_juegos_y_34_minijuegos-181818?style=flat-square" alt="17 juegos y 34 minijuegos" /></a> <a><img src="https://img.shields.io/badge/Multijugador-online-BAFF39?style=flat-square" alt="Multijugador online" /></a> <a><img src="https://img.shields.io/badge/Web_%C2%B7_Android_%C2%B7_iOS-181818?style=flat-square" alt="Multiplataforma" /></a></p>
+  <p><a><img src="https://img.shields.io/badge/18_juegos_y_34_minijuegos-181818?style=flat-square" alt="18 juegos y 34 minijuegos" /></a> <a><img src="https://img.shields.io/badge/Multijugador-online-BAFF39?style=flat-square" alt="Multijugador online" /></a> <a><img src="https://img.shields.io/badge/Web_%C2%B7_Android_%C2%B7_iOS-181818?style=flat-square" alt="Multiplataforma" /></a></p>
 </div>
 
 ---
@@ -51,6 +51,7 @@ No importa si sois de cartas, reflejos, palabras o estrategia: elegid vuestra pr
 </tr>
 <tr>
 <td width="50%" valign="top"><a href="https://haveabiteplay.com/ahorcado/"><img src="docs/readme/ahorcado.svg" width="480" alt="El Ahorcado — 1–8 jugadores · Adivina palabras al azar o inventa las tuyas. Seis fallos completan el robot." /></a></td>
+<td width="50%" valign="top"><a href="https://haveabiteplay.com/bite-escape/"><img src="docs/readme/bite-escape.svg" width="480" alt="Bite Escape — 1–6 jugadores · Descifra las pistas de tres escenarios y abre nueve cerraduras en quince minutos." /></a></td>
 </tr>
 </table>
 

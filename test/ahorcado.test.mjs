@@ -20,8 +20,8 @@ function play(count) {
   return { game, r, p, q: r.players[1], act, letter, view };
 }
 
-test('El Ahorcado cierra el catálogo y tiene invitaciones y enlace profundo', () => {
-  assert.deepEqual(gameIds.slice(-2), ['michi-club', 'ahorcado']);
+test('El Ahorcado sigue a Michi Club y tiene invitaciones y enlace profundo', () => {
+  assert.deepEqual(gameIds.slice(-3), ['michi-club', 'ahorcado', 'bite-escape']);
   const origin = 'https://example.org';
   const url = origin + '/invite-ahorcado.html?room=ABC234';
   assert.deepEqual(parseDeepLink(url, origin, { ahorcado: origin + '/ahorcado/' }), { game: 'ahorcado', code: 'ABC234' });

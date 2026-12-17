@@ -1,3 +1,4 @@
+import { vault } from './escape-art.mjs';
 import { robotWorkshop } from './ahorcado-art.mjs';
 import { cats, portrait } from '../src/michi-club/cats.js';
 import { creatureColors, motitaShape, prismColors, prismShape, runeShape, totemShape } from '../src/table/figures.js';
@@ -179,6 +180,8 @@ function michi(scope = 'cover') {
 }
 
 export const showcases = {
+  'bite-escape': { draw: vault, ink: '#70f5da', light: '#248e96', shade: '#182545',
+    lines: ['Descifra las pistas con tu equipo.', 'Quince minutos para escapar.'] },
   ahorcado: { draw: robotWorkshop, ink: '#73f3e1', light: '#397c92', shade: '#24244c',
     lines: ['Elige una palabra o juega al azar.', 'Seis fallos completan el robot.'] },
   'michi-club': { draw: michi, ink: '#ffba87', light: '#95617c', shade: '#403056',

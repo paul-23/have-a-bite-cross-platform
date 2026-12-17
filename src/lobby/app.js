@@ -1,3 +1,6 @@
+import { seasonalLobby } from '../seasons.js';
+import { collection, paintBanner, wardrobe } from './wardrobe.js';
+import { celebrate } from '../medals.js';
 import { canonicalOrigin } from '../origins.js';
 import { tr } from '../mobile-utils.js';
 import { usesSystemSwitch } from '../web-haptics.js';
@@ -58,6 +61,7 @@ for (const link of document.querySelectorAll('[data-game]')) {
 }
 
 if (client) {
+  const refreshSeason = seasonalLobby(client);
   const $ = id => document.getElementById(id);
   const games = {
     frases: [classicTitles.frases, '♠'], organos: [classicTitles.organos, '✚'], simbolos: [classicTitles.simbolos, '✿'],
@@ -213,6 +217,7 @@ if (client) {
     }));
   }
   function updateHeader() {
+    refreshSeason?.();
     $('open-profile').replaceChildren(mobile.avatar(account));
     $('open-profile').title = account?.name || tr('Perfil');
     showRecovery();
@@ -231,6 +236,7 @@ if (client) {
     accountRooms = profile.rooms.filter(room => Object.hasOwn(games, room.game));
     const { rooms, stats, adultConfirmed, ...summary } = profile;
     remember(summary);
+    celebrate(client, profile);
     return profile;
   }
   async function loadInbox() {
@@ -422,7 +428,8 @@ if (client) {
       tile.append(element('dt', label), element('dd', value));
       summary.append(tile);
     }
-    parent.append(hero, summary);
+    paintBanner(hero, account.backdrop);
+    parent.append(hero, summary, collection(stats, element));
     if (!stats.length) {
       parent.append(element('p', tr('Tus partidas aparecerán aquí.'), 'profile-empty'));
       return;
@@ -463,7 +470,7 @@ if (client) {
       return canvas.toDataURL('image/jpeg', .88).split(',')[1];
     } finally { URL.revokeObjectURL(source); }
   }
-  function showAccount(parent) {
+  function showAccount(parent, stats) {
     const profile = element('div', undefined, 'profile-identity');
     profile.append(mobile.avatar(account));
     const photoTools = element('div', undefined, 'hab-actions');
@@ -486,18 +493,7 @@ if (client) {
       status(tr('Foto actualizada.'));
     });
     profile.append(photoTools);
-    const avatar = element('select');
-    avatar.name = 'avatar';
-    const choices = { initials: tr('Iniciales'), person: tr('Silueta') };
-    if (account.avatar && !choices[account.avatar]) choices[account.avatar] = tr('Avatar anterior');
-    for (const [value, label] of Object.entries(choices)) {
-      const option = element('option', label);
-      option.value = value;
-      option.selected = account.avatar === value;
-      avatar.append(option);
-    }
-    const style = element('label', account.photo ? tr('Avatar de reserva') : tr('Estilo del avatar'));
-    style.append(avatar);
+    const style = wardrobe(account, stats, profile, mobile, element);
     parent.append(profile, form(tr('Guardar perfil'), [nameField(account.name), handleField(account.username || ''), style], async data => {
       remember(await client.api('/profile', 'POST', data));
       await render('profile', 'account');
@@ -742,6 +738,7 @@ if (client) {
     parent.append(row, element('h3', tr('Sonidos y avisos')));
     const systemSwitch = usesSystemSwitch(mobile.isNative);
     const options = [
+      ['events', tr('Eventos de temporada'), tr('Retos y efectos de verano, Halloween y Navidad.')],
       ['sound', tr('Sonidos'), tr('Cartas, victorias y avisos dentro de la app.')],
       ['haptics', tr('Vibración'), tr('Respuesta táctil en dispositivos compatibles.')]
     ];
@@ -754,7 +751,10 @@ if (client) {
       checkbox.setAttribute('role', 'switch');
       checkbox.setAttribute('aria-label', title);
       checkbox.checked = client.get(key, true);
-      checkbox.onchange = () => client.set(key, checkbox.checked);
+      checkbox.onchange = () => {
+        client.set(key, checkbox.checked);
+        if (key === 'events') refreshSeason?.();
+      };
       label.append(text, checkbox);
       parent.append(label);
       if (key === 'haptics' && systemSwitch) {
@@ -1156,7 +1156,7 @@ if (client) {
           if (view === section && dialog.open) status(error.message);
         });
       } else if (tab === 'activity') showActivity(section, data.stats);
-      else showAccount(section);
+      else showAccount(section, data.stats);
       if (previousScroll) scroller.scrollTop = previousScroll;
     } catch (error) {
       if (isCurrent()) {

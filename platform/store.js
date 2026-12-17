@@ -1,3 +1,4 @@
+import { backgrounds, milestones } from '../src/rewards.js';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -9,7 +10,7 @@ import { requireCleanName } from './moderation.js';
 
 const hash = secret => createHash('sha256').update(secret).digest('hex');
 const day = 86_400_000;
-export const avatars = ['initials', 'person', '🍋', '🐙', '🌵', '🦊', '🎲', '🦋', '🌙', '🍉'];
+export const avatars = ['initials', 'person', '🍋', '🐙', '🌵', '🦊', '🎲', '🦋', '🌙', '🍉', '🐱', '🤖', '👾'];
 
 const schema = `
     CREATE TABLE IF NOT EXISTS rooms (
@@ -191,7 +192,7 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
     for (const [table, column, type] of [
       ['google_accounts', 'email', 'TEXT'], ['google_flows', 'email', 'TEXT'],
       ['profiles', 'created', 'INTEGER'], ['profiles', 'last_seen', 'INTEGER'], ['profiles', 'suspended', 'INTEGER'],
-      ['profiles', 'adult_confirmed', 'INTEGER']
+      ['profiles', 'adult_confirmed', 'INTEGER'], ['profiles', 'frame', 'TEXT'], ['profiles', 'backdrop', 'TEXT']
     ]) {
       const hasColumn = async () => (await all('PRAGMA table_info(' + table + ')')).some(item => item.name === column);
       if (!await hasColumn()) {
@@ -214,7 +215,12 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
     throw error;
   }
 
-  const profileSelect = `SELECT p.id, p.name, p.avatar, f.version AS photo, h.username FROM profiles p
+  const stats = id => all(`SELECT game, count(*) AS played, sum(won = 1) AS wins,
+      sum(c.profile IS NULL AND won = 0) AS losses, count(c.profile) AS closed FROM results r
+      JOIN matches ON matches.id = r.match
+      LEFT JOIN closed_results c ON c.match = r.match AND c.profile = r.profile
+      WHERE r.profile = ? GROUP BY game`, id);
+  const profileSelect = `SELECT p.id, p.name, p.avatar, p.frame, p.backdrop, f.version AS photo, h.username FROM profiles p
     LEFT JOIN profile_photos f ON f.profile = p.id LEFT JOIN profile_handles h ON h.profile = p.id`;
   const profileWhere = profileSelect + ' WHERE p.id = ?';
   const noticeInsert = `INSERT OR IGNORE INTO notifications VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)`;
@@ -396,11 +402,18 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
       if (!ids.length) return [];
       return all(profileSelect + ' WHERE p.id IN (' + ids.map(() => '?').join(',') + ')', ...ids);
     },
-    async saveProfile(id, { name, avatar = 'initials', username }, credentials, google, linked = () => []) {
+    async saveProfile(id, { name, avatar = 'initials', username, frame, backdrop }, credentials, google, linked = () => []) {
       name = typeof name === 'string' ? name.trim() : '';
       if (!name || name.length > 36 || !avatars.includes(avatar)) throw Error('Escribe un nombre de hasta 36 caracteres.');
       requireCleanName(name);
       if (username !== undefined) username = requireCleanName(usernameOf(username), 'Ese nombre de usuario no está permitido. Elige otro.');
+      if (backdrop !== undefined && (typeof backdrop !== 'string' || !Object.hasOwn(backgrounds, backdrop))) {
+        throw Error('Fondo no válido.');
+      }
+      if (frame !== undefined && frame !== 'none') {
+        const unlocked = id && milestones(await stats(id)).some(m => m.frame === frame && m.earned);
+        if (!unlocked || typeof frame !== 'string') throw Error('Ese marco aún está bloqueado.');
+      }
       const existing = !!id;
       id ||= randomBytes(6).toString('hex').toUpperCase();
       const token = existing ? undefined : randomBytes(32).toString('hex');
@@ -408,6 +421,9 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
         ? sql('UPDATE profiles SET name = ?, avatar = ? WHERE id = ?', name, avatar, id)
         : sql('INSERT INTO profiles (id, secret, name, avatar, created, last_seen) VALUES (?, ?, ?, ?, ?, ?)',
           id, hash(token), name, avatar, Date.now(), Date.now())];
+      if (backdrop !== undefined || frame !== undefined) statements.push(sql(
+        'UPDATE profiles SET backdrop = coalesce(?, backdrop), frame = coalesce(?, frame) WHERE id = ?',
+        backdrop ?? null, frame ?? null, id));
       if (username) statements.push(sql(`INSERT INTO profile_handles VALUES (?, ?)
         ON CONFLICT(profile) DO UPDATE SET username = excluded.username`, id, username));
       if (credentials) statements.push(sql(credentialsInsert, id, credentials.email, credentials.password));
@@ -552,11 +568,7 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
       if (!created.rowsAffected) throw Error('El código de vinculación ha caducado o ya se ha usado.');
       return { ...profile.rows[0], token };
     },
-    stats: id => all(`SELECT game, count(*) AS played, sum(won = 1) AS wins,
-      sum(c.profile IS NULL AND won = 0) AS losses, count(c.profile) AS closed FROM results r
-      JOIN matches ON matches.id = r.match
-      LEFT JOIN closed_results c ON c.match = r.match AND c.profile = r.profile
-      WHERE r.profile = ? GROUP BY game`, id),
+    stats,
     friends: id => all(profileSelect + ` JOIN friends friends ON friends.friend = p.id
       WHERE friends.profile = ? ORDER BY p.name COLLATE NOCASE`, id),
     findFriend,
@@ -815,7 +827,7 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
     },
     async resetName(id) {
       const [, , result] = await batch([
-        sql("UPDATE profiles SET name = 'Jugador ' || substr(id, 1, 4), avatar = 'initials' WHERE id = ?", id),
+        sql("UPDATE profiles SET name = 'Jugador ' || substr(id, 1, 4), avatar = 'initials', frame = NULL, backdrop = NULL WHERE id = ?", id),
         sql('DELETE FROM profile_handles WHERE profile = ?', id),
         sql(profileWhere, id)
       ]);

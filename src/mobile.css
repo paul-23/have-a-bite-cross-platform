@@ -306,3 +306,53 @@ body:has(> .hab-game-frame[src*="/michi-club/"]) .hab-host-edge { width: 5px; }
     pointer-events:none;
   }
 }
+
+.hab-avatar .hab-pet {width:88%;height:88%}
+[data-rim=mint] {--rim:#69f5d2}
+[data-rim=sun] {--rim:#ffb266}
+[data-rim=prism] {--rim:#ef9eff;--edge:#83cdff}
+[data-rim=vault] {--rim:#73ffe6;--edge:#f4bd46}
+[data-rim=cat] {--rim:#ff9eae;--edge:#ffeace}
+[data-rim=crown] {--rim:#ffdb60;--edge:#ff9354}
+[data-rim=nova] {--rim:#a496ff;--edge:#93faff}
+.hab-avatar[data-rim],.profile-identity>.hab-avatar[data-rim],.style-swatches span[data-rim] {
+  box-shadow:0 0 0 2px var(--rim),0 0 0 4px var(--edge,#ffffff2b),0 0 13px color-mix(in srgb,var(--rim),transparent 55%);
+}
+.hab-medal {
+  display:inline-grid;place-items:center;flex:none;width:38px;height:40px;
+  clip-path:polygon(50% 0,95% 23%,95% 77%,50% 100%,5% 77%,5% 23%);
+  color:#9696ac;background:linear-gradient(150deg,#464858,#232436);
+}
+.hab-medal.earned {color:#452901;background:linear-gradient(130deg,#fff1ad,#fda938 62%,#ffe48a)}
+.hab-medal svg {width:62%;height:62%}
+.hab-reward {
+  position:fixed; z-index:2147483640; inset:calc(16px + env(safe-area-inset-top)) 0 auto; margin:auto;
+  width:fit-content;max-width:min(90%,400px);display:flex;align-items:center;gap:12px;
+  padding:12px 19px;border-radius:20px;box-shadow:0 10px 40px #09051b77;
+  background:linear-gradient(125deg,#453024,#1f1b30);border:1px solid #ffc96a99;
+  font:700 .95rem/1.35 system-ui;color:#fff;pointer-events:none;
+}
+.hab-reward strong {display:block;color:#ffdb80;letter-spacing:.07em;text-transform:uppercase;font-size:.67rem}
+@media(prefers-reduced-motion:no-preference){
+ .hab-pet .pet-eyes {transform-origin:center 35px;animation:pet-blink 4s infinite}
+ .hab-pet {animation:pet-float 4s ease-in-out infinite}
+ .hab-reward {animation:reward-in 4.8s both}
+ .hab-reward .hab-medal {animation:medal-flip .85s .25s backwards}
+ @keyframes pet-blink {0%,45%,50%,100%{transform:scaleY(1)}47%{transform:scaleY(.08)}}
+ @keyframes pet-float {50%{transform:translateY(-3%) rotate(-5deg)}}
+ @keyframes medal-flip {from{transform:rotateY(-240deg) scale(.1)}70%{transform:rotateY(15deg) scale(1.25)}}
+ @keyframes reward-in {0%,100%{opacity:0;transform:translateY(-28px)}10%,90%{opacity:1;transform:none}}
+}
+
+.hab-confetti {position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:2147483500;contain:strict}
+.hab-confetti i {position:absolute;top:66%;font:900 20px/1 system-ui}
+.hab-confetti i:empty {width:8px;height:13px;border-radius:3px;background:currentColor}
+@media (prefers-reduced-motion:no-preference) {
+  @view-transition {navigation:auto}
+  ::view-transition-old(root) {animation:hab-view-out .14s ease-in both}
+  ::view-transition-new(root) {animation:hab-view-in .22s ease-out both}
+  @keyframes hab-view-in {from {opacity:0;transform:translateY(7px)}}
+  @keyframes hab-view-out {to {opacity:0;transform:scale(.99)}}
+  html.hab-native::view-transition-group(root) {animation-duration:0s}
+  html.hab-native::view-transition-old(root),html.hab-native::view-transition-new(root) {animation:none}
+}
