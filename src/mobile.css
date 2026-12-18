@@ -374,6 +374,3 @@ body:has(> .hab-game-frame[src*="/michi-club/"]) .hab-host-edge { width: 5px; }
    20%,85% {opacity:1;transform:translate(-50%,0)}
  }
 }
-/* Al entrar desde un lado el contenido no amplía el área desplazable. */
-html.hab-web {overflow-x:clip}
-html.hab-web body {overflow-x:clip}

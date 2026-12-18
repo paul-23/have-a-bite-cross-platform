@@ -1,20 +1,7 @@
-// La navegación sigue siendo multipágina. También animamos al restaurar la
-// página desde el historial, donde el navegador no ejecuta de nuevo los scripts.
-export function webNavigation(game, busy) {
-  document.documentElement.classList.add('hab-web');
+// Comprobar la versión en segundo plano sin retrasar la navegación.
+export function watchWebVersion(game, busy) {
   const build = document.querySelector('meta[name=hab-build]').content;
-  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const main = document.querySelector('main');
-  let movement, checking = false, outdated = false, reloading = false;
-
-  function arrive() {
-    movement?.cancel();
-    if (!main?.animate || reduced()) return;
-    movement = main.animate([
-      {opacity:.15, transform:'translate3d('+(game ? 1 : -1)*Math.min(96,innerWidth*.22)+'px,0,0) scale(.96)'},
-      {opacity:1,transform:'none'}
-    ],{duration:480,easing:'cubic-bezier(.16,.82,.22,1)'});
-  }
+  let checking = false, outdated = false, reloading = false;
 
   function safe() {
     if (busy() || document.hidden || !navigator.onLine || document.querySelector('dialog[open],:focus:is(input,textarea,[contenteditable])')) return false;
@@ -49,27 +36,8 @@ export function webNavigation(game, busy) {
     finally { clearTimeout(timeout); checking = false; }
   }
 
-  // El historial puede cargar el HTML de nuevo sin conservar el referrer.
-  if (game || document.referrer.startsWith(location.origin+'/') ||
-      performance.getEntriesByType('navigation')[0]?.type === 'back_forward') arrive();
-  addEventListener('pageshow', event => {
-    if (event.persisted) { arrive(); void check(); }
-  });
+  addEventListener('pageshow', event => { if (event.persisted) void check(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) void check(); });
   addEventListener('online',check);
   setInterval(check,60000);
-  return function depart(back, commit) {
-    if (!main?.animate || reduced() || document.hidden) return commit();
-    movement?.cancel();
-    const animation = main.animate([
-      {opacity:1,transform:'none'},
-      {opacity:.48,transform:'translate3d('+(back ? 38 : -38)+'px,0,0) scale(.975)'}
-    ],{duration:145,easing:'ease-in',fill:'forwards'});
-    movement = animation;
-    let done = false;
-    const finish = () => { if (!done) { done = true; commit(); } };
-    animation.finished.then(finish,finish);
-    setTimeout(finish,240);
-    setTimeout(()=>animation.cancel(),1000);
-  };
 }

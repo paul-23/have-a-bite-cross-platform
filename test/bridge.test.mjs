@@ -67,6 +67,7 @@ function embedGame(lobby,game,options={}){
  lobby.mobile.navigate(`https://localhost/${game}/index.html`);
  const frame=lobby.body.children.find(e=>e.className==='hab-game-frame'&&e.style.visibility==='hidden');
  assert.ok(frame);
+ if(options.onAnimate)frame.animate=options.onAnimate;
  const child=setup(game,{platform:lobby.platform,parentHost:host,...options});
  frame.contentWindow=child.win;
  child.mobile.bindGame(child.mobile.connect(),()=>{});
@@ -128,6 +129,20 @@ test(`${platform} reenvía compartir y reconexión desde el marco al componente 
  await child.mobile.shareRoom('ABC234');assert.equal(lobby.shares.length,1);assert.equal(child.shares.length,0);
  child.socket.disconnect();lobby.appEvents.appStateChange({isActive:true});assert.equal(child.socket.connected,true);
  await child.win.returnToLobby();
+});
+test(`${platform} abre y cierra por pulsación sin animar el marco, incluso con movimiento activado`,async()=>{
+ const lobby=setup(null,{platform,started:true,reducedMotion:false});
+ const animations=[];
+ const {frame,child,host}=embedGame(lobby,'simbolos',{
+  reducedMotion:false,
+  onAnimate:frames=>{animations.push(frames);return {finished:Promise.resolve(),cancel(){}};}
+ });
+ assert.equal(host.pending,false);
+ assert.equal(frame.style.transform||'','');
+ await child.win.returnToLobby();
+ assert.equal(frame.isConnected,false);
+ assert.deepEqual(animations,[]);
+ assert.deepEqual(lobby.paths,[]);
 });
 test(`${platform} desliza el marco desde el lobby real y cancela o confirma sin recargar`,async()=>{
  const lobby=setup(null,{platform,started:true,reducedMotion:false});const {frame,child}=embedGame(lobby,'simbolos');

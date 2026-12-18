@@ -1,4 +1,4 @@
-import { webNavigation } from './web-navigation.js';
+import { watchWebVersion } from './web-navigation.js';
 import { sameService, canonicalOrigin } from './origins.js';
 import { Capacitor, SystemBars, SystemBarsStyle, SystemBarType } from '@capacitor/core';
 import { App } from '@capacitor/app';
@@ -131,32 +131,25 @@ async function animateTo(x,duration){
  writePosition(x);animation=null;active.cancel();
 }
 async function settle(){await animateTo(0,170);if(!navigating)clearMotion();}
-const webDepart=!native&&document.querySelector('meta[name=hab-build]')?.content
- ? webNavigation(game,()=>navigating||leaving||sharing||dialogPromise||!!window.mobile?.savedRoom?.()) : null;
+if(!native&&document.querySelector('meta[name=hab-build]')?.content){
+ watchWebVersion(game,()=>navigating||leaving||sharing||dialogPromise||!!window.mobile?.savedRoom?.());
+}
 function navigate(url,back=false){
  if(navigating)return;navigating=true;stopFrame();
  const target=new URL(url,location.href);
  if(!native){
-  const commit=()=>{
-   if(!back){location.assign(target.href);return;}
+  if(!back){location.assign(target.href);return;}
   const referrer=document.referrer ? new URL(document.referrer) : null;
   const fromLobby=game&&referrer?.origin===target.origin&&
    (referrer.pathname===target.pathname||referrer.pathname==='/');
   if(fromLobby&&history.length>1)history.back();
   else location.replace(target.href);
-  };
-  return webDepart ? webDepart(back,commit) : commit();
+  return;
  }
  sessionStorage.setItem('hab-started','1');
- const finish=()=>location.replace(target.href);
  if(host&&back)return host.close(window);
  if(shell&&shell.accepts(target)){shell.open(target);navigating=false;return;}
- if(persistent){finish();return;}
- if(!motion()||!screen.animate){finish();return;}
- showUnderlay(true);const width=screen.clientWidth||innerWidth;
- const distance=back?width:Math.min(42,width*.1);const targetX=back?width:-distance;
- const duration=back?Math.max(100,Math.min(240,Math.round((1-offset/width)*240))):120;
- animateTo(targetX,duration).then(finish,finish);
+ location.replace(target.href);
 }
 window.addEventListener('pageshow',e=>{if(e.persisted){navigating=false;leaving=false;clearMotion();}});
 if(native){
@@ -194,8 +187,8 @@ if(persistent&&!host&&!game&&!sessionStorage.getItem(frameFallbackKey)){
   const f=opening;if(!f||f.contentWindow!==child)return;
   try{if(!child.mobile?.embedded||!child.mobile.initialized)return;}catch{return;}
   clearTimeout(f.timer);copyInsets(child);const old=active;active=f;opening=null;disableLobby();syncStatusBar(new URL(f.src,location.href).pathname.split('/')[1]);
-  move(f,old||!motion()?0:innerWidth);f.style.visibility='visible';if(old)dispose(old);
-  void tween(f,0,370).then(flushInvite);
+  f.style.visibility='visible';if(old)dispose(old);
+  flushInvite();
  };
  shell={
   api:nativeAPI,feedback,platform,accepts:validTarget,channel,
@@ -214,7 +207,16 @@ if(persistent&&!host&&!game&&!sessionStorage.getItem(frameFallbackKey)){
   freezeActive(on){freeze(active,on);},
   animateActive(x,duration){return tween(active,x,duration).then(flushInvite);},
   animate(child,x,duration){return tween(apiFor(child),x,duration);},
-  async close(child){const f=apiFor(child);if(!f||f!==active||f.closing)return;f.closing=true;const x=f.x||0;await tween(f,innerWidth,Math.max(100,Math.min(220,220*(1-x/innerWidth))));if(active!==f)return;active=null;dispose(f);enableLobby();window.dispatchEvent(new Event('hab-resume'));flushInvite();checkMobileUpdate();},
+  async close(child){
+   const f=apiFor(child);
+   if(!f||f!==active||f.closing)return;
+   f.closing=true;
+   // Completar solo el gesto que el usuario ya ha iniciado en el borde.
+   if(f.x>0)await tween(f,innerWidth,Math.max(100,Math.round(220*(1-f.x/innerWidth))));
+   if(active!==f)return;
+   active=null;dispose(f);enableLobby();
+   window.dispatchEvent(new Event('hab-resume'));flushInvite();checkMobileUpdate();
+  },
   insets:copyInsets,
   resume(){window.dispatchEvent(new Event('hab-resume'));try{active?.contentWindow.dispatchEvent(new active.contentWindow.Event('hab-resume'));}catch{}},
   get current(){try{return active?.contentWindow.mobile||null;}catch{return null;}},
