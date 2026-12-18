@@ -118,3 +118,31 @@ export function sharePayload(game,code,url,allowLocal=false){
  return {title:`${icon} ${title} · Have a Bite`,text:`${icon} ${intro}\n${description}\n${tr("Sala:")} ${code}`,url,dialogTitle:`${tr("Invitar a ")}${title}`};
 }
 export function connectionLabel(status){switch(status){case 'online':return tr('En línea');case 'connecting':return tr('Conectando…');case 'waking':return tr('Despertando el servidor…');case 'reconnecting':return tr('Reconectando…');default:return tr('Sin conexión');}}
+
+// Classify locally. Neither raw referrers nor campaign values leave the page.
+export function trafficSource({url, referrer, native, embedded}) {
+  const {searchParams,origin} = url;
+  if (searchParams.has('room') || searchParams.has('friend')) return 'invite';
+  const campaign = searchParams.get('utm_source')?.trim().toLowerCase();
+  if (campaign) {
+    if (['google','bing','duckduckgo'].includes(campaign)) return 'search';
+    if (['instagram','facebook','whatsapp','tiktok','youtube','x'].includes(campaign)) return campaign;
+    return 'campaign';
+  }
+  if (embedded) return 'internal';
+  if (native) return 'app';
+  if (!referrer) return 'direct';
+  try {
+    const source = new URL(referrer);
+    if (source.origin === origin) return 'internal';
+    const name = source.hostname;
+    if (/(^|\.)(google\.[a-z.]{2,6}|bing\.com|duckduckgo\.com|search\.yahoo\.com)$/.test(name)) return 'search';
+    if (/(^|\.)(twitter\.com|x\.com|t\.co)$/.test(name)) return 'x';
+    if (/(^|\.)youtu\.be$/.test(name)) return 'youtube';
+    if (/(^|\.)wa\.me$/.test(name)) return 'whatsapp';
+    for (const site of ['instagram','facebook','whatsapp','tiktok','youtube']) {
+      if (name === site+'.com' || name.endsWith('.'+site+'.com')) return site;
+    }
+  } catch {}
+  return 'other';
+}

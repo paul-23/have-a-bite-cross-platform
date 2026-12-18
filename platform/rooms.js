@@ -26,7 +26,7 @@ const clip = (value, length) => typeof value === 'string' ? value.trim().slice(0
 export async function mountRooms(io, store, notify, {
   retentionMs = 48 * 3_600_000, seatGraceMs = 90_000, tournamentsEnabled = false, onStorageFailure = () => {},
   onProfileChange = () => {}, onResults = () => {}, removeNotice = () => {}, onReport = () => {}, adultContentInApps = process.env.HAB_APP_ADULT_CONTENT !== '0',
-  allowConnection = () => true, isVisible = () => false
+  analytics, allowConnection = () => true, isVisible = () => false
 } = {}) {
   // Crear salas sin límite permitiría llenar el servidor (AUDITORIA.md M-01): 10 cada 10 minutos por juego y perfil (o IP).
   const creations = createLimiter({ windowMs: 600_000, max: 10 });
@@ -105,6 +105,7 @@ export async function mountRooms(io, store, notify, {
     try {
       const { notices, removed } = await store.commitRoom(gameId, room, options);
       indexRoom(gameId, room, options?.deleted);
+      analytics?.committed(gameId, room, options?.deleted);
       removed.forEach(removeNotice);
       if (options?.finish) for (const id of options.finish.results.keys()) onResults(id);
       return notices;
@@ -128,6 +129,7 @@ export async function mountRooms(io, store, notify, {
   for (const [gameId, room] of await store.loadRooms()) {
     const game = games[gameId];
     if (!game) continue;
+    analytics?.committed(gameId, room, false, true);
     if (Date.now() - room.activity >= retentionMs) {
       const finish = closedMatch(room);
       if (finish) await save(gameId, room, { deleted: true, finish });
@@ -324,6 +326,7 @@ export async function mountRooms(io, store, notify, {
         }).catch(() => next(Error('No se pudo consultar el perfil. Inténtalo de nuevo.')));
       });
       namespace.on('connection', socket => {
+        analytics?.watch(socket, gameId);
         const profile = socket.data.profile;
         if (profile) {
           if (!profiles.has(profile.id)) profiles.set(profile.id, publicProfile(profile));

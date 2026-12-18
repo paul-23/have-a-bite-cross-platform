@@ -14,6 +14,12 @@ const day = 86_400_000;
 export const avatars = ['initials', 'person', '🍋', '🐙', '🌵', '🦊', '🎲', '🦋', '🌙', '🍉', '🐱', '🤖', '👾'];
 
 const schema = `
+    CREATE TABLE IF NOT EXISTS traffic_daily (
+      day TEXT NOT NULL, game TEXT NOT NULL, dimension TEXT NOT NULL, label TEXT NOT NULL, total INTEGER NOT NULL,
+      PRIMARY KEY(day,game,dimension,label)
+    ) WITHOUT ROWID;
+    CREATE TABLE IF NOT EXISTS traffic_batches (id TEXT PRIMARY KEY, created INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS traffic_age ON traffic_batches(created);
     CREATE TABLE IF NOT EXISTS rooms (
       game TEXT, code TEXT, payload BLOB NOT NULL, PRIMARY KEY (game, code)
     );
@@ -607,6 +613,38 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
       ]);
       if (!created.rowsAffected) throw Error('El código de vinculación ha caducado o ya se ha usado.');
       return { ...profile.rows[0], token };
+    },
+    async saveTraffic({id,rows}) {
+      if (!rows.length) return;
+      const time = Date.now();
+      await batch([
+        sql(`INSERT INTO traffic_daily (day,game,dimension,label,total)
+          SELECT json_extract(value,'$.day'),json_extract(value,'$.game'),json_extract(value,'$.dimension'),
+            json_extract(value,'$.label'),json_extract(value,'$.total') FROM json_each(?)
+          WHERE NOT EXISTS (SELECT 1 FROM traffic_batches WHERE id = ?)
+          ON CONFLICT(day,game,dimension,label) DO UPDATE SET total=traffic_daily.total+excluded.total`,
+          JSON.stringify(rows), id),
+        sql('INSERT OR IGNORE INTO traffic_batches VALUES (?,?)', id, time),
+        sql('DELETE FROM traffic_batches WHERE created < ?', time - 86400000)
+      ]);
+    },
+    async readTraffic(from,to,game) {
+      const where = 'day BETWEEN ? AND ?' + (game ? ' AND game = ?' : '');
+      const args = game ? [from,to,game] : [from,to];
+      const totals = `sum(CASE WHEN dimension='hour' THEN total ELSE 0 END) AS views,
+        sum(CASE WHEN dimension='event' AND label='created' THEN total ELSE 0 END) AS created,
+        sum(CASE WHEN dimension='event' AND label='started' THEN total ELSE 0 END) AS started,
+        sum(CASE WHEN dimension='event' AND label='seats' THEN total ELSE 0 END) AS seats,
+        sum(CASE WHEN dimension='event' AND label='finished' THEN total ELSE 0 END) AS finished,
+        sum(CASE WHEN dimension='event' AND label='closed' THEN total ELSE 0 END) AS closed`;
+      const [first,days,games,breakdown] = await databaseRequest(() => client.batch([
+        sql('SELECT min(day) AS since FROM traffic_daily'),
+        sql(`SELECT day,${totals} FROM traffic_daily WHERE ${where} AND dimension IN ('event','hour') GROUP BY day ORDER BY day`,...args),
+        sql(`SELECT game,${totals} FROM traffic_daily WHERE ${where} AND dimension IN ('event','hour') GROUP BY game ORDER BY views DESC`,...args),
+        sql(`SELECT dimension,label,sum(total) AS total FROM traffic_daily WHERE ${where} AND dimension!='event'
+          GROUP BY dimension,label ORDER BY total DESC,label`,...args)
+      ],'read'));
+      return {since:first.rows[0].since, days:days.rows, games:games.rows, breakdown:breakdown.rows};
     },
     stats, festival,
     async accountOverview(id) {

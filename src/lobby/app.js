@@ -341,6 +341,7 @@ if (client) {
     const changed = ['name','username','frame','backdrop','avatar','photo'].some(
       key => key in data && data[key] !== account?.[key]
     );
+    if ('admin' in data && data.admin !== account?.admin) discardPane('preferences');
     account = { ...account, ...data };
     if (persist) client.set('profile', account);
     if (changed) {
@@ -897,6 +898,9 @@ if (client) {
     };
     row.append(label, select);
     parent.append(row);
+    if (account?.admin && !mobile.isNative) {
+      parent.append(button(tr('Estadísticas de la app'), () => mobile.open('/admin/estadisticas'), 'profile-primary'));
+    }
     showIconPicker(parent);
     parent.append(element('h3', tr('Sonidos y avisos')));
     const systemSwitch = usesSystemSwitch(mobile.isNative);

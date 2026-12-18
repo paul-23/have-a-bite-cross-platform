@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#101016">
+  <title>Estadísticas · Have a Bite</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <link rel="stylesheet" href="/admin/analytics.css">
+  <script defer src="/admin/analytics.js"></script>
+</head>
+<body>
+<header><nav>
+  <a href="/" class="brand"><svg viewBox="0 0 32 30" aria-hidden="true"><path d="M16 3 30 27H2Z"/></svg>have a bite<span>.</span></a>
+  <div id="nav" hidden><strong>Estadísticas</strong><a href="/admin/reportes">Reportes</a></div>
+  <a href="/" class="exit">Volver al lobby</a>
+</nav></header>
+<main>
+  <section id="gate" class="card">
+    <div class="eyebrow">Administración</div><h1>Estadísticas</h1>
+    <p id="access" role="status">Comprobando el acceso…</p>
+    <p id="identity" hidden>Tu ID de perfil es <code id="my-id"></code></p>
+    <a class="button" href="/">Ir a Have a Bite</a>
+    <button id="retry" hidden>Reintentar</button>
+  </section>
+  <div id="panel" hidden>
+    <div class="heading"><h1>Actividad<span>.</span></h1>
+      <div class="sync"><i></i><span id="sync"></span><button id="refresh" aria-label="Actualizar datos" title="Actualizar datos">↻</button></div>
+    </div>
+    <p id="warning" role="alert" hidden></p>
+    <section class="card live">
+      <div class="metrics">
+        <div><span class="eyebrow">En línea</span><strong id="online">—</strong><small>Pantallas activas</small></div>
+        <div><span class="eyebrow">Jugando</span><strong id="playing">—</strong><small>En plena partida</small></div>
+        <div><span class="eyebrow">En espera</span><strong id="waiting">—</strong><small>Antes de empezar</small></div>
+        <div><span class="eyebrow">Partidas</span><strong id="rooms">—</strong><small>Con alguien activo</small></div>
+      </div>
+      <div class="strip">
+        <select id="live-filter" aria-label="Desglose en directo">
+          <option value="games">Ahora por juego</option><option value="countries">Ahora por país</option>
+          <option value="devices">Por dispositivo</option><option value="sources">Por origen</option>
+        </select>
+        <div id="now"></div>
+      </div>
+    </section>
+    <div class="heading history">
+      <h2>Histórico</h2>
+      <div class="filters">
+        <select id="game" aria-label="Juego"><option value="">Toda la app</option></select>
+        <select id="range" aria-label="Periodo">
+          <option value="1">Hoy</option><option value="7">Últimos 7 días</option><option value="30" selected>Últimos 30 días</option>
+          <option value="90">Últimos 90 días</option><option value="365">Último año</option><option value="custom">Personalizado</option>
+        </select>
+        <button id="export" disabled>↓ CSV</button>
+      </div>
+    </div>
+    <form id="dates" hidden><label>Desde <input id="from" type="date" required></label><label>Hasta <input id="to" type="date" required></label><button>Aplicar</button></form>
+    <p id="period"></p>
+    <p id="history-error" role="alert" hidden></p>
+    <div id="data" hidden>
+      <section class="card trend">
+        <div id="metrics" class="metrics"></div>
+        <div class="heading"><h3 id="measure">Vistas</h3>
+          <div class="tabs" id="units"><button value="day" aria-pressed="true">Días</button><button value="week">Semanas</button><button value="month">Meses</button></div>
+        </div>
+        <div id="chart"></div>
+        <p id="readout" aria-live="polite"></p>
+      </section>
+      <section class="card ranking">
+        <div class="heading"><h3>Pantallas y partidas</h3><span class="hint">Pulsa un juego para filtrarlo</span></div>
+        <div class="table-wrap">
+          <table><thead><tr><th>Pantalla</th><th>Vistas</th><th>Salas</th><th>Iniciadas</th><th>Terminadas</th><th>Interrumpidas</th><th>Participaciones</th></tr></thead><tbody id="games"></tbody></table>
+        </div>
+      </section>
+      <div class="columns">
+        <section class="card"><h3>Origen del tráfico</h3><div id="source"></div></section>
+        <section class="card"><h3>Dispositivos</h3><div id="device"></div></section>
+        <section class="card"><h3>Países</h3><div id="country"></div></section>
+      </div>
+      <section class="card hours">
+        <div class="heading"><h3>Vistas por hora</h3><span class="hint">Hora de Madrid</span></div>
+        <div id="hours"></div><p id="hour-readout"></p>
+      </section>
+      <section class="card advice">
+        <div class="eyebrow">Planificación publicitaria</div><h2>Dónde probar anuncios</h2>
+        <div id="ideas"></div><small>Orientación a partir del tráfico observado. Las vistas y las partidas no equivalen a impresiones publicitarias.</small>
+      </section>
+      <details class="card">
+        <summary>Cómo se cuentan los datos</summary>
+        <p>En directo se cuentan pantallas visibles conectadas, incluidas las de invitados. Una persona con varias pestañas visibles puede aparecer varias veces. Las salas vacías y las partidas guardadas no cuentan como activas.</p>
+        <p>Una vista es la apertura visible del lobby o de un juego. Las reconexiones de la misma página se deduplican temporalmente. No se miden usuarios únicos. «Interno» indica navegación dentro de la app. Las invitaciones se clasifican por el enlace y no revelan quién lo compartió.</p>
+        <p>El país es aproximado y depende de la información del proveedor de red. Las estadísticas se guardan como recuentos agregados sin IP, nombres, URL de origen ni códigos de sala.</p>
+        <p>Se cuenta cada partida al empezar y al terminar, en la fecha del evento. Una misma sala puede jugar varias partidas. Las participaciones son las plazas ocupadas al empezar. Las partidas interrumpidas se cuentan al cerrarse sin resultado.</p>
+        <p>Los días corresponden a Madrid. La semana empieza el lunes. Los extremos del intervalo pueden incluir semanas o meses parciales. El directo se actualiza cada 5 segundos y el histórico cada minuto.</p>
+      </details>
+    </div>
+  </div>
+</main>
+</body></html>

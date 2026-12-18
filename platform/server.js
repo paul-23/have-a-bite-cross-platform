@@ -11,7 +11,8 @@ import { cacheSessions } from './storage-resilience.js';
 import { Server } from 'socket.io';
 import sharp from 'sharp';
 import { checkPassword, emailAddress, makePassword } from './credentials.js';
-import { gameIds, legacyGameIds } from './games.js';
+import { createAnalytics } from './analytics.js';
+import { gameIds, legacyGameIds, titles } from './games.js';
 import { openStore, avatars, StorageError } from './store.js';
 import { createPush, webSubscription } from './push.js';
 import { webPushReason } from './web-push.js';
@@ -60,6 +61,7 @@ export async function createPlatform({
     cors: { origin: [...nativeOrigins] }
   });
   const store = cacheSessions(await openStore(filename, { databaseUrl, databaseToken }));
+  const analytics = createAnalytics(store);
   let rooms, push, google, apple;
   app.disable('x-powered-by');
   if (process.env.HAB_TRUST_PROXY === '1') app.set('trust proxy', 1);
@@ -90,6 +92,7 @@ export async function createPlatform({
   const allowConnection = socket => connections.take(socketAddress(socket));
 
   io.of('/lobby').use((socket, next) => allowConnection(socket) ? next() : next(Error('Demasiadas conexiones.')));
+  io.of('/lobby').on('connection', socket => analytics.watch(socket, 'lobby'));
   const platform = io.of('/platform');
   platform.use((socket, next) => {
     if (!allowConnection(socket)) return next(Error('Demasiadas conexiones. Inténtalo en un minuto.'));
@@ -124,13 +127,14 @@ export async function createPlatform({
     push = createPush(store);
     google = createGoogleAuth(store, googleOptions);
     apple = createAppleAuth(store, appleOptions);
-    rooms = await mountRooms(io, store, notify, { retentionMs, seatGraceMs, tournamentsEnabled, onStorageFailure, allowConnection, isVisible,
+    rooms = await mountRooms(io, store, notify, { analytics, retentionMs, seatGraceMs, tournamentsEnabled, onStorageFailure, allowConnection, isVisible,
       onProfileChange: view => platform.to(view.id).emit('profileChanged', view),
       onResults: id => platform.to(id).emit('resultsChanged'),
       removeNotice: ({ id, profile }) => platform.to(profile).emit('notificationRemoved', id),
       onReport: report => submitReport(report)
     });
   } catch (error) {
+    await analytics.close();
     store.close();
     throw error;
   }
@@ -331,7 +335,7 @@ export async function createPlatform({
     const { id } = req.profile;
     const [profile, active] = await Promise.all([store.accountOverview(id), rooms.activeRooms(id)]);
     res.json({
-      ...profile, stats: profile.stats.map(item => catalogItem(req, item)), rooms: active.map(item => catalogItem(req, item))
+      ...profile, admin: admins.has(id), stats: profile.stats.map(item => catalogItem(req, item)), rooms: active.map(item => catalogItem(req, item))
     });
   }));
   // Confirmación de mayoría de edad para los juegos +18 (AUDITORIA.md L-41).
@@ -428,6 +432,16 @@ export async function createPlatform({
     res.sendStatus(204);
   }));
   const requireAdmin = (req, res, next) => admins.has(req.profile.id) ? next() : res.status(403).json({ error: 'Solo para moderación.' });
+  api.get('/admin/estadisticas/directo', requireAdmin, (_req, res) => {
+    res.json({...analytics.live(), titles:{lobby:'Lobby',...titles}});
+  });
+  const historyLimit = createLimiter({windowMs:60000,max:30});
+  api.get('/admin/estadisticas', requireAdmin, perProfile(historyLimit,tooMany), asynchronous(async (req,res) => {
+    const {from,to,game = ''} = req.query;
+    const history = typeof game === 'string' && await analytics.history(from,to,game);
+    if (!history) return res.status(400).json({error:'Selecciona un juego y un intervalo válido de hasta 366 días.'});
+    res.json(history);
+  }));
   api.get('/admin/reports', requireAdmin, asynchronous(async (req, res) => {
     const status = ['open', 'resolved', 'dismissed'].includes(req.query.status) ? req.query.status : 'open';
     res.json(await store.reports(status));
@@ -563,6 +577,13 @@ export async function createPlatform({
   app.use('/api', api);
   app.get(['/link-device.html', '/add-friend.html'], (_req, res) => res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' })
     .sendFile(join(root, 'www', 'index.html')));
+  app.get('/admin/estadisticas', (_req,res) => res.set({
+    'Cache-Control':'no-store', 'Referrer-Policy':'no-referrer', 'X-Robots-Tag':'noindex',
+    'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'"
+  }).sendFile(join(root,'platform/admin/analytics.html')));
+  for (const file of ['analytics.js','analytics.css']) {
+    app.get('/admin/'+file, (_req,res) => res.set('Cache-Control','no-store').sendFile(join(root,'platform/admin',file)));
+  }
   app.get('/admin/reportes', (_req, res) => res.set({
     'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex',
     'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; frame-ancestors 'none'"
@@ -675,6 +696,7 @@ export async function createPlatform({
   function close() {
     closing ??= (async () => {
       rooms.stop();
+      historyLimit.stop();
       clearInterval(cleanup);
       clearInterval(purge);
       for (const limiter of [handshakes, connections, logins, ...Object.values(limiters)]) limiter.stop();
@@ -682,6 +704,7 @@ export async function createPlatform({
         await io.close();
         await rooms.drain();
       } finally {
+        await analytics.close();
         push.close();
         store.close();
       }

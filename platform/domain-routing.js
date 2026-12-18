@@ -3,7 +3,7 @@ import { createProxyServer } from 'http-proxy-3';
 import { previousOrigins, renderOrigin, siteOrigin } from '../src/origins.js';
 
 const aliases = new Set(previousOrigins.map(origin => new URL(origin).hostname));
-const documents = /^\/(?:$|[a-z0-9-]+(?:\.html|\/(?:index\.html)?)?$|admin\/reportes$)/i;
+const documents = /^\/(?:$|[a-z0-9-]+(?:\.html|\/(?:index\.html)?)?$|admin\/(?:reportes|estadisticas)$)/i;
 
 // Una app web instalada solo puede ocultar la barra de Chrome dentro del
 // origen donde se instaló. El arranque de un WebAPK puede enviar el mismo

@@ -16,7 +16,7 @@ import { createMobileUpdates } from './mobile-update.js';
 import { createFeedback } from './feedback.js';
 import { avatarNode } from './profile-avatar.js';
 import { enablePush, testPush, refreshPush, listenForPush, disablePush, dismissInvitationNotice, dismissResolvedInvitations } from './notifications.js';
-import { tr, invitationUrl, roomCodeFromUrl, parseDeepLink, parseAppLink, appInvitationUrl, sharePayload, shouldCommitSwipe, connectionLabel } from './mobile-utils.js';
+import { trafficSource, tr, invitationUrl, roomCodeFromUrl, parseDeepLink, parseAppLink, appInvitationUrl, sharePayload, shouldCommitSwipe, connectionLabel } from './mobile-utils.js';
 
 let host=null;
 try{if(window.parent&&window.parent!==window)host=window.parent.habIOSHost||null;}catch{}
@@ -68,7 +68,23 @@ const syncStatusBar=screenName=>{
 if(android&&!host){window.addEventListener('resize',()=>syncStatusBar(statusScreen),{passive:true});window.addEventListener('orientationchange',()=>syncStatusBar(statusScreen),{passive:true});}
 let gameSocket, gameInbox, inboxSocket, roomEntry, probe;
 const foreground = () => nativeActive && !document.hidden;
+function pageInfo() {
+ return {
+  nonce: window.crypto?.randomUUID?.(),
+  visible: foreground(),
+  device: native ? platform : /Mobile|Android|iPad/i.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1) ? 'mobile' : 'desktop',
+  source: trafficSource({url:new URL(location.href),referrer:document.referrer,native,embedded:!!host})
+ };
+}
+function screenVisibility(visible) {
+ for (const socket of [presence,gameSocket,...Array.from(frameChannels.values(), entry=>entry.socket)]) {
+  if (!socket?.auth?.page) continue;
+  socket.auth.page.visible = visible;
+  if (socket.connected) socket.emit('page:visible',visible);
+ }
+}
 function reportVisibility() {
+ screenVisibility(foreground());
  if (!inboxSocket) return;
  inboxSocket.auth.foreground = foreground();
  if (inboxSocket.connected) inboxSocket.emit('foreground', foreground());
@@ -76,6 +92,7 @@ function reportVisibility() {
 document.addEventListener('visibilitychange', reportVisibility);
 window.addEventListener('pageshow', reportVisibility);
 window.addEventListener('pagehide', () => {
+ screenVisibility(false);
  if (inboxSocket?.connected) inboxSocket.emit('foreground', false);
 });
 const motion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -86,7 +103,7 @@ const frameChannels=new Map();
 function warmConnection(){
  if(!central||manager)return;
  manager=new Manager(central,options);
- presence=manager.socket('/lobby');
+ presence=manager.socket('/lobby',{auth:{page:pageInfo()}});
  presence.connect();
 }
 function channel(namespace,auth,owner){
@@ -365,7 +382,7 @@ window.mobile={
  invitation:code=>client ? new URL('/invite-'+game+'.html?room='+encodeURIComponent(code),inviteOrigin).href
   : window.HAB_NATIVE_INVITES?appInvitationUrl(inviteOrigin,game,code,games):invitationUrl(base,code),
  icons,platform:client,isNative:native,feedback:(type)=>feedback?.play(type),avatar:(profile,mode)=>avatarNode(profile,central,mode),
- warmConnection:()=>{if(shell)warmConnection();},
+ warmConnection:()=>{if(client&&!game)warmConnection();},
  readyLobby:()=>{
   lobbyReady=true;
   void updater?.markReady().catch(() => {});
@@ -426,7 +443,7 @@ window.mobile={
  platformSocket(){
   if(!client)return null;
   const auth={profileToken:client.get('profile')?.token,foreground:foreground()};
-  inboxSocket=shell?channel('/platform',auth):io(central+'/platform',{...options,auth});
+  inboxSocket=!game?channel('/platform',auth):io(central+'/platform',{...options,auth});
   inboxSocket.on('connect',reportVisibility);
   return inboxSocket;
  },
@@ -441,7 +458,7 @@ window.mobile={
  connect(){
   const url=validBase();
   const account=client?.get('profile');
-  const auth=client?{profileToken:account?.token,language:window.habLocale?.locale,adult:adultConfirmed(),platform}:undefined;
+  const auth=client?{profileToken:account?.token,language:window.habLocale?.locale,adult:adultConfirmed(),platform,page:pageInfo()}:undefined;
   if(auth&&game==='bite-escape')auth.prism=true;
   return client&&host?.channel?host.channel('/'+game,auth,window):io(url||location.origin,{...options,auth});
  },
