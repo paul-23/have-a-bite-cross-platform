@@ -5,12 +5,22 @@ import { previousOrigins, renderOrigin, siteOrigin } from '../src/origins.js';
 const aliases = new Set(previousOrigins.map(origin => new URL(origin).hostname));
 const documents = /^\/(?:$|[a-z0-9-]+(?:\.html|\/(?:index\.html)?)?$|admin\/reportes$)/i;
 
+// Una app web instalada solo puede ocultar la barra de Chrome dentro del
+// origen donde se instaló. El arranque de un WebAPK puede enviar el mismo
+// User-Agent que Chrome. Estos indicios solo deciden la navegación, nunca el acceso.
+function keepAndroidOrigin({ headers }) {
+  return /\bAndroid\b/i.test(headers['user-agent'] || '')
+    || headers['sec-ch-ua-platform'] === '"Android"'
+    || headers['x-requested-with'] === 'com.haveabite.games'
+    || headers.referer?.startsWith('android-app://');
+}
+
 // Keep paths and queries intact. Browsers also carry the original fragment across
 // the redirect, including the single-use code in link-device.html#device=…
 export function canonicalPage(req, res, next) {
   const host = req.headers.host?.toLowerCase().replace(/:443$/, '');
   if (!aliases.has(host) || !['GET', 'HEAD'].includes(req.method)
-    || !documents.test(req.path) || ['/health', '/socket.io/'].includes(req.path)) return next();
+    || keepAndroidOrigin(req) || !documents.test(req.path) || ['/health', '/socket.io/'].includes(req.path)) return next();
   res.set('Cache-Control', 'no-store').redirect(302, siteOrigin + req.originalUrl);
 }
 
@@ -42,7 +52,9 @@ export function createRenderRelay(target = siteOrigin) {
     if (path === '/health') {
       return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ ok: true, relay: true }));
     }
-    if (documents.test(path) && ['GET', 'HEAD'].includes(req.method)) {
+    // Para Android servir el mismo HTML a través del proxy. Las rutas
+    // relativas, localStorage y el service worker siguen en el origen instalado.
+    if (documents.test(path) && ['GET', 'HEAD'].includes(req.method) && !keepAndroidOrigin(req)) {
       return res.writeHead(302, { Location: siteOrigin + req.url, 'Cache-Control': 'no-store',
         'Referrer-Policy': 'no-referrer' }).end();
     }

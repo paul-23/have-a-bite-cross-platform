@@ -29,7 +29,7 @@ const game=location.pathname.match(/\/(frases|organos|simbolos|secuencia|stop|sp
 const games=window.GAME_URLS||{},base=games[game];
 const params=new URL(location.href).searchParams;
 const legacy=params.get('legacy')==='1';
-const centralOrigin=window.HAB_SERVER_ORIGIN ? (native ? window.HAB_SERVER_ORIGIN : location.origin) : null;
+const centralOrigin=window.HAB_SERVER_ORIGIN ? (native ? canonicalOrigin(window.HAB_SERVER_ORIGIN) : location.origin) : null;
 const central=legacy ? null : centralOrigin;
 const inviteOrigin=canonicalOrigin(central||window.HAB_INVITE_ORIGIN);
 const client=central ? platformClient(central, native) : null;
@@ -139,9 +139,17 @@ async function settle(){await animateTo(0,170);if(!navigating)clearMotion();}
 if(!native&&document.querySelector('meta[name=hab-build]')?.content){
  watchWebVersion(game,()=>navigating||leaving||sharing||dialogPromise||!!window.mobile?.savedRoom?.());
 }
+// Los esquemas locales de Capacitor en iOS pueden tener un origen opaco.
+const isLocalPage=url=>url.protocol===location.protocol&&url.host===location.host&&!url.username&&!url.password;
 function navigate(url,back=false){
- if(navigating)return;navigating=true;stopFrame();
+ if(navigating)return;
  const target=new URL(url,location.href);
+ if(native&&!isLocalPage(target)){
+  // Nunca cargar una página remota sobre el paquete local de Capacitor.
+  followAppLink(target);
+  return;
+ }
+ navigating=true;stopFrame();
  if(!native){
   if(!back){location.assign(target.href);return;}
   const referrer=document.referrer ? new URL(document.referrer) : null;
@@ -173,7 +181,7 @@ if(persistent&&!host&&!game&&!sessionStorage.getItem(frameFallbackKey)){
  let active=null,opening=null,queuedInvite=null,returnFocus=null;
  const insetNames=['top','right','bottom','left'];
  const copyInsets=child=>{try{const style=getComputedStyle(probe);for(const side of insetNames)child.document.documentElement.style.setProperty('--hab-safe-'+side,style.getPropertyValue('padding-'+side));}catch{}};
- const validTarget=u=>u.protocol===location.protocol&&u.host===location.host&&!u.username&&!u.password&&/^\/(frases|organos|simbolos|secuencia|stop|spark|clue|orbit|bite-chaos|codicia|bite-party|fake-news|motitas|totem-relampago|espectro-7|michi-club|ahorcado|bite-escape)\/(?:index\.html)?$/.test(u.pathname);
+ const validTarget=u=>isLocalPage(u)&&/^\/(frases|organos|simbolos|secuencia|stop|spark|clue|orbit|bite-chaos|codicia|bite-party|fake-news|motitas|totem-relampago|espectro-7|michi-club|ahorcado|bite-escape)\/(?:index\.html)?$/.test(u.pathname);
  const dispose=f=>{if(!f)return;f.motion?.cancel();clearTimeout(f.timer);f.contentWindow?.mobile?.disposeGame?.();releaseChannels(f.contentWindow);f.remove();};
  const move=(f,x)=>{if(!f)return;f.x=x;f.style.transform=x?`translate3d(${x}px,0,0)`:'';};
  const freeze=(f,on)=>{if(!f)return;try{const layer=f.contentWindow.document.querySelector('.hab-screen');if(layer)layer.classList[on?'add':'remove']('hab-moving');}catch{}};
@@ -433,7 +441,10 @@ window.mobile={
   if(await window.mobile.copy(url))return 'copied';
   throw Error(tr('No se pudo copiar el enlace.'));
  },
- async open(url){if(native)await nativeAPI.Browser.open({url});else location.assign(url);},
+ async open(url){
+  if(!native)return location.assign(url);
+  if(!followAppLink(new URL(url,location.href)))await nativeAPI.Browser.open({url});
+ },
  moderate,confirmAdult,adultConfirmed,adultAllowed,
  // Guarda un archivo de texto: descarga en la web y hoja de compartir en las apps (exportación de datos).
  async saveFile(name,text){
@@ -534,9 +545,10 @@ if(edge){
 if(native){
  for(const name of ['gesturestart','gesturechange','gestureend'])document.addEventListener(name,e=>{if(e.cancelable)e.preventDefault();},{passive:false});
 }
-async function routeInvitation(value){
- const dest = parseAppLink(value, centralOrigin || inviteOrigin, games)
-  || parseAppLink(value, window.HAB_INVITE_ORIGIN, games);
+const appDestination=value=>parseAppLink(value,centralOrigin||inviteOrigin,games)
+ ||parseAppLink(value,window.HAB_INVITE_ORIGIN,games);
+function routeInvitation(value){return routeDestination(value,appDestination(value));}
+async function routeDestination(value,dest){
  if (!dest) return false;
  if (shell?.pending) { shell.deferInvite(value); return false; }
  if (shell?.current) return shell.current.routeInvitation(value);
@@ -559,8 +571,51 @@ async function routeInvitation(value){
  if(oldEndpoint)target.searchParams.set('legacy','1');
  if(host){host.open(target);return true;}navigate(target.href);return true;
 }
+// Compartir la misma resolución para enlaces de Android, enlaces del contenido
+// y llamadas a mobile.open. Solo se trasladan parámetros de rutas conocidas.
+function followAppLink(target){
+ if(target.username||target.password)return false;
+ const trusted=sameService(target.origin,centralOrigin||inviteOrigin);
+ if(trusted&&['/link-device.html','/add-friend.html'].includes(target.pathname)){
+  const device=target.pathname==='/link-device.html';
+  const code=device?/^#device=([A-F0-9]{24})$/.exec(target.hash)?.[1]:target.searchParams.get('friend');
+  if(device?!code:!/^[A-F0-9]{12}$/i.test(code||''))return true;
+  const lobby=new URL('/index.html',location.href);
+  if(device){
+   lobby.hash='device='+code;
+   if(!game&&!shell?.current&&!shell?.pending){
+    location.hash=lobby.hash;
+    window.dispatchEvent(new Event('hab-device-link'));
+    return true;
+   }
+  }else lobby.searchParams.set('friend',code);
+  (host?window.parent:window).location.replace(lobby.href);
+  return true;
+ }
+ if(trusted&&target.pathname==='/'&&target.searchParams.get('notifications')==='1'){
+  openNotifications();
+  return true;
+ }
+ const dest=appDestination(target.href);
+ if(!dest)return false;
+ void routeDestination(target.href,dest);
+ return true;
+}
+if(native){
+ document.addEventListener('click',event=>{
+  if(event.defaultPrevented)return;
+  const link=event.target.closest?.('a[href]');
+  if(!link||link.hasAttribute('download'))return;
+  let url;
+  try{url=new URL(link.href,location.href);}catch{return;}
+  if(isLocalPage(url))return;
+  if(followAppLink(url)){event.preventDefault();return;}
+  if(!host||link.target!=='_blank'||url.protocol!=='https:')return;
+  event.preventDefault();
+  void nativeAPI.Browser.open({url:url.href}).catch(()=>ask({title:tr('No se pudo abrir el enlace'),message:url.href,accept:tr('Cerrar'),cancel:tr('Volver')}));
+ });
+}
 if(host){
- for(const a of document.querySelectorAll('a[target="_blank"]'))a.addEventListener('click',e=>{let url;try{url=new URL(a.href,location.href);}catch{return;}if(url.protocol!=='https:')return;e.preventDefault();void window.mobile.open(url.href).catch(()=>ask({title:tr('No se pudo abrir el enlace'),message:url.href,accept:tr('Cerrar'),cancel:tr('Volver')}));});
  const ready=()=>host.ready(window);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready,{once:true});else requestAnimationFrame(ready);}
 if(native&&!host){
  let lastUrl='',lastAt=0;
@@ -569,24 +624,8 @@ if(native&&!host){
   lastUrl=url;lastAt=Date.now();
   let target;
   try{target=new URL(url);}catch{return;}
-  if(!target.username&&!target.password&&sameService(target.origin,central)&&['/link-device.html','/add-friend.html'].includes(target.pathname)){
-   const device=target.pathname==='/link-device.html';
-   const code=device?/^#device=([A-F0-9]{24})$/.exec(target.hash)?.[1]:target.searchParams.get('friend');
-   if(device?!code:!/^[A-F0-9]{12}$/i.test(code||''))return;
-   const lobby=new URL('/index.html',location.href);
-   if(device){
-    lobby.hash='device='+code;
-    if(!game&&!shell?.current&&!shell?.pending){
-     location.hash=lobby.hash;
-     window.dispatchEvent(new Event('hab-device-link'));
-     return;
-    }
-   }else lobby.searchParams.set('friend',code);
-   location.replace(lobby.href);
-   return;
-  }
-  sessionStorage.setItem('hab-launch-url',url);
-  void routeInvitation(url);
+  if(!['/link-device.html','/add-friend.html'].includes(target.pathname))sessionStorage.setItem('hab-launch-url',url);
+  followAppLink(target);
  };
  if(client)listenForPush(client,platform,path=>{
   if(path==='/?notifications=1')openNotifications();

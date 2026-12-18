@@ -177,3 +177,31 @@ test('al abrir una invitación en el navegador se entra al juego sin pantalla in
     assert.deepEqual(await navigate('/invite-ahorcado.html?' + query), [200, undefined]);
   }
 });
+
+test('Android instalado en un dominio anterior conserva el origen durante el arranque y al entrar en una sala', async t => {
+  if (!existsSync(new URL('../www/index.html', import.meta.url))) return t.skip('Requiere npm run build');
+  const f = await fixture(t);
+  const relay = createRenderRelay(f.url);
+  relay.server.listen(0, '127.0.0.1');
+  await once(relay.server, 'listening');
+  t.after(() => relay.close());
+  const base = 'http://127.0.0.1:' + relay.server.address().port;
+  const host = new URL(renderOrigin).host;
+  for (const headers of [
+    {'User-Agent':'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36'},
+    {'User-Agent':'Mozilla/5.0 (Linux; Android 10; Mobile; wv) AppleWebKit/537.36'},
+    {'Sec-CH-UA-Platform':'"Android"'},
+    {'X-Requested-With':'com.haveabite.games'},
+    {Referer:'android-app://com.haveabite.games/'}
+  ]) {
+    for (const path of ['/', '/index.html', '/michi-club/index.html?room=ABC234', '/link-device.html']) {
+      assert.deepEqual(await get(f.url + path, host, headers),[200,undefined]);
+      const page = await fetch(base + path,{headers,redirect:'error'});
+      assert.equal(page.status,200);
+      assert.match(await page.text(),/data-screen="(?:lobby|michi-club)"/);
+    }
+    const invite = await get(base+'/invite-organos.html?room=ABC234',host,{...headers,'Sec-Fetch-Mode':'navigate'});
+    assert.deepEqual(invite,[302,'/organos/?room=ABC234']);
+  }
+  assert.deepEqual(await get(base+'/',host,{'User-Agent':'Desktop'}),[302,siteOrigin+'/']);
+});

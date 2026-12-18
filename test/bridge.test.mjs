@@ -13,7 +13,7 @@ function element(tag='div'){
  const events=emitter(),classes=new Set(),el={tagName:tag.toUpperCase(),children:[],dataset:{},style:{setProperty(key,value){this[key]=value}},clientWidth:390,isConnected:true,hidden:false,textContent:'',open:false,className:'',classList:{add(x){classes.add(x)},remove(x){classes.delete(x)},contains(x){return classes.has(x)}},append(...nodes){for(const n of nodes){n.parentElement=el;el.children.push(n);}},prepend(n){n.parentElement=el;el.children.unshift(n)},setAttribute(key,value){if(key==='open')el.open=true;el[key]=value},addEventListener:events.on,setPointerCapture(){},focus(){},matches(){return false},remove(){el.isConnected=false;if(el.parentElement)el.parentElement.children=el.parentElement.children.filter(x=>x!==el)},showModal(){el.open=true},close(value){el.returnValue=value;el.open=false;events.fire('close')},fire:events.fire};return el;
 }
 function setup(game,{rejectShare=false,ack=true,started=false,platform='android',reducedMotion=true,parentHost=null,legacyFrame=false,safeTop=0,ota}={}){
- const body=element('body'),html=element('html'),status=element('span'),docEvents=emitter(),winEvents=emitter(),storage=new Map(),session=new Map(),shares=[],emits=[],paths=[],appEvents={},barStyles=[];
+ const body=element('body'),html=element('html'),status=element('span'),docEvents=emitter(),winEvents=emitter(),storage=new Map(),session=new Map(),browserUrls=[],shares=[],emits=[],paths=[],appEvents={},barStyles=[];
  if(started)session.set('hab-started','1');if(legacyFrame)session.set(platform==='ios'?'hab-ios-no-frame':'hab-android-no-frame','1');
  const active=()=>body.children.find(e=>e.tagName==='DIALOG'&&e.open);
  const document={body,documentElement:html,readyState:'loading',visibilityState:'visible',activeElement:body,createElement:element,querySelector(q){return q==='[data-hab-connection]'?status:q==='dialog[open]'?active():q==='.hab-screen'?body.children.find(e=>e.className==='hab-screen'):null},querySelectorAll(){return []},addEventListener:docEvents.on};
@@ -24,7 +24,7 @@ function setup(game,{rejectShare=false,ack=true,started=false,platform='android'
  window.parent=parentHost?{habIOSHost:parentHost}:window;
  const localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};const sessionStorage={getItem:k=>session.get(k)||null,setItem:(k,v)=>session.set(k,v)};
  const socketEvents=emitter(),manager=emitter();const socket={connected:false,io:manager,on:socketEvents.on,connect(){socket.connected=true;socketEvents.fire('connect');return socket},disconnect(){socket.connected=false;socketEvents.fire('disconnect');return socket},timeout(){return socket},emit(name,data,done){emits.push(name);done(null,{ok:ack});return socket}};
- const context={canonicalOrigin,sameService,classicTitles,window,document,location,navigator,localStorage,sessionStorage,URL,Event,innerWidth:390,matchMedia:()=>({matches:reducedMotion}),getComputedStyle:()=>({getPropertyValue:key=>key==='padding-top'?`${safeTop}px`:'0px'}),performance,setTimeout,clearTimeout,requestAnimationFrame:fn=>setTimeout(fn,0),cancelAnimationFrame:clearTimeout,Capacitor:{isNativePlatform:()=>true,getPlatform:()=>platform},SystemBars:{setStyle:async value=>{barStyles.push(value.style)}},SystemBarsStyle:{Light:'LIGHT',Dark:'DARK'},SystemBarType:{StatusBar:'StatusBar'},App:{addListener:(name,fn)=>{appEvents[name]=fn;return Promise.resolve()},getLaunchUrl:()=>Promise.resolve(null),exitApp(){}},Browser:{open:async()=>{}},Share:{share:async data=>{shares.push(data);if(rejectShare)throw Error('Share canceled')}},SplashScreen:{hide:async()=>{}},Clipboard:{write:async()=>{}},io:()=>socket};
+ const context={canonicalOrigin,sameService,classicTitles,window,document,location,navigator,localStorage,sessionStorage,URL,Event,innerWidth:390,matchMedia:()=>({matches:reducedMotion}),getComputedStyle:()=>({getPropertyValue:key=>key==='padding-top'?`${safeTop}px`:'0px'}),performance,setTimeout,clearTimeout,requestAnimationFrame:fn=>setTimeout(fn,0),cancelAnimationFrame:clearTimeout,Capacitor:{isNativePlatform:()=>true,getPlatform:()=>platform},SystemBars:{setStyle:async value=>{barStyles.push(value.style)}},SystemBarsStyle:{Light:'LIGHT',Dark:'DARK'},SystemBarType:{StatusBar:'StatusBar'},App:{addListener:(name,fn)=>{appEvents[name]=fn;return Promise.resolve()},getLaunchUrl:()=>Promise.resolve(null),exitApp(){}},Browser:{open:async({url})=>{browserUrls.push(url)}},Share:{share:async data=>{shares.push(data);if(rejectShare)throw Error('Share canceled')}},SplashScreen:{hide:async()=>{}},Clipboard:{write:async()=>{}},io:()=>socket};
  if(ota){
   window.HAB_SERVER_ORIGIN='https://have-a-bite.onrender.com';
   window.HAB_MOBILE_BUILD={enabled:true,bundleId:'a'.repeat(64)};
@@ -35,7 +35,7 @@ function setup(game,{rejectShare=false,ack=true,started=false,platform='android'
   context.LiveUpdate=ota.plugin;
   context.createMobileUpdates=options=>createMobileUpdates({...options,request:ota.request});
  }
- vm.runInNewContext(source,context);return {mobile:window.mobile,socket,status,navigator,winEvents,socketEvents,manager,shares,emits,paths,appEvents,active,body,storage,session,docEvents,win:window,html,platform,barStyles};
+ vm.runInNewContext(source,context);return {mobile:window.mobile,socket,status,navigator,winEvents,socketEvents,manager,shares,emits,paths,appEvents,active,body,storage,session,docEvents,win:window,html,platform,barStyles,browserUrls};
 }
 for(const game of Object.keys(games))test(`bridge ${game}: conexión y menú nativo de invitación`,async()=>{
  const f=setup(game);if(game==='frases')f.storage.set('hab:adult','1');f.mobile.bindGame(f.mobile.connect(),()=>{});assert.equal(f.status.textContent,'En línea');assert.equal(f.status.dataset.status,'online');
@@ -223,3 +223,53 @@ for (const platform of ['android', 'ios']) {
   }
  });
 }
+
+test('Android mantiene los enlaces de la app en el paquete local, incluso desde una configuración anterior', async () => {
+ const old = 'https://have-a-bite-cross-platform.onrender.com';
+ const site = 'https://haveabiteplay.com';
+ for (const origin of [old,site,'https://have-a-bite.enzonic.dev','https://have-a-bite.onrender.com']) {
+  for (const source of ['open','navigate','click','appUrlOpen']) {
+   const lobby=setup(null,{platform:'android',started:true,legacyFrame:true});
+   const url=origin+'/invite-virus.html?room=abc234';
+   if(source==='open')await lobby.mobile.open(url);
+   if(source==='navigate')lobby.mobile.navigate(url);
+   if(source==='appUrlOpen')lobby.appEvents.appUrlOpen({url});
+   if(source==='click'){
+    let stopped=false;
+    const link={href:url,target:'_blank',hasAttribute:()=>false};
+    lobby.docEvents.fire('click',{target:{closest:()=>link},preventDefault:()=>{stopped=true;}});
+    assert.ok(stopped);
+   }
+   assert.deepEqual(lobby.paths,['https://localhost/organos/index.html?room=ABC234']);
+   assert.deepEqual(lobby.browserUrls,[]);
+  }
+ }
+ const lobby=setup(null,{platform:'android',started:true});
+ await lobby.mobile.open(old+'/');
+ await lobby.mobile.open(site+'/index.html');
+ assert.deepEqual(lobby.paths,[]);
+ assert.deepEqual(lobby.browserUrls,[]);
+ const external='https://accounts.google.com/o/oauth2/v2/auth';
+ await lobby.mobile.open(external);
+ assert.deepEqual(lobby.browserUrls,[external]);
+ lobby.mobile.navigate('https://haveabiteplay.com.example/organos/');
+ assert.deepEqual(lobby.paths,[]);
+ assert.ok(!lobby.win.habIOSHost.pending);
+});
+
+test('la OTA de Android usa el servidor canónico sin abrir el navegador ni navegar fuera de localhost',async()=>{
+ const requests=[];
+ const ota={
+  request:async(url,options)=>{
+   requests.push([url.href,options.redirect]);
+   return {ok:true,json:async()=>({bundleId:'a'.repeat(64)})};
+  },
+  plugin:{ready:async()=>{}}
+ };
+ const lobby=setup(null,{platform:'android',started:true,ota});
+ lobby.mobile.readyLobby();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual(requests,[['https://haveabiteplay.com/mobile-updates/v1/manifest.json','error']]);
+ assert.deepEqual(lobby.paths,[]);
+ assert.deepEqual(lobby.browserUrls,[]);
+});
