@@ -1,10 +1,13 @@
 import { canonicalPage, createRenderRelay, isRenderRelay } from './domain-routing.js';
 import { languageOf } from '../src/i18n/language.js';
+import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import express from 'express';
+import compression from 'compression';
+import { cacheSessions } from './storage-resilience.js';
 import { Server } from 'socket.io';
 import sharp from 'sharp';
 import { checkPassword, emailAddress, makePassword } from './credentials.js';
@@ -15,7 +18,7 @@ import { webPushReason } from './web-push.js';
 import { createGoogleAuth } from './google-auth.js';
 import { createAppleAuth } from './apple-auth.js';
 import { mountRooms } from './rooms.js';
-import { commonPassword, createLimiter, createLoginGuard, socketAddress } from './limits.js';
+import { commonPassword, createLimiter, createLoginGuard, socketAddress, clientNetwork, networkKey } from './limits.js';
 import { createRequire } from 'node:module';
 
 // Clients installed before the rename read games[room.game] directly.
@@ -46,11 +49,17 @@ export async function createPlatform({
   const app = express();
   const server = createServer(app);
   const nativeOrigins = new Set(['capacitor://localhost', 'https://localhost', 'http://localhost']);
+  // The engine protects the first handshake (including /lobby); namespace
+  // limits also cover repeated joins on an already-open transport.
+  const handshakes = createLimiter({ windowMs: 60_000, max: 360 });
   const io = new Server(server, {
+    allowRequest(req, done) {
+      done(null, handshakes.take(clientNetwork(req.headers, req.socket.remoteAddress)));
+    },
     maxHttpBufferSize: 32_768, pingTimeout: 40_000,
     cors: { origin: [...nativeOrigins] }
   });
-  const store = await openStore(filename, { databaseUrl, databaseToken });
+  const store = cacheSessions(await openStore(filename, { databaseUrl, databaseToken }));
   let rooms, push, google, apple;
   app.disable('x-powered-by');
   if (process.env.HAB_TRUST_PROXY === '1') app.set('trust proxy', 1);
@@ -77,10 +86,10 @@ export async function createPlatform({
     next();
   });
   app.use(canonicalPage);
-  const connections = createLimiter({ windowMs: 60_000, max: 120 });
+  const connections = createLimiter({ windowMs: 60_000, max: 600 });
   const allowConnection = socket => connections.take(socketAddress(socket));
 
-  io.of('/lobby');
+  io.of('/lobby').use((socket, next) => allowConnection(socket) ? next() : next(Error('Demasiadas conexiones.')));
   const platform = io.of('/platform');
   platform.use((socket, next) => {
     if (!allowConnection(socket)) return next(Error('Demasiadas conexiones. Inténtalo en un minuto.'));
@@ -129,6 +138,7 @@ export async function createPlatform({
   const admins = new Set(String(adminProfiles ?? process.env.HAB_ADMIN_PROFILES ?? '').split(',').map(id => id.trim().toUpperCase()).filter(Boolean));
   async function submitReport(report) {
     const created = await store.createReport(report);
+    if (!created) return null;
     for (const admin of admins) {
       const notice = await store.addNotice({
         profile: admin, key: 'report:' + created.id, type: 'report', text: 'Hay un reporte nuevo pendiente de revisar.', game: '', room: ''
@@ -156,13 +166,13 @@ export async function createPlatform({
     }
     if (req.method === 'OPTIONS') return res.sendStatus(204);
     const now = Date.now();
-    const key = req.ip;
+    const key = networkKey(req.ip);
     let entry = limits.get(key);
     if (!entry || now >= entry.until) {
       entry = { until: now + 60_000, count: 0 };
       limits.set(key, entry);
     }
-    if (++entry.count > 180) return res.status(429).json({ error: 'Demasiadas solicitudes. Inténtalo en un minuto.' });
+    if (++entry.count > 720) return res.status(429).json({ error: 'Demasiadas solicitudes. Inténtalo en un minuto.' });
     next();
   });
   const normalJson = express.json({ limit: '8kb' });
@@ -182,6 +192,7 @@ export async function createPlatform({
     res.vary('Accept').set('Cache-Control', 'private, no-store');
     req.profile = await store.authenticate(token);
     req.profileToken = token;
+    if (req.profile && !limiters.api.take(req.profile.id)) return res.status(429).json({error:tooMany});
     if (!req.profile && !(req.method === 'POST' && ['/profile', '/profile/claim', '/profile/login', '/auth/google/start', '/auth/google/complete', '/auth/apple/start', '/auth/apple/complete'].includes(req.path) && !token)) {
       return res.status(401).json({ error: 'Necesitas un perfil válido.' });
     }
@@ -190,15 +201,16 @@ export async function createPlatform({
   }));
   // Límites por perfil (y por IP si no hay perfil) para las acciones que se pueden abusar (AUDITORIA.md S-10).
   const perProfile = (limiter, message) => (req, res, next) =>
-    limiter.take(req.profile?.id ?? req.ip) ? next() : res.status(429).json({ error: message });
+    limiter.take(req.profile?.id ?? networkKey(req.ip)) ? next() : res.status(429).json({ error: message });
   const limiters = {
+    api: createLimiter({windowMs:60_000,max:180}), edits: createLimiter({windowMs:60_000,max:30}),
     photo: createLimiter({ windowMs: 3_600_000, max: 10 }), friends: createLimiter({ windowMs: 3_600_000, max: 30 }),
     search: createLimiter({ windowMs: 3_600_000, max: 120 }), subscriptions: createLimiter({ windowMs: 3_600_000, max: 30 })
   };
   const tooMany = 'Has hecho demasiadas solicitudes. Inténtalo más tarde.';
   const logins = createLoginGuard();
   const limitAccount = (req, res, next) => {
-    const now = Date.now(), key = req.ip;
+    const now = Date.now(), key = req.profile?.id ?? networkKey(req.ip);
     let limit = accountRequests.get(key);
     if (!limit || now >= limit.until) {
       limit = { count: 0, until: now + 15 * 60_000 };
@@ -209,22 +221,28 @@ export async function createPlatform({
   };
   api.post('/auth/google/start', limitAccount, asynchronous(async (req, res) => {
     if (!google) return res.status(503).json({ error: 'Google aún no está configurado en este servidor.' });
-    res.json(await google.start(req.profile?.id));
+    res.json(await google.start(req.profile?.id, req.body?.native === true));
   }));
   api.post('/auth/google/complete', asynchronous(async (req, res) => {
     if (!google) return res.status(503).json({ error: 'Google aún no está configurado en este servidor.' });
     res.json(await google.complete(req.body || {}, req.profile?.id));
   }));
-  function providerPage(res, ok, message) {
+  function providerPage(res, ok, message, native = false) {
+    const nonce = randomBytes(18).toString('base64');
+    // No OAuth code, ticket or user data crosses the app link. The initiating
+    // device still has to claim its original ticket over HTTPS.
+    const action = native ? "location.replace('haveabite://open/auth/google')" : 'window.close()';
+    const fallback = native ? '<a href="haveabite://open/auth/google">Volver a Have a Bite</a>'
+      : 'Puedes cerrar esta pestaña y volver a Have a Bite.';
     res.status(ok ? 200 : 400).set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
-      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'" }).type('html').send(
+      'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'` }).type('html').send(
       `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-      <title>Have a Bite</title><style>body{margin:8vh auto;padding:24px;max-width:30rem;background:#151322;color:#faf7ff;font:18px system-ui}</style>
-      <h1>${message}</h1><p>Cierra esta pestaña y vuelve a Have a Bite.</p></html>`);
+      <title>Have a Bite</title><style>body{margin:8vh auto;padding:24px;max-width:30rem;background:#151322;color:#faf7ff;font:18px system-ui}a{display:inline-block;padding:14px 20px;background:#a5f4ce;color:#101827;border-radius:20px;text-decoration:none}</style>
+      <h1>${message}</h1><p>${fallback}</p>${ok ? `<script nonce="${nonce}">history.replaceState(null,'',location.pathname);${action}</script>` : ''}</html>`);
   }
   app.get('/auth/google/callback', asynchronous(async (req, res) => {
     const ok = google && await google.callback(req.query);
-    providerPage(res, ok, ok ? 'Google ha confirmado tu identidad.' : 'No se pudo completar el acceso con Google.');
+    providerPage(res, ok, ok ? 'Google ha confirmado tu identidad.' : 'No se pudo completar el acceso con Google.', ok && req.query.state.startsWith('app.'));
   }));
   // Apple devuelve el resultado con un POST de formulario (response_mode=form_post).
   app.post('/auth/apple/callback', express.urlencoded({ extended: false, limit: '16kb' }), asynchronous(async (req, res) => {
@@ -246,7 +264,8 @@ export async function createPlatform({
     }
     return { email, password: await makePassword(body.password) };
   };
-  api.post('/profile', limitAccount, asynchronous(async (req, res) => {
+  const editProfile = perProfile(limiters.edits, tooMany);
+  api.post('/profile', (req, res, next) => (req.profile ? editProfile : limitAccount)(req, res, next), asynchronous(async (req, res) => {
     const body = req.body || {};
     // Un alta nueva (con o sin correo) exige aceptar los términos y confirmar la edad mínima.
     const login = !req.profile && (body.email || body.password) ? await credentials(body) : undefined;
@@ -400,14 +419,12 @@ export async function createPlatform({
     const reported = typeof target === 'string' && await store.profile(target.toUpperCase());
     if (!reported || reported.id === req.profile.id) return res.status(400).json({ error: 'Elige el perfil de otra persona.' });
     if (!reasons.includes(reason)) return res.status(400).json({ error: 'Elige un motivo.' });
-    if ((await store.recentReports(req.profile.id, Date.now() - 3_600_000)).count >= 20) {
-      return res.status(429).json({ error: 'Has enviado muchos reportes. Inténtalo más tarde.' });
-    }
-    await submitReport({
+    const created = await submitReport({
       reporter: req.profile.id, target: reported.id, kind: reason === 'photo' ? 'photo' : 'profile', reason,
       details: typeof details === 'string' ? details.trim().slice(0, 500) || null : null,
       content: JSON.stringify({ name: reported.name, username: reported.username ?? null, photo: reported.photo ?? null })
     });
+    if (!created) return res.status(429).json({ error: 'Has enviado muchos reportes. Inténtalo más tarde.' });
     res.sendStatus(204);
   }));
   const requireAdmin = (req, res, next) => admins.has(req.profile.id) ? next() : res.status(403).json({ error: 'Solo para moderación.' });
@@ -625,8 +642,15 @@ export async function createPlatform({
   app.get(/^\/previews\/([a-z0-9-]+)\.[a-f0-9]{12}\.png$/, (req, res) => {
     res.sendFile(join(root, 'www/previews', req.params[0] + '.png'), { maxAge: '1d' });
   });
+  // Only compress public assets, never private session or OAuth responses.
+  app.use(compression({ threshold: 1024, level: 4 }));
   app.use(express.static(join(root, 'www'), { setHeaders(res, filename) {
     if (/\.html$/.test(filename)) res.set('Cache-Control', 'private, no-store');
+    else if (/\.(?:woff2?|ttf|webp|svg|png|jpe?g|avif|ico)$/i.test(filename)) {
+      const versioned = /^[a-f0-9]{16}$/.test(res.req.query.v || '');
+      res.set('Cache-Control', versioned ? 'public, max-age=31536000, immutable'
+        : /\.(?:woff2?|ttf)$/i.test(filename) ? 'public, max-age=604800' : 'public, max-age=3600');
+    }
     else if (/\.(?:js|css|json)$/.test(filename)) res.set('Cache-Control', 'no-cache, must-revalidate');
   } }));
   app.get('/invite-config.js', (_req, res) => res.sendFile(join(root, 'www', 'config.js')));
@@ -653,11 +677,12 @@ export async function createPlatform({
       rooms.stop();
       clearInterval(cleanup);
       clearInterval(purge);
-      for (const limiter of [connections, logins, ...Object.values(limiters)]) limiter.stop();
+      for (const limiter of [handshakes, connections, logins, ...Object.values(limiters)]) limiter.stop();
       try {
         await io.close();
         await rooms.drain();
       } finally {
+        push.close();
         store.close();
       }
     })();

@@ -1,3 +1,4 @@
+import { createRoomQueue, roomKey } from './room-queue.js';
 import { preview as escapePreview } from './party/escape.js';
 import stop from './engines/stop/game.js';
 import { languageOf } from '../src/i18n/language.js';
@@ -29,8 +30,10 @@ export async function mountRooms(io, store, notify, {
 } = {}) {
   // Crear salas sin límite permitiría llenar el servidor (AUDITORIA.md M-01): 10 cada 10 minutos por juego y perfil (o IP).
   const creations = createLimiter({ windowMs: 600_000, max: 10 });
+  const invalidRooms = createLimiter({ windowMs: 60_000, max: 20 });
+  const socketReports = createLimiter({ windowMs: 3_600_000, max: 20 });
   const games = createGames();
-  const sockets = new Map(), profiles = new Map(), queues = new Map();
+  const sockets = new Map(), profiles = new Map(), admissions = new Map();
   // Keep the latest public profile while a player is still choosing a room.
   const onlineProfiles = new Map();
   function publicProfile({ id, name, username, avatar, photo, backdrop, frame }) {
@@ -49,16 +52,59 @@ export async function mountRooms(io, store, notify, {
     onStorageFailure(error);
   }
 
-  // Game actions, disconnects and timeouts must see the previous committed state.
-  function enqueue(gameId, action) {
-    const next = (queues.get(gameId) ?? Promise.resolve()).then(action);
-    queues.set(gameId, next.catch(fail));
-    return next;
+  const { enqueue, drain } = createRoomQueue(fail);
+  const byProfile = new Map(), members = new WeakMap();
+  // Only expose committed room metadata to the lobby, never private hands or pending admissions.
+  function indexRoom(game, room, deleted = false) {
+    for (const id of members.get(room) || []) {
+      const index = byProfile.get(id);
+      index?.delete(room);
+      if (!index?.size) byProfile.delete(id);
+    }
+    members.delete(room);
+    if (deleted || !codePattern.test(room.code)) return;
+    const ids = room.players.map(p => p.profile).filter(Boolean);
+    members.set(room, ids);
+    const summary = { game, code: room.code, phase: room.phase, activity: room.activity,
+      ...(room.solo ? { solo: { ...room.solo } } : {}) };
+    for (const id of ids) {
+      if (!byProfile.has(id)) byProfile.set(id, new Map());
+      byProfile.get(id).set(room, summary);
+    }
+  }
+
+  // Bounded checkpoints only for rapid, same-phase input. A transition,
+  // participant change or notice always supersedes the pending snapshot.
+  const dirty = new Map(), broadcasts = new Map();
+  function clearTimer(map, room) {
+    clearTimeout(map.get(room));
+    map.delete(room);
+  }
+  function checkpoint(gameId, room) {
+    if (!dirty.has(room)) {
+      const timer = setTimeout(() => {
+        void enqueue(roomKey(room), async () => {
+          if (!failed && dirty.get(room) === timer) await save(gameId, room);
+        }).catch(fail);
+      }, 500);
+      dirty.set(room, timer);
+    }
+    if (gameId === 'simbolos') return emitState(gameId, room);
+    if (broadcasts.has(room)) return;
+    const timer = setTimeout(() => {
+      void enqueue(roomKey(room), () => {
+        if (!failed && broadcasts.get(room) === timer) emitState(gameId, room);
+      }).catch(fail);
+    }, 35);
+    broadcasts.set(room, timer);
   }
 
   async function save(gameId, room, options) {
+    clearTimer(dirty, room);
+    if (options?.deleted) clearTimer(broadcasts, room);
     try {
       const { notices, removed } = await store.commitRoom(gameId, room, options);
+      indexRoom(gameId, room, options?.deleted);
       removed.forEach(removeNotice);
       if (options?.finish) for (const id of options.finish.results.keys()) onResults(id);
       return notices;
@@ -96,6 +142,7 @@ export async function mountRooms(io, store, notify, {
     }
     if (pausesWhenEmpty(gameId, room)) {
       if (room.phase === 'review') {
+        if (gameId === 'stop' && Object.keys(room.ballots || {}).length) room.reviewAfter ??= Date.now() + 90_000;
         room.deadline = null;
         delete room.pausedAt;
       } else if (room.deadline) {
@@ -103,6 +150,7 @@ export async function mountRooms(io, store, notify, {
       }
     }
     if (gameId === 'espectro-7') restoreDeal(room, Date.now());
+    indexRoom(gameId, room);
   }
   for (let offset = 0; offset < expired.length; offset += 100) {
     await store.deleteRooms(expired.slice(offset, offset + 100));
@@ -126,6 +174,7 @@ export async function mountRooms(io, store, notify, {
   }
 
   function emitState(gameId, room, recipient) {
+    if (!recipient) clearTimer(broadcasts, room);
     const roster = new Map(room.players.map(p => [p.id, p]));
     for (const player of recipient ? [recipient] : room.players) {
       const peer = sockets.get(player.id);
@@ -285,6 +334,7 @@ export async function mountRooms(io, store, notify, {
             else onlineProfiles.delete(profile.id);
           });
         }
+        const caller = profile?.id ?? socketAddress(socket);
         const language = languageOf(socket.handshake.auth.language);
         socket.data.language = language;
         const t = ui(language);
@@ -317,7 +367,7 @@ export async function mountRooms(io, store, notify, {
           lastSync = Date.now();
           if (!player) return socket.emit('hab:resync');
           if (code !== room.code) return;
-          void enqueue(gameId, () => {
+          void enqueue(roomKey(room), () => {
             if (!failed && !stopping && socket.connected && sockets.get(player.id) === socket) {
               emitState(gameId, room, player);
             }
@@ -339,13 +389,22 @@ export async function mountRooms(io, store, notify, {
             ack({ ok: false, error: t('Demasiadas acciones. Inténtalo en unos segundos.') });
             return;
           }
-          void enqueue(gameId, async () => {
+          const data = payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {};
+          const code = typeof data.code === 'string' ? data.code.trim().toUpperCase() : '';
+          const entering = [game.create, game.join, game.resume].includes(event);
+          if (admissions.has(socket)) return ack({ ok: false, error: t('Espera un instante.') });
+          if (event === game.join && invalidRooms.blocked(caller)) {
+            return ack({ ok:false, error:t('Demasiados intentos. Prueba en unos minutos.') });
+          }
+          const targetRoom = socket.data.room || (entering && event !== game.create && game.rooms.get(code));
+          const ranked = gameId === 'michi-club' && event === game.create && profile && ['level','daily'].includes(data.solo);
+          const resource = targetRoom ? roomKey(targetRoom) : ranked ? 'solo:' + profile.id : socket;
+          const task = enqueue(resource, async reserve => {
             if (!socket.connected || stopping) return;
             try {
               if (failed) throw Error('Vuelve a conectarte para recuperar la partida.');
-              const data = payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {};
-              const code = typeof data.code === 'string' ? data.code.trim().toUpperCase() : '';
               let { room, player } = socket.data;
+              if (room && room !== targetRoom) throw Error('Esa acción ya no está disponible.');
               if (gameId === 'michi-club' && event === 'progress') {
                 ack({ ok: true, ...await progress(store, profile, receivedAt) });
                 return;
@@ -356,7 +415,7 @@ export async function mountRooms(io, store, notify, {
                 ack({ ok: true, rows: await store.michiRanking(profile?.id, day, stage) });
                 return;
               }
-              if ([game.create, game.join, game.resume].includes(event)) {
+              if (entering) {
                 const authorized = p => (typeof data.token === 'string' && p.token === data.token)
                 || (data.byProfile === true && profile && p.profile === profile.id);
                 if (event !== game.resume && adultGames.has(gameId)) {
@@ -377,7 +436,7 @@ export async function mountRooms(io, store, notify, {
                 }
                 if (event !== game.create) {
                   room = game.rooms.get(code);
-                  if (!room || Date.now() - room.activity >= retentionMs) throw new ExpiredSession('Sala no disponible.');
+                  if (!room || room !== targetRoom || Date.now() - room.activity >= retentionMs) throw new ExpiredSession('Sala no disponible.');
                 }
                 // Si la app perdió su almacenamiento local, volver a pegar el código
                 // con la misma cuenta recupera la plaza, incluso con la partida empezada.
@@ -421,8 +480,9 @@ export async function mountRooms(io, store, notify, {
                   }
                   player = result.p;
                   if (profile) player.profile = profile.id;
+                  if (solo) room.solo = solo;
+                  if (event === game.create) reserve(room);
                   if (solo) {
-                    room.solo = solo;
                     game.actions.start(room, player, { rev: room.rev, size: solo.size }, receivedAt);
                     await transition(gameId, room, 'start', 'lobby', player);
                   }
@@ -498,14 +558,17 @@ export async function mountRooms(io, store, notify, {
               if (event === 'reportPlayer') {
                 const target = room.players.find(p => p.id === data.player);
                 if (!target || target === player) throw Error('Elige a otro jugador.');
+                const limitMessage = 'Has enviado muchos reportes. Inténtalo más tarde.';
+                if (!socketReports.take(caller)) throw Error(limitMessage);
                 const reason = reportReasons.has(data.reason) ? data.reason : 'other';
                 // Se guarda lo que veía quien reporta para que la revisión tenga contexto.
                 const view = games[gameId].state(room, player);
-                await onReport({
+                const created = await onReport({
                   reporter: profile?.id ?? null, target: target.profile ?? null, game: gameId, room: room.code,
                   kind: reason === 'photo' ? 'photo' : 'player', reason, details: clip(data.details, 500),
                   content: JSON.stringify({ name: target.name, reporterName: player.name, view }).slice(0, 12_000)
                 });
+                if (created === null) throw Error(limitMessage);
                 ack({ ok: true });
                 return;
               }
@@ -550,6 +613,15 @@ export async function mountRooms(io, store, notify, {
                 throw error;
               });
               options.deleted = !game.rooms.has(room.code);
+              const rapid = (gameId === 'stop' && event === 'answer')
+                || (gameId === 'bite-chaos' && event === 'lock')
+                || (gameId === 'simbolos' && event === 'hit');
+              if (rapid && previousPhase === room.phase && !options.finish && !options.notices.length
+                && !options.deleted && !options.expireInvitations) {
+                ack({ ok: true });
+                checkpoint(gameId, room);
+                return;
+              }
               const notices = await save(gameId, room, options);
               if (event === game.leave) {
                 sockets.delete(player.id);
@@ -566,10 +638,15 @@ export async function mountRooms(io, store, notify, {
               notices.forEach(notify);
             } catch (error) {
               // Solo una sala inexistente o una credencial revocada invalidan la copia local.
+              if (event === game.join && error instanceof ExpiredSession) invalidRooms.take(caller);
               const expired = event === game.resume && error instanceof ExpiredSession;
               ack({ ok: false, error: systemText(error.message, t), ...(expired ? { expired: true } : {}) });
             }
-          }).catch(fail);
+          });
+          if (entering) {
+            admissions.set(socket, task);
+            task.finally(() => admissions.delete(socket)).catch(fail);
+          } else task.catch(fail);
         });
 
         async function markOffline() {
@@ -587,8 +664,11 @@ export async function mountRooms(io, store, notify, {
           await publish(gameId, room);
         }
 
-        socket.on('disconnect', reason => {
-          void enqueue(gameId, () => {
+        socket.on('disconnect', async reason => {
+          if (admissions.has(socket)) await admissions.get(socket).catch(fail);
+          if (!socket.data.room) return;
+          const key = roomKey(socket.data.room);
+          void enqueue(key, () => {
             const { room, player } = socket.data;
             if (failed || stopping || !player || sockets.get(player.id) !== socket) return;
             // Solo una pérdida de transporte durante una partida compartida.
@@ -598,7 +678,7 @@ export async function mountRooms(io, store, notify, {
               && room.players.some(other => sockets.get(other.id)?.connected);
             if (!briefDrop) return markOffline();
             pendingDisconnects.set(player.id, setTimeout(() => {
-              void enqueue(gameId, markOffline).catch(fail);
+              void enqueue(key, markOffline).catch(fail);
             }, Math.min(8000, seatGraceMs)).unref());
           }).catch(fail);
         });
@@ -612,20 +692,21 @@ export async function mountRooms(io, store, notify, {
     const now = Date.now();
     if (failed) return;
     for (const [gameId, game] of timedGames) {
-      if (ticking.has(gameId) || ![...game.rooms.values()].some(room =>
-        room.deadline && room.deadline <= now && !room.pausedAt && room.players.some(player => player.online))) continue;
-      ticking.add(gameId);
-      void enqueue(gameId, async () => {
-        if (failed) return;
-        for (const room of game.rooms.values()) {
+      for (const room of game.rooms.values()) {
+        if (ticking.has(room) || !room.deadline || room.deadline > now || room.pausedAt ||
+            !room.players.some(p => p.online)) continue;
+        ticking.add(room);
+        void enqueue(roomKey(room), async () => {
+          if (failed || stopping || game.rooms.get(room.code) !== room || room.pausedAt ||
+              !room.players.some(p => p.online)) return;
           const previousPhase = room.phase;
           const previousTurn = turnPlayer(gameId, room)?.id;
           if (game.tick(room, now)) {
             room.activity = Date.now();
             await publish(gameId, room, await transition(gameId, room, 'tick', previousPhase, null, previousTurn));
           }
-        }
-      }).catch(fail).finally(() => ticking.delete(gameId));
+        }).catch(fail).finally(() => ticking.delete(room));
+      }
     }
   }, 250).unref();
 
@@ -633,14 +714,16 @@ export async function mountRooms(io, store, notify, {
   const cleanup = setInterval(() => {
     if (failed || maintenance) return;
     const now = Date.now();
-    const tasks = Object.entries(games).map(([gameId, game]) => enqueue(gameId, async () => {
-      if (failed) return;
+    const stale = room => now - room.activity >= retentionMs ||
+      (room.phase === 'lobby' && now - room.activity >= 2 * 3_600_000 && room.players.every(p => !p.online));
+    const tasks = [];
+    for (const [gameId, game] of Object.entries(games)) {
       for (const room of game.rooms.values()) {
-        // Las salas que nunca empezaron y se quedaron vacías caducan antes (2 horas).
-        const abandoned = room.phase === 'lobby' && room.players.every(player => !player.online) && now - room.activity >= 2 * 3_600_000;
-        if (abandoned || now - room.activity >= retentionMs) await expire(gameId, room);
+        if (stale(room)) tasks.push(enqueue(roomKey(room), async () => {
+          if (!failed && !stopping && game.rooms.get(room.code) === room && stale(room)) await expire(gameId, room);
+        }));
       }
-    }));
+    }
     maintenance = Promise.allSettled(tasks).then(async () => {
       const present = new Set(onlineProfiles.keys());
       for (const game of Object.values(games)) {
@@ -658,12 +741,13 @@ export async function mountRooms(io, store, notify, {
       const invitation = await store.invitation(profile, id);
       if (!invitation || !Object.hasOwn(games, invitation.game)) return null;
       const gameId = invitation.game;
-      return enqueue(gameId, async () => {
+      const target = games[gameId].rooms.get(invitation.room);
+      return enqueue(target ? roomKey(target) : invitation, async () => {
         if (failed || stopping) return null;
         const pending = await store.invitation(profile, id);
         if (!pending) return null;
         const room = games[gameId].rooms.get(pending.room);
-        if (!room || !allowsInvitations(gameId, room.phase)) {
+        if (!room || room !== target || !allowsInvitations(gameId, room.phase)) {
           (await store.removeInvitation(profile, id)).forEach(removeNotice);
           return null;
         }
@@ -685,9 +769,11 @@ export async function mountRooms(io, store, notify, {
     // Borrado de cuenta: la persona sale de todas sus salas y desaparece de las invitaciones pendientes.
     async removeProfile(id) {
       profiles.delete(id);
-      await Promise.all(Object.entries(games).map(([gameId, game]) => enqueue(gameId, async () => {
-        if (failed || stopping) return;
-        for (const room of [...game.rooms.values()]) {
+      await Promise.all([...admissions].filter(([s]) => s.data.profile?.id === id).map(([, task]) => task));
+      const tasks = [];
+      for (const [gameId, game] of Object.entries(games)) {
+        for (const room of game.rooms.values()) tasks.push(enqueue(roomKey(room), async () => {
+          if (failed || stopping || game.rooms.get(room.code) !== room) return;
           let changed = false;
           if (room.invitations) {
             changed = Object.hasOwn(room.invitations, id);
@@ -706,8 +792,9 @@ export async function mountRooms(io, store, notify, {
             await save(gameId, room);
             emitState(gameId, room);
           }
-        }
-      })));
+        }));
+      }
+      await Promise.all(tasks);
     },
     updateProfile(profile) {
       const view = publicProfile(profile);
@@ -723,19 +810,33 @@ export async function mountRooms(io, store, notify, {
         for (const member of room.players) sockets.get(member.id)?.emit('hab:appearance', view);
       }
     },
-    drain: () => Promise.all([...queues.values(), maintenance]),
+    async drain() {
+      await maintenance;
+      await drain();
+      for (const room of broadcasts.keys()) clearTimer(broadcasts, room);
+      for (const timer of dirty.values()) clearTimeout(timer);
+      const writes = [];
+      for (const [gameId, game] of Object.entries(games)) {
+        for (const room of game.rooms.values()) {
+          if (!failed && dirty.has(room)) writes.push(save(gameId, room));
+        }
+      }
+      const outcomes = await Promise.allSettled(writes);
+      const error = outcomes.find(item => item.status === 'rejected');
+      if (error) throw error.reason;
+      for (const room of dirty.keys()) clearTimer(dirty, room);
+    },
     async activeRooms(id) {
-      await Promise.all(queues.values());
-      return Object.entries(games).flatMap(([gameId, game]) => [...game.rooms.values()].flatMap(room => {
-        if (Date.now() - room.activity >= retentionMs) return [];
-        const player = codePattern.test(room.code) && room.players.find(p => p.profile === id);
-        return player ? [{ game: gameId, code: room.code, phase: room.phase, activity: room.activity,
-          ...(room.solo ? { solo: room.solo } : {}) }] : [];
-      })).sort((a, b) => b.activity - a.activity);
+      const now = Date.now();
+      return Array.from(byProfile.get(id)?.values() || [])
+        .filter(room => now - room.activity < retentionMs)
+        .sort((a, b) => b.activity - a.activity);
     },
     stop() {
       stopping = true;
       creations.stop();
+      socketReports.stop();
+      invalidRooms.stop();
       for (const id of pendingDisconnects.keys()) cancelDisconnect(id);
       clearInterval(clock);
       clearInterval(cleanup);

@@ -371,6 +371,22 @@ if (client) {
     google: { name: 'Google', start: tr('Continuar con Google'), link: tr('Vincular Google'), open: tr('Abrir Google'), done: tr('Google vinculado.'), mark: 'G' },
     apple: { name: 'Apple', start: tr('Continuar con Apple'), link: tr('Vincular Apple'), open: tr('Abrir Apple'), done: tr('Apple vinculado.'), mark: '' }
   };
+  function waitForProvider() {
+    return new Promise(resolve => {
+      const wake = () => {
+        clearTimeout(timer);
+        window.removeEventListener('hab-auth-return', wake);
+        window.removeEventListener('focus', wake);
+        document.removeEventListener('visibilitychange', visible);
+        resolve();
+      };
+      const visible = () => { if (!document.hidden) wake(); };
+      const timer = setTimeout(wake, 2200);
+      window.addEventListener('hab-auth-return', wake);
+      window.addEventListener('focus', wake);
+      document.addEventListener('visibilitychange', visible);
+    });
+  }
   const googleButton = (parent, linking = false) => providerButton(parent, 'google', linking);
   async function providerButton(parent, provider, linking = false) {
     const labels = providerLabels[provider];
@@ -381,7 +397,7 @@ if (client) {
       start.disabled = true;
       let flow;
       try {
-        flow = await client.api('/auth/' + provider + '/start', 'POST');
+        flow = await client.api('/auth/' + provider + '/start', 'POST', {native: !!mobile.isNative});
         googleFlow = flow;
         if (mobile.isNative) await mobile.open(flow.url);
         else if (popup) popup.location.replace(flow.url);
@@ -392,14 +408,16 @@ if (client) {
           link.rel = 'noopener noreferrer';
           start.after(link);
         }
-        status(provider === 'apple' ? tr('Completa el acceso en Apple y vuelve aquí.') : tr('Completa el acceso en Google y vuelve aquí.'));
+        status(provider === 'apple' ? tr('Completa el acceso en Apple y vuelve aquí.') : tr('Esperando la confirmación de Google…'));
         const deadline = Date.now() + 590_000;
         while (dialog.open && googleFlow === flow && Date.now() < deadline) {
-          await new Promise(resolve => setTimeout(resolve, 2200));
+          await waitForProvider();
           if (!dialog.open || googleFlow !== flow) return;
           const result = await client.api('/auth/' + provider + '/complete', 'POST', { ticket: flow.ticket });
           if (result.status === 'pending') continue;
-          popup?.close();
+          if (googleFlow !== flow) return;
+          if (mobile.isNative) void mobile.closeLogin();
+          else popup?.close();
           if (result.status === 'linked') {
             remember({ [provider]: true });
             await render('profile', 'account');

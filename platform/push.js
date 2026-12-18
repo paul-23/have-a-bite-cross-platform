@@ -1,7 +1,7 @@
 import { noticeText } from '../src/i18n/notice.js';
 import { ui } from './language.js';
 import { sign } from 'node:crypto';
-import { connect } from 'node:http2';
+import { apnsSession } from './apns-session.js';
 import webPush from 'web-push';
 import { createWebPush, webPushReason } from './web-push.js';
 
@@ -38,6 +38,7 @@ export function createPush(store, env = process.env) {
     android: !!fcm, ios: !!apns, web: !!vapid,
     vapidKey: vapid?.publicKey ?? null
   };
+  const apple = apns && apnsSession(apns.host);
   let googleToken, googleRequest, appleToken;
 
   async function fcmAccess() {
@@ -86,31 +87,11 @@ export function createPush(store, env = process.env) {
         value: jwt({ alg: 'ES256', kid: apns.keyId }, { iss: apns.team, iat: now }, 'sha256', apns.key)
       };
     }
-    return new Promise((resolve, reject) => {
-      const client = connect(apns.host);
-      const timer = setTimeout(() => client.destroy(Error('APNs sin respuesta.')), 10_000);
-      const finish = (error, expired) => {
-        clearTimeout(timer);
-        client.close();
-        if (error) reject(error);
-        else resolve(expired);
-      };
-      client.once('error', finish);
-      const request = client.request({
-        ':method': 'POST', ':path': '/3/device/' + endpoint,
-        authorization: 'bearer ' + appleToken.value, 'apns-topic': apns.topic, 'apns-push-type': 'alert',
-        'apns-expiration': String(now + payload.ttl), 'apns-collapse-id': payload.tag
-      });
-      let status;
-      request.on('response', headers => { status = headers[':status']; });
-      request.once('error', finish);
-      request.resume();
-      request.once('end', () => {
-        if (status !== 410 && (status < 200 || status >= 300 || !status)) finish(Error('Apple rechazó el envío.'));
-        else finish(null, status === 410);
-      });
-      request.end(JSON.stringify({ aps: { alert: { title: payload.title, body: payload.body }, sound: 'default' }, url: payload.url }));
-    });
+    return apple.post({
+      ':method': 'POST', ':path': '/3/device/' + endpoint,
+      authorization: 'bearer ' + appleToken.value, 'apns-topic': apns.topic, 'apns-push-type': 'alert',
+      'apns-expiration': String(now + payload.ttl), 'apns-collapse-id': payload.tag
+    }, JSON.stringify({ aps: { alert: { title: payload.title, body: payload.body }, sound: 'default' }, url: payload.url }));
   }
 
   async function send(subscription, notice) {
@@ -144,6 +125,7 @@ export function createPush(store, env = process.env) {
 
   return {
     config,
+    close: () => apple?.close(),
     async deliver(notice, isVisible = () => false) {
       if (!config.android && !config.ios && !config.web) return;
       for (const subscription of await store.subscriptions(notice.profile)) {

@@ -474,6 +474,9 @@ window.mobile={
   if(await window.mobile.copy(url))return 'copied';
   throw Error(tr('No se pudo copiar el enlace.'));
  },
+ async closeLogin(){
+  if(native)try{await nativeAPI.Browser.close();}catch{} // Android returns via its intent filter.
+ },
  async open(url){
   if(!native)return location.assign(url);
   if(!followAppLink(new URL(url,location.href)))await nativeAPI.Browser.open({url});
@@ -668,6 +671,10 @@ if(native&&!host){
   lastUrl=url;lastAt=Date.now();
   let target;
   try{target=new URL(url);}catch{return;}
+  if(target.href==='haveabite://open/auth/google'){
+   window.dispatchEvent(new Event('hab-auth-return'));
+   return;
+  }
   if(!['/link-device.html','/add-friend.html'].includes(target.pathname))sessionStorage.setItem('hab-launch-url',url);
   followAppLink(target);
  };

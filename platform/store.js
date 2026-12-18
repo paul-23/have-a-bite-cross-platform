@@ -1,3 +1,4 @@
+import { retrySnapshot } from './storage-resilience.js';
 import { backgrounds, milestones, festivalAt, festivalGoal, gifts } from '../src/rewards.js';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
@@ -106,6 +107,7 @@ const schema = `
       id TEXT PRIMARY KEY, reporter TEXT, target TEXT, game TEXT, room TEXT, kind TEXT NOT NULL, reason TEXT NOT NULL,
       details TEXT, content TEXT, created INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'open', note TEXT, resolved INTEGER
     );
+    CREATE INDEX IF NOT EXISTS reports_by_author ON reports(reporter, created);
     CREATE INDEX IF NOT EXISTS reports_status ON reports(status, created);
     CREATE TABLE IF NOT EXISTS apple_accounts (
       subject TEXT PRIMARY KEY NOT NULL, profile TEXT UNIQUE NOT NULL REFERENCES profiles(id), email TEXT, refresh_token TEXT
@@ -396,9 +398,21 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
           : sql("DELETE FROM notifications WHERE type = 'invite' AND game = ? AND room = ? AND profile = ? RETURNING id, profile", game, room.code, joinedProfile));
       }
       const prepared = notices.map(newNotice);
-      const results = await roomBatch([...statements, ...prepared.map(noticeStatement)]);
+      const writes = [...statements, ...prepared.map(noticeStatement)];
+      // Creating a ranked attempt increments a counter and is not idempotent.
+      const results = newSolo ? await roomBatch(writes) : await retrySnapshot(attempt => {
+        if (!attempt || !prepared.length) return roomBatch(writes);
+        // A lost HTTP response can hide a committed INSERT. Check only IDs
+        // generated for this call, never a previous notice with the same key.
+        const ids = prepared.map(n => n.id);
+        return roomBatch([...writes, sql(
+          'SELECT id FROM notifications WHERE id IN (' + ids.map(() => '?').join(',') + ')', ...ids
+        )]);
+      });
+      const confirmed = results.length > writes.length + 1 ? new Set(results.at(-1).rows.map(r => r.id)) : null;
       return {
-        notices: prepared.filter((_notice, index) => results[statements.length + 1 + index].rowsAffected),
+        notices: prepared.filter((notice, index) => confirmed
+          ? confirmed.has(notice.id) : results[statements.length + 1 + index].rowsAffected),
         removed: removalIndex === undefined ? [] : results[removalIndex].rows
       };
     },
@@ -842,11 +856,14 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
     },
     async createReport({ reporter = null, target = null, game = null, room = null, kind, reason, details = null, content = null }) {
       const report = { id: randomUUID(), reporter, target, game, room, kind, reason, details, content, created: Date.now(), status: 'open' };
-      await exec(`INSERT INTO reports (id, reporter, target, game, room, kind, reason, details, content, created)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, report.id, reporter, target, game, room, kind, reason, details, content, report.created);
+      const result = await exec(`INSERT INTO reports (id, reporter, target, game, room, kind, reason, details, content, created)
+        SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+        WHERE ? IS NULL OR (SELECT count(*) FROM reports WHERE reporter = ? AND created > ?) < 20`,
+        report.id, reporter, target, game, room, kind, reason, details, content, report.created,
+        reporter, reporter, report.created - 3_600_000);
+      if (!result.rowsAffected) return null;
       return report;
     },
-    recentReports: (reporter, since) => get('SELECT count(*) AS count FROM reports WHERE reporter = ? AND created > ?', reporter, since),
     reports: status => all(`SELECT r.*, t.name AS targetName, h.username AS targetUsername, f.version AS targetPhoto,
         t.suspended AS targetSuspended, rp.name AS reporterName
       FROM reports r LEFT JOIN profiles t ON t.id = r.target LEFT JOIN profile_handles h ON h.profile = r.target

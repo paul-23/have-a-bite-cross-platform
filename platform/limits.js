@@ -1,3 +1,4 @@
+import ipaddr from 'ipaddr.js';
 // Límites de peticiones en memoria (AUDITORIA.md S-10, S-11, M-01).
 // Bastan con una sola instancia del servidor (ver M-04): se reinician con cada despliegue.
 
@@ -17,6 +18,10 @@ export function createLimiter({ windowMs, max }) {
         hits.set(key, entry);
       }
       return ++entry.count <= max;
+    },
+    blocked(key) {
+      const entry = hits.get(key);
+      return !!entry && Date.now() < entry.until && entry.count >= max;
     },
     stop: () => clearInterval(cleanup)
   };
@@ -47,10 +52,23 @@ export function createLoginGuard({ freeAttempts = 5, maxLockMs = 3_600_000 } = {
   };
 }
 
-// IP del cliente en un socket. Solo se confía en X-Forwarded-For detrás del proxy de Render (HAB_TRUST_PROXY=1).
+// Same one-hop trust policy as Express. Do not trust a client-supplied leftmost address.
+export function networkKey(address) {
+  try {
+    const ip = ipaddr.process(address);
+    if (ip.kind() === 'ipv4') return ip.toString();
+    return ip.parts.slice(0, 4).map(n => n.toString(16)).join(':') + '::/64';
+  } catch { return 'unknown'; }
+}
+
+export function clientNetwork(headers, address, env = process.env) {
+  const forwarded = env.HAB_TRUST_PROXY === '1' ? headers['x-forwarded-for'] : undefined;
+  const last = typeof forwarded === 'string' && forwarded.split(',').at(-1).trim();
+  return networkKey(last || address);
+}
+
 export function socketAddress(socket, env = process.env) {
-  const forwarded = env.HAB_TRUST_PROXY === '1' ? socket.handshake.headers['x-forwarded-for'] : undefined;
-  return (typeof forwarded === 'string' && forwarded.split(',')[0].trim()) || socket.handshake.address || 'desconocida';
+  return clientNetwork(socket.handshake.headers, socket.handshake.address, env);
 }
 
 // Contraseñas demasiado comunes aunque tengan 10 caracteres o más.

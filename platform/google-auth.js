@@ -19,8 +19,9 @@ export function createGoogleAuth(store, {
   const redirect = origin.origin + '/auth/google/callback';
 
   return {
-    async start(profile) {
-      const state = secret(), ticket = secret(), verifier = secret();
+    async start(profile, native = false) {
+      // The callback can only return to the fixed app scheme after this exact state is claimed.
+      const state = (native ? 'app.' : '') + secret(), ticket = secret(), verifier = secret();
       const challenge = createHash('sha256').update(verifier).digest('base64url');
       await store.startGoogle({ state, ticket, verifier, profile, expires: Date.now() + 600_000 });
       const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
@@ -31,7 +32,7 @@ export function createGoogleAuth(store, {
       return { url: url.href, ticket };
     },
     async callback(query) {
-      if (!validSecret(query.state)) return false;
+      if (typeof query.state !== 'string' || !validSecret(query.state.replace(/^app\./, ''))) return false;
       const flow = await store.claimGoogleCallback(query.state);
       if (!flow) return false;
       let outcome;

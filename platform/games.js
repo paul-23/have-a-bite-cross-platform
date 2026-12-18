@@ -57,7 +57,7 @@ function classGame(Game, actions, extra = {}) {
     remove: (room, player) => game.leave(room, player),
     state: (room, player) => game.state(room, player),
     actions: Object.fromEntries(Object.entries(actions).map(([event, method]) => [
-      event, (room, player, data) => game[method](room, player, data)
+      event, (room, player, data, receivedAt) => game[method](room, player, data, receivedAt)
     ])),
     ...extra
   };
@@ -200,11 +200,11 @@ export function createGames() {
       winners: room => room.phase === 'won' ? room.players.map(p => p.id) : []
     }),
     stop: classGame(stop.Game, {
-      configure: 'configure', start: 'start', answer: 'answer', stop: 'stop', vote: 'vote',
+      configure: 'configure', start: 'start', answer: 'answer', stop: 'stop', vote: 'vote', closeReview: 'closeReview',
       next: 'next', restart: 'restart'
     }, {
-      tick(room) {
-        return !room.pausedAt && room.players.some(p => p.online) && stop.Game.prototype.tick(room);
+      tick(room, now = Date.now()) {
+        return !room.pausedAt && room.players.some(p => p.online) && stop.Game.prototype.tick(room, now - stop.GRACE_MS);
       },
       winners: room => leading(room.players)
     }),
@@ -230,7 +230,7 @@ export function createGames() {
         p.cards.forEach((card, index) => r.players[index % r.players.length].cards.push(card));
         r.rev++;
       },
-      actions: { start: startSymbols('lobby'), restart: startSymbols('finished'), hit: (r, p, d) => simbolos.hit(r, p, d) },
+      actions: { start: startSymbols('lobby'), restart: startSymbols('finished'), hit: simbolos.hit },
       winners: room => room.winner ? [room.winner] : []
     }),
     organos: simpleGame({
