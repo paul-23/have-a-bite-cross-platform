@@ -24,13 +24,18 @@ const clip = (value, length) => typeof value === 'string' ? value.trim().slice(0
 
 export async function mountRooms(io, store, notify, {
   retentionMs = 48 * 3_600_000, seatGraceMs = 90_000, tournamentsEnabled = false, onStorageFailure = () => {},
-  onResults = () => {}, removeNotice = () => {}, onReport = () => {}, adultContentInApps = process.env.HAB_APP_ADULT_CONTENT !== '0',
+  onProfileChange = () => {}, onResults = () => {}, removeNotice = () => {}, onReport = () => {}, adultContentInApps = process.env.HAB_APP_ADULT_CONTENT !== '0',
   allowConnection = () => true, isVisible = () => false
 } = {}) {
   // Crear salas sin límite permitiría llenar el servidor (AUDITORIA.md M-01): 10 cada 10 minutos por juego y perfil (o IP).
   const creations = createLimiter({ windowMs: 600_000, max: 10 });
   const games = createGames();
   const sockets = new Map(), profiles = new Map(), queues = new Map();
+  // Keep the latest public profile while a player is still choosing a room.
+  const onlineProfiles = new Map();
+  function publicProfile({ id, name, username, avatar, photo, backdrop, frame }) {
+    return { id, name, username, avatar, photo, backdrop, frame };
+  }
   const pendingDisconnects = new Map();
   function cancelDisconnect(id) {
     clearTimeout(pendingDisconnects.get(id));
@@ -114,7 +119,10 @@ export async function mountRooms(io, store, notify, {
     const missing = [...new Set(room.players.map(p => p.profile).filter(id => id && !profiles.has(id)))];
     if (!missing.length) return;
     const accounts = await store.profiles(missing).catch(() => []);
-    for (const profile of accounts) profiles.set(profile.id, profile);
+    for (const profile of accounts) {
+      // An edit may have arrived while the database was reading this roster.
+      if (!profiles.has(profile.id)) profiles.set(profile.id, publicProfile(profile));
+    }
   }
 
   function emitState(gameId, room, recipient) {
@@ -258,16 +266,25 @@ export async function mountRooms(io, store, notify, {
     for (const namespace of paths.map(path => io.of('/' + path))) {
       namespace.use((socket, next) => {
         if (!allowConnection(socket)) return next(Error('Demasiadas conexiones. Inténtalo en un minuto.'));
-        Promise.resolve(store.authenticate(socket.handshake.auth.profileToken)).then(async profile => {
-          socket.data.profile = profile;
-          // Mayoría de edad declarada en este dispositivo o guardada en la cuenta.
-          socket.data.adult = socket.handshake.auth.adult === true || !!profile && await store.adultConfirmed(profile.id);
+        // Read the account and its age confirmation in one database round trip.
+        store.authenticate(socket.handshake.auth.profileToken, { includeAdult: true }).then(session => {
+          socket.data.profile = session?.profile;
+          socket.data.adult = socket.handshake.auth.adult === true || !!session?.adult;
           socket.data.app = ['ios', 'android'].includes(socket.handshake.auth.platform);
           next();
         }).catch(() => next(Error('No se pudo consultar el perfil. Inténtalo de nuevo.')));
       });
       namespace.on('connection', socket => {
         const profile = socket.data.profile;
+        if (profile) {
+          if (!profiles.has(profile.id)) profiles.set(profile.id, publicProfile(profile));
+          onlineProfiles.set(profile.id, (onlineProfiles.get(profile.id) || 0) + 1);
+          socket.once('disconnect', () => {
+            const remaining = onlineProfiles.get(profile.id) - 1;
+            if (remaining) onlineProfiles.set(profile.id, remaining);
+            else onlineProfiles.delete(profile.id);
+          });
+        }
         const language = languageOf(socket.handshake.auth.language);
         socket.data.language = language;
         const t = ui(language);
@@ -426,7 +443,6 @@ export async function mountRooms(io, store, notify, {
                   newSolo: event === game.create && !!room.solo && !activeSolo,
                   joinedProfile: event === game.join ? profile?.id : null
                 });
-                if (profile?.id === player.profile && profile && !profiles.has(profile.id)) profiles.set(profile.id, profile);
                 await loadProfiles(room);
                 if (previous && previous !== socket) {
                   previous.emit('hab:handoff', room.code);
@@ -626,7 +642,7 @@ export async function mountRooms(io, store, notify, {
       }
     }));
     maintenance = Promise.allSettled(tasks).then(async () => {
-      const present = new Set();
+      const present = new Set(onlineProfiles.keys());
       for (const game of Object.values(games)) {
         for (const room of game.rooms.values()) for (const player of room.players) present.add(player.profile);
       }
@@ -694,10 +710,17 @@ export async function mountRooms(io, store, notify, {
       })));
     },
     updateProfile(profile) {
-      // Only cache public fields. A freshly created profile response also contains a device token.
-      if (profiles.has(profile.id)) {
-        const { id, name, avatar, photo, backdrop, frame } = profile;
-        profiles.set(id, { id, name, avatar, photo, backdrop, frame });
+      const view = publicProfile(profile);
+      profiles.set(view.id, view);
+      onProfileChange(view);
+      // A visual change must not replay a round, clear drafts or advance game timers.
+      const notified = new Set();
+      for (const peer of sockets.values()) {
+        const { room } = peer.data;
+        if (!room || notified.has(room)) continue;
+        notified.add(room);
+        if (!room.players.some(p => p.profile === view.id)) continue;
+        for (const member of room.players) sockets.get(member.id)?.emit('hab:appearance', view);
       }
     },
     drain: () => Promise.all([...queues.values(), maintenance]),

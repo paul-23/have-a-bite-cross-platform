@@ -63,7 +63,7 @@ function completePhrase(el, prompt, answers){
 $("share-room").addEventListener("click",()=>window.mobile.shareRoom(roomCode));
 
 window.mobile.bindResume(socket, "resumeRoom", result => showGame(result.code, result.token), resetHome, toast);
-socket.on("disconnect",reason=>{pending=false;clearTimeout(settingsTimer);settingsDraft=null;settingsAwait=null;settingsFlight=false;settingsKey="";if(reason!=="io client disconnect")toast(tr("Conexión perdida. Reconectando…"));});
+socket.on("disconnect",reason=>{pending=false;clearTimeout(settingsTimer);settingsDraft=null;settingsAwait=null;settingsFlight=false;settingsKey="";if(state && reason!=="io client disconnect")toast(tr("Conexión perdida. Reconectando…"));});
 socket.on("roomClosed",d=>{resetHome();toast(d.message);});
 socket.on("notice", n => toast(n.message));
 socket.on("state", s => { state = s; myId=s.myId; privateState=s.private; if(settingsAwait&&sameSettings(s.settings,settingsAwait)){settingsAwait=null;settingsStatus(settingsDraft?tr("Sincronizando…"):tr("✓ Cambios sincronizados"));} render();if(settingsDraft&&!settingsFlight&&!settingsAwait)flushSettings(); });
@@ -97,24 +97,22 @@ function emitAck(event,data,done){
 }
 $("create-form").addEventListener("submit", e => {
   e.preventDefault();
-  emitAck("createRoom", {
+  window.mobile.enterRoom(socket, "createRoom", {
     name: $("create-name").value,
     targetScore: Number($("target-score").value),
     categories: selectedCategories("create-categories")
   }, result => {
-    if (!result.ok) return toast(result.error);
     showGame(result.code,result.token);
-  });
+  }, toast);
 });
 $("join-form").addEventListener("submit", e => {
   e.preventDefault();
-  emitAck("joinRoom", {
+  window.mobile.enterRoom(socket, "joinRoom", {
     name: $("join-name").value,
     code: window.mobile.parseInvite($("room-code").value) || $("room-code").value.trim().toUpperCase()
   }, result => {
-    if (!result.ok) return toast(result.error);
     showGame(result.code,result.token);
-  });
+  }, toast);
 });
 $("start-game").addEventListener("click", () => emitAck("startGame", {}));
 $("next-round").addEventListener("click", () => emitAck("nextRound", {}));
@@ -160,9 +158,19 @@ function render() {
     currentHand = "";
     renderSettings();
     $("start-game").disabled=!!(settingsDraft||settingsFlight||settingsAwait)||state.players.length<3||state.players.some(p=>!p.online)||state.capacity<state.players.length*10||!state.blackCapacity;
-    $("lobby-players").innerHTML = state.players.map(p =>
-      `<span class="player-chip">${escapeHtml(p.avatar?p.avatar+' '+p.name:p.name)}${p.isHost ? ` <small>${tr("HOST")}</small>` : ""}${p.online?"":` <small>${tr("RECONECTANDO")}</small>`}</span>`
-    ).join("");
+    $("lobby-players").replaceChildren(...state.players.map(p => {
+      const chip = document.createElement('span');
+      chip.className = 'player-chip';
+      if (p.profile) chip.append(window.mobile.avatar(p.profile));
+      chip.append(!p.profile && p.avatar ? p.avatar + ' ' + p.name : p.name);
+      for (const label of [p.isHost && tr("HOST"), !p.online && tr("RECONECTANDO")]) {
+        if (!label) continue;
+        const tag = document.createElement('small');
+        tag.textContent = label;
+        chip.append(tag);
+      }
+      return chip;
+    }));
     $("start-game").classList.toggle("hidden", state.hostId !== myId);
     $("host-note").textContent = state.hostId === myId ? tr("Cuando estén todos, inicia la partida.") : tr("Esperando a que quien creó la sala inicie la partida.");
     return;

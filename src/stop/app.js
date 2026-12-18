@@ -11,7 +11,11 @@ function save(s){session=s;window.mobile.saveRoom(s)}
 function reset(){save(null);state=null;view='';pending.clear();$('#home').hidden=false;$('#room').hidden=true;window.mobile.clearRoomQuery();$('#codeLabel').hidden=false;$('#create').hidden=false;$('#join h2').textContent=tr('Únete a la mesa')}
 window.mobile.bindResume(socket,'resume',r=>{save({code:r.code,token:r.token});if(state?.phase==='write'){updateDraft();flush()}},reset,notify);
 socket.on('disconnect',()=>{if(state?.phase==='write')updateDraft()});socket.on('roomClosed',m=>{reset();notify(m)});
-for(const event of ['create','join'])$('#'+event).addEventListener('submit',async e=>{e.preventDefault();const button=e.target.querySelector('button');button.disabled=true;const r=await act(event,Object.fromEntries(new FormData(e.target)));button.disabled=false;if(r)save({code:r.code,token:r.token})});
+for (const event of ['create','join']) $('#'+event).addEventListener('submit', e => {
+  e.preventDefault();
+  window.mobile.enterRoom(socket, event, Object.fromEntries(new FormData(e.target)),
+    r => save({ code: r.code, token: r.token }), notify);
+});
 $('#leave').onclick=async()=>{if(await window.mobile.confirmExit(false)&&await act('leave'))reset()};$('#share').onclick=()=>window.mobile.shareRoom(state?.code);
 socket.on('state',s=>{offset=s.serverNow-Date.now();state=s;$('#home').hidden=true;$('#room').hidden=false;render()});
 const host=()=>state.host===state.me, name=id=>state.players.find(p=>p.id===id)?.name||tr('Jugador'), norm=v=>v.toLowerCase().replace(/ñ/g,'\u0001').normalize('NFD').replace(/\p{M}/gu,'').replace(/\u0001/g,'ñ').trim();
@@ -21,7 +25,24 @@ function banner(title){
   const caption=timed?'<div class="progress"><i id="bar"></i></div>':`<small>${state.phase==='write'?tr('Sin límite de tiempo'):tr('Hasta que todos confirmen')}</small>`;
   return `<div class="round-banner"><div class="letter">${escapeHtml(state.letter)}</div><div><small>${tr("RONDA ")}${state.round} / ${state.settings.rounds}</small><h2>${title}</h2>${caption}</div>${timed?'<div class="time" id="clock">—</div>':''}</div>`;
 }
-function render(){const s=state;$('#code').textContent=s.code;$('#players').innerHTML=s.players.map(p=>`<div class="player ${p.online?'':'offline'}"><i class="dot"></i><span>${escapeHtml(p.avatar?p.avatar+' '+p.name:p.name)}${p.id===s.me?tr(' (tú)'):''}${p.id===s.host?' ♛':''}</span><b>${s.phase==='write'?`${p.filled}/${s.settings.categories.length}`:s.phase==='review'?(p.ready?'✓':'…'):p.score+' pts'}</b></div>`).join('');const key=`${s.code}:${s.phase}:${s.round}`;const changed=view!==key;const content=$('#content');if(changed){view=key;content.classList.remove('reveal');void content.offsetWidth;content.classList.add('reveal')}
+function render(){const s=state;$('#code').textContent=s.code;
+  $('#players').replaceChildren(...s.players.map(p => {
+    const row = document.createElement('div');
+    row.className = p.online ? 'player' : 'player offline';
+    const dot = document.createElement('i');
+    dot.className = 'dot';
+    row.append(dot);
+    if (p.profile) row.append(window.mobile.avatar(p.profile));
+    const name = document.createElement('span');
+    name.textContent = (!p.profile && p.avatar ? p.avatar + ' ' : '') + p.name +
+      (p.id === s.me ? tr(' (tú)') : '') + (p.id === s.host ? ' ♛' : '');
+    const score = document.createElement('b');
+    score.textContent = s.phase === 'write' ? `${p.filled}/${s.settings.categories.length}` :
+      s.phase === 'review' ? (p.ready ? '✓' : '…') : p.score + ' pts';
+    row.append(name, score);
+    return row;
+  }));
+  const key=`${s.code}:${s.phase}:${s.round}`;const changed=view!==key;const content=$('#content');if(changed){view=key;content.classList.remove('reveal');void content.offsetWidth;content.classList.add('reveal')}
 if(s.phase==='lobby'){if(!changed&&content.contains(document.activeElement)&&document.activeElement.name==='category')return;const cats=[...new Set([...(s.categoryOptions || categories),...s.settings.categories])];content.innerHTML=`<div class="panel"><small>${tr("PREPARA LA PARTIDA")}</small><h2>${tr("Las reglas de tu mesa")}</h2><div class="settings"><label>${tr("Rondas")}<input id="rounds" type="number" min="1" max="15" value="${s.settings.rounds}" ${host()?'':'disabled'}></label><label>${tr("Segundos por ronda")}<input id="seconds" type="number" min="20" max="180" value="${s.settings.seconds}" ${host()&&s.settings.timed!==false?'':'disabled'}></label></div><label class="inline"><input id="untimed" type="checkbox" ${s.settings.timed===false?'checked':''} ${host()?'':'disabled'}>${tr(" Sin límite de tiempo al escribir")}</label><label class="inline"><input id="bonus" type="checkbox" ${s.settings.bonus?'checked':''} ${host()?'':'disabled'}>${tr(" 20 puntos si eres el único con respuesta válida")}</label><h3>${tr("Categorías · ")}${s.settings.categories.length}/12</h3><div class="chips">${cats.map(c=>`<button class="chip ${s.settings.categories.includes(c)?'on':''}" data-cat="${escapeHtml(c)}" ${host()?'':'disabled'}>${s.settings.categories.includes(c)?'✓ ':''}${escapeHtml(c)}</button>`).join('')}</div>${host()?`<form id="custom" class="inline"><input name="category" maxlength="40" placeholder="${tr('Tu propia categoría')}" required><button class="outline">${tr("Añadir")}</button></form>`:''}<div class="actionbar"><span class="muted">${host()?tr('Comparte la sala con tus amigos.'):tr('Esperando al anfitrión.')}</span>${host()?button(tr('Empezar partida ↗'),'start'):''}</div></div>`;if(host()){for(const id of ['rounds','seconds','untimed','bonus'])$('#'+id).onchange=()=>act('configure',{rounds:Number($('#rounds').value),seconds:Number($('#seconds').value),timed:!$('#untimed').checked,bonus:$('#bonus').checked});$('#custom').onsubmit=e=>{e.preventDefault();const c=e.target.category.value.trim();if(c)act('configure',{categories:[...s.settings.categories,c]})}}}
 else if(s.phase==='write'){if(changed){draft=[...s.answers];pending.clear();content.innerHTML=banner(tr('¡A escribir!'))+`<div class="answers">${s.settings.categories.map((c,i)=>`<div class="answer"><label for="a${i}">${escapeHtml(c)}</label><input id="a${i}" data-index="${i}" maxlength="60" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${escapeHtml(s.letter)}…" value="${escapeHtml(draft[i])}"></div>`).join('')}</div><div class="actionbar"><span id="filled" class="muted"></span><button id="stop" class="primary stop">${tr("✋ ¡ALTO EL LÁPIZ!")}</button></div>`;content.querySelectorAll('[data-index]').forEach(input=>input.oninput=()=>{const i=Number(input.dataset.index);draft[i]=input.value;pending.set(i,input.value);updateDraft();flushSoon()});$('#stop').onclick=async()=>{const round=s.round;await flush();if(state?.phase==='write'&&state.round===round)await act('stop',{round})}}updateDraft()}
 else if(s.phase==='review'){if(changed)reject=new Set(s.rejected);content.innerHTML=banner(tr('Revisad las respuestas'))+`<p class="muted">${s.stopper?escapeHtml(s.stopper)+tr(' ha dicho ¡alto! · '):''}${tr("Marca las palabras que no encajan. La mayoría de los otros jugadores decide.")}</p><div class="review-grid">${groups(s.entries,false)}</div><div class="actionbar"><span class="muted">${s.players.filter(p=>p.ready).length}/${s.players.length}${tr(" han confirmado")}</span><button id="confirm" class="primary" ${s.voted?'disabled':''}>${s.voted?tr('Revisión enviada ✓'):tr('Confirmar revisión')}</button></div>`;$('#confirm').onclick=()=>act('vote',{round:s.round,reject:[...reject]})}

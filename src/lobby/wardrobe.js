@@ -38,6 +38,8 @@ export function collection(stats, element) {
 export function wardrobe(account, stats, hero, mobile, element) {
   const box = element('div', undefined, 'wardrobe');
   const earned = (account.festival?.unlocked || []).filter(key => Object.hasOwn(gifts,key)).map(key => gifts[key]);
+  const seasonal = new Set(earned.map(gift => gift.avatar));
+  const fallback = seasonal.has(account.avatar) ? 'initials' : account.avatar;
   const selectors = new Map();
   const picked = { avatar:account.avatar, frame:account.frame || 'none', backdrop:account.backdrop || 'classic' };
   const display = () => {
@@ -72,7 +74,12 @@ export function wardrobe(account, stats, hero, mobile, element) {
         picked[key] = field.value = value;
       };
       choices.set(value,select);
-      button.onclick = () => { select(); display(); };
+      button.onclick = () => {
+        if (key === 'avatar' && seasonal.has(value) && picked.avatar === value) {
+          selectors.get(key)(fallback);
+        } else select();
+        display();
+      };
       swatches.append(button);
     }
     line.append(field, swatches, tip);
@@ -96,10 +103,16 @@ export function wardrobe(account, stats, hero, mobile, element) {
     box.append(set);
   }
   if (!Object.hasOwn(avatars, account.avatar)) avatars[account.avatar] = tr('Avatar anterior');
-  group('avatar', account.photo && !earned.length ? tr('Avatar de reserva') : tr('Avatar'), Object.entries(avatars).map(([v,n]) =>
-    [v,n,mobile.avatar({...account, photo:null, frame:null},v)]));
   if (account.photo && earned.length) {
-    box.append(element('small', tr('Los avatares de temporada sustituyen tu foto sin borrarla. Elige uno normal para volver a mostrarla.')));
+    const options = [[fallback, tr('Mi foto'), mobile.avatar({ ...account, frame:null }, fallback)]];
+    for (const gift of earned) {
+      options.push([gift.avatar, tr(gift.name), mobile.avatar({ avatar: gift.avatar })]);
+    }
+    group('avatar', tr('Avatar'), options);
+    box.append(element('small', tr('Toca otra vez el avatar de temporada para volver a tu foto.')));
+  } else {
+    group('avatar', account.photo ? tr('Avatar de reserva') : tr('Avatar'), Object.entries(avatars).map(([v,n]) =>
+      [v,n,mobile.avatar({...account, photo:null, frame:null},v)]));
   }
   group('backdrop',tr('Fondo'), Object.entries(backgrounds).filter(([v]) =>
     !Object.values(gifts).some(g => g.style === v) || earned.some(g => g.style === v)

@@ -72,7 +72,8 @@ socket.on('state', next => {
 });
 for (const id of ['create', 'join']) $(id).addEventListener('submit', event => {
   event.preventDefault();
-  send(id, Object.fromEntries(new FormData(event.target)));
+  window.mobile.enterRoom(socket, id, Object.fromEntries(new FormData(event.target)),
+    result => save({ code: result.code, token: result.token }), toast);
 });
 $('leave').onclick = async () => { if (await window.mobile.confirmExit(false)) send('leave', {}, reset); };
 $('share').onclick = () => window.mobile.shareRoom(state?.code);

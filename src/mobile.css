@@ -390,3 +390,13 @@ body:has(> .hab-game-frame[src*="/michi-club/"]) .hab-host-edge { width: 5px; }
   outline-offset: 0;
   box-shadow:0 0 0 3px #23ca85,0 0 0 4px #ffe2a6,0 0 15px #82ffcf60;
 }
+
+/* The frame extends 4px beyond the avatar. Reserve room inside each player chip. */
+body:not([data-screen=lobby]) .hab-avatar[data-rim] { margin: 5px 6px; }
+#lobby-players .player-chip, #players .player.with-avatar {
+  display: inline-flex; align-items: center; gap: 7px; max-width: 100%; overflow-wrap: anywhere;
+}
+#lobby-players .player-chip .hab-avatar, #players .player > .hab-avatar {
+  width: 26px; height: 26px; font-size: 10px;
+}
+body:not([data-screen=lobby]) button[aria-busy=true] { cursor: progress; opacity: .7; }

@@ -1959,5 +1959,10 @@
   "No se pudo cambiar el icono. Vuelve a intentarlo.": ["No s’ha pogut canviar la icona. Torna-ho a provar.", "Couldn’t change the icon. Try again."],
   "Para cambiar también el icono de inicio, instala la nueva versión de la app.": ["Per canviar també la icona d’inici, instal·la la nova versió de l’app.", "Install the latest version of the app to change your home screen icon too."],
   "Icono de la app": ["Icona de l’app", "App icon"],
-  "En automático, el logo cambia con la temporada.": ["En mode automàtic, el logo canvia amb cada temporada.", "Automatic mode changes the logo with the seasons."]
+  "En automático, el logo cambia con la temporada.": ["En mode automàtic, el logo canvia amb cada temporada.", "Automatic mode changes the logo with the seasons."],
+  "Mi foto": ["La meva foto", "My photo"],
+  "Toca otra vez el avatar de temporada para volver a tu foto.": ["Torna a tocar l’avatar de temporada per recuperar la teva foto.", "Tap the seasonal avatar again to switch back to your photo."],
+  "Eliminar foto": ["Elimina la foto", "Delete photo"],
+  "¿Eliminar tu foto?": ["Vols eliminar la foto?", "Delete your photo?"],
+  "Si la eliminas, tendrás que volver a subirla.": ["Si l’elimines, l’hauràs de tornar a pujar.", "If you delete this photo, you’ll need to upload it again."]
 }

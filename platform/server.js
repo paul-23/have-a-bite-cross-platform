@@ -116,6 +116,7 @@ export async function createPlatform({
     google = createGoogleAuth(store, googleOptions);
     apple = createAppleAuth(store, appleOptions);
     rooms = await mountRooms(io, store, notify, { retentionMs, seatGraceMs, tournamentsEnabled, onStorageFailure, allowConnection, isVisible,
+      onProfileChange: view => platform.to(view.id).emit('profileChanged', view),
       onResults: id => platform.to(id).emit('resultsChanged'),
       removeNotice: ({ id, profile }) => platform.to(profile).emit('notificationRemoved', id),
       onReport: report => submitReport(report)

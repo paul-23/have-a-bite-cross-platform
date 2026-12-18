@@ -402,20 +402,20 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
         removed: removalIndex === undefined ? [] : results[removalIndex].rows
       };
     },
-    async authenticate(secret) {
+    async authenticate(secret, { includeAdult = false } = {}) {
       if (typeof secret !== 'string' || !/^[a-f0-9]{64}$/.test(secret)) return null;
       const hashed = hash(secret);
-      const row = await get(profileSelect.replace('SELECT p.id,', 'SELECT p.last_seen AS seen, p.id,') + ` WHERE p.id = COALESCE(
+      const row = await get(profileSelect.replace('SELECT p.id,', 'SELECT p.last_seen AS seen, p.adult_confirmed AS adultConfirmed, p.id,') + ` WHERE p.id = COALESCE(
         (SELECT id FROM profiles WHERE secret = ?),
         (SELECT profile FROM profile_devices WHERE secret = ?)) AND p.suspended IS NULL`, hashed, hashed);
       if (!row) return null;
-      const { seen, ...profile } = row;
+      const { seen, adultConfirmed, ...profile } = row;
       const now = Date.now();
       // Basta con una precisión de horas para aplicar los plazos de conservación.
       if (!seen || now - seen > 6 * 3_600_000) {
         void exec('UPDATE profiles SET last_seen = ? WHERE id = ?', now, profile.id).catch(() => {});
       }
-      return profile;
+      return includeAdult ? { profile, adult: !!adultConfirmed } : profile;
     },
     profile: id => get(profileWhere, id),
     profiles(ids) {
@@ -761,7 +761,6 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
       sql("DELETE FROM reports WHERE status <> 'open' AND resolved < ?", now - 365 * day)
     ]),
 
-    adultConfirmed: async id => !!(await get('SELECT adult_confirmed FROM profiles WHERE id = ?', id))?.adult_confirmed,
     confirmAdult: id => exec('UPDATE profiles SET adult_confirmed = ? WHERE id = ?', Date.now(), id),
 
     // Cierra la sesión en todos los dispositivos: invalida los tokens de dispositivo y el token original.

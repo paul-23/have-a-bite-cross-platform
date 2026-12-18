@@ -11,6 +11,7 @@ export function avatarNode(profile, endpoint, mode = profile?.avatar) {
   const box = document.createElement('span');
   box.className = 'hab-avatar';
   box.setAttribute('aria-hidden', 'true');
+  if (profile?.id) box.dataset.profile = profile.id;
   const seed = profile?.id || profile?.name || '';
   const slot = [...seed].reduce((sum, char) => (sum * 31 + char.codePointAt(0)) >>> 0, 0) % palette.length;
   box.style.setProperty('--avatar-surface', palette[slot][0]);

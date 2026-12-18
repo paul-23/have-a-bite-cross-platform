@@ -66,15 +66,15 @@ function reset() {
   $('leave').hidden = true;
 }
 window.mobile.bindResume(socket, 'resume', enter, reset, toast);
-socket.on('disconnect', reason => { pending = false; if (reason !== 'io client disconnect') toast(tr('Reconectando…')); });
+socket.on('disconnect', reason => { pending = false; if (state && reason !== 'io client disconnect') toast(tr('Reconectando…')); });
 socket.on('closed', message => { reset(); toast(message); });
 $('join-form').onsubmit = event => {
   event.preventDefault();
-  request('join', { name: $('join-name').value, code: window.mobile.parseInvite($('code').value) || $('code').value }, enter);
+  window.mobile.enterRoom(socket, 'join', { name: $('join-name').value, code: window.mobile.parseInvite($('code').value) || $('code').value }, enter, toast);
 };
 $('create-form').onsubmit = event => {
   event.preventDefault();
-  request('create', { name: $('name').value }, enter);
+  window.mobile.enterRoom(socket, 'create', { name: $('name').value }, enter, toast);
 };
 $('leave').onclick = async () => { if (await window.mobile.confirmExit(false)) request('leave', {}, reset); };
 $('start').onclick = () => request('start');

@@ -41,6 +41,13 @@ test('Los conjuntos se ganan por edición y juego, se verifican en el servidor y
   assert.deepEqual((await store.accountOverview(a.id)).festival, {
     current:{id:'snow',year:2026}, total:3, unlocked:['snow']
   });
+  const bytes = Buffer.from('saved photo');
+  const upload = await store.savePhoto(a.id, bytes);
+  const dressed = await store.saveProfile(linked.id,reward);
+  assert.equal(dressed.photo, upload.photo);
+  const restored = await store.saveProfile(a.id,{...reward,avatar:'initials'});
+  assert.equal(restored.photo, upload.photo);
+  assert.deepEqual(Buffer.from((await store.photo(linked.id)).contents), bytes);
   await store.saveProfile(linked.id,reward);
   const other = await store.accountOverview(c.id);
   assert.equal(other.festival.total,0);

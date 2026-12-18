@@ -250,7 +250,8 @@ if (client) {
     $('notice-count').textContent = count > 9 ? '9+' : count;
     $('open-notifications').setAttribute('aria-label', count ? tr('Notificaciones, ') + count + tr(' sin leer') : tr('Notificaciones'));
   }
-  let profileRequest;
+  const accountEditors = new WeakMap();
+  let profileRequest, appearanceRevision = 0;
   function loadProfile() {
     const token = account?.token;
     if (!token) return Promise.resolve(null);
@@ -262,11 +263,13 @@ if (client) {
     return request.promise;
   }
   async function readProfile(token) {
+    const revision = appearanceRevision;
     const profile = await client.api('/profile');
     if (account?.token !== token) return null;
     accountRooms = profile.rooms.filter(room => Object.hasOwn(games, room.game));
     const { rooms, stats, adultConfirmed, ...summary } = profile;
-    remember(summary);
+    // A GET started before a save must not restore the previous frame or photo.
+    if (revision === appearanceRevision) remember(summary);
     celebrate(client, profile);
     return profile;
   }
@@ -301,6 +304,9 @@ if (client) {
       void loadProfile().catch(() => {});
       void loadInbox().then(refreshVisibleInbox).catch(() => {});
     });
+    socket.on('profileChanged', profile => {
+      if (account?.id === profile.id) remember(profile);
+    });
     socket.on('resultsChanged', () => {
       discardPane('activity');
       if (currentTab !== 'account') discardPane('account');
@@ -331,9 +337,28 @@ if (client) {
     });
     socket.connect();
   }
-  function remember(data) {
+  function remember(data, persist = true) {
+    const changed = ['name','username','frame','backdrop','avatar','photo'].some(
+      key => key in data && data[key] !== account?.[key]
+    );
     account = { ...account, ...data };
-    client.set('profile', account);
+    if (persist) client.set('profile', account);
+    if (changed) {
+      appearanceRevision++;
+      // Leave unsaved edits alone. Rebuild cached panes on the next visit.
+      discardPane('account');
+      discardPane('activity');
+      if (dialog.open && !content.inert) accountEditors.get(view)?.();
+      if (view?.dataset.tab === 'activity') {
+        const hero = view.querySelector('.profile-identity');
+        if (hero) {
+          paintBanner(hero, account.backdrop);
+          hero.querySelector('.hab-avatar')?.replaceWith(mobile.avatar(account));
+          hero.querySelector('h3').textContent = account.name;
+          hero.querySelector('p').textContent = account.username ? '@' + account.username : tr('Elige tu nombre de usuario en Cuenta');
+        }
+      }
+    }
     updateHeader();
   }
   async function entered(data) {
@@ -509,7 +534,7 @@ if (client) {
       return canvas.toDataURL('image/jpeg', .88).split(',')[1];
     } finally { URL.revokeObjectURL(source); }
   }
-  function showAccount(parent, stats) {
+  function profileEditor(stats) {
     const profile = element('div', undefined, 'profile-identity');
     profile.append(mobile.avatar(account));
     const photoTools = element('div', undefined, 'hab-actions');
@@ -519,7 +544,12 @@ if (client) {
     upload.hidden = true;
     photoTools.append(button(tr('Subir foto'), () => upload.click()), upload);
     if (account.photo) {
-      photoTools.append(button(tr('Quitar foto'), async () => {
+      photoTools.append(button(tr('Eliminar foto'), async () => {
+        if (!await mobile.ask({
+          title: tr('¿Eliminar tu foto?'),
+          message: tr('Si la eliminas, tendrás que volver a subirla.'),
+          accept: tr('Eliminar foto'), cancel: tr('Cancelar'), danger: true
+        })) return;
         remember(await client.api('/profile/photo', 'DELETE'));
         await render('profile', 'account');
       }));
@@ -533,11 +563,27 @@ if (client) {
     });
     profile.append(photoTools);
     const style = wardrobe(account, stats, profile, mobile, element);
-    parent.append(profile, form(tr('Guardar perfil'), [nameField(account.name), handleField(account.username || ''), style], async data => {
+    const editor = form(tr('Guardar perfil'), [nameField(account.name), handleField(account.username || ''), style], async data => {
       remember(await client.api('/profile', 'POST', data));
       await render('profile', 'account');
       status(tr('Perfil actualizado.'));
-    }));
+    });
+    const markEdited = () => { editor.dataset.edited = 'true'; };
+    editor.addEventListener('input', markEdited);
+    style.addEventListener('click', event => { if (event.target.closest('button')) markEdited(); });
+    return [profile, editor];
+  }
+  function showAccount(parent, stats) {
+    let fields = profileEditor(stats);
+    parent.append(...fields);
+    // Refresh only the appearance controls, leaving credentials and other forms intact.
+    accountEditors.set(parent, () => {
+      const [, editor] = fields;
+      if (editor.dataset.edited || editor.contains(document.activeElement) || editor.querySelector(':disabled')) return;
+      const next = profileEditor(stats);
+      fields.forEach((element, index) => element.replaceWith(next[index]));
+      fields = next;
+    });
     const access = element('section', undefined, 'profile-account-section');
     access.append(element('h3', tr('Métodos de acceso')));
     parent.append(access);
@@ -1351,9 +1397,13 @@ if (client) {
     openPanel();
     void run(() => render('profile', account ? 'friends' : 'activity'));
   }
-  window.addEventListener('storage', () => {
+  window.addEventListener('storage', event => {
     const saved = client.get('profile');
-    if (saved?.token === account?.token) return showRecovery();
+    if (saved?.token === account?.token) {
+      if (saved && event.key?.endsWith(':profile')) remember(saved, false);
+      else showRecovery();
+      return;
+    }
     account = saved;
     inbox = [];
     accountRooms = [];

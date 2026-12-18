@@ -30,7 +30,6 @@ function send(event, data = {}, done) {
   socket.timeout(6000).emit(event, { ...data, rev: state?.rev, match: state?.match, round: state?.round }, (error, reply) => {
     if (exclusive) pending = false;
     if (error || !reply?.ok) {
-      if (event === 'create' && data.solo) reset();
       return toast(reply?.error || tr('No se pudo completar la acción.'));
     }
     done?.(reply);
@@ -59,7 +58,10 @@ function sizes() {
 
 function playSolo(options) {
   const name = $('create').elements.name.value.trim() || tr('Jugador');
-  const begin = () => send('create', { name, size, ...options }, enter);
+  const begin = () => mobile.enterRoom(socket, 'create', { name, size, ...options }, enter, message => {
+    reset();
+    toast(message);
+  });
   if (!session) return begin();
   send('leave', {}, () => {
     pending = false;
@@ -100,7 +102,7 @@ function reset() {
 invitation(new URL(location.href).searchParams.get('room')?.toUpperCase());
 for (const event of ['create', 'join']) $(event).onsubmit = submission => {
   submission.preventDefault();
-  send(event, Object.fromEntries(new FormData(submission.target)), enter);
+  mobile.enterRoom(socket, event, Object.fromEntries(new FormData(submission.target)), enter, toast);
 };
 $('share').onclick = () => mobile.shareRoom(state?.code);
 $('leave').onclick = async () => {
@@ -114,7 +116,7 @@ mobile.bindResume(socket, 'resume', enter, reset, toast);
 socket.on('closed', reason => { reset(); toast(reason); });
 socket.on('disconnect', reason => {
   pending = false;
-  if (reason !== 'io client disconnect') toast(tr('Conexión perdida. Reconectando…'));
+  if (state && reason !== 'io client disconnect') toast(tr('Conexión perdida. Reconectando…'));
 });
 
 function roster(s) {

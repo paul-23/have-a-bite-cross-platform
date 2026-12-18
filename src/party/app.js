@@ -118,7 +118,7 @@ function reset() {
 useInvitation(new URL(location.href).searchParams.get('room')?.toUpperCase());
 for (const event of ['create', 'join']) $(event).onsubmit = e => {
   e.preventDefault();
-  send(event, Object.fromEntries(new FormData(e.target)), enter);
+  mobile.enterRoom(socket, event, Object.fromEntries(new FormData(e.target)), enter, toast);
 };
 $('share').onclick = () => mobile.shareRoom(state?.code);
 $('leave').onclick = async () => {
@@ -129,7 +129,7 @@ mobile.bindResume(socket, 'resume', enter, reset, toast);
 socket.on('closed', reason => { reset(); toast(reason); });
 socket.on('disconnect', reason => {
   pending = false;
-  if (reason !== 'io client disconnect') toast(tr('Conexión perdida. Reconectando…'));
+  if (state && reason !== 'io client disconnect') toast(tr('Conexión perdida. Reconectando…'));
 });
 
 function renderRoster(s) {

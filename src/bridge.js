@@ -1,3 +1,4 @@
+import { createRoomEntry } from './room-entry.js';
 import { installAppIcons } from './app-icons.js';
 import { watchWebVersion } from './web-navigation.js';
 import { sameService, canonicalOrigin } from './origins.js';
@@ -65,7 +66,7 @@ const syncStatusBar=screenName=>{
  try{void SystemBars.setStyle({bar:SystemBarType.StatusBar,style}).catch(()=>{if(statusStyle===style)statusStyle=null;});}catch{statusStyle=null;}
 };
 if(android&&!host){window.addEventListener('resize',()=>syncStatusBar(statusScreen),{passive:true});window.addEventListener('orientationchange',()=>syncStatusBar(statusScreen),{passive:true});}
-let gameSocket, gameInbox, inboxSocket;
+let gameSocket, gameInbox, inboxSocket, roomEntry, probe;
 const foreground = () => nativeActive && !document.hidden;
 function reportVisibility() {
  if (!inboxSocket) return;
@@ -264,13 +265,40 @@ function ask({title,message,accept=tr('Salir del juego'),cancel=tr('Seguir jugan
 }
 const confirmExit=(toLobby=true)=>ask({title:toLobby?tr('¿Salir del juego?'):tr('¿Salir de la sala?'),message:toLobby?tr('Abandonarás la sala actual y volverás a Have a Bite. Si la partida está en curso, podrías perder tu progreso.'):tr('Abandonarás la sala actual. Podrás crear otra o unirte a una nueva.'),accept:toLobby?tr('Salir del juego'):tr('Salir de la sala'),cancel:tr('Seguir jugando'),danger:true});
 function setStatus(status){const el=document.querySelector('[data-hab-connection]');if(!el)return;el.dataset.status=status;el.textContent=connectionLabel(status);}
+function enterRoom(socket, event, data, enter, problem) {
+ if (storedRoom || resumeProfile) return problem(tr('Intentando recuperar la partida…'));
+ if (!roomEntry) {
+  let button;
+  roomEntry = createRoomEntry(socket, {
+   available: () => !leaving && !navigating && !!validBase() && (!isAdultGame(game) || adultConfirmed()),
+   offline: () => !navigator.onLine,
+   checking: () => !!probe,
+   timeout: () => tr(navigator.onLine ? 'Sin respuesta del servidor.' : 'Sin conexión.'),
+   busy(action) {
+    if (button) {
+     button.disabled = false;
+     button.removeAttribute('aria-busy');
+     button = null;
+    }
+    if (!action) return;
+    const id = action.startsWith('create') ? 'create' : 'join';
+    button = document.querySelector('form#' + id + ' button:not([type=button]), #' + id + '-form button:not([type=button])');
+    if (button?.disabled) button = null;
+    if (button) {
+     button.disabled = true;
+     button.setAttribute('aria-busy','true');
+    }
+   }
+  });
+  window.addEventListener('pagehide', roomEntry.cancel);
+ }
+ roomEntry.submit(event, data, enter, problem);
+}
+
 function monitor(socket,valid=true){
  let connectedOnce=false;
  const update=state=>{if(!leaving&&!navigating)setStatus(!valid?'offline':!navigator.onLine?'offline':state);};
  update('connecting');
- // Si el servidor tarda en responder, probablemente se está despertando (plan gratuito de Render).
- const waking=setTimeout(()=>{if(!connectedOnce&&!socket.connected&&navigator.onLine)update('waking');},6000);
- socket.on('connect',()=>clearTimeout(waking));
  socket.on('connect',()=>{connectedOnce=true;update('online');});
  socket.on('disconnect',reason=>{if(reason!=='io client disconnect')update('reconnecting');});
  socket.on('connect_error',()=>update(connectedOnce?'reconnecting':'offline'));
@@ -282,13 +310,13 @@ function monitor(socket,valid=true){
 // El SO puede congelar el WebView sin cerrar TCP. Verificamos el transporte
 // al volver, incluso cuando Socket.IO todavía lo considera conectado.
 function watchConnection(socket,valid){
- let probe, retry, failures=0, pageHidden=false;
+ let retry, failures=0, pageHidden=false;
  const active=()=>valid&&!pageHidden&&!navigating&&!leaving&&navigator.onLine&&
   (!isAdultGame(game)||adultConfirmed());
  const wake=()=>{
   if(!active()||probe||document.hidden)return;
   clearTimeout(retry);
-  if(!socket.connected){socket.connect();return;}
+  if(!socket.connected){if(!socket.active)socket.connect();return;}
   if(!client)return;
   const check=probe={id:socket.id};
   socket.timeout(4000).emit('hab:probe',storedRoom?.code||null,(error,reply)=>{
@@ -299,7 +327,7 @@ function watchConnection(socket,valid){
     // Los canales del lobby y del juego pueden compartir el mismo transporte.
     // Cerrar solo el namespace reutilizaría la conexión congelada.
     socket.io.engine?.transport.close();
-   }
+   }else roomEntry?.ready();
   });
  };
  socket.on('disconnect',()=>{probe=null;});
@@ -333,6 +361,7 @@ function checkMobileUpdate(force = false) {
 }
 window.io=io;
 window.mobile={
+ enterRoom,
  invitation:code=>client ? new URL('/invite-'+game+'.html?room='+encodeURIComponent(code),inviteOrigin).href
   : window.HAB_NATIVE_INVITES?appInvitationUrl(inviteOrigin,game,code,games):invitationUrl(base,code),
  icons,platform:client,isNative:native,feedback:(type)=>feedback?.play(type),avatar:(profile,mode)=>avatarNode(profile,central,mode),
@@ -457,7 +486,7 @@ window.mobile={
   const link=document.createElement('a');link.href=url;link.download=name;link.hidden=true;document.body.append(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(url),2000);return 'downloaded';
  },
- disposeGame(){leaving=true;gameSocket?.disconnect();gameInbox?.disconnect();},
+ disposeGame(){leaving=true;roomEntry?.cancel();gameSocket?.disconnect();gameInbox?.disconnect();},
  bindGame(socket,back){
   gameSocket=socket;bindRoomCode();
   document.querySelectorAll('[data-portal-back]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();back();}));
@@ -468,6 +497,16 @@ window.mobile={
     if(!input.value)input.value=profile.name.slice(0,input.maxLength>0?input.maxLength:36);
    }
    feedback.bind(game,socket);
+   let players = [];
+   socket.on('state', state => { players = state.players || []; });
+   socket.on('hab:appearance', view => {
+    for (const player of players) {
+     if (player.profile?.id === view.id) player.profile = view;
+    }
+    for (const node of document.querySelectorAll('.hab-avatar[data-profile]')) {
+     if (node.dataset.profile === view.id) node.replaceWith(avatarNode(view,central));
+    }
+   });
    bindRoomTools(socket,profile);
    if(profile)bindGameNotices();
   }
@@ -494,6 +533,7 @@ window.mobile={
    const confirmed=!session||socket.connected&&await new Promise(resolve=>
     socket.timeout(4000).emit(event,{},(err,res)=>resolve(!err&&!!res?.ok)));
    if(!confirmed&&socket.connected&&!await ask({title:tr('Salida sin confirmar'),message:tr('No hemos recibido respuesta del servidor. Puedes esperar o volver al inicio; la sala procesará tu desconexión.'),accept:tr('Volver al inicio'),cancel:tr('Esperar'),danger:true}))return;
+   roomEntry?.cancel();
    if(confirmed)clear();
    socket.disconnect();
    await navigate('../index.html',true);
@@ -666,7 +706,7 @@ function bindGameNotices(){
  const inbox=gameInbox=window.mobile.platformSocket();
  inbox.on('notificationRemoved',window.mobile.dismissInvitationNotice);
  window.addEventListener('pagehide',()=>inbox.disconnect());
- window.addEventListener('pageshow',()=>{if(!inbox.connected)inbox.connect();});
+ window.addEventListener('pageshow',()=>{if(!inbox.connected&&!inbox.active)inbox.connect();});
  inbox.connect();
 }
 
