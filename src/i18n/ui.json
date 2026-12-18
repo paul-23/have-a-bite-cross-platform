@@ -1952,15 +1952,12 @@
   "Los avatares de temporada sustituyen tu foto sin borrarla. Elige uno normal para volver a mostrarla.": ["Els avatars de temporada substitueixen la foto sense esborrar-la. Tria’n un de normal per tornar a mostrar-la.", "Seasonal avatars hide your photo without deleting it. Choose a standard avatar to show it again."],
   "Original": ["Original", "Original"],
   "Navidad": ["Nadal", "Christmas"],
-  "Michi": ["Michi", "Kitty"],
+  "Bite": ["Bite", "Bite"],
   "Cartas": ["Cartes", "Cards"],
   "Verano": ["Estiu", "Summer"],
   "Halloween": ["Halloween", "Halloween"],
-  "No se pudo guardar el icono en este dispositivo.": ["No s’ha pogut desar la icona en aquest dispositiu.", "Couldn’t save the icon on this device."],
+  "No se pudo cambiar el icono. Vuelve a intentarlo.": ["No s’ha pogut canviar la icona. Torna-ho a provar.", "Couldn’t change the icon. Try again."],
+  "Para cambiar también el icono de inicio, instala la nueva versión de la app.": ["Per canviar també la icona d’inici, instal·la la nova versió de l’app.", "Install the latest version of the app to change your home screen icon too."],
   "Icono de la app": ["Icona de l’app", "App icon"],
-  "En automático, el logo cambia con la temporada.": ["En mode automàtic, el logo canvia amb cada temporada.", "Automatic mode changes the logo with the seasons."],
-  "Compartir enlace al icono": ["Comparteix l’enllaç a la icona", "Share icon link"],
-  "Descargar icono": ["Descarrega la icona", "Download icon"],
-  "El icono instalado en el móvil se mantiene.": ["La icona instal·lada al mòbil es manté.", "Your home screen icon stays the same."],
-  "Al instalar la web, el icono depende del dispositivo.": ["Quan instal·les el web, la icona depèn del dispositiu.", "Your device decides which icon to use when you install the site."]
+  "En automático, el logo cambia con la temporada.": ["En mode automàtic, el logo canvia amb cada temporada.", "Automatic mode changes the logo with the seasons."]
 }

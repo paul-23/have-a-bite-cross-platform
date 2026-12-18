@@ -619,18 +619,6 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
   background: var(--account-accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8l3 3 7-7' fill='none' stroke='%2317171f' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/13px no-repeat;
 }
 #platform-dialog .icon-picker p { margin: 0; font-size: .77rem; line-height: 1.5; color: var(--account-quiet); }
-#platform-dialog .icon-picker p :is(a,button) {
-  display: inline;
-  min-height: 0;
-  padding: 4px 0;
-  color: var(--account-accent);
-  font: inherit;
-  font-weight: 650;
-  white-space: nowrap;
-  border: none;
-  background: transparent;
-  text-underline-offset: 3px;
-}
 @media (max-width: 555px) {
   .icon-picker-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .icon-preview { max-width: 55px; }

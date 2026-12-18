@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="cheese" x2=".24" y2="1">
+      <stop stop-color="#fff3a0"/><stop offset="1" stop-color="#ffbf29"/>
+    </linearGradient>
+    <linearGradient id="crust" x2="0" y2="1">
+      <stop stop-color="#ffb135"/><stop offset="1" stop-color="#e26521"/>
+    </linearGradient>
+  </defs>
+  <g transform="rotate(10 64 64)" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M64 13 14 95Q64 120 114 95Z" fill="#db4224" stroke="#db4224" stroke-width="12"/>
+    <path d="M64 12 18 89Q64 110 110 89Z" fill="url(#cheese)" stroke="url(#cheese)" stroke-width="8"/>
+    <path d="M14 89Q65 111 114 89" stroke="#a73b19" stroke-width="20" fill="none"/>
+    <path d="M14 87Q65 109 114 87" stroke="url(#crust)" stroke-width="18" fill="none"/>
+    <path d="M14 83Q33 92 50 92M94 90L109 85" fill="none" stroke="#ffda77" stroke-width="5"/>
+    <path d="M42 86Q48 88 56 88V102Q56 111 50 111T44 104Z" fill="#ffce39"/>
+    <g fill="#e23039">
+      <circle cx="64" cy="39" r="10"/><circle cx="45" cy="72" r="12"/><circle cx="85" cy="76" r="11"/>
+    </g>
+    <path d="M59 38Q60 34 64 34M39 71Q40 66 44 66M80 74Q81 71 85 71" stroke="#ff8771" stroke-width="4" fill="none"/>
+    <path d="M64 73Q55 56 73 54Q76 67 64 73M75 86Q65 89 60 81Q69 75 75 86" fill="#388742"/>
+  </g>
+  <path d="M35 14Q36 27 48 28Q36 29 35 42Q34 29 22 28Q34 27 35 14M107 38Q108 47 116 48Q108 49 107 58Q106 49 98 48Q106 47 107 38" fill="#edff88"/>
+</svg>

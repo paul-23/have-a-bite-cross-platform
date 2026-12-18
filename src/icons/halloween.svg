@@ -1,17 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
   <defs>
-    <linearGradient id="ember" x2="0" y2="1">
-      <stop stop-color="#ffce53"/><stop offset="1" stop-color="#ff641d"/>
+    <linearGradient id="slime" x2=".15" y2="1">
+      <stop stop-color="#f2ffa0"/><stop offset=".52" stop-color="#d8fa65"/><stop offset="1" stop-color="#88dc31"/>
     </linearGradient>
   </defs>
-  <path d="M57 37Q48 6 80 6L84 19Q67 17 71 37" fill="#c2f672" stroke="#c2f672" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M64 30C-11 0-12 135 52 111H76C140 135 139 0 64 30" fill="#f46221"/>
-  <ellipse cx="46" cy="70" rx="34" ry="45" fill="url(#ember)"/>
-  <ellipse cx="82" cy="70" rx="34" ry="45" fill="url(#ember)"/>
-  <ellipse cx="64" cy="71" rx="24" ry="48" fill="#ff9734"/>
-  <g fill="#331436" stroke="#331436" stroke-width="5" stroke-linejoin="round">
-    <path d="M39 47 26 68H52ZM89 47 76 68H102Z"/>
-    <path d="M28 80Q36 85 47 85V91H58V86H75V92H86V84L100 80Q69 127 28 80Z"/>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M64 20 117 110H11Z" fill="#408f37" stroke="#408f37" stroke-width="13"/>
+    <path d="M64 15 117 105H11Z" fill="url(#slime)" stroke="url(#slime)" stroke-width="13"/>
+    <path d="M62 15 34 63" stroke="#faffde" stroke-width="5"/>
+    <path d="M46 51 39 69 57 65ZM82 51 89 69 71 65Z" fill="#301234" stroke="#301234" stroke-width="5"/>
+    <path d="M30 78 46 83 46 89 56 90 57 84 70 84 71 90 81 89 82 83 98 78Q67 123 30 78Z" fill="#301234" stroke="#301234" stroke-width="4"/>
+    <path d="M43 66 46 59 51 64ZM85 66 82 59 77 64Z" fill="#ff962c"/>
+    <path d="M94 16Q95 27 105 28Q95 29 94 40Q93 29 83 28Q93 27 94 16M26 35Q27 43 34 44Q27 45 26 53Q25 45 18 44Q25 43 26 35" fill="#ffb648"/>
   </g>
-  <path d="M28 45Q34 34 44 34" stroke="#ffe59a" stroke-width="5" stroke-linecap="round" fill="none"/>
 </svg>

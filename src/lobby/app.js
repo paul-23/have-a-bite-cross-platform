@@ -238,6 +238,7 @@ if (client) {
     }
   }
   function updateHeader() {
+    mobile.icons?.refresh();
     refreshSeason?.();
     $('open-profile').replaceChildren(mobile.avatar(account));
     $('open-profile').title = account?.name || tr('Perfil');
@@ -758,28 +759,29 @@ if (client) {
     for (const tile of picker.querySelectorAll('[data-icon]')) {
       tile.setAttribute('aria-pressed', String(tile.dataset.icon === id));
     }
-    const download = picker.querySelector('a');
-    if (download) {
-      download.href = mobile.icons.paths(id).large;
-      download.download = 'have-a-bite-' + id + '.png';
-    }
   }
   document.addEventListener('hab-icon-change', syncIconPicker);
 
   function showIconPicker(parent) {
     const { icons } = mobile;
-    if (!icons) return;
+    if (!icons || !account?.id || !account.token) return;
     const picker = element('section', undefined, 'icon-picker');
     const header = element('div', undefined, 'icon-picker-head');
     const label = element('label', tr('Automático'), 'preference-row');
     const toggle = element('input');
     toggle.type = 'checkbox';
     toggle.setAttribute('role', 'switch');
-    function select(value) {
-      try { icons.select(value); }
-      catch {
+    async function select(value) {
+      status();
+      try {
+        const selected = await icons.select(value);
+        if (selected && mobile.isNative && !icons.hasLauncher) {
+          status(tr('Para cambiar también el icono de inicio, instala la nueva versión de la app.'));
+        }
+      } catch {
+        status(tr('No se pudo cambiar el icono. Vuelve a intentarlo.'));
+      } finally {
         syncIconPicker();
-        status(tr('No se pudo guardar el icono en este dispositivo.'));
       }
     }
     toggle.onchange = () => select(toggle.checked ? 'auto' : icons.current.id);
@@ -802,13 +804,6 @@ if (client) {
       grid.append(tile);
     }
     const note = element('p', tr('En automático, el logo cambia con la temporada.'));
-    const action = mobile.isNative
-      ? button(tr('Compartir enlace al icono'), () => mobile.shareLink(
-        new URL(icons.paths(icons.current.id).large, client.endpoint).href, 'Have a Bite'))
-      : element('a', tr('Descargar icono'));
-    note.append(' ', mobile.isNative
-      ? tr('El icono instalado en el móvil se mantiene.')
-      : tr('Al instalar la web, el icono depende del dispositivo.'), ' ', action);
     picker.append(header, grid, note);
     parent.append(picker);
     syncIconPicker();

@@ -1,3 +1,4 @@
+import { buildLauncherIcons } from './app-icons.mjs';
 import { buildOrigin, previousOrigins, siteOrigin } from '../src/origins.js';
 import { linkPaths } from './link-paths.mjs';
 import { nativeUpdateConfig } from './mobile-update.mjs';
@@ -28,6 +29,7 @@ const icon=await sharp({create:{width:1024,height:1024,channels:3,background:bg}
  .flatten({background:bg}).png().toBuffer();
 const splash=await sharp({create:{width:2732,height:2732,channels:3,background:bg}}).png().toBuffer();
 const launchMark=logo;
+await buildLauncherIcons(platform, put);
 if(platform==='android'){
  const dir='android/app/src/main/';
  const manifest=dir+'AndroidManifest.xml';
