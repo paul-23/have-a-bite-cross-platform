@@ -498,3 +498,35 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 @media(max-width:385px){.wardrobe fieldset:last-child .style-swatches {grid-template-columns:repeat(4,1fr)}}
 .wardrobe + button {grid-column:1/-1}
 @media(max-width:390px){.medal-row .hab-medal {width:21px;height:23px}}
+.recovery-grid > details {grid-column:1/-1}
+.recovery-grid > details > summary {cursor:pointer;color:var(--muted);font-size:.9rem;padding-block:10px}
+#platform-dialog button.festival-set {
+  display:flex;align-items:center;text-align:left;gap:15px;padding:14px 18px;
+  min-height:72px;width:100%;border-radius:16px;border:1px solid #fff3;
+}
+.festival-set small {color:#dcfff8;margin-top:3px}
+:is(.profile-identity,.festival-set):is([data-scenery=winter],[data-scenery=halloween],[data-scenery=summer]){
+  position:relative;isolation:isolate;overflow:hidden;text-shadow:0 1px 5px #12233d;
+}
+[data-scenery]::before {position:absolute;inset:0;pointer-events:none;z-index:-1}
+[data-scenery=winter]::before {
+  content:"";
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 86'%3E%3Cpath fill='%2313334a' d='M0 75 28 54 46 63 94 24 144 66 180 47 240 68V86H0Z'/%3E%3Cpath fill='%2313333e' d='M150 80l15-27h-7l14-29 14 29h-7l15 27Z M180 82l20-36h-9l18-39 18 39h-9l20 36Z'/%3E%3Cpath fill='%23cffff9' d='M0 73Q80 97 164 72T240 75V86H0Z M162 45l10-21 10 21-10-5ZM196 35l13-28 13 28-13-6Z'/%3E%3C/svg%3E") right bottom / auto 91% no-repeat;
+  opacity:.65;
+}
+[data-scenery=winter]::after {
+  content:"";position:absolute;inset:-72px 0 0;z-index:-1;pointer-events:none;
+  background:radial-gradient(circle,#fff 1px,transparent 1.8px) 2px 6px/57px 36px,
+    radial-gradient(circle,#fffa 1.2px,transparent 2px) 15px 25px/103px 72px;
+}
+[data-scenery=halloween]::before {
+  content:"";background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 86'%3E%3Ccircle cx='118' cy='38' r='28' fill='%23ffc879'/%3E%3Cpath fill='%2323193c' d='M90 31q9-2 16 3l3-3 2 3q7-5 16-3-10 2-10 9-6-3-9 4-2-7-8-4 0-7-10-9M0 86Q90 50 150 72v14Z'/%3E%3C/svg%3E") right/auto 100% no-repeat;opacity:.5
+}
+[data-scenery=summer]::before {
+  content:"";background:radial-gradient(circle at 85% 50%,#ffbf68 0 26px,transparent 27px),
+    radial-gradient(ellipse 75% 30% at 70% 105%,#71efe9 99%,transparent),linear-gradient(transparent,#f8827066);opacity:.7
+}
+@media(prefers-reduced-motion:no-preference){
+  [data-scenery=winter]::after {animation:festival-snow 8s linear infinite}
+  @keyframes festival-snow {to{transform:translateY(72px)}}
+}

@@ -28,3 +28,19 @@ export function milestones(stats = []) {
     ['flag','Solo una más','Termina cien partidas',completed,100,'nova']
   ].map(([id,title,goal,value,target,frame]) => ({id,title,goal,value,target,frame,earned:value >= target}));
 }
+
+// Mismo calendario en todos los dispositivos. Enero continúa la edición de diciembre.
+export function festivalAt(date = new Date()) {
+  const day = (date.getUTCMonth() + 1) * 100 + date.getUTCDate();
+  const id = day >= 1201 || day <= 106 ? 'snow'
+    : day >= 1020 && day <= 1102 ? 'spooky' : day >= 621 && day <= 922 ? 'sun' : null;
+  return id ? { id, year: date.getUTCFullYear() - Number(day <= 106) } : null;
+}
+
+export const festivalGoal = 3;
+export const gifts = {
+  snow: { name: 'Noche de regalos', avatar: '⛄', style: 'winter', colors: ['#24457b','#156b66'] },
+  spooky: { name: 'Noche de sustos', avatar: '🎃', style: 'halloween', colors: ['#362257','#783755'] },
+  sun: { name: 'Bajo el sol', avatar: '🌞', style: 'summer', colors: ['#0c5974','#3d4288'] }
+};
+for (const gift of Object.values(gifts)) backgrounds[gift.style] = [gift.name, ...gift.colors];

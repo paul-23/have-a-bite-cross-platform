@@ -45,7 +45,11 @@ export async function createPlatform({
 } = {}) {
   const app = express();
   const server = createServer(app);
-  const io = new Server(server, { maxHttpBufferSize: 32_768 });
+  const nativeOrigins = new Set(['capacitor://localhost', 'https://localhost', 'http://localhost']);
+  const io = new Server(server, {
+    maxHttpBufferSize: 32_768, pingTimeout: 40_000,
+    cors: { origin: [...nativeOrigins] }
+  });
   const store = await openStore(filename, { databaseUrl, databaseToken });
   let rooms, push, google, apple;
   app.disable('x-powered-by');
@@ -112,6 +116,7 @@ export async function createPlatform({
     google = createGoogleAuth(store, googleOptions);
     apple = createAppleAuth(store, appleOptions);
     rooms = await mountRooms(io, store, notify, { retentionMs, seatGraceMs, tournamentsEnabled, onStorageFailure, allowConnection, isVisible,
+      onResults: id => platform.to(id).emit('resultsChanged'),
       removeNotice: ({ id, profile }) => platform.to(profile).emit('notificationRemoved', id),
       onReport: report => submitReport(report)
     });
@@ -133,7 +138,6 @@ export async function createPlatform({
   }
   const asynchronous = action => (req, res, next) => void action(req, res, next).catch(next);
   const api = express.Router();
-  const nativeOrigins = new Set(['capacitor://localhost', 'https://localhost', 'http://localhost']);
   const limits = new Map(), accountRequests = new Map(), pushTests = new Map();
   const cleanup = setInterval(() => {
     const now = Date.now();
@@ -305,15 +309,9 @@ export async function createPlatform({
   }));
   api.get('/profile', asynchronous(async (req, res) => {
     const { id } = req.profile;
-    const [profile, email, stats, active, googleLinked, adultConfirmed, appleLinked] = await Promise.all([
-      store.profile(id), store.profileEmail(id), store.stats(id), rooms.activeRooms(id), store.profileGoogle(id), store.adultConfirmed(id),
-      store.profileApple(id)
-    ]);
+    const [profile, active] = await Promise.all([store.accountOverview(id), rooms.activeRooms(id)]);
     res.json({
-      ...profile, email, google: !!googleLinked, googleEmail: googleLinked?.email ?? null,
-      stats: stats.map(item => catalogItem(req, item)), rooms: active.map(item => catalogItem(req, item)),
-      apple: !!appleLinked, appleEmail: appleLinked?.email ?? null,
-      adultConfirmed
+      ...profile, stats: profile.stats.map(item => catalogItem(req, item)), rooms: active.map(item => catalogItem(req, item))
     });
   }));
   // Confirmación de mayoría de edad para los juegos +18 (AUDITORIA.md L-41).

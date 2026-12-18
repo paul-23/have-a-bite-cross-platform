@@ -1,4 +1,5 @@
-import { milestones } from './rewards.js';
+import { avatarNode } from './profile-avatar.js';
+import { milestones, gifts } from './rewards.js';
 import { tr } from './mobile-utils.js';
 
 const marks = {
@@ -35,7 +36,10 @@ export function celebrate(client, profile, afterMatch = false) {
   const key = 'medals:' + profile.id;
   const seen = client.get(key, afterMatch ? [] : null);
   const earned = milestones(profile.stats).filter(item => item.earned);
-  const fresh = seen ? earned.filter(m => !seen.includes(m.id)) : [];
+  for (const id of profile.festival?.unlocked || []) {
+    if (Object.hasOwn(gifts,id)) earned.unshift({id:'festival-'+id, title:gifts[id].name, gift:gifts[id]});
+  }
+  const fresh = seen ? earned.filter(m => !seen.includes(m.id) && (!m.gift || client.get('events', true))) : [];
   client.set(key, [...new Set([...(seen || []), ...earned.map(m => m.id)])]);
   if (!fresh.length) return;
   const note = document.createElement('div');
@@ -45,7 +49,14 @@ export function celebrate(client, profile, afterMatch = false) {
   const heading = document.createElement('strong');
   heading.textContent = tr('Logro desbloqueado') + (fresh.length > 1 ? '  +' + (fresh.length - 1) : '');
   message.append(heading, document.createTextNode(fresh.map(m => tr(m.title)).join(' · ')));
-  note.append(badge(fresh[0]), message);
+  const gift = fresh[0].gift;
+  if (gift) {
+    heading.textContent = tr('¡Reto de temporada completado!');
+    message.append(document.createElement('br'), document.createTextNode(tr('Tus premios están en Perfil → Cuenta.')));
+    note.append(avatarNode({ avatar:gift.avatar, frame:gift.style, backdrop:gift.style }), message);
+  } else {
+    note.append(badge(fresh[0]), message);
+  }
   (document.querySelector('dialog[open]') || document.body).append(note);
   setTimeout(() => note.remove(), 4800);
 }

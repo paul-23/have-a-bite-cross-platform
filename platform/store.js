@@ -1,4 +1,4 @@
-import { backgrounds, milestones } from '../src/rewards.js';
+import { backgrounds, milestones, festivalAt, festivalGoal, gifts } from '../src/rewards.js';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -73,6 +73,11 @@ const schema = `
     CREATE TABLE IF NOT EXISTS results (
       match TEXT REFERENCES matches(id), profile TEXT REFERENCES profiles(id), won INTEGER NOT NULL, eligible INTEGER NOT NULL,
       PRIMARY KEY (match, profile)
+    );
+    CREATE TABLE IF NOT EXISTS festival_games (
+      profile TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+      event TEXT NOT NULL, edition INTEGER NOT NULL, game TEXT NOT NULL,
+      PRIMARY KEY (profile, event, edition, game)
     );
     CREATE TABLE IF NOT EXISTS closed_results (
       match TEXT, profile TEXT, PRIMARY KEY (match, profile),
@@ -215,11 +220,21 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
     throw error;
   }
 
-  const stats = id => all(`SELECT game, count(*) AS played, sum(won = 1) AS wins,
+  const statsQuery = `SELECT game, count(*) AS played, sum(won = 1) AS wins,
       sum(c.profile IS NULL AND won = 0) AS losses, count(c.profile) AS closed FROM results r
       JOIN matches ON matches.id = r.match
       LEFT JOIN closed_results c ON c.match = r.match AND c.profile = r.profile
-      WHERE r.profile = ? GROUP BY game`, id);
+      WHERE r.profile = ? GROUP BY game`;
+  const stats = id => all(statsQuery, id);
+  const eventQuery = `SELECT event, edition, count(*) AS total FROM festival_games
+    WHERE profile = ? GROUP BY event, edition`;
+  const festival = async id => summarizeEvents(await all(eventQuery, id));
+  function summarizeEvents(rows) {
+    const current = festivalAt();
+    const total = rows.find(row => row.event === current?.id && row.edition === current.year)?.total || 0;
+    const unlocked = [...new Set(rows.filter(row => row.total >= festivalGoal).map(row => row.event))];
+    return { current, total: Math.min(total, festivalGoal), unlocked };
+  }
   const profileSelect = `SELECT p.id, p.name, p.avatar, p.frame, p.backdrop, f.version AS photo, h.username FROM profiles p
     LEFT JOIN profile_photos f ON f.profile = p.id LEFT JOIN profile_handles h ON h.profile = p.id`;
   const profileWhere = profileSelect + ' WHERE p.id = ?';
@@ -355,6 +370,7 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
       if (finish) {
         statements.push(sql(`INSERT OR IGNORE INTO matches VALUES (?, ?,
           (SELECT code FROM tournaments WHERE code = ? AND ended = 0))`, finish.id, game, finish.tournament ?? null));
+        const event = festivalAt();
         for (const [profile, won] of finish.results) {
           if (won === null) {
             statements.push(sql(`INSERT OR IGNORE INTO closed_results (match, profile)
@@ -365,6 +381,10 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
           statements.push(sql('INSERT OR IGNORE INTO results VALUES (?, ?, ?, ?)',
             finish.id, profile, won === 'played' ? -1 : Number(won),
             Number(won !== 'played' && (finish.eligible?.includes(profile) ?? false))));
+          // changes() corresponde al INSERT de results inmediatamente anterior.
+          // Repetir un cierre o reintentar un resultado de otra edición no da progreso.
+          if (event && won !== null) statements.push(sql(`INSERT OR IGNORE INTO festival_games
+            SELECT ?, ?, ?, ? WHERE changes() = 1`, profile, event.id, event.year, game));
         }
       }
 
@@ -404,13 +424,19 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
     },
     async saveProfile(id, { name, avatar = 'initials', username, frame, backdrop }, credentials, google, linked = () => []) {
       name = typeof name === 'string' ? name.trim() : '';
-      if (!name || name.length > 36 || !avatars.includes(avatar)) throw Error('Escribe un nombre de hasta 36 caracteres.');
+      const special = Object.entries(gifts).filter(([, gift]) =>
+        gift.avatar === avatar || gift.style === backdrop || gift.style === frame);
+      if (special.length) {
+        const earned = id ? (await festival(id)).unlocked : [];
+        if (special.some(([key]) => !earned.includes(key))) throw Error('Completa el reto de temporada para desbloquearlo.');
+      }
+      if (!name || name.length > 36 || (!avatars.includes(avatar) && !special.some(([, gift]) => gift.avatar === avatar))) throw Error('Escribe un nombre de hasta 36 caracteres.');
       requireCleanName(name);
       if (username !== undefined) username = requireCleanName(usernameOf(username), 'Ese nombre de usuario no está permitido. Elige otro.');
       if (backdrop !== undefined && (typeof backdrop !== 'string' || !Object.hasOwn(backgrounds, backdrop))) {
         throw Error('Fondo no válido.');
       }
-      if (frame !== undefined && frame !== 'none') {
+      if (frame !== undefined && frame !== 'none' && !special.some(([, gift]) => gift.style === frame)) {
         const unlocked = id && milestones(await stats(id)).some(m => m.frame === frame && m.earned);
         if (!unlocked || typeof frame !== 'string') throw Error('Ese marco aún está bloqueado.');
       }
@@ -568,7 +594,21 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
       if (!created.rowsAffected) throw Error('El código de vinculación ha caducado o ya se ha usado.');
       return { ...profile.rows[0], token };
     },
-    stats,
+    stats, festival,
+    async accountOverview(id) {
+      // Una sola lectura consistente en Turso, también al reanudar en otro móvil.
+      const [profile, login, scores, events] = await databaseRequest(() => client.batch([
+        sql(profileWhere, id),
+        sql(`SELECT c.email, p.adult_confirmed, g.email AS googleEmail, g.profile IS NOT NULL AS google,
+          a.email AS appleEmail, a.profile IS NOT NULL AS apple FROM profiles p
+          LEFT JOIN profile_credentials c ON c.profile = p.id LEFT JOIN google_accounts g ON g.profile = p.id
+          LEFT JOIN apple_accounts a ON a.profile = p.id WHERE p.id = ?`, id),
+        sql(statsQuery, id), sql(eventQuery, id)
+      ], 'read'));
+      const { email, google, googleEmail, apple, appleEmail, adult_confirmed } = login.rows[0];
+      return { ...profile.rows[0], email, google: !!google, googleEmail, apple: !!apple, appleEmail,
+        adultConfirmed: !!adult_confirmed, stats: scores.rows, festival: summarizeEvents(events.rows) };
+    },
     friends: id => all(profileSelect + ` JOIN friends friends ON friends.friend = p.id
       WHERE friends.profile = ? ORDER BY p.name COLLATE NOCASE`, id),
     findFriend,
@@ -754,6 +794,7 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
           AND NOT EXISTS (SELECT 1 FROM results r WHERE r.match = matches.id AND r.profile <> ?1)`, id),
         sql('DELETE FROM closed_results WHERE profile = ?', id),
         sql('DELETE FROM michi_scores WHERE profile = ?', id),
+        sql('DELETE FROM festival_games WHERE profile = ?', id),
         sql('DELETE FROM results WHERE profile = ?', id),
         sql('DELETE FROM profile_photos WHERE profile = ?', id),
         sql('DELETE FROM profile_links WHERE profile = ?', id),
@@ -859,11 +900,12 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
         get('SELECT version FROM profile_photos WHERE profile = ?', id),
         get('SELECT count(*) AS count FROM profile_devices WHERE profile = ?', id)
       ]);
-      const [blocked, reportsSent, apple, michiScores] = await Promise.all([
+      const [blocked, reportsSent, apple, michiScores, festivals] = await Promise.all([
         all(profileSelect + ' JOIN blocks b ON b.blocked = p.id WHERE b.profile = ?', id),
         all('SELECT id, kind, reason, details, created, status FROM reports WHERE reporter = ?', id),
         get('SELECT email FROM apple_accounts WHERE profile = ?', id),
-        all('SELECT level, day, attempts, points, misses FROM michi_scores WHERE profile = ? ORDER BY day, level', id)
+        all('SELECT level, day, attempts, points, misses FROM michi_scores WHERE profile = ? ORDER BY day, level', id),
+        all('SELECT event, edition, game FROM festival_games WHERE profile = ? ORDER BY edition, event, game', id)
       ]);
       if (!profile) throw Error('La cuenta ya no existe.');
       return {
@@ -875,7 +917,7 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
         apple: apple ? { linked: true, email: apple.email ?? null } : { linked: false },
         photo: photo ? { version: photo.version, note: 'Se descarga desde /api/photo/' + id + '/' + photo.version } : null,
         signedInDevices: devices?.count ?? 0,
-        friends, friendRequests: { sent, received }, matches: stats, notifications: notices,
+        festivals, friends, friendRequests: { sent, received }, matches: stats, notifications: notices,
         pushSubscriptions: subscriptions.map(({ kind, data }) => {
           const { language } = JSON.parse(data || '{}');
           return { kind, language: language ?? null };

@@ -1,9 +1,10 @@
 import { tr } from '../mobile-utils.js';
-import { backgrounds, milestones } from '../rewards.js';
+import { backgrounds, milestones, gifts } from '../rewards.js';
 import { badge } from '../medals.js';
 
 export function paintBanner(hero, backdrop) {
-  if (!backdrop || backdrop === 'classic') return hero.style.removeProperty('background');
+  hero.dataset.scenery = backdrop || 'classic';
+  if (!Object.hasOwn(backgrounds, backdrop) || backdrop === 'classic') return hero.style.removeProperty('background');
   const [, from, to] = backgrounds[backdrop];
   hero.style.background = `radial-gradient(circle at 8% 0%, #ffffff21, transparent 55%),linear-gradient(120deg,${from},${to})`;
 }
@@ -36,6 +37,8 @@ export function collection(stats, element) {
 
 export function wardrobe(account, stats, hero, mobile, element) {
   const box = element('div', undefined, 'wardrobe');
+  const earned = (account.festival?.unlocked || []).filter(key => Object.hasOwn(gifts,key)).map(key => gifts[key]);
+  const selectors = new Map();
   const picked = { avatar:account.avatar, frame:account.frame || 'none', backdrop:account.backdrop || 'classic' };
   const display = () => {
     paintBanner(hero, picked.backdrop);
@@ -51,6 +54,8 @@ export function wardrobe(account, stats, hero, mobile, element) {
     field.type = 'hidden';
     field.name = key;
     field.value = picked[key];
+    const choices = new Map();
+    selectors.set(key, value => choices.get(value)?.());
     for (const [value,name,preview,locked] of options) {
       const button = element('button');
       button.type = 'button';
@@ -60,23 +65,45 @@ export function wardrobe(account, stats, hero, mobile, element) {
       button.dataset.locked = String(!!locked);
       button.setAttribute('aria-pressed', String(value === picked[key]));
       button.append(preview);
-      button.onclick = () => {
+      const select = () => {
         tip.textContent = name;
         if (locked) return;
         for (const item of swatches.children) item.setAttribute('aria-pressed', String(item === button));
         picked[key] = field.value = value;
-        display();
       };
+      choices.set(value,select);
+      button.onclick = () => { select(); display(); };
       swatches.append(button);
     }
     line.append(field, swatches, tip);
     box.append(line);
   }
   const avatars = { initials: tr('Iniciales'), person:tr('Silueta'), '🐱':tr('Gato'), '🤖':tr('Robot'), '👾':tr('Fantasma') };
+  for (const gift of earned) {
+    avatars[gift.avatar] = tr(gift.name);
+    const set = element('button', undefined, 'festival-set');
+    set.type = 'button';
+    paintBanner(set, gift.style);
+    const description = element('span');
+    description.append(element('strong',tr(gift.name)),element('small',tr('Probar conjunto')));
+    set.append(mobile.avatar({ avatar:gift.avatar, frame:gift.style, backdrop:gift.style }), description);
+    set.onclick = () => {
+      selectors.get('avatar')(gift.avatar);
+      selectors.get('frame')(gift.style);
+      selectors.get('backdrop')(gift.style);
+      display();
+    };
+    box.append(set);
+  }
   if (!Object.hasOwn(avatars, account.avatar)) avatars[account.avatar] = tr('Avatar anterior');
-  group('avatar', account.photo ? tr('Avatar de reserva') : tr('Avatar'), Object.entries(avatars).map(([v,n]) =>
+  group('avatar', account.photo && !earned.length ? tr('Avatar de reserva') : tr('Avatar'), Object.entries(avatars).map(([v,n]) =>
     [v,n,mobile.avatar({...account, photo:null, frame:null},v)]));
-  group('backdrop',tr('Fondo'), Object.entries(backgrounds).map(([v,[label,a,b]]) => {
+  if (account.photo && earned.length) {
+    box.append(element('small', tr('Los avatares de temporada sustituyen tu foto sin borrarla. Elige uno normal para volver a mostrarla.')));
+  }
+  group('backdrop',tr('Fondo'), Object.entries(backgrounds).filter(([v]) =>
+    !Object.values(gifts).some(g => g.style === v) || earned.some(g => g.style === v)
+  ).map(([v,[label,a,b]]) => {
     const swatch = element('span');
     swatch.style.background = `linear-gradient(130deg,${a},${b})`;
     return [v,tr(label),swatch];
@@ -85,6 +112,10 @@ export function wardrobe(account, stats, hero, mobile, element) {
     const sample = element('span', m.earned ? '✓' : '·');
     sample.dataset.rim = m.frame;
     return [m.frame, m.earned ? tr(m.title) : tr('Para desbloquear') + ' · ' + tr(m.goal), sample, !m.earned];
+  }), ...earned.map(gift => {
+    const sample = element('span','✓');
+    sample.dataset.rim = gift.style;
+    return [gift.style, tr(gift.name), sample];
   })]);
   display();
   return box;

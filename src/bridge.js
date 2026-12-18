@@ -75,7 +75,7 @@ window.addEventListener('pagehide', () => {
 });
 const motion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
 const keys={frases:'frases-session',organos:'organos-session',simbolos:'simbolos-session',secuencia:'secuencia-session',stop:'altoSession',spark:'spark-session',clue:'clue-session',orbit:'orbit-session','bite-chaos':'bite-chaos-session',codicia:'codicia-session','bite-party':'bite-party-session','fake-news':'fake-news-session',motitas:'motitas-session','totem-relampago':'totem-relampago-session','espectro-7':'espectro-7-session','michi-club':'michi-club-session',ahorcado:'ahorcado-session','bite-escape':'bite-escape-session'};
-const options={transports:['websocket'],autoConnect:false,reconnection:true,reconnectionDelay:500,reconnectionDelayMax:5000,timeout:15000};
+const options={transports:['websocket','polling'],tryAllTransports:true,autoConnect:false,reconnection:true,reconnectionDelay:500,reconnectionDelayMax:5000,timeout:15000};
 let manager, presence;
 const frameChannels=new Map();
 function warmConnection(){
@@ -107,10 +107,15 @@ const readSession=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{
 const invitedCode=params.get('room')?.toUpperCase();
 let storedRoom=client&&game ? client.session(game,invitedCode) : readSession(keys[game]);
 if(invitedCode&&storedRoom?.code!==invitedCode)storedRoom=null;
-const resumeProfile=!!(client?.get('profile')&&game&&invitedCode&&params.get('resume')==='1');
+let resumeProfile=!!(client?.get('profile')&&game&&invitedCode&&params.get('resume')==='1');
+let transferred;
 function saveRoom(room){
+ resumeProfile=false;
  const oldCode=storedRoom?.code;
  storedRoom=room;
+ const keep=transferred && transferred===oldCode && !room;
+ transferred=null;
+ if(keep)return;
  if(client){if(room||oldCode)client.saveSession(game,room,oldCode);return;}
  if(room)localStorage.setItem(keys[game],JSON.stringify(room));
  else if(oldCode||!invitedCode)localStorage.removeItem(keys[game]);
@@ -259,7 +264,46 @@ function monitor(socket,valid=true){
  socket.on('connect_error',()=>update(connectedOnce?'reconnecting':'offline'));
 
  window.addEventListener('offline',()=>update('offline'));
- window.addEventListener('online',()=>{update(socket.connected?'online':connectedOnce?'reconnecting':'connecting');if(valid&&!socket.connected&&!navigating&&!leaving)socket.connect();});
+ window.addEventListener('online',()=>update(socket.connected?'online':connectedOnce?'reconnecting':'connecting'));
+}
+
+// El SO puede congelar el WebView sin cerrar TCP. Verificamos el transporte
+// al volver, incluso cuando Socket.IO todavía lo considera conectado.
+function watchConnection(socket,valid){
+ let probe, retry, failures=0, pageHidden=false;
+ const active=()=>valid&&!pageHidden&&!navigating&&!leaving&&navigator.onLine&&
+  (!isAdultGame(game)||adultConfirmed());
+ const wake=()=>{
+  if(!active()||probe||document.hidden)return;
+  clearTimeout(retry);
+  if(!socket.connected){socket.connect();return;}
+  if(!client)return;
+  const check=probe={id:socket.id};
+  socket.timeout(4000).emit('hab:probe',storedRoom?.code||null,(error,reply)=>{
+   if(probe!==check)return;
+   probe=null;
+   if(!active()||document.hidden||!socket.connected||socket.id!==check.id)return;
+   if(error||!reply?.ok){
+    // Los canales del lobby y del juego pueden compartir el mismo transporte.
+    // Cerrar solo el namespace reutilizaría la conexión congelada.
+    socket.io.engine?.transport.close();
+   }
+  });
+ };
+ socket.on('disconnect',()=>{probe=null;});
+ socket.on('connect',()=>{clearTimeout(retry);failures=0;});
+ socket.on('connect_error',()=>{
+  // Los rechazos del middleware (p. ej. base de datos ocupada) desactivan
+  // la reconexión automática de Socket.IO.
+  if(socket.active||!active())return;
+  clearTimeout(retry);
+  retry=setTimeout(wake,Math.min(30000,1500*2**Math.min(5,failures++))+Math.random()*500);
+ });
+ window.addEventListener('online',wake);
+ window.addEventListener('hab-resume',wake);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake();});
+ window.addEventListener('pagehide',()=>{pageHidden=true;clearTimeout(retry);socket.disconnect();});
+ window.addEventListener('pageshow',event=>{pageHidden=false;if(event.persisted)wake();});
 }
 function validBase(){if(central)return central+'/'+game;try{const u=new URL(base);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}}
 function idleLobby() {
@@ -295,22 +339,42 @@ window.mobile={
   history.replaceState(null,'',url);
  },
  bindResume(socket,event,enter,expired,problem){
-  let timer;
+  let timer, pending, failures=0;
+  const cancel=()=>{
+   clearTimeout(timer);
+   pending=null;
+  };
   const resume=()=>{
    const saved=window.mobile.savedRoom()||(resumeProfile?{code:invitedCode,byProfile:true}:null);
-   if(!saved||!socket.connected)return;
-   const socketId=socket.id;
-   socket.timeout(7000).emit(event,{code:saved.code,token:saved.token,byProfile:saved.byProfile},(error,result)=>{
-    if(!socket.connected||socket.id!==socketId)return;
-    if(error){
-     problem(tr('Intentando recuperar la partida…'));
-     timer=setTimeout(resume,1500);
-    }else if(result?.ok)enter(result);
-    else {expired();problem(result?.error||tr('Sesión caducada.'));}
+   if(!saved||!socket.connected||pending||navigating)return;
+   clearTimeout(timer);
+   const request=pending={id:socket.id,room:storedRoom};
+   socket.timeout(7000).emit(event,{code:saved.code,token:saved.token,byProfile:saved.byProfile||resumeProfile},(error,result)=>{
+    if(request!==pending)return;
+    pending=null;
+    if(!socket.connected||socket.id!==request.id||request.room!==storedRoom||navigating)return;
+    if(result?.ok){
+     failures=0;
+     resumeProfile=false;
+     enter(result);
+    }else if(result?.requiresProfile){
+     problem(result.error);
+    }else if(result?.expired||(!client&&!error)){
+     resumeProfile=false;
+     expired();
+     problem(result?.error||tr('Sesión caducada.'));
+    }else{
+     problem(result?.error||tr('Intentando recuperar la partida…'));
+     timer=setTimeout(resume,Math.min(12000,1200*2**Math.min(failures++,4)));
+    }
    });
   };
   socket.on('connect',resume);
-  socket.on('disconnect',()=>clearTimeout(timer));
+  socket.on('disconnect',cancel);
+  socket.on('roomClosed',cancel);
+  socket.on('closed',cancel);
+  socket.on('hab:resync',resume);
+  socket.on('hab:handoff',code=>{transferred=code;});
  },
  savedRooms:()=>client?Object.keys(games).flatMap(id=>client.get('rooms:'+id,[]).map(room=>({game:id,code:room.code,activity:room.activity,...(room.solo?{solo:room.solo}:{})}))).sort((a,b)=>b.activity-a.activity):[],
  openRoom(id,code,byProfile=false){
@@ -392,9 +456,7 @@ window.mobile={
    bindRoomTools(socket,profile);
    if(profile)bindGameNotices();
   }
-  window.addEventListener('hab-resume',()=>{if(valid&&!socket.connected&&!navigating&&!leaving)socket.connect();});
-  window.addEventListener('pagehide',()=>socket.disconnect());
-  window.addEventListener('pageshow',event=>{if(event.persisted&&valid&&!socket.connected)socket.connect();});
+  watchConnection(socket,valid);
   if(game==='bite-party'){
    let prompted=false;
    socket.on('state',state=>{
@@ -414,8 +476,12 @@ window.mobile={
   if(leaving||navigating)return;leaving=true;
   try{
    if(session&&!await confirmExit(true)){if(offset)await settle();return;}
-   if(session&&socket.connected){const ok=await new Promise(resolve=>socket.timeout(4000).emit(event,{},(err,res)=>resolve(!err&&!!res?.ok)));if(!ok&&!await ask({title:tr('Salida sin confirmar'),message:tr('No hemos recibido respuesta del servidor. Puedes esperar o volver al inicio; la sala procesará tu desconexión.'),accept:tr('Volver al inicio'),cancel:tr('Esperar'),danger:true}))return;}
-   clear();socket.disconnect();await navigate('../index.html',true);
+   const confirmed=!session||socket.connected&&await new Promise(resolve=>
+    socket.timeout(4000).emit(event,{},(err,res)=>resolve(!err&&!!res?.ok)));
+   if(!confirmed&&socket.connected&&!await ask({title:tr('Salida sin confirmar'),message:tr('No hemos recibido respuesta del servidor. Puedes esperar o volver al inicio; la sala procesará tu desconexión.'),accept:tr('Volver al inicio'),cancel:tr('Esperar'),danger:true}))return;
+   if(confirmed)clear();
+   socket.disconnect();
+   await navigate('../index.html',true);
   }finally{leaving=false;}
  }
 };

@@ -374,3 +374,12 @@ body:has(> .hab-game-frame[src*="/michi-club/"]) .hab-host-edge { width: 5px; }
    20%,85% {opacity:1;transform:translate(-50%,0)}
  }
 }
+
+[data-rim=winter] {--rim:#66f4ae;--edge:#fc5062}
+[data-rim=halloween] {--rim:#ffb255;--edge:#a966ff}
+[data-rim=summer] {--rim:#ffda61;--edge:#53f6ef}
+.hab-avatar[data-rim=winter],.style-swatches span[data-rim=winter] {
+  outline: 3px dashed #ff4657;
+  outline-offset: 0;
+  box-shadow:0 0 0 3px #23ca85,0 0 0 4px #ffe2a6,0 0 15px #82ffcf60;
+}

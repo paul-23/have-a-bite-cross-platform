@@ -1942,5 +1942,12 @@
   "El farero enciende la linterna. Entre la niebla aparece el camino a casa.": ["El faroner encén la llanterna. Entre la boira apareix el camí cap a casa.", "The keeper lights the lantern. Through the fog you see the way home."],
   "La niebla ha cubierto el muelle. Vuelve a intentarlo.": ["La boira ha cobert el moll. Torna-ho a provar.", "Fog has swallowed the pier. Try again."],
   "Panel en directo": ["Tauler en directe", "Live controls"],
-  "No queda tiempo para otra ayuda.": ["No queda temps per demanar més ajuda.", "There’s no time for another hint."]
+  "No queda tiempo para otra ayuda.": ["No queda temps per demanar més ajuda.", "There’s no time for another hint."],
+  "Termina tres juegos distintos y consigue un avatar, un marco y un fondo.": ["Acaba tres jocs diferents i aconsegueix un avatar, un marc i un fons.", "Finish three different games to unlock an avatar, a frame and a background."],
+  "Termina tres juegos distintos. Inicia sesión antes de jugar para guardar los premios.": ["Acaba tres jocs diferents. Inicia la sessió abans de jugar per desar els premis.", "Finish three different games. Sign in before you play to keep your rewards."],
+  "Completa el reto de temporada para desbloquearlo.": ["Completa el repte de temporada per desbloquejar-ho.", "Complete the seasonal challenge to unlock this reward."],
+  "Tus premios están en Perfil → Cuenta.": ["Trobaràs els premis a Perfil → Compte.", "Find your rewards under Profile → Account."],
+  "Probar conjunto": ["Emprova’t el conjunt", "Try on set"],
+  "Otras salas": ["Altres sales", "More rooms"],
+  "Los avatares de temporada sustituyen tu foto sin borrarla. Elige uno normal para volver a mostrarla.": ["Els avatars de temporada substitueixen la foto sense esborrar-la. Tria’n un de normal per tornar a mostrar-la.", "Seasonal avatars hide your photo without deleting it. Choose a standard avatar to show it again."]
 }

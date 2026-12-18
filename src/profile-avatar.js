@@ -1,6 +1,7 @@
-import { backgrounds } from './rewards.js';
+import { backgrounds, gifts } from './rewards.js';
 import { mascot } from './mascots.js';
 
+const specialAvatars = new Set(Object.values(gifts).map(gift => gift.avatar));
 const palette = [
   ['#353a74', '#dddeff'], ['#1e503f', '#c4f6df'], ['#713c52', '#ffe1ea'],
   ['#623f26', '#ffe9ce'], ['#3b486d', '#d2e8ff'], ['#4c3a69', '#edddff']
@@ -29,7 +30,7 @@ export function avatarNode(profile, endpoint, mode = profile?.avatar) {
   } else {
     box.textContent = mode && !['initials', 'person'].includes(mode) ? mode : initials.toUpperCase();
   }
-  if (endpoint && /^[A-F0-9]{12}$/.test(profile?.id || '') && /^[a-f0-9-]{36}$/.test(profile.photo || '')) {
+  if (endpoint && !specialAvatars.has(mode) && /^[A-F0-9]{12}$/.test(profile?.id || '') && /^[a-f0-9-]{36}$/.test(profile.photo || '')) {
     const image = document.createElement('img');
     image.alt = '';
     image.src = endpoint + '/api/photo/' + profile.id + '/' + profile.photo;

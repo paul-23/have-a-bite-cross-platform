@@ -40,7 +40,21 @@ addEventListener('hab-awake', () => { serverWaking.hidden = true; });
 // Decisión D-2: en las apps se puede ocultar el contenido +18 (window.HAB_APP_ADULT_CONTENT = false).
 if (mobile.adultAllowed?.() === false) document.querySelector('article.game.frases')?.remove();
 
-for (const link of document.querySelectorAll('[data-game]')) {
+// El lobby nativo y la caché de navegación conservan el documento. Mantener el
+// catálogo inicial independiente de la lista de salas y restaurar sus mismos
+// nodos al volver, conservando el foco, los listeners y el orden de las tarjetas.
+const catalog = document.querySelector('.games');
+const cards = [...catalog.querySelectorAll(':scope > article.game')];
+function restoreCatalog() {
+  cards.forEach((card, index) => {
+    if (catalog.children[index] !== card) catalog.insertBefore(card, catalog.children[index] || null);
+    if (card.hidden) card.hidden = false;
+  });
+}
+window.addEventListener('hab-resume', restoreCatalog);
+window.addEventListener('pageshow', restoreCatalog);
+
+for (const link of catalog.querySelectorAll('[data-game]')) {
   link.href = './' + link.dataset.game + '/index.html';
   link.addEventListener('click', event => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
@@ -186,12 +200,19 @@ if (client) {
     const rooms = [...local, ...accountRooms.filter(room => !keys.has(room.game + ':' + room.code))];
     rooms.sort((a, b) => b.activity - a.activity);
     $('recovery').hidden = !rooms.length;
-    const listed = rooms.slice(0, 8);
+    // Mantener una entrada por juego a la vista, incluso con muchas salas del mismo título.
+    const visible = new Set();
+    const extra = [];
+    const listed = rooms.filter(room => {
+      if (visible.has(room.game)) { extra.push(room); return false; }
+      visible.add(room.game);
+      return true;
+    });
     const list = $('recovery-list');
-    const key = listed.map(room => room.game + ':' + room.code).join(' ');
+    const key = rooms.map(room => room.game + ':' + room.code).join(' ');
     if (list.dataset.rooms === key) return;
     list.dataset.rooms = key;
-    list.replaceChildren(...listed.map(room => {
+    const makeCard = room => {
       const row = button(undefined, () => mobile.openRoom(room.game, room.code, !!account), 'recovery-card');
       const detail = element('span', undefined, 'recovery-detail');
       const label = room.solo ? room.solo.mode === 'daily' ? tr('Reto diario')
@@ -203,7 +224,16 @@ if (client) {
       row.setAttribute('aria-label', tr('Reanudar ') + games[room.game][0] + ' · ' + label);
       row.append(gameMark(room.game), detail, play);
       return row;
-    }));
+    };
+    const expanded = list.querySelector('details')?.open;
+    list.replaceChildren(...listed.map(makeCard));
+    if (extra.length) {
+      const other = element('div', undefined, 'recovery-grid');
+      other.append(...extra.map(makeCard));
+      const more = details(tr('Otras salas') + ' · ' + extra.length, other);
+      more.open = !!expanded;
+      list.append(more);
+    }
   }
   function updateHeader() {
     refreshSeason?.();
@@ -217,9 +247,18 @@ if (client) {
     $('notice-count').textContent = count > 9 ? '9+' : count;
     $('open-notifications').setAttribute('aria-label', count ? tr('Notificaciones, ') + count + tr(' sin leer') : tr('Notificaciones'));
   }
-  async function loadProfile() {
+  let profileRequest;
+  function loadProfile() {
     const token = account?.token;
-    if (!token) return null;
+    if (!token) return Promise.resolve(null);
+    if (profileRequest?.token === token) return profileRequest.promise;
+    const request = profileRequest = { token };
+    request.promise = readProfile(token).finally(() => {
+      if (profileRequest === request) profileRequest = null;
+    });
+    return request.promise;
+  }
+  async function readProfile(token) {
     const profile = await client.api('/profile');
     if (account?.token !== token) return null;
     accountRooms = profile.rooms.filter(room => Object.hasOwn(games, room.game));
@@ -258,6 +297,14 @@ if (client) {
     socket.on('connect', () => {
       void loadProfile().catch(() => {});
       void loadInbox().then(refreshVisibleInbox).catch(() => {});
+    });
+    socket.on('resultsChanged', () => {
+      discardPane('activity');
+      if (currentTab !== 'account') discardPane('account');
+      // Si una lectura empezó antes del resultado hay que volver a consultar.
+      const refresh = () => loadProfile().catch(() => {});
+      if (profileRequest) void profileRequest.promise.then(refresh, refresh);
+      else void refresh();
     });
     socket.on('notificationRemoved', id => {
       inboxRevision++;
@@ -1255,7 +1302,9 @@ if (client) {
   window.addEventListener('hab-resume', refreshRecovery);
   window.addEventListener('pageshow', refreshRecovery);
   document.addEventListener('visibilitychange', () => {
-    if (account && document.visibilityState === 'visible') void loadInbox().then(refreshVisibleInbox).catch(() => {});
+    if (document.visibilityState !== 'visible') return;
+    refreshRecovery();
+    if (account) void loadInbox().then(refreshVisibleInbox).catch(() => {});
   });
   if ('requestIdleCallback' in window) requestIdleCallback(mobile.warmConnection, { timeout: 1200 });
   else setTimeout(mobile.warmConnection, 400);
