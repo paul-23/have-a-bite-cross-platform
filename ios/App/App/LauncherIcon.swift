@@ -12,7 +12,7 @@ final class BiteViewController: CAPBridgeViewController {
 public final class LauncherIconPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "LauncherIconPlugin"
     public let jsName = "LauncherIcon"
-    public let pluginMethods = [
+    public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "apply", returnType: CAPPluginReturnPromise)
     ]
 
@@ -22,7 +22,7 @@ public final class LauncherIconPlugin: CAPPlugin, CAPBridgedPlugin {
             call.reject("Unknown icon")
             return
         }
-        let name = id == "classic" ? nil : "Bite_" + id
+        let name: String? = id == "classic" ? nil : "Bite_" + id
         DispatchQueue.main.async {
             let app = UIApplication.shared
             guard app.supportsAlternateIcons else {
