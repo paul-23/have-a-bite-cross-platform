@@ -1,3 +1,4 @@
+import { installAppIcons } from './app-icons.js';
 import { watchWebVersion } from './web-navigation.js';
 import { sameService, canonicalOrigin } from './origins.js';
 import { Capacitor, SystemBars, SystemBarsStyle, SystemBarType } from '@capacitor/core';
@@ -33,6 +34,7 @@ const centralOrigin=window.HAB_SERVER_ORIGIN ? (native ? canonicalOrigin(window.
 const central=legacy ? null : centralOrigin;
 const inviteOrigin=canonicalOrigin(central||window.HAB_INVITE_ORIGIN);
 const client=central ? platformClient(central, native) : null;
+const icons = client && !host && document.head ? installAppIcons(client) : null;
 const feedback=client ? createFeedback(client,native,host) : null;
 // Salas guardadas con los ids anteriores al renombrado (AUDITORIA.md L-03).
 (function migrateLegacyRooms(){
@@ -331,7 +333,7 @@ window.io=io;
 window.mobile={
  invitation:code=>client ? new URL('/invite-'+game+'.html?room='+encodeURIComponent(code),inviteOrigin).href
   : window.HAB_NATIVE_INVITES?appInvitationUrl(inviteOrigin,game,code,games):invitationUrl(base,code),
- platform:client,isNative:native,feedback:(type)=>feedback?.play(type),avatar:(profile,mode)=>avatarNode(profile,central,mode),
+ icons,platform:client,isNative:native,feedback:(type)=>feedback?.play(type),avatar:(profile,mode)=>avatarNode(profile,central,mode),
  warmConnection:()=>{if(shell)warmConnection();},
  readyLobby:()=>{
   lobbyReady=true;

@@ -73,6 +73,8 @@ if (client) {
   };
   const dialog = $('platform-dialog'), content = $('platform-content');
   const scroller = dialog.querySelector('.account-scroll');
+  const syncDivider = () => dialog.classList.toggle('has-scroll', scroller.scrollTop > 1);
+  scroller.addEventListener('scroll', syncDivider, { passive: true });
   const tabs = $('platform-tabs'), tabFrame = $('platform-tab-frame');
   const panes = new Map(), scrollPositions = new WeakMap();
   const titles = { profile: tr('Perfil'), notifications: tr('Notificaciones') };
@@ -748,6 +750,70 @@ if (client) {
     return pendingFriend ? search(pendingFriend) : undefined;
   }
 
+  function syncIconPicker() {
+    const picker = dialog.querySelector('.icon-picker');
+    if (!picker) return;
+    const { id, automatic } = mobile.icons.current;
+    picker.querySelector('input').checked = automatic;
+    for (const tile of picker.querySelectorAll('[data-icon]')) {
+      tile.setAttribute('aria-pressed', String(tile.dataset.icon === id));
+    }
+    const download = picker.querySelector('a');
+    if (download) {
+      download.href = mobile.icons.paths(id).large;
+      download.download = 'have-a-bite-' + id + '.png';
+    }
+  }
+  document.addEventListener('hab-icon-change', syncIconPicker);
+
+  function showIconPicker(parent) {
+    const { icons } = mobile;
+    if (!icons) return;
+    const picker = element('section', undefined, 'icon-picker');
+    const header = element('div', undefined, 'icon-picker-head');
+    const label = element('label', tr('Automático'), 'preference-row');
+    const toggle = element('input');
+    toggle.type = 'checkbox';
+    toggle.setAttribute('role', 'switch');
+    function select(value) {
+      try { icons.select(value); }
+      catch {
+        syncIconPicker();
+        status(tr('No se pudo guardar el icono en este dispositivo.'));
+      }
+    }
+    toggle.onchange = () => select(toggle.checked ? 'auto' : icons.current.id);
+    label.append(toggle);
+    const title = tr('Icono de la app');
+    header.append(element('h3', title), label);
+    const grid = element('div', undefined, 'icon-picker-grid');
+    grid.setAttribute('role', 'group');
+    grid.setAttribute('aria-label', title);
+    for (const [id, item] of Object.entries(icons.choices)) {
+      const tile = button(undefined, () => select(id));
+      tile.dataset.icon = id;
+      const preview = element('span', undefined, 'icon-preview');
+      const image = element('img');
+      image.src = icons.paths(id).small;
+      image.alt = '';
+      image.width = image.height = 60;
+      preview.append(image);
+      tile.append(preview, element('span', tr(item.label)));
+      grid.append(tile);
+    }
+    const note = element('p', tr('En automático, el logo cambia con la temporada.'));
+    const action = mobile.isNative
+      ? button(tr('Compartir enlace al icono'), () => mobile.shareLink(
+        new URL(icons.paths(icons.current.id).large, client.endpoint).href, 'Have a Bite'))
+      : element('a', tr('Descargar icono'));
+    note.append(' ', mobile.isNative
+      ? tr('El icono instalado en el móvil se mantiene.')
+      : tr('Al instalar la web, el icono depende del dispositivo.'), ' ', action);
+    picker.append(header, grid, note);
+    parent.append(picker);
+    syncIconPicker();
+  }
+
   function showPreferences(parent) {
     const { names, selected, locale, change } = window.habLocale;
     const row = element('label', undefined, 'preference-row language-row');
@@ -771,7 +837,9 @@ if (client) {
       }
     };
     row.append(label, select);
-    parent.append(row, element('h3', tr('Sonidos y avisos')));
+    parent.append(row);
+    showIconPicker(parent);
+    parent.append(element('h3', tr('Sonidos y avisos')));
     const systemSwitch = usesSystemSwitch(mobile.isNative);
     const options = [
       ['events', tr('Eventos de temporada'), tr('Retos y efectos de verano, Halloween y Navidad.')],
@@ -1113,6 +1181,7 @@ if (client) {
     view = section;
     section.hidden = false;
     scroller.scrollTop = scrollPositions.get(section) ?? 0;
+    syncDivider();
     section.getAnimations().forEach(animation => animation.cancel());
     if (direction && !motionOff.matches) section.animate([
       { opacity: .8, transform: 'translateX(' + direction * 12 + 'px)' },
@@ -1194,6 +1263,7 @@ if (client) {
       } else if (tab === 'activity') showActivity(section, data.stats);
       else showAccount(section, data.stats);
       if (previousScroll) scroller.scrollTop = previousScroll;
+      syncDivider();
     } catch (error) {
       if (isCurrent()) {
         // Keep the selected tab available for a retry without exposing another tab's actions.

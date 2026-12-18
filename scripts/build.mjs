@@ -1,6 +1,6 @@
 import { versionPages } from './web-assets.mjs';
 import { buildOrigin, siteOrigin } from '../src/origins.js';
-import sharp from 'sharp';
+import { buildAppIcons } from './app-icons.mjs';
 import { tableIds } from '../src/table/catalog.js';
 import { partyCatalog, partyIds } from '../src/party/catalog.js';
 import { gameShareDetails } from '../src/mobile-utils.js';
@@ -23,11 +23,7 @@ await cp(at('platform','engines','frases','card-format.js'),at('www','frases','c
 await cp(at('src','brand.svg'),at('www','brand.svg'));
 // Fuentes alojadas en local (AUDITORIA.md L-31).
 await cp(at('src','fonts'),at('www','fonts'),{recursive:true});
-const brandLogo = await readFile(at('src', 'brand.svg'));
-await writeFile(at('www', 'favicon.svg'), brandLogo);
-await sharp(brandLogo).resize(156, 156).extend({
-  top: 18, bottom: 18, left: 18, right: 18, background: '#101016'
-}).flatten({ background: '#101016' }).png().toFile(at('www', 'app-icon.png'));
+await buildAppIcons(at('src'), at('www'));
 await cp(at('src','mobile.css'),at('www','mobile.css'));
 const sourceConfig=await readFile(at('src','config.js'),'utf8');
 const origin = buildOrigin(process.env.HAB_PUBLIC_ORIGIN);

@@ -1949,5 +1949,18 @@
   "Tus premios están en Perfil → Cuenta.": ["Trobaràs els premis a Perfil → Compte.", "Find your rewards under Profile → Account."],
   "Probar conjunto": ["Emprova’t el conjunt", "Try on set"],
   "Otras salas": ["Altres sales", "More rooms"],
-  "Los avatares de temporada sustituyen tu foto sin borrarla. Elige uno normal para volver a mostrarla.": ["Els avatars de temporada substitueixen la foto sense esborrar-la. Tria’n un de normal per tornar a mostrar-la.", "Seasonal avatars hide your photo without deleting it. Choose a standard avatar to show it again."]
+  "Los avatares de temporada sustituyen tu foto sin borrarla. Elige uno normal para volver a mostrarla.": ["Els avatars de temporada substitueixen la foto sense esborrar-la. Tria’n un de normal per tornar a mostrar-la.", "Seasonal avatars hide your photo without deleting it. Choose a standard avatar to show it again."],
+  "Original": ["Original", "Original"],
+  "Navidad": ["Nadal", "Christmas"],
+  "Michi": ["Michi", "Kitty"],
+  "Cartas": ["Cartes", "Cards"],
+  "Verano": ["Estiu", "Summer"],
+  "Halloween": ["Halloween", "Halloween"],
+  "No se pudo guardar el icono en este dispositivo.": ["No s’ha pogut desar la icona en aquest dispositiu.", "Couldn’t save the icon on this device."],
+  "Icono de la app": ["Icona de l’app", "App icon"],
+  "En automático, el logo cambia con la temporada.": ["En mode automàtic, el logo canvia amb cada temporada.", "Automatic mode changes the logo with the seasons."],
+  "Compartir enlace al icono": ["Comparteix l’enllaç a la icona", "Share icon link"],
+  "Descargar icono": ["Descarrega la icona", "Download icon"],
+  "El icono instalado en el móvil se mantiene.": ["La icona instal·lada al mòbil es manté.", "Your home screen icon stays the same."],
+  "Al instalar la web, el icono depende del dispositivo.": ["Quan instal·les el web, la icona depèn del dispositiu.", "Your device decides which icon to use when you install the site."]
 }

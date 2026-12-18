@@ -267,7 +267,14 @@ body .hab-room-toolbar [data-room-action=leave]{opacity:.85}
   width: 1.45em;
   height: 1.45em;
   color: transparent;
-  background: url('./favicon.svg') center / contain no-repeat;
+  background: var(--hab-brand, url('./favicon.svg')) center / contain no-repeat;
+}
+body[data-screen=lobby] .logo .logo-icon {
+  width: clamp(32px, 8.5vw, 39px);
+  height: clamp(32px, 8.5vw, 39px);
+}
+@media (max-width: 390px) {
+  body[data-screen=lobby] :is(header,.hab-screen>header) .logo { font-size: clamp(18px, 5.2vw, 20px); }
 }
 /* Jugadores, reportes y bloqueos (AUDITORIA.md L-40). */
 .hab-players-dialog,.hab-moderation-dialog{max-width:26rem}
