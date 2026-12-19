@@ -6,6 +6,7 @@ import { ui, localCard, localizeState } from '../platform/language.js';
 import { clues, axes } from '../platform/party/decks.js';
 import { normalize } from '../platform/party/rules.js';
 import { headlines } from '../platform/party/fake-news-headlines.js';
+import { partyCatalog } from '../src/party/catalog.js';
 import { quiz } from '../platform/bite-party/challenge-cards.js';
 import deck from '../platform/engines/frases/cards.json' with { type: 'json' };
 import cards from '../platform/engines/frases/translations.json' with { type: 'json' };
@@ -47,6 +48,12 @@ test('los tres catálogos incluyen ambas variantes y el juego de frases mantiene
     for (const variant of cards[text]) {
       assert.equal(variant.split('________').length, text.split('________').length, text);
     }
+  }
+});
+
+test('la portada de cada juego tiene traducido su género, solo y junto a los jugadores', () => {
+  for (const { players, genre } of Object.values(partyCatalog)) {
+    for (const text of [players, genre, players + ' · ' + genre]) assert.ok(messages[text], text);
   }
 });
 
