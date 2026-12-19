@@ -5,6 +5,10 @@ import { openDatabase } from './store.js';
 // El turno de mando sobre las salas. Solo un proceso lo tiene; los demás lo
 // vigilan y le pasan su tráfico. El titular sube `beat` mientras está vivo y lo
 // deja en -1 al irse, de modo que no hace falta comparar relojes entre máquinas.
+// Un relevo pide el turno sumando esta marca al latido. Un titular anterior a este
+// cambio la ignora y sigue latiendo.
+const yieldMark = 1e9;
+
 export async function openLease(filename, options) {
   const { client } = openDatabase(filename, options);
   const owner = randomUUID();
@@ -30,7 +34,12 @@ export async function openLease(filename, options) {
         : await run('INSERT INTO room_lease VALUES (1, ?, 1, ?) ON CONFLICT(slot) DO NOTHING RETURNING owner', owner, data);
       return rows.length === 1;
     },
-    renew: async () => (await run('UPDATE room_lease SET beat = beat + 1 WHERE slot = 1 AND owner = ? AND beat > 0 RETURNING beat', owner)).length === 1,
+    // Devuelve false si el turno ya es de otro y 'yield' si otro lo ha pedido.
+    async renew() {
+      const [row] = await run('UPDATE room_lease SET beat = beat + 1 WHERE slot = 1 AND owner = ? AND beat > 0 RETURNING beat', owner);
+      return row ? Number(row.beat) > yieldMark ? 'yield' : true : false;
+    },
+    askToYield: holder => run('UPDATE room_lease SET beat = beat + ? WHERE slot = 1 AND owner = ? AND beat > 0 AND beat < ? RETURNING beat', yieldMark, holder, yieldMark),
     release: () => run('UPDATE room_lease SET beat = -1 WHERE slot = 1 AND owner = ? RETURNING beat', owner),
     close: () => client.close()
   };
@@ -38,14 +47,15 @@ export async function openLease(filename, options) {
 
 // Ejecuta `lead` mientras este proceso tiene el turno y `follow` mientras lo tiene otro.
 export function keepTurn(lease, {
-  contact, lead, follow, reachable = async () => false, findable = async () => true, log = console, beatMs = 3000, watchMs = 1000, idleMs = 11_000, handoverMs = 3000, patienceMs = 60_000,
-  probeMs = 5000, strandedProbes = 3
+  contact, lead, follow, reachable = async () => false, findable = async () => true, log = console,
+  beatMs = 3000, watchMs = 1000, idleMs = 11_000, handoverMs = 3000, patienceMs = 60_000,
+  probeMs = 5000, strandedProbes = 3, forceMs = 20_000
 }) {
   const wake = new AbortController();
   let stopping = false, leading = null;
   // El estado público solo describe la fase y los tiempos, nunca contactos ni claves.
   let stage = 'checking', unchangedSince;
-  let hasLed = false;
+  let hasLed = false, asideUntil = 0;
   let nextWarning = 0;
   function storageIssue(phase, error) {
     stage = phase;
@@ -57,7 +67,7 @@ export function keepTurn(lease, {
 
   async function waitTurn() {
     let last, since = performance.now();
-    let missed = 0, nextProbe = performance.now() + probeMs;
+    let missed = 0, probing = false, askedAt = null, nextProbe = performance.now() + probeMs;
     while (!stopping) {
       let seen;
       try { seen = await lease.read(); }
@@ -70,23 +80,39 @@ export function keepTurn(lease, {
       }
       const same = last && seen && last.owner === seen.owner && last.beat === seen.beat;
       if (!same) since = performance.now();
+      if (last?.owner !== seen?.owner) {
+        missed = 0;
+        askedAt = null;
+      }
       last = seen;
       const quiet = performance.now() - since;
-      let free = !seen || seen.beat < 0 || seen.owner === lease.owner;
-      if (!free) {
+      // Quien acaba de ceder el turno deja sitio a quien se lo pidió.
+      const vacant = !seen || seen.beat < 0 || seen.owner === lease.owner;
+      let free = vacant && performance.now() >= asideUntil;
+      if (!vacant) {
         stage = 'following';
         unchangedSince = since;
         follow(seen);
         free = quiet >= idleMs && (quiet >= patienceMs || !await reachable(seen).catch(() => false));
         // Al desplegar, el hosting puede dejar vivo al titular pero sin tráfico:
-        // sigue latiendo y nadie llega a sus salas. El relevo ocupa su turno y el
-        // anterior lo suelta al renovarlo. Quien ya ha dirigido no lo reclama así,
+        // sigue latiendo y nadie llega a sus salas. El relevo le pide el turno y él
+        // guarda las partidas antes de soltarlo. Quien ya ha dirigido no lo pide,
         // para que dos copias aisladas entre sí no se lo quiten sin fin.
-        if (!free && !hasLed && performance.now() >= nextProbe) {
-          missed = await findable(seen).catch(() => true) ? 0 : missed + 1;
-          nextProbe = performance.now() + probeMs;
+        if (!free && !hasLed && !probing && performance.now() >= nextProbe) {
+          // En segundo plano: un relevo normal no espera a esta comprobación.
+          probing = true;
+          void findable(seen).catch(() => true).then(found => {
+            missed = found || last?.owner !== seen.owner ? 0 : missed + 1;
+            probing = false;
+            nextProbe = performance.now() + probeMs;
+          });
         }
-        if (missed >= strandedProbes) free = true;
+        if (missed >= strandedProbes) {
+          if (askedAt === null) {
+            askedAt = performance.now();
+            await lease.askToYield(seen.owner).catch(() => { askedAt = null; });
+          } else if (performance.now() - askedAt >= forceMs) free = true; // No atiende: está colgado o es una versión anterior.
+        }
       }
       if (free && !stopping) {
         stage = 'claiming';
@@ -112,6 +138,7 @@ export function keepTurn(lease, {
           // Un fallo de red no quita el turno; que lo tenga otro, sí.
           const renewed = await lease.renew().catch(() => null);
           if (renewed === false) return turn.resolve('lost');
+          if (renewed === 'yield') return turn.resolve('yield');
           next = renewed ? beatMs : Math.min(500, beatMs);
         }
       })();
@@ -119,7 +146,9 @@ export function keepTurn(lease, {
       const reason = await turn.promise;
       leading = null;
       if (reason === 'lost') log.warn('Otro servidor dirige ahora las salas. Este le pasa su tráfico.');
+      if (reason === 'yield') log.log('El relevo ha pedido el turno. Se guardan las salas y se cede.');
       await Promise.all([session.close(), beat]);
+      if (reason === 'yield') asideUntil = performance.now() + idleMs;
     } catch (error) {
       leading = null;
       throw error;

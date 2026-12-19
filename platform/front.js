@@ -91,15 +91,17 @@ export function createFront({ contact, lobby, publicGames, standbyStatus, bodyLi
     });
   }
 
-  function probe(target, base, ms = 1200) {
+  // 204: es el titular. 421: ha respondido otro proceso. 0: no ha contestado nadie.
+  function ask(target, base, ms) {
     return new Promise(resolve => {
       const request = call(base, { method: 'GET', path: '/hab-turn', timeout: ms, headers: { 'x-hab-key': target.contact.key, host: new URL(base).host } });
-      request.on('response', response => { response.resume(); resolve(response.statusCode === 204); });
+      request.on('response', response => { response.resume(); resolve(response.statusCode); });
       request.on('timeout', () => request.destroy());
-      request.on('error', () => resolve(false));
+      request.on('error', () => resolve(0));
       request.end();
     });
   }
+  const probe = async (target, base) => await ask(target, base, 1200) === 204;
 
   async function findRoute(target) {
     const { urls, publicUrl, key } = target.contact;
@@ -303,11 +305,12 @@ export function createFront({ contact, lobby, publicGames, standbyStatus, bodyLi
   return {
     server,
     reachable,
-    // El dominio público reparte entre procesos: un solo intento fallido no dice nada.
+    // Solo se da por perdido si el dominio público contesta siempre desde otros
+    // procesos. Un corte de red o del propio dominio no prueba nada.
     async findable(target) {
-      const { urls, publicUrl } = target.contact;
-      if (!urls.length && !publicUrl || await reachable(target)) return true;
-      for (let attempt = 0; publicUrl && attempt < 6; attempt++) if (await probe(target, publicUrl, 3000)) return true;
+      const { publicUrl } = target.contact;
+      if (!publicUrl || await reachable(target)) return true;
+      for (let attempt = 0; attempt < 6; attempt++) if (await ask(target, publicUrl, 3000) !== 421) return true;
       return false;
     },
     // Los clientes de un titular que ya no lo es se reconectan con el nuevo.

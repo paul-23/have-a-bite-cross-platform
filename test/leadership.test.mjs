@@ -213,26 +213,65 @@ test('Nadie puede hacerse pasar por otro proceso para falsear su dirección', as
   assert.equal(await status({ 'x-hab-client': '198.51.100.1' }), 200);
 });
 
-test('Si el titular sigue vivo pero ya no recibe tráfico, el relevo toma el mando sin perder la sala', { timeout: 20000 }, async t => {
+test('Si el titular sigue vivo pero ya no recibe tráfico, el relevo toma el mando y la partida continúa', { timeout: 20000 }, async t => {
   const f = await cluster(t, true);
   const fast = { probeMs: 60 };
   const old = await f.launch(fast);
   await f.until(async () => !(await f.health(old)).standby, 'el primero no dirige');
-  const ana = await f.peer('ultima');
-  const { code } = await action(ana, 'create', { name: 'Ana' });
+  const ana = await f.peer('ultima'), pau = await f.peer('ultima');
+  const seats = new Map([[ana, await action(ana, 'create', { name: 'Ana' })]]);
+  const { code } = seats.get(ana);
+  seats.set(pau, await action(pau, 'join', { name: 'Pau', code }));
+  const { rev } = await state(ana, view => view.players.length === 2);
+  await action(ana, 'start', { rev });
+  for (const socket of seats.keys()) await state(socket, view => view.phase === 'play');
+  // Los clientes recuperan su plaza al reconectar, como hace la aplicación.
+  for (const [socket, seat] of seats) socket.on('connect', () => socket.emitWithAck('resume', seat).catch(() => {}));
   const next = await f.launch(fast);
   // Mientras el balanceador reparte entre los dos, el titular conserva su turno.
   await delay(600);
   assert.equal((await f.health(old)).standby, undefined);
   assert.equal((await f.health(next)).standby, true);
-  // El hosting retira al anterior del balanceador sin apagarlo.
+  // La última jugada, justo antes de que el hosting deje al anterior vivo y sin tráfico.
+  const actor = ana.state.actor === ana.state.me ? ana : pau;
+  await action(actor, 'draw', { rev: actor.state.rev });
+  const { hand } = await state(actor, view => view.last.type === 'draw' || view.actor !== view.me);
   f.lb.ports.splice(f.lb.ports.indexOf(old.port), 1);
   await f.until(async () => !(await f.health(next)).standby, 'nadie toma el mando');
   await f.until(async () => (await f.health(old)).standby, 'el anterior no suelta el turno');
-  const pau = await f.peer('ultima');
-  await action(pau, 'join', { name: 'Pau', code });
-  assert.deepEqual((await state(pau, view => view.players.length === 2)).players.map(player => player.name), ['Ana', 'Pau']);
-  // Tampoco lo recupera a la fuerza: nadie llega ahora al anterior y el turno no rebota.
+  for (const socket of seats.keys()) socket.state = null;
+  for (const socket of seats.keys()) {
+    await f.until(async () => socket.state?.phase === 'play' && socket.state.players.every(player => player.online), 'la partida no continúa');
+  }
+  assert.deepEqual(actor.state.hand, hand);
+  // El turno no rebota: quien ya dirigió no lo reclama aunque nadie llegue a él.
   await delay(600);
   assert.equal((await f.health(next)).standby, undefined);
+});
+
+test('Un titular que no atiende la petición acaba cediendo el turno', { timeout: 10000 }, async t => {
+  const f = await cluster(t, true);
+  // Como una versión anterior: late sin fin y nadie llega a sus salas.
+  const stuck = await openLease(f.filename, {});
+  const beating = setInterval(() => void stuck.renew().catch(() => {}), 60);
+  t.after(() => { clearInterval(beating); stuck.close(); });
+  assert.ok(await stuck.claim(null, { key: 'x'.repeat(48), urls: [], publicUrl: f.lb.url }));
+  const started = Date.now();
+  const next = await f.launch({ probeMs: 60, forceMs: 700 });
+  await f.until(async () => !(await f.health(next)).standby, 'nadie toma el mando');
+  assert.ok(Date.now() - started >= 700, 'antes debe pedirlo');
+  assert.equal(await stuck.renew(), false);
+});
+
+test('Un corte del dominio público no quita el mando a un titular sano', { timeout: 10000 }, async t => {
+  const f = await cluster(t, true);
+  const old = await f.launch({ probeMs: 60 });
+  await f.until(async () => !(await f.health(old)).standby, 'el primero no dirige');
+  const next = await f.launch({ probeMs: 60 });
+  const ports = f.lb.ports.splice(0);
+  f.lb.ports.push(await freePort());
+  await delay(900);
+  f.lb.ports.splice(0, 1, ...ports);
+  assert.equal((await f.health(old)).standby, undefined);
+  assert.equal((await f.health(next)).standby, true);
 });
