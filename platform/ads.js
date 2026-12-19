@@ -38,7 +38,9 @@ export function adPages(www) {
     if (!html || !['GET', 'HEAD'].includes(req.method) || req.headers['x-hab-relay']
       || req.headers.host?.toLowerCase().replace(/:\d+$/, '') !== host) return next();
     const nonce = randomBytes(16).toString('base64');
+    // Rocket Loader de Cloudflare aplaza los scripts con uno suyo sin nonce, que la
+    // CSP bloquea: sin data-cfasync la página entera se quedaría sin arrancar.
     res.set({ 'Content-Security-Policy': policy(nonce), 'Cache-Control': 'private, no-store' })
-      .type('html').send(html.join(`<script nonce="${nonce}"`));
+      .type('html').send(html.join(`<script data-cfasync="false" nonce="${nonce}"`));
   };
 }

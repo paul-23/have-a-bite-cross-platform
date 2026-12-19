@@ -26,7 +26,7 @@ test('los anuncios solo llegan al lobby y a las portadas, con un nonce distinto 
     assert.equal(status, 200, path);
     const [, nonce] = csp.match(/script-src 'nonce-([^']+)' 'strict-dynamic'/);
     nonces.add(nonce);
-    for (const tag of body.match(/<script\b[^>]*>/g)) assert.ok(tag.includes(`nonce="${nonce}"`), path + ' ' + tag);
+    for (const tag of body.match(/<script\b[^>]*>/g)) assert.ok(tag.startsWith(`<script data-cfasync="false" nonce="${nonce}"`), path + ' ' + tag);
     assert.match(body, /src="\/ads\.js"/, path);
     // En los juegos la etiqueta de Google espera a saber que no se entra en una sala.
     assert.equal(body.includes('adsbygoogle.js'), !/ultima|stop/.test(path), path);
