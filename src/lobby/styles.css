@@ -128,6 +128,9 @@ footer {
   .lobby-share:hover { background-color: #d8fa6512; border-color: #d8fa6558; }
 }
 .lobby-share-status { margin: -4px 0 12px; color: var(--muted); font-size: .86rem; text-align: end; }
+.lobby-legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 22px; margin: 34px 0 22px; color: var(--muted); font-size: .82rem; }
+.lobby-legal :is(a, button) { min-height: 44px; display: inline-flex; align-items: center; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-decoration-color: #ffffff38; text-underline-offset: 4px; cursor: pointer; }
+.lobby-legal :is(a, button):hover { color: var(--text); }
 .games {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

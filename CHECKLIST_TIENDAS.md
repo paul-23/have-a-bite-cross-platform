@@ -125,12 +125,13 @@ Con anuncios hay ingresos, así que es una actividad económica. Puntos para hab
 
 ## 7. Anuncios (cuando decidas activarlos)
 
-> El código de anuncios **no está incluido** todavía: añadirlo sin consentimiento sería ilegal en la UE. Cuando lo decidas, hay que implementarlo siguiendo estos pasos (AUDITORIA.md L-32 y T-20).
-
-**Web (AdSense)**
-- [ ] El sitio ya está verificado (meta en `src/lobby/index.html`) y tiene `ads.txt`.
-- [ ] AdSense → **Privacidad y mensajes** → mensaje «Normativa europea» (CMP certificada con TCF). Activa el botón **«No consentir»** en la primera capa: la AEPD exige que rechazar sea igual de fácil que aceptar.
-- [ ] Código: cargar `adsbygoogle.js` solo cuando la CMP comunique la decisión, añadir el enlace «Preferencias de privacidad» en el pie, ampliar la CSP con los dominios de Google y actualizar las políticas de privacidad y de cookies.
+**Web (AdSense)** · activa en `haveabiteplay.com`
+- [x] Sitio verificado, `ads.txt` publicado y dos bloques de display: lobby (`7549199714`) y portada de juego (`7017203907`).
+- [x] Anuncios automáticos **desactivados**: con ellos Google podría poner anuncios en plena partida. No los actives.
+- [x] Mensaje de consentimiento europeo publicado para el dominio, con «No consentir» en la primera capa.
+- [x] Código: `platform/ads.js` añade la etiqueta solo al lobby y a las portadas, con una CSP de nonce. `src/ads.js` pide un anuncio por visita y lo retira al entrar en una sala. Lengua Suelta (+18) no lleva anuncios.
+- [x] Privacidad y cookies en `src/legal/privacidad.html`. Si cambian el responsable, el correo o los proveedores, actualízala.
+- [ ] ⚖️ Que un abogado revise esa página y qué datos del titular deben figurar.
 
 **Apps (AdMob)**
 - [ ] Cuenta de AdMob y apps registradas; `app-ads.txt` en tu dominio.

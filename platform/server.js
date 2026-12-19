@@ -23,6 +23,7 @@ import { webPushReason } from './web-push.js';
 import { createGoogleAuth } from './google-auth.js';
 import { createAppleAuth } from './apple-auth.js';
 import { mountRooms } from './rooms.js';
+import { adPages } from './ads.js';
 import { commonPassword, createLimiter, createLoginGuard, socketAddress, clientNetwork, networkKey } from './limits.js';
 import { createRequire } from 'node:module';
 
@@ -76,6 +77,7 @@ function createWebApp() {
 function mountPublicAssets(app) {
   // Only compress public assets, never private session or OAuth responses.
   app.use(compression({ threshold: 1024, level: 4 }));
+  app.use(adPages(join(root, 'www')));
   app.use(express.static(join(root, 'www'), { setHeaders(res, filename) {
     if (/\.html$/.test(filename)) res.set('Cache-Control', 'private, no-store');
     else if (/\.(?:woff2?|ttf|webp|svg|png|jpe?g|avif|ico)$/i.test(filename)) {

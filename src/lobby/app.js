@@ -46,10 +46,14 @@ if (mobile.adultAllowed?.() === false) document.querySelector('article.game.fras
 const catalog = document.querySelector('.games');
 const cards = [...catalog.querySelectorAll(':scope > article.game')];
 function restoreCatalog() {
-  cards.forEach((card, index) => {
-    if (catalog.children[index] !== card) catalog.insertBefore(card, catalog.children[index] || null);
+  let place = catalog.firstElementChild;
+  for (const card of cards) {
+    // El hueco del anuncio conserva su sitio entre las tarjetas.
+    while (place && !place.matches('article.game')) place = place.nextElementSibling;
+    if (place === card) place = card.nextElementSibling;
+    else catalog.insertBefore(card, place);
     if (card.hidden) card.hidden = false;
-  });
+  }
 }
 window.addEventListener('hab-resume', restoreCatalog);
 window.addEventListener('pageshow', restoreCatalog);

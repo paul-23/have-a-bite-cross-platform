@@ -7,7 +7,7 @@ const privateHeaders = ['x-hab-key', 'x-hab-client', 'x-hab-hop'];
 const hop = new Set(['connection', 'keep-alive', 'proxy-connection', 'transfer-encoding', 'te', 'trailer', 'upgrade']);
 
 // Solo recursos públicos ya compilados. La API y las salas siguen su ruta habitual.
-const lobbyPath = /^\/(?!invite)(?:index\.html|(?:(?:fonts|icons|party|table)\/)?[a-zA-Z0-9_-]+\.(?:js|css|svg|png|webp|woff2?|webmanifest))?$/;
+const lobbyPath = /^\/(?!invite)(?:(?:index|privacidad)\.html|ads\.txt|(?:(?:fonts|icons|party|table)\/)?[a-zA-Z0-9_-]+\.(?:js|css|svg|png|webp|woff2?|webmanifest))?$/;
 
 // Cómo puede llegar hasta este proceso otro que no tenga el turno: primero por
 // la red interna y, si el hosting los aísla, por el dominio público.

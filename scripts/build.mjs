@@ -23,6 +23,8 @@ await cp(at('platform','engines','frases','card-format.js'),at('www','frases','c
 await cp(at('src','brand.svg'),at('www','brand.svg'));
 // Fuentes alojadas en local (AUDITORIA.md L-31).
 await cp(at('src','fonts'),at('www','fonts'),{recursive:true});
+await Promise.all(['privacidad.html', 'legal.css'].map(file => cp(at('src', 'legal', file), at('www', file))));
+await cp(at('src', 'ads.css'), at('www', 'ads.css'));
 await buildAppIcons(at('src'), at('www'));
 await cp(at('src','mobile.css'),at('www','mobile.css'));
 const sourceConfig=await readFile(at('src','config.js'),'utf8');
@@ -157,6 +159,7 @@ await build({entryPoints:[at('src','party','app.js')],outfile:at('www','party','
 await Promise.all(standalonePartyApps.map(id => build({entryPoints:[at('src',id,'app.js')],outfile:at('www',id,'app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'})));
 await build({entryPoints:[at('src','bridge.js')],outfile:at('www','bridge.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
 await build({entryPoints:[at('src','lobby','app.js')],outfile:at('www','app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
+await build({ entryPoints: [at('src', 'ads.js')], outfile: at('www', 'ads.js'), bundle: true, minify: true, target: 'es2020', format: 'iife' });
 for(const file of [...games.map(g=>`${g}/app.js`),'frases/card-format.js','stop/categories.js']){const target=at('www',file);const result=await transform(await readFile(target,'utf8'),{minify:true,target:'es2020',loader:'js'});await writeFile(target,result.code);}
 
 // Run after the static markup is parsed and before the first application script.
@@ -174,7 +177,7 @@ await Promise.all(pages.map(async page => {
 }));
 
 // SEO básico (AUDITORIA.md Q-02): robots.txt y sitemap.xml con el origen público.
-const sitemapPaths = ['/', ...[...games, ...partyIds].map(id => `/${id}/`)];
+const sitemapPaths = ['/', '/privacidad.html', ...[...games, ...partyIds].map(id => `/${id}/`)];
 await writeFile(at('www', 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${sitemapPaths.map(path => `  <url><loc>${escape(new URL(path, origin).href)}</loc></url>`).join('\n')}
@@ -188,6 +191,6 @@ Disallow: /mobile-updates/
 Sitemap: ${new URL('/sitemap.xml', origin).href}
 `);
 
-await versionPages(at('www'), pages);
+await versionPages(at('www'), [...pages, 'privacidad.html']);
 const update = await buildMobileUpdate(at('www'), at('mobile-updates'));
 if (update) console.log('Actualización móvil firmada: ' + update.bundleId.slice(0, 12));

@@ -83,7 +83,7 @@ La fase 2 está hecha en la rama `revision-lanzamiento`, con un commit por tema.
 | L-23 | 🟡 | Ya se puede cerrar la sesión en todos los dispositivos. Falta que las sesiones caduquen solas. |
 | L-24 | ⏳ | Recuperar la contraseña: necesita un proveedor de correo (D-9). |
 | L-30 / L-31 | ✅ | Política de cookies con cada clave de almacenamiento. Fuentes servidas desde el propio servidor. |
-| L-32 / T-20 | ⏳ | Anuncios: todavía no hay código; los pasos están en `CHECKLIST_TIENDAS.md`, apartado 7. |
+| L-32 / T-20 | ✅ ⏳ | Anuncios en la web con AdSense y consentimiento (`platform/ads.js`, `src/ads.js`). En las apps falta AdMob; los pasos están en `CHECKLIST_TIENDAS.md`, apartado 7. |
 | L-40 / M-02 | ✅ 👤 | Filtro de palabras, bloqueos, reportes (también desde las salas y sin cuenta), panel `/admin/reportes`, suspensión de cuentas y expulsión por el anfitrión (`test/moderation.test.mjs`). 👤 Configurar `HAB_ADMIN_PROFILES` y revisar los reportes en menos de 24 h. |
 | L-41 | ✅ 👤 | Confirmación de mayoría de edad para Lengua Suelta y el tono picante, exigida también por el servidor. Interruptor preparado para la decisión D-2. |
 | L-43 | 🟡 | Ya se puede ampliar con dos dedos. Falta pasar una herramienta automática de contraste y revisar la navegación con teclado dentro de los juegos. |

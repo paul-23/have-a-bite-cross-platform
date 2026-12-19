@@ -1,0 +1,14 @@
+.hab-ad { height: 0; overflow: hidden; text-align: center; }
+.hab-ad.shown { height: auto; margin-block: 64px 24px; animation: hab-ad-in .3s ease-out; }
+.hab-ad small { display: block; margin-bottom: 6px; opacity: .6; font: 600 .68rem/1.4 system-ui, sans-serif; letter-spacing: .04em; }
+.hab-ad ins { display: block; width: 100%; max-width: 728px; height: 100px; margin-inline: auto; text-decoration: none; }
+/* Cerrado queda fuera de la cuadrícula para no separar sus filas. */
+.games { position: relative; }
+.games > .hab-ad { position: absolute; top: 0; width: 100%; }
+.games > .hab-ad.shown { position: static; grid-column: 1 / -1; margin-block: 22px; }
+@media (min-width: 768px) {
+  .hab-ad ins { height: 90px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes hab-ad-in { from { opacity: 0 } }
+}
