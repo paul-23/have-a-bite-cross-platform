@@ -659,6 +659,7 @@ body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
 .party-preview .party-art { width: min(91%, 295px); }
 .party-preview .party-art--showcase { width: min(100%, 350px); }
 
+.game.pulso { --accent: #88f4de; --party-art: #6655ae; --party-shadow: #282149; }
 .game.motitas { --accent: #f5cda2; --party-art: #935e77; --party-shadow: #4b394e; }
 .game.totem-relampago { --accent: #b2f9dc; --party-art: #4b7f91; --party-shadow: #303151; }
 .game.espectro-7 { --accent: #e0b0fc; --party-art: #6964a3; --party-shadow: #342743; }

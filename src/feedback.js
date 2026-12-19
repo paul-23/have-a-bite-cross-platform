@@ -37,7 +37,7 @@ const voting = phase => ['vote', 'review', 'star'].includes(phase);
 const deal = (game, state) => {
   if (!state.match || ['lobby','finished','lost','won'].includes(state.phase)) return null;
   if (['motitas','totem-relampago','espectro-7','clue','orbit','fake-news','bite-party'].includes(game)) return state.match + ':' + state.round;
-  if (game === 'spark') return state.match;
+  if (game === 'spark' || game === 'pulso') return state.match;
   if (game === 'frases' && state.phase === 'submit') return state.match + ':' + state.round;
   if (game === 'secuencia' && state.level > 0) return state.match + ':' + state.level;
   if (game === 'codicia' && state.round > 0) return state.match + ':' + state.round;

@@ -470,6 +470,7 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 }
 .language-row select:focus-visible { outline: 2px solid var(--account-accent); outline-offset: 3px; }
 .profile-game-mark.bite-escape { color: #70f5da; background: #23898133; }
+.profile-game-mark.pulso { color: #88f4de; background: #6655ae55; }
 .profile-game-mark.ahorcado { color: #73f3e1; background: #53d2cf24; }
 .profile-game-mark.michi-club { color: #ffba87; background: #d3859b24; }
 

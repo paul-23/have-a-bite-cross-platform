@@ -14,6 +14,7 @@ import { clue } from './party/clue.js';
 import { orbit } from './party/orbit.js';
 import { codicia } from './party/codicia.js';
 import { escape } from './party/escape.js';
+import { pulso } from './party/pulso.js';
 import { ahorcado } from './party/ahorcado.js';
 import { fakeNews } from './party/fake-news.js';
 import { check } from './party/rules.js';
@@ -179,6 +180,7 @@ export function createGames() {
     'bite-party': biteParty(simpleGame),
     'fake-news': partyGame(fakeNews),
     'michi-club': partyGame(michiClub),
+    pulso: partyGame(pulso),
     ahorcado: partyGame(ahorcado), 'bite-escape': partyGame(escape),
     motitas: partyGame(motitas), 'totem-relampago': partyGame(totemRelampago), 'espectro-7': partyGame(espectro),
     secuencia: classGame(secuencia.Game, {

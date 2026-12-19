@@ -1,0 +1,101 @@
+body[data-screen=pulso] {
+  --accent:#88f4de; --wash:#413473; --hab-bar:#1f193c; --surface:#23213c;
+}
+#room { max-width:900px; margin:auto }
+#game-status { text-align:center; font-size:clamp(1rem,3vw,1.3rem); overflow-wrap:anywhere }
+#players.pulse-seats {
+  display:flex; flex-wrap:nowrap; justify-content:safe center; overflow:auto;
+  padding:4px; scrollbar-width:thin; margin:6px 0;
+}
+#players.pulse-seats li { flex:0 0 auto; max-width:155px; padding:6px 11px }
+.pulse-seats strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.pulse-seats .active { background:#234552; box-shadow:inset 0 0 16px #71eadc1f }
+.pulse-board {
+  --size:min(25vw,17vh,144px);
+  --card:min(26vw,17vh,128px);
+  position:relative; border-radius:26px; border:1px solid #ffffff24;
+  background:radial-gradient(ellipse at 75% 24%, #774ab338,transparent 52%),
+    radial-gradient(ellipse at 25% 28%,#dd855626,transparent 50%),#181933;
+  box-shadow:0 15px 40px #09082040;
+}
+.pulse-board button { user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent }
+.pulse-board button:focus-visible { outline:2px solid white; outline-offset:3px }
+.pulse-mat {
+  position:relative; padding:clamp(12px,2.4vh,24px) 0 12px;
+  display:flex; justify-content:center; gap:clamp(10px,4vw,48px);
+  background:radial-gradient(ellipse closest-side,#c0aff80a 72%,#ffffff18 73%,transparent 74%,transparent 89%,#ffffff14 90%,transparent 91%);
+}
+.pulse-board :is(.pulse-lane,.pulse-stock,.pulse-card) {
+  display:grid; position:relative; gap:9px; width:var(--size); border:none;
+  padding:0; background:transparent; color:inherit; border-radius:12px; opacity:1;
+  font-size:clamp(.72rem,2.9vw,.9rem); line-height:1.2; place-items:center;
+}
+.pulse-board svg { display:block; pointer-events:none; width:100%; aspect-ratio:5 / 7; overflow:visible }
+.pulse-mat b { letter-spacing:.11em; text-transform:uppercase }
+.pulse-lane:first-child b { color:#ffd58b }
+.pulse-lane:nth-child(3) b { color:#d5c6ff }
+.pulse-lane span { color:var(--tone) }
+.pulse-stock { --tone:var(--accent) }
+.pulse-stock span { color:var(--muted) }
+.pulse-stock:enabled span { color:var(--accent) }
+.pulse-stock svg { border-radius:11%; box-shadow:0 3px #594d97,0 5px #292554,0 6px #8877c1,0 11px 15px #10102b99 }
+.pulse-lane svg { border-radius:11%; box-shadow:0 6px 12px #10072966 }
+.pulse-lane:enabled svg { outline:3px solid var(--accent); outline-offset:3px; animation:pulse-glow 1.3s infinite alternate }
+.pulse-stock .pulse-flight { position:absolute; z-index:12; left:0; top:50%; margin-top:-70%; pointer-events:none }
+.pulse-ghost { position:fixed; z-index:150; top:0; left:0; max-width:76px; filter:drop-shadow(0 7px 8px #0005) }
+.pulse-hint {
+  display:flex; gap:8px; align-items:center; justify-content:center; text-align:center;
+  font-size:clamp(.84rem,2.9vw,1rem); color:var(--accent); min-height:54px;
+  background:#100e244f; padding:5px 10px; font-weight:750;
+}
+.pulse-line { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 5% 0; font-size:.82rem }
+.pulse-line strong { flex:none }
+.pulse-line span { color:var(--muted); white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+.pulse-hand {
+  display:flex; justify-content:safe center; padding:33px 10px 20px; overflow:auto;
+  scrollbar-width:thin; scrollbar-color:#8075b5 transparent; scroll-padding:22px;
+}
+.pulse-board .pulse-card {
+  flex:0 0 var(--card); width:var(--card); touch-action:pan-x; border-radius:11%;
+  box-shadow:-3px 4px 9px #08071875; transition:transform .19s ease-out,box-shadow .19s;
+}
+.pulse-card+.pulse-card { margin-left:clamp(calc(44px - var(--card)),calc((min(90vw,840px) - 6 * var(--card) - 22px)/5),9px) }
+.pulse-card:enabled::after {
+  content:""; position:absolute; top:-11px; left:15%; width:18px; height:4px; background:var(--accent);
+  border-radius:6px; box-shadow:0 0 9px #88f4dea3;
+}
+.pulse-board .pulse-card[aria-pressed=true] {
+  z-index:2; transform:translateY(-18px) rotate(-3deg);
+  box-shadow:0 0 0 3px var(--accent),0 0 22px #88f4de59;
+}
+.pulse-picker {
+  position:absolute; display:grid; inset:0; z-index:4; grid-template-columns:repeat(2,minmax(0,142px));
+  place-content:center; gap:8px; background:#14132cf7; border-radius:25px 25px 0 0;
+  padding:8px; text-align:center; animation:pulse-in .22s ease-out;
+}
+.pulse-picker[hidden] { display:none }
+.pulse-picker strong,.pulse-cancel { grid-column:1 / -1 }
+.pulse-picker .pulse-color { background:var(--tone); color:#1b1431; font-weight:850 }
+@keyframes pulse-in { from {opacity:0;transform:translateY(8px)} }
+@keyframes pulse-glow { to {box-shadow:0 0 27px #8cfdeb75} }
+@media(hover:hover) {
+  .pulse-board .pulse-card:enabled:not([aria-pressed=true]):hover { z-index:1; transform:translateY(-9px) rotate(2deg) }
+  .pulse-board :is(.pulse-lane,.pulse-stock):enabled:hover { background:transparent; transform:translateY(-4px) }
+}
+@media(max-width:600px) {
+  #players.pulse-seats li { max-width:125px; padding:5px 7px }
+  .pulse-board { border-radius:19px; margin:0 -6px }
+  #game-status { margin:5px 0 10px }
+  .pulse-board .pulse-mat { min-height:212px }
+  .pulse-board .pulse-card { min-width:68px }
+}
+@media(prefers-reduced-motion:reduce) {
+  .pulse-board * { transition:none!important; animation:none!important }
+}
+@media(prefers-reduced-motion:no-preference) {
+  #game-status.pulse-winner { animation:pulse-win .62s cubic-bezier(.15,.83,.33,1.3) }
+}
+@keyframes pulse-win {
+  0% { opacity:0; transform:translateY(12px) scale(.8) }
+  75% { text-shadow:0 0 12px #88f4de }
+}

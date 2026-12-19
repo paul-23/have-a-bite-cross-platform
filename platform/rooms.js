@@ -243,7 +243,7 @@ export async function mountRooms(io, store, notify, {
     if (game === 'espectro-7' && room.phase === 'deal') {
       return room.effect ? room.players.find(p => p.id === room.effect.id) : room.players[room.turn];
     }
-    if ((game === 'organos' || game === 'spark') && room.phase === 'play') return room.players[room.turn];
+    if ((game === 'organos' || game === 'spark' || game === 'pulso') && room.phase === 'play') return room.players[room.turn];
   }
 
   async function transition(gameId, room, event, previousPhase, player, previousTurn, departed) {

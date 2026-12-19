@@ -1,6 +1,8 @@
+import { definition as pulso } from '../pulso/catalog.js';
 import { tableCatalog } from '../table/catalog.js';
 
 export const partyCatalog = {
+  pulso,
   ...tableCatalog,
   spark: {
     title: 'Tripulación Chispa', mark: '↯', players: '2–6 jugadores',
