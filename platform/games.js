@@ -14,7 +14,7 @@ import { clue } from './party/clue.js';
 import { orbit } from './party/orbit.js';
 import { codicia } from './party/codicia.js';
 import { escape } from './party/escape.js';
-import { pulso } from './party/pulso.js';
+import { ultima } from './party/ultima.js';
 import { ahorcado } from './party/ahorcado.js';
 import { fakeNews } from './party/fake-news.js';
 import { check } from './party/rules.js';
@@ -24,9 +24,9 @@ import { biteChaos } from './bite-chaos/game.js';
 
 export const gameIds = ['frases', 'organos', 'simbolos', 'secuencia', 'stop', ...partyIds];
 // Ids anteriores al renombrado. Se mantienen como alias (rutas, sockets, enlaces y datos guardados).
-export const legacyGameIds = Object.freeze({ hdp: 'frases', virus: 'organos', dobble: 'simbolos', mind: 'secuencia' });
+export const legacyGameIds = Object.freeze({ hdp: 'frases', virus: 'organos', dobble: 'simbolos', mind: 'secuencia', pulso: 'ultima' });
 // Solo para corregir los avisos guardados antes del renombrado. No se muestran en ningún otro sitio.
-export const legacyTitles = Object.freeze({ hdp: 'HDP', virus: 'Virus!', dobble: 'Dobble', mind: 'The Mind' });
+export const legacyTitles = Object.freeze({ hdp: 'HDP', virus: 'Virus!', dobble: 'Dobble', mind: 'The Mind', pulso: 'Doble Pulso' });
 // Juegos solo para mayores de edad (AUDITORIA.md L-41). Bite Party solo lo es con el tono picante.
 export const adultGames = new Set(['frases']);
 export const titles = { ...classicTitles, stop: 'Alto el Lápiz',
@@ -64,14 +64,14 @@ function classGame(Game, actions, extra = {}) {
   };
 }
 
-function simpleGame({ maxPlayers, maxName, player, remove, state, actions, winners, competitive, tick }) {
+function simpleGame({ maxPlayers, maxName, player, remove, state, actions, winners, competitive, tick, restore }) {
   const rooms = new Map();
   function newPlayer(name) {
     if (typeof name !== 'string' || !name.trim()) throw Error('Escribe tu nombre.');
     return player(name.trim().slice(0, maxName));
   }
   return {
-    ...standardLifecycle, rooms, closeEvent: 'closed', state, actions, winners, competitive, tick,
+    ...standardLifecycle, rooms, closeEvent: 'closed', state, actions, winners, competitive, tick, restore,
     newRoom(d) {
       const code = roomCode(code => rooms.has(code));
       const p = newPlayer(d.name);
@@ -110,9 +110,10 @@ function partyGame(rules) {
     maxName: 24,
     player: name => ({ id: randomUUID(), token: randomUUID(), name, online: true }),
     remove(room, player) {
-      room.players = room.players.filter(item => item !== player);
+      const index = room.players.indexOf(player);
+      room.players.splice(index, 1);
       if (room.host === player.id) room.host = (room.players.find(item => item.online) || room.players[0]).id;
-      if (room.phase !== 'lobby' && !rules.keepPlayingAfterLeave) {
+      if (room.phase !== 'lobby' && !rules.keepPlayingAfterLeave && !rules.leave?.(room, player, index)) {
         room.phase = 'finished';
         if (rules.tick) room.deadline = null;
       }
@@ -131,6 +132,7 @@ function partyGame(rules) {
     winners: rules.winners,
     competitive: rules.competitive,
     tick: rules.tick,
+    restore: rules.restore,
     actions: {
       start: run((room, player, data, now) => {
         check(room.phase === 'lobby' && room.host === player.id);
@@ -180,7 +182,7 @@ export function createGames() {
     'bite-party': biteParty(simpleGame),
     'fake-news': partyGame(fakeNews),
     'michi-club': partyGame(michiClub),
-    pulso: partyGame(pulso),
+    ultima: partyGame(ultima),
     ahorcado: partyGame(ahorcado), 'bite-escape': partyGame(escape),
     motitas: partyGame(motitas), 'totem-relampago': partyGame(totemRelampago), 'espectro-7': partyGame(espectro),
     secuencia: classGame(secuencia.Game, {

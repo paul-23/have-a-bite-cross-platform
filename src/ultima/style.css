@@ -1,0 +1,172 @@
+body[data-screen=ultima] {
+  --accent:#88f4de; --wash:#413473; --hab-bar:#1f193c; --surface:#23213c; --sun:#ffc24d;
+}
+#room { max-width:900px; margin:auto }
+#game-status { text-align:center; font-size:clamp(1rem,3vw,1.3rem); overflow-wrap:anywhere }
+#game-status.ultima-mine { color:var(--sun) }
+#controls { justify-content:center }
+
+/* Asientos */
+#players.ultima-seats {
+  display:flex; flex-wrap:nowrap; justify-content:safe center; overflow:auto hidden;
+  padding:4px 4px 15px; margin:4px 0 0; scrollbar-width:none;
+}
+#players.ultima-seats li { position:relative; flex:0 0 auto; max-width:155px; padding:6px 11px }
+.ultima-seats strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.ultima-seats .active { background:#234552; box-shadow:inset 0 0 16px #71eadc1f }
+.ultima-tag {
+  position:absolute; left:50%; bottom:-13px; transform:translateX(-50%); padding:2px 8px; border-radius:20px;
+  background:var(--sun); color:#33200a; font-size:.66rem; line-height:1.35; font-weight:850; white-space:nowrap;
+}
+#players .ultima-called { border-color:var(--sun) }
+#players .ultima-open { border-color:#ff7287 }
+.ultima-open .ultima-tag { background:#ff4d6b; color:#fff }
+
+/* Mesa */
+.ultima-table {
+  --card:min(25vw,14.5vh,128px); --tone:var(--accent);
+  position:relative; border-radius:26px; border:1px solid #ffffff24; background:#181933;
+  box-shadow:0 15px 40px #09082040;
+}
+.ultima-table button { user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent }
+.ultima-table button:focus-visible { outline:2px solid #fff; outline-offset:3px }
+.ultima-table svg { display:block; width:100%; aspect-ratio:5 / 7; pointer-events:none; overflow:visible }
+.ultima-mat {
+  position:relative; isolation:isolate; display:grid; align-items:center; justify-items:center;
+  grid-template-columns:repeat(3,minmax(0,1fr)); max-width:620px; margin:0 auto;
+  min-height:calc(var(--card)*1.4 + 70px); padding:14px 8px 10px;
+}
+.ultima-mat::before,.ultima-mat::after { content:""; position:absolute; z-index:-1; pointer-events:none; left:50%; top:46% }
+.ultima-mat::before {
+  width:min(96%,460px); aspect-ratio:1.7; transform:translate(-50%,-50%); opacity:.34;
+  background:radial-gradient(closest-side,var(--tone),transparent); transition:background .4s;
+}
+/* Las dos flechas marcan el sentido y giran con la reversa. */
+.ultima-mat::after {
+  width:calc(var(--card)*2.15); aspect-ratio:1; margin:calc(var(--card)*-1.075) 0 0 calc(var(--card)*-1.075);
+  background:var(--tone); opacity:.42; transition:transform .5s cubic-bezier(.2,.8,.25,1.15);
+  -webkit-mask:var(--arrows) center/contain no-repeat; mask:var(--arrows) center/contain no-repeat;
+  --arrows:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 14a44 44 0 0 1 52 0m-8 1 8-1-2-8M76 86a44 44 0 0 1-52 0m8-1-8 1 2 8'/%3E%3C/svg%3E");
+}
+.ultima-mat.reversed::after { transform:scaleX(-1) }
+.ultima-stock,.ultima-pile {
+  display:grid; justify-items:center; gap:13px; width:calc(var(--card)*.9); padding:0; border:0; background:none;
+  color:var(--muted); font-size:.8rem; font-weight:750; line-height:1.2; opacity:1;
+}
+.ultima-pile { width:var(--card); color:var(--tone) }
+.ultima-stock svg { border-radius:11%; box-shadow:0 3px #594d97,0 5px #292554,0 6px #8877c1,0 11px 15px #10102b99 }
+.ultima-stock:enabled { color:var(--accent) }
+.ultima-stock.needed svg { animation:ultima-glow 1.1s infinite alternate }
+.ultima-slot { position:relative; width:100%; aspect-ratio:5 / 7; border-radius:11% }
+.ultima-slot svg { position:absolute; inset:0; border-radius:11%; transform:rotate(var(--tilt,0deg)); box-shadow:0 4px 10px #10072959 }
+.ultima-pile.receiving .ultima-slot { outline:3px dashed var(--tone); outline-offset:7px }
+
+/* El botón tiene siempre el mismo sitio: se busca sin mirar. */
+.ultima-shout {
+  position:relative; display:grid; place-content:center; justify-items:center; gap:1px; aspect-ratio:1;
+  width:min(25vw,118px); padding:6px; border:2px solid #ffffff1f; border-radius:50%; background:#ffffff0a; color:var(--muted);
+  opacity:1; touch-action:manipulation; transition:background .15s,color .15s,border-color .15s,transform .1s;
+}
+.ultima-shout strong { font-size:clamp(.86rem,3.9vw,1.14rem); font-weight:900; letter-spacing:-.03em; line-height:1.05 }
+.ultima-shout small { max-width:min(20vw,92px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.68rem; font-weight:750 }
+.ultima-shout small:empty { display:none }
+.ultima-shout:disabled strong { opacity:.5 }
+.ultima-shout:enabled:active { transform:scale(.93) }
+.ultima-shout[data-mode^=call] {
+  border-color:#fff3c4; background:radial-gradient(circle at 40% 28%,#ffe58c,#ffab3d 72%); color:#3b1c0b;
+  box-shadow:0 0 0 6px #ffc24d3d,0 0 36px #ffb53f8c;
+}
+.ultima-shout[data-mode=catch] {
+  border-color:#ffc0ca; background:radial-gradient(circle at 40% 28%,#ff8498,#ef2f55 72%); color:#fff;
+  box-shadow:0 0 0 6px #ff4d6b3d,0 0 36px #ff4d6b8c;
+}
+
+.ultima-hint {
+  display:flex; align-items:center; justify-content:center; gap:10px; min-height:54px; padding:5px 12px;
+  background:#100e244f; color:var(--accent); font-size:clamp(.84rem,2.9vw,1rem); font-weight:750; text-align:center;
+}
+.ultima-pass[hidden] { display:none }
+.ultima-line { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 5% 0; font-size:.82rem }
+.ultima-line strong { flex:none }
+.ultima-line span { color:var(--muted); white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+
+/* Mano */
+.ultima-hand {
+  display:flex; justify-content:safe center; overflow:auto hidden; padding:30px 12px 18px;
+  min-height:calc(var(--card)*1.4 + 48px); scrollbar-width:thin; scrollbar-color:#8075b5 transparent;
+}
+.ultima-table .ultima-card {
+  position:relative; flex:0 0 var(--card); width:var(--card); height:calc(var(--card)*1.4); min-height:0; padding:0; border:0; border-radius:11%;
+  background:none; opacity:1; touch-action:pan-x; box-shadow:-3px 4px 9px #08071875;
+  transition:transform .18s ease-out,box-shadow .18s,filter .18s;
+}
+.ultima-card + .ultima-card {
+  margin-left:clamp(calc(35px - var(--card)),calc((min(91vw,850px) - var(--card) - 30px)/var(--steps) - var(--card)),8px);
+}
+.ultima-hand.playing .ultima-card:disabled { filter:brightness(.5) saturate(.75) }
+.ultima-hand.playing .ultima-card:enabled { transform:translateY(-9px) }
+.ultima-table .ultima-card:is(.drawn,.chosen):enabled { z-index:2; transform:translateY(-18px); box-shadow:0 0 0 3px var(--accent),0 0 22px #88f4de59 }
+.ultima-ghost { position:fixed; z-index:150; left:0; top:0; filter:drop-shadow(0 9px 11px #0007) }
+.ultima-flight { position:fixed; z-index:120; left:0; top:0; pointer-events:none; transform-style:preserve-3d; will-change:transform }
+.ultima-flight svg { -webkit-backface-visibility:hidden; backface-visibility:hidden }
+.ultima-flight .rear { position:absolute; inset:0; transform:rotateY(180deg) }
+
+/* Color del comodín */
+.ultima-picker {
+  position:absolute; z-index:4; inset:0; display:grid; grid-template-columns:repeat(2,minmax(0,142px)); place-content:center; gap:8px;
+  padding:8px; border-radius:25px 25px 0 0; background:#14132cf2;
+}
+.ultima-picker[hidden] { display:none }
+.ultima-picker .ultima-color { min-height:52px; border-color:transparent; background:var(--tone); color:#1b1431; font-weight:850 }
+.ultima-cancel { grid-column:1 / -1 }
+
+.ultima-flash {
+  position:absolute; z-index:5; left:50%; top:46%; display:grid; justify-items:center; width:max-content; max-width:94%;
+  padding:9px 24px 11px; border-radius:22px; transform:translate(-50%,-50%) rotate(-4deg); pointer-events:none;
+  background:var(--sun); color:#33200a; box-shadow:0 12px 34px #0009; text-align:center;
+}
+.ultima-flash.bad { background:#ff4d6b; color:#fff }
+.ultima-flash strong { font-size:clamp(1.7rem,8vw,2.7rem); font-weight:900; letter-spacing:-.05em; line-height:1 }
+.ultima-flash span { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.86rem; font-weight:750 }
+
+@media (hover:hover) {
+  .ultima-table .ultima-card:enabled:hover { z-index:1; transform:translateY(-19px) }
+  .ultima-table .ultima-stock:enabled:hover { background:none; transform:translateY(-4px) }
+}
+@media (max-width:600px) {
+  #players.ultima-seats li { max-width:128px; padding:5px 8px }
+  .ultima-table { margin:0 -6px; border-radius:19px }
+  #game-status { margin:4px 0 8px }
+}
+@media (max-height:720px) {
+  .ultima-table { --card:min(24vw,13.5vh) }
+  .ultima-table .ultima-mat { min-height:calc(var(--card)*1.4 + 56px); padding-block:10px 6px }
+  .ultima-table .ultima-hand { padding-block:24px 10px; min-height:calc(var(--card)*1.4 + 34px) }
+  .ultima-hint { min-height:46px; padding-block:1px }
+  .ultima-line { padding-top:7px }
+  #game-status { margin:0 0 5px }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .ultima-picker { animation:ultima-in .2s ease-out }
+  .ultima-open { animation:ultima-shake .4s ease-in-out 2 }
+  .ultima-shout[data-mode^=call],.ultima-shout[data-mode=catch] { animation:ultima-pop .42s cubic-bezier(.2,.9,.3,1.5) }
+  .ultima-shout[data-mode="call grace"]::after {
+    content:""; position:absolute; inset:-11px; border-radius:50%; border:5px solid #fff; animation:ultima-hurry 1.1s linear forwards;
+  }
+  .ultima-flash { animation:ultima-flash 1.1s cubic-bezier(.2,.8,.3,1) both }
+  #game-status.ultima-winner { animation:ultima-win .62s cubic-bezier(.15,.83,.33,1.3) }
+}
+@media (prefers-reduced-motion:reduce) {
+  .ultima-table *,.ultima-mat::before,.ultima-mat::after { transition:none!important; animation:none!important }
+}
+@keyframes ultima-glow { to { box-shadow:0 0 0 3px var(--accent),0 0 27px #8cfdeb9c } }
+@keyframes ultima-in { from { opacity:0; transform:translateY(8px) } }
+@keyframes ultima-pop { 0% { transform:scale(.7) } 60% { transform:scale(1.12) } }
+@keyframes ultima-hurry { from { transform:scale(1.2); opacity:.95 } to { transform:scale(.8); opacity:0 } }
+@keyframes ultima-shake { 25% { transform:translateX(-4px) } 75% { transform:translateX(4px) } }
+@keyframes ultima-flash {
+  0% { opacity:0; transform:translate(-50%,-50%) rotate(-14deg) scale(.4) }
+  22%,74% { opacity:1; transform:translate(-50%,-50%) rotate(-4deg) scale(1) }
+  100% { opacity:0; transform:translate(-50%,-72%) rotate(-4deg) scale(.94) }
+}
+@keyframes ultima-win { 0% { opacity:0; transform:translateY(12px) scale(.8) } 75% { text-shadow:0 0 12px var(--accent) } }

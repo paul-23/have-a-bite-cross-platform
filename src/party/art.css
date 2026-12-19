@@ -204,7 +204,7 @@
 @keyframes showcase-side { 50% { transform: translate(var(--drift-x),-6px) rotate(var(--drift-turn)); } }
 @keyframes showcase-glint { 50% { transform: scale(.9); opacity: .68; } }
 @keyframes showcase-clock { 50%, 100% { transform: rotate(360deg); } }
-.party-art--pulso { --art-glow: #9c87ff80; --drift-main: -6px; --drift-left: -6px; --drift-right: 6px; }
+.party-art--ultima { --art-glow: #9c87ff80; --drift-main: -6px; --drift-left: -6px; --drift-right: 6px; }
 .party-art--motitas { --art-glow: #f5bb906c; --drift-main: -4px; --drift-left: -6px; --drift-right: 6px; }
 .party-art--totem-relampago { --art-glow: #8dffe06a; --drift-main: -7px; --drift-left: -7px; --drift-right: 7px; }
 .party-art--espectro-7 { --art-glow: #d98bfa6b; --drift-main: -5px; --drift-left: -9px; --drift-right: 9px; }

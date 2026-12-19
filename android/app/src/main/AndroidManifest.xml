@@ -52,6 +52,10 @@
                 <data android:scheme="https" android:host="haveabiteplay.com" android:path="/stop" />
                 <data android:scheme="https" android:host="haveabiteplay.com" android:path="/stop/" />
                 <data android:scheme="https" android:host="haveabiteplay.com" android:path="/stop/index.html" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/invite-ultima.html" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/ultima" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/ultima/" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/ultima/index.html" />
                 <data android:scheme="https" android:host="haveabiteplay.com" android:path="/invite-motitas.html" />
                 <data android:scheme="https" android:host="haveabiteplay.com" android:path="/motitas" />
                 <data android:scheme="https" android:host="haveabiteplay.com" android:path="/motitas/" />
@@ -96,13 +100,9 @@
                 <data android:scheme="https" android:host="haveabiteplay.com" android:path="/michi-club" />
                 <data android:scheme="https" android:host="haveabiteplay.com" android:path="/michi-club/" />
                 <data android:scheme="https" android:host="haveabiteplay.com" android:path="/michi-club/index.html" />
-                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/invite-pulso.html" />
                 <data android:scheme="https" android:host="haveabiteplay.com" android:path="/invite-ahorcado.html" />
-                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/pulso" />
                 <data android:scheme="https" android:host="haveabiteplay.com" android:path="/ahorcado" />
-                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/pulso/" />
                 <data android:scheme="https" android:host="haveabiteplay.com" android:path="/ahorcado/" />
-                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/pulso/index.html" />
                 <data android:scheme="https" android:host="haveabiteplay.com" android:path="/ahorcado/index.html" />
                 <data android:scheme="https" android:host="haveabiteplay.com" android:path="/invite-bite-escape.html" />
                 <data android:scheme="https" android:host="haveabiteplay.com" android:path="/bite-escape" />
@@ -124,6 +124,10 @@
                 <data android:scheme="https" android:host="haveabiteplay.com" android:path="/mind" />
                 <data android:scheme="https" android:host="haveabiteplay.com" android:path="/mind/" />
                 <data android:scheme="https" android:host="haveabiteplay.com" android:path="/mind/index.html" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/invite-pulso.html" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/pulso" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/pulso/" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/pulso/index.html" />
             </intent-filter>
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
@@ -154,6 +158,10 @@
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/stop" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/stop/" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/stop/index.html" />
+                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-ultima.html" />
+                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/ultima" />
+                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/ultima/" />
+                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/ultima/index.html" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-motitas.html" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/motitas" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/motitas/" />
@@ -198,13 +206,9 @@
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/michi-club" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/michi-club/" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/michi-club/index.html" />
-                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-pulso.html" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-ahorcado.html" />
-                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/pulso" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/ahorcado" />
-                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/pulso/" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/ahorcado/" />
-                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/pulso/index.html" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/ahorcado/index.html" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-bite-escape.html" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/bite-escape" />
@@ -226,6 +230,10 @@
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/mind" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/mind/" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/mind/index.html" />
+                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-pulso.html" />
+                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/pulso" />
+                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/pulso/" />
+                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/pulso/index.html" />
             </intent-filter>
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
@@ -256,6 +264,10 @@
                 <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/stop" />
                 <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/stop/" />
                 <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/stop/index.html" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/invite-ultima.html" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/ultima" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/ultima/" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/ultima/index.html" />
                 <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/invite-motitas.html" />
                 <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/motitas" />
                 <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/motitas/" />
@@ -300,13 +312,9 @@
                 <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/michi-club" />
                 <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/michi-club/" />
                 <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/michi-club/index.html" />
-                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/invite-pulso.html" />
                 <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/invite-ahorcado.html" />
-                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/pulso" />
                 <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/ahorcado" />
-                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/pulso/" />
                 <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/ahorcado/" />
-                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/pulso/index.html" />
                 <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/ahorcado/index.html" />
                 <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/invite-bite-escape.html" />
                 <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/bite-escape" />
@@ -328,6 +336,10 @@
                 <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/mind" />
                 <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/mind/" />
                 <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/mind/index.html" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/invite-pulso.html" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/pulso" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/pulso/" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/pulso/index.html" />
             </intent-filter>
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
@@ -358,6 +370,10 @@
                 <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/stop" />
                 <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/stop/" />
                 <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/stop/index.html" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/invite-ultima.html" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/ultima" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/ultima/" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/ultima/index.html" />
                 <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/invite-motitas.html" />
                 <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/motitas" />
                 <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/motitas/" />
@@ -402,13 +418,9 @@
                 <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/michi-club" />
                 <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/michi-club/" />
                 <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/michi-club/index.html" />
-                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/invite-pulso.html" />
                 <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/invite-ahorcado.html" />
-                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/pulso" />
                 <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/ahorcado" />
-                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/pulso/" />
                 <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/ahorcado/" />
-                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/pulso/index.html" />
                 <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/ahorcado/index.html" />
                 <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/invite-bite-escape.html" />
                 <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/bite-escape" />
@@ -430,6 +442,10 @@
                 <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/mind" />
                 <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/mind/" />
                 <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/mind/index.html" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/invite-pulso.html" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/pulso" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/pulso/" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/pulso/index.html" />
             </intent-filter>
         </activity>
 

@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="420" viewBox="0 0 480 420">
+  <title>Última</title>
+  <rect x="1" y="1" width="478" height="418" rx="22" fill="#17191d" stroke="#42464c" stroke-width="2"/>
+  <defs>
+    <radialGradient id="wash" cx="48%" cy="37%" r="73%"><stop stop-color="#6655ae"/><stop offset="1" stop-color="#282149"/></radialGradient>
+    <pattern id="stripes" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v20" stroke="white" opacity=".1"/></pattern>
+  </defs>
+  <rect x="10" y="10" width="460" height="209" rx="16" fill="url(#wash)"/>
+  <rect x="10" y="10" width="460" height="209" rx="16" fill="url(#stripes)"/>
+  <g transform="translate(65 -2.1666666666666714) scale(0.9722222222222222)">
+    <g class="showcase-left"><g transform="translate(99 132) rotate(-19)"><g transform="scale(.95) translate(-60 -84)"><rect y="7" width="120" height="168" rx="14" fill="#120c30" opacity=".43"/><rect x="1" y="1" width="118" height="166" rx="13" fill="#411731" stroke="#ff836e" stroke-width="2"/>
+    <path d="M4 115V60Q60-3 116 48v73Z" fill="#90244b"/>
+    <path d="M4 112Q45 57 116 72v58H4Z" fill="#ff4167"/>
+    <g fill="none" stroke="#ff836e" opacity=".72"><circle cx="60" cy="79" r="47"/>
+    <path d="M10 78a50 50 0 0 1 92-26M112 79a52 52 0 0 1-84 41"/></g>
+    <circle cx="60" cy="80" r="39" fill="#ff836e"/>
+    <path fill="#90244b" d="M4 133V99l13 8 14-9 30 21 26-18 10 5 19-17v43Z"/>
+    <path fill="#411731" d="M4 136v-26l9-8 25 25 14-9 11 5 27-16 7 3 19-12v38Z"/>
+    <path d="M14 139h62m-45 5h35m-24 5h16" fill="none" stroke="#ff4167" stroke-width="2" opacity=".8"/>
+    <g fill="#fffadc"><circle cx="87" cy="16" r="1.3"/><circle cx="23" cy="44" r="1.2"/><circle cx="42" cy="21" r="1"/><circle cx="99" cy="102" r="1.3"/><g transform="translate(101 31)"><path d="M0-6 1.4-1.4 6 0 1.4 1.4 0 6-1.4 1.4-6 0-1.4-1.4Z"/></g><g transform="translate(33 114) scale(.8)"><path d="M0-6 1.4-1.4 6 0 1.4 1.4 0 6-1.4 1.4-6 0-1.4-1.4Z"/></g></g><g transform="translate(60 78)"><g stroke="#411731" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><circle r="21"/><path d="M-15 15 15-15"/></g></g><g transform="translate(16 19) scale(.36)"><g stroke="#fffff8" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><circle r="21"/><path d="M-15 15 15-15"/></g></g><g transform="translate(16 37) scale(.63)" fill="#ff836e"><path d="M0 -8 8 6H-8Z"/></g>
+    <g transform="rotate(180 60 84)"><g transform="translate(16 19) scale(.36)"><g stroke="#fffff8" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><circle r="21"/><path d="M-15 15 15-15"/></g></g><g transform="translate(16 37) scale(.63)" fill="#ff836e"><path d="M0 -8 8 6H-8Z"/></g></g></g></g></g><g class="showcase-right"><g transform="translate(261 132) rotate(19)"><g transform="scale(.95) translate(-60 -84)"><rect y="7" width="120" height="168" rx="14" fill="#120c30" opacity=".43"/><rect x="1" y="1" width="118" height="166" rx="13" fill="#083752" stroke="#5ef2dc" stroke-width="2"/>
+    <path d="M4 115V60Q60-3 116 48v73Z" fill="#057888"/>
+    <path d="M4 112Q45 57 116 72v58H4Z" fill="#09d5c6"/>
+    <g fill="none" stroke="#5ef2dc" opacity=".72"><circle cx="60" cy="79" r="47"/>
+    <path d="M10 78a50 50 0 0 1 92-26M112 79a52 52 0 0 1-84 41"/></g>
+    <circle cx="60" cy="80" r="39" fill="#5ef2dc"/>
+    <path fill="#057888" d="M4 133V99l13 8 14-9 30 21 26-18 10 5 19-17v43Z"/>
+    <path fill="#083752" d="M4 136v-26l9-8 25 25 14-9 11 5 27-16 7 3 19-12v38Z"/>
+    <path d="M14 139h62m-45 5h35m-24 5h16" fill="none" stroke="#09d5c6" stroke-width="2" opacity=".8"/>
+    <g fill="#fffadc"><circle cx="87" cy="16" r="1.3"/><circle cx="23" cy="44" r="1.2"/><circle cx="42" cy="21" r="1"/><circle cx="99" cy="102" r="1.3"/><g transform="translate(101 31)"><path d="M0-6 1.4-1.4 6 0 1.4 1.4 0 6-1.4 1.4-6 0-1.4-1.4Z"/></g><g transform="translate(33 114) scale(.8)"><path d="M0-6 1.4-1.4 6 0 1.4 1.4 0 6-1.4 1.4-6 0-1.4-1.4Z"/></g></g><g transform="translate(60 78)"><text text-anchor="middle" y="17" fill="#083752" font-size="48" font-family="DejaVu Sans,system-ui,sans-serif" font-weight="900">+2</text></g><g transform="translate(20 20) scale(.34)"><text text-anchor="middle" y="17" fill="#fffff8" font-size="48" font-family="DejaVu Sans,system-ui,sans-serif" font-weight="900">+2</text></g><g transform="translate(20 37) scale(.63)" fill="#5ef2dc"><circle r="7"/></g>
+    <g transform="rotate(180 60 84)"><g transform="translate(20 20) scale(.34)"><text text-anchor="middle" y="17" fill="#fffff8" font-size="48" font-family="DejaVu Sans,system-ui,sans-serif" font-weight="900">+2</text></g><g transform="translate(20 37) scale(.63)" fill="#5ef2dc"><circle r="7"/></g></g></g></g></g><g class="showcase-main"><g transform="translate(180 109) rotate(-4)"><g transform="scale(.95) translate(-60 -84)"><rect y="7" width="120" height="168" rx="14" fill="#120c30" opacity=".43"/><rect x="1" y="1" width="118" height="166" rx="13" fill="#25154e" stroke="#fff0c1" stroke-width="2"/>
+    <path d="M4 115V60Q60-3 116 48v73Z" fill="#6142a6"/>
+    <path d="M4 112Q45 57 116 72v58H4Z" fill="#ffb67f"/>
+    <g fill="none" stroke="#fff0c1" opacity=".72"><circle cx="60" cy="79" r="47"/>
+    <path d="M10 78a50 50 0 0 1 92-26M112 79a52 52 0 0 1-84 41"/></g>
+    <circle cx="60" cy="80" r="39" fill="#fff0c1"/><path d="M60 80V41a39 39 0 0 1 39 39Z" fill="#ff836e" transform="rotate(0 60 80)"/><path d="M60 80V41a39 39 0 0 1 39 39Z" fill="#5ef2dc" transform="rotate(90 60 80)"/><path d="M60 80V41a39 39 0 0 1 39 39Z" fill="#ffe873" transform="rotate(180 60 80)"/><path d="M60 80V41a39 39 0 0 1 39 39Z" fill="#d4afff" transform="rotate(270 60 80)"/>
+    <path fill="#6142a6" d="M4 133V99l13 8 14-9 30 21 26-18 10 5 19-17v43Z"/>
+    <path fill="#25154e" d="M4 136v-26l9-8 25 25 14-9 11 5 27-16 7 3 19-12v38Z"/>
+    <path d="M14 139h62m-45 5h35m-24 5h16" fill="none" stroke="#ffb67f" stroke-width="2" opacity=".8"/>
+    <g fill="#fffadc"><circle cx="87" cy="16" r="1.3"/><circle cx="23" cy="44" r="1.2"/><circle cx="42" cy="21" r="1"/><circle cx="99" cy="102" r="1.3"/><g transform="translate(101 31)"><path d="M0-6 1.4-1.4 6 0 1.4 1.4 0 6-1.4 1.4-6 0-1.4-1.4Z"/></g><g transform="translate(33 114) scale(.8)"><path d="M0-6 1.4-1.4 6 0 1.4 1.4 0 6-1.4 1.4-6 0-1.4-1.4Z"/></g></g><g transform="translate(60 78)"><text text-anchor="middle" y="17" fill="#25154e" font-size="48" font-family="DejaVu Sans,system-ui,sans-serif" font-weight="900">+4</text></g><g transform="translate(20 20) scale(.34)"><text text-anchor="middle" y="17" fill="#fffff8" font-size="48" font-family="DejaVu Sans,system-ui,sans-serif" font-weight="900">+4</text></g><g transform="translate(20 37) scale(.63)" fill="#fff0c1"><path d="M0-6 1.4-1.4 6 0 1.4 1.4 0 6-1.4 1.4-6 0-1.4-1.4Z"/></g>
+    <g transform="rotate(180 60 84)"><g transform="translate(20 20) scale(.34)"><text text-anchor="middle" y="17" fill="#fffff8" font-size="48" font-family="DejaVu Sans,system-ui,sans-serif" font-weight="900">+4</text></g><g transform="translate(20 37) scale(.63)" fill="#fff0c1"><path d="M0-6 1.4-1.4 6 0 1.4 1.4 0 6-1.4 1.4-6 0-1.4-1.4Z"/></g></g></g></g></g><g class="showcase-spark"><path d="M0-10 2.7-2.7 10 0 2.7 2.7 0 10-2.7 2.7-10 0-2.7-2.7Z" transform="translate(51 46) scale(1.3)" fill="#ffdea2"/><path d="M0-10 2.7-2.7 10 0 2.7 2.7 0 10-2.7 2.7-10 0-2.7-2.7Z" transform="translate(290 35) scale(1)" fill="#73ffe9"/><path d="M0-10 2.7-2.7 10 0 2.7 2.7 0 10-2.7 2.7-10 0-2.7-2.7Z" transform="translate(307 55) scale(0.6)" fill="#fff"/></g>
+  </g>
+  <g font-family="Arial,sans-serif">
+    <text x="25" y="246" font-size="12" font-weight="700" fill="#88f4de">2–8 jugadores · Cartas y reflejos</text>
+    <text x="24" y="285" font-size="34" font-weight="800" fill="#fbf8fa">Última</text>
+    <text x="25" y="315" font-size="16" fill="#d2ccd6"><tspan>Vacía tu mano antes que nadie.</tspan><tspan x="25" dy="23">Canta «¡Última!» o te harán robar.</tspan></text>
+    <rect x="24" y="360" width="142" height="40" rx="13" fill="#88f4de"/>
+    <text x="39" y="385" font-size="14" font-weight="700" fill="#22202a">Jugar ahora</text>
+    <path d="m138 385 8-8m-7 0h7v7" fill="none" stroke="#22202a" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+</svg>

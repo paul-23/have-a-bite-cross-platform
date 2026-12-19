@@ -26,7 +26,7 @@ No importa si sois de cartas, reflejos, palabras o estrategia: elegid vuestra pr
 <td width="50%" valign="top"><a href="https://haveabiteplay.com/secuencia/index.html"><img src="docs/readme/secuencia.svg" width="480" alt="Sintonía — 2–4 jugadores · Cooperación. Jugad las cartas en orden ascendente sin hablar ni revelar los números. Solo intuición y sincronía. Jugar ahora" /></a></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><a href="https://haveabiteplay.com/pulso/"><img src="docs/readme/pulso.svg" width="480" alt="Doble Pulso — 2–8 jugadores · Enlaza dos pilas y quédate sin cartas." /></a></td>
+<td width="50%" valign="top"><a href="https://haveabiteplay.com/ultima/"><img src="docs/readme/ultima.svg" width="480" alt="Última — 2–8 jugadores · Vacía tu mano y canta «¡Última!» antes de que te pillen." /></a></td>
 <td width="50%" valign="top"><a href="https://haveabiteplay.com/motitas/"><img src="docs/readme/motitas.svg" width="480" alt="Motitas — Roba cartas y guarda tus puntos antes de repetir un número." /></a></td>
 </tr>
 <tr>

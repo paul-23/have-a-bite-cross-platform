@@ -33,7 +33,7 @@ await writeFile(at('www','config.js'),config);
 await cp(at('src','sw.js'),at('www','sw.js'));
 const partyDir = at('www', 'party');
 await mkdir(partyDir);
-const standalonePartyApps = ['pulso', 'bite-party', 'bite-chaos', 'michi-club'];
+const standalonePartyApps = ['ultima', 'bite-party', 'bite-chaos', 'michi-club'];
 await Promise.all(['style.css','art.css','cards.svg'].map(file => cp(at('src','party',file), at('www','party',file))));
 const shell = await readFile(at('src', 'party', 'shell.html'), 'utf8');
 const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
@@ -150,8 +150,8 @@ const cards = ids => ids.map(id => {
 }).join('\n');
 const lobbyHtml = await readFile(lobbyIndex, 'utf8');
 await writeFile(lobbyIndex, withShareMetadata(lobbyHtml, shareMetadata('lobby', lobbyShareTitle, lobbyShareDescription))
-  .replace('<!-- table-games -->', cards(['pulso', ...tableIds]))
-  .replace('<!-- party-games -->', cards(partyIds.filter(id => id !== 'pulso' && !tableIds.includes(id)))));
+  .replace('<!-- table-games -->', cards(['ultima', ...tableIds]))
+  .replace('<!-- party-games -->', cards(partyIds.filter(id => id !== 'ultima' && !tableIds.includes(id)))));
 await build({entryPoints:[at('src','table','app.js')],outfile:at('www','table','app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
 await build({entryPoints:[at('src','party','app.js')],outfile:at('www','party','app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
 await Promise.all(standalonePartyApps.map(id => build({entryPoints:[at('src',id,'app.js')],outfile:at('www',id,'app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'})));

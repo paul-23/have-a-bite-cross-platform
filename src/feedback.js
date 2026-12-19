@@ -3,6 +3,8 @@ import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { createWebHaptics } from './web-haptics.js';
 
 const tunes = {
+  'last-call': ['triangle', [[587, 0, .09], [880, .06, .12], [1175, .13, .26]], .05],
+  'last-caught': ['triangle', [[494, 0, .12, 370], [330, .11, .2, 196]], .048],
   'ah-hit': ['sine', [[659, 0, .11], [988, .055, .15]], .032],
   'ah-miss': ['triangle', [[330, 0, .12, 247], [196, .08, .14, 147]], .034],
   deal: ['triangle', [[800, 0, .043, 330], [970, .052, .044, 400], [1140, .10, .058, 590]], .028],
@@ -26,6 +28,7 @@ for (const [i,hz] of [392,440,523,587,659,784].entries()) {
   tunes['chime-'+i] = ['sine',[[hz,0,.42],[hz*2.01,0,.15]],.047];
 }
 const tactile = {
+  'last-call': 'success', 'last-caught': 'warning',
   'ah-hit': 'light', 'ah-miss': 'medium',
   deal: 'light', result: 'medium', unlock: 'success', select: 'light', win: 'success', attack: 'warning', 'test-haptics': 'medium',
   'michi-mark': 'mark', 'michi-erase': 'mark', 'michi-release': 'light', 'michi-found': 'medium',
@@ -37,7 +40,7 @@ const voting = phase => ['vote', 'review', 'star'].includes(phase);
 const deal = (game, state) => {
   if (!state.match || ['lobby','finished','lost','won'].includes(state.phase)) return null;
   if (['motitas','totem-relampago','espectro-7','clue','orbit','fake-news','bite-party'].includes(game)) return state.match + ':' + state.round;
-  if (game === 'spark' || game === 'pulso') return state.match;
+  if (game === 'spark' || game === 'ultima') return state.match;
   if (game === 'frases' && state.phase === 'submit') return state.match + ':' + state.round;
   if (game === 'secuencia' && state.level > 0) return state.match + ':' + state.level;
   if (game === 'codicia' && state.round > 0) return state.match + ':' + state.round;

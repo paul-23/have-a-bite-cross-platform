@@ -1,4 +1,4 @@
-import { face as pulseFace } from '../src/pulso/art.js';
+import { face as lastFace } from '../src/ultima/art.js';
 import { vault } from './escape-art.mjs';
 import { robotWorkshop } from './ahorcado-art.mjs';
 import { cats, portrait } from '../src/michi-club/cats.js';
@@ -180,18 +180,16 @@ function michi(scope = 'cover') {
       + spark(80, 190, 1.05, '#fff3a5') + spark(283, 188, .85, '#ffdcf2'));
 }
 
-function pulseFan() {
-  function draw(name,x,y,angle,suit,rank) {
-    const shadow = '<rect x="0" y="7" width="120" height="168" rx="14" fill="#120c30" opacity=".43"/>';
-    return piece(name,place(x,y,angle,'<g transform="scale(.95) translate(-60 -84)">'+shadow+pulseFace({suit,rank})+'</g>'));
-  }
-  return draw('left',99,132,-19,0,3) + draw('right',261,132,19,1,'flip') +
-    draw('main',180,109,-4,2,8) + piece('spark',spark(51,46,1.3,'#ffdea2')+spark(290,35,1,'#73ffe9')+spark(307,55,.6,'#fff'));
+function lastCard() {
+  const held = (name, x, y, angle, suit, rank) => piece(name, place(x, y, angle, '<g transform="scale(.95) translate(-60 -84)">'
+    + '<rect y="7" width="120" height="168" rx="14" fill="#120c30" opacity=".43"/>' + lastFace({ suit, rank }) + '</g>'));
+  return held('left', 99, 132, -19, 0, 'skip') + held('right', 261, 132, 19, 1, 'draw2') + held('main', 180, 109, -4, null, 'wild4')
+    + piece('spark', spark(51, 46, 1.3, '#ffdea2') + spark(290, 35, 1, '#73ffe9') + spark(307, 55, .6, '#fff'));
 }
 
 export const showcases = {
-  pulso: { draw:pulseFan, ink:'#88f4de', light:'#6655ae', shade:'#282149',
-    lines:['Dos pilas. Un turno para enlazarlas.', 'Juega por color, número o símbolo.'] },
+  ultima: { draw: lastCard, ink: '#88f4de', light: '#6655ae', shade: '#282149',
+    lines: ['Vacía tu mano antes que nadie.', 'Canta «¡Última!» o te harán robar.'] },
   'bite-escape': { draw: vault, ink: '#70f5da', light: '#248e96', shade: '#182545',
     lines: ['Descifra las pistas con tu equipo.', 'Quince minutos para escapar.'] },
   ahorcado: { draw: robotWorkshop, ink: '#73f3e1', light: '#397c92', shade: '#24244c',

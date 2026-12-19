@@ -7,7 +7,10 @@ enableArtworkHover();
 const mobile = window.mobile;
 const socket = mobile.connect();
 const $ = id => document.getElementById(id);
-let session = mobile.savedRoom(), state, pending = false, toastTimer;
+// Cantar o pillar no espera a que termine la jugada que esté en camino.
+const reflexes = new Set(['call', 'catch']);
+const pending = new Set();
+let session = mobile.savedRoom(), state, toastTimer;
 
 function toast(message) {
   $('toast').textContent = message;
@@ -17,11 +20,12 @@ function toast(message) {
 }
 
 function send(event, data = {}, complete) {
-  if (pending) return;
+  const lane = reflexes.has(event) ? event : 'turn';
+  if (pending.has(lane)) return;
   if (!socket.connected) return toast(tr('Reconectando…'));
-  pending = true;
+  pending.add(lane);
   socket.timeout(6000).emit(event, { ...data, rev: state?.rev, match: state?.match, round: state?.round }, (error, response) => {
-    pending = false;
+    pending.delete(lane);
     if (error || !response?.ok) return toast(response?.error || tr('No se pudo completar la acción.'));
     if (['draw', 'play'].includes(event)) mobile.feedback('select');
     complete?.(response);
@@ -41,7 +45,7 @@ function enter(result) {
 
 function reset() {
   board.clear();
-  pending = false;
+  pending.clear();
   state = session = null;
   mobile.saveRoom(null);
   mobile.clearRoomQuery();
@@ -63,11 +67,11 @@ $('leave').onclick = async () => {
 mobile.bindResume(socket, 'resume', enter, reset, toast);
 socket.on('closed', error => { reset(); toast(error?.message || error); });
 socket.on('disconnect', reason => {
-  pending = false;
+  pending.clear();
   if (state && reason !== 'io client disconnect') mobile.whenDown(socket, () => toast(tr('Conexión perdida. Reconectando…')));
 });
 
-const board = createBoard(send, mobile.avatar);
+const board = createBoard(send, mobile);
 socket.on('state', s => {
   state = s;
   $('home').hidden = true;
