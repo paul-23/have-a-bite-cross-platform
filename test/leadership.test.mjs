@@ -43,9 +43,9 @@ async function cluster(t, isolated = false) {
   const dir = await mkdtemp(join(tmpdir(), 'hab-turn-'));
   const filename = join(dir, 'database.sqlite');
   const lb = await balancer(t), running = new Set(), peers = [];
-  async function launch() {
+  async function launch(overrides = {}) {
     const port = await freePort();
-    const service = await startService({ port, host: '127.0.0.1', filename, databaseUrl: '', databaseToken: '', log: quiet, timing,
+    const service = await startService({ port, host: '127.0.0.1', filename, databaseUrl: '', databaseToken: '', log: quiet, timing: { ...timing, ...overrides },
       internalNetwork: !isolated, publicOrigin: isolated ? lb.url : undefined });
     const node = { port, url: 'http://127.0.0.1:' + port, async stop() { if (running.delete(node)) await service.close(); } };
     running.add(node);
@@ -85,6 +85,30 @@ async function cluster(t, isolated = false) {
   });
   return { lb, launch, health, until, peer, api, filename };
 }
+
+test('El lobby responde a la comprobación de arranque antes del relevo de las salas', { timeout: 10000 }, async t => {
+  const f = await cluster(t);
+  const old = await openLease(f.filename, {});
+  t.after(() => old.close());
+  // El balanceador no entrega tráfico hasta recibir la portada del nuevo proceso.
+  assert.ok(await old.claim(null, { key: 'x'.repeat(48), urls: [], publicUrl: null }));
+  const node = await f.launch({ idleMs: 30000 });
+  const get = (path, method = 'GET') => fetch(node.url + path, { method, signal: AbortSignal.timeout(2500) });
+  const [page, head, asset] = await Promise.all([get('/'), get('/index.html?room=ABC234', 'HEAD'), get('/bridge.js')]);
+  for (const response of [page, head, asset]) assert.equal(response.status, 200);
+  assert.match(page.headers.get('cache-control'), /no-store/);
+  assert.match(page.headers.get('content-security-policy'), /default-src 'self'/);
+  assert.match(asset.headers.get('content-type'), /javascript/);
+  await asset.arrayBuffer();
+  const html = await page.text();
+  assert.match(html, /<title>.*Have a Bite/i);
+  assert.equal((await f.health(node)).standby, true);
+  assert.ok(await old.renew());
+  await old.release();
+  await f.until(async () => (await f.health(node)).storage, 'el nuevo servidor debe tomar el turno');
+  assert.equal(await (await get('/')).text(), html);
+  assert.equal((await get('/api/config')).status, 200);
+});
 
 test('Dos servidores con la misma base de datos se comportan como uno solo', { timeout: 20_000 }, async t => {
   const f = await cluster(t);

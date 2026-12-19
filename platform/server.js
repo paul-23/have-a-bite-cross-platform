@@ -46,12 +46,53 @@ function isPhoto(input) {
     || input.toString('ascii', 0, 4) === 'RIFF' && input.toString('ascii', 8, 12) === 'WEBP';
 }
 
+function createWebApp() {
+  const app = express();
+  app.disable('x-powered-by');
+  if (process.env.HAB_TRUST_PROXY === '1') app.set('trust proxy', 1);
+
+  // Cabeceras de seguridad (AUDITORIA.md S-12). El código no usa scripts en línea ni eval, así que la CSP es estricta.
+  const contentSecurityPolicy = [
+    "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "font-src 'self'", "img-src 'self' data: blob:", "connect-src 'self'", "media-src 'self'",
+    "worker-src 'self'", "manifest-src 'self'", "frame-src 'self'", "frame-ancestors 'self'", "base-uri 'self'",
+    "form-action 'self'", "object-src 'none'"
+  ].join('; ');
+  app.use((req, res, next) => {
+    res.set({
+      'Content-Security-Policy': contentSecurityPolicy,
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'SAMEORIGIN',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()',
+      'Cross-Origin-Opener-Policy': 'same-origin-allow-popups'
+    });
+    if (req.secure) res.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    next();
+  });
+  app.use(canonicalPage);
+  return app;
+}
+
+function mountPublicAssets(app) {
+  // Only compress public assets, never private session or OAuth responses.
+  app.use(compression({ threshold: 1024, level: 4 }));
+  app.use(express.static(join(root, 'www'), { setHeaders(res, filename) {
+    if (/\.html$/.test(filename)) res.set('Cache-Control', 'private, no-store');
+    else if (/\.(?:woff2?|ttf|webp|svg|png|jpe?g|avif|ico)$/i.test(filename)) {
+      const versioned = /^[a-f0-9]{16}$/.test(res.req.query.v || '');
+      res.set('Cache-Control', versioned ? 'public, max-age=31536000, immutable'
+        : /\.(?:woff2?|ttf)$/i.test(filename) ? 'public, max-age=604800' : 'public, max-age=3600');
+    }
+    else if (/\.(?:js|css|json)$/.test(filename)) res.set('Cache-Control', 'no-cache, must-revalidate');
+  } }));
+}
+
 export async function createPlatform({
   filename = process.env.HAB_DB || join(root, 'data/have-a-bite.sqlite'),
   databaseUrl = process.env.TURSO_DATABASE_URL, databaseToken = process.env.TURSO_AUTH_TOKEN,
   retentionMs, seatGraceMs, tournamentsEnabled = false, onStorageFailure, googleOptions, appleOptions, inactiveAfterDays, adminProfiles
 } = {}) {
-  const app = express();
+  const app = createWebApp();
   const server = createServer(app);
   const nativeOrigins = new Set(['capacitor://localhost', 'https://localhost', 'http://localhost']);
   // The engine protects the first handshake (including /lobby); namespace
@@ -76,28 +117,6 @@ export async function createPlatform({
   const store = cacheSessions(await openStore(filename, { databaseUrl, databaseToken }));
   const analytics = createAnalytics(store);
   let rooms, push, google, apple;
-  app.disable('x-powered-by');
-  if (process.env.HAB_TRUST_PROXY === '1') app.set('trust proxy', 1);
-
-  // Cabeceras de seguridad (AUDITORIA.md S-12). El código no usa scripts en línea ni eval, así que la CSP es estricta.
-  const contentSecurityPolicy = [
-    "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "font-src 'self'", "img-src 'self' data: blob:", "connect-src 'self'", "media-src 'self'",
-    "worker-src 'self'", "manifest-src 'self'", "frame-src 'self'", "frame-ancestors 'self'", "base-uri 'self'",
-    "form-action 'self'", "object-src 'none'"
-  ].join('; ');
-  app.use((req, res, next) => {
-    res.set({
-      'Content-Security-Policy': contentSecurityPolicy,
-      'X-Content-Type-Options': 'nosniff',
-      'X-Frame-Options': 'SAMEORIGIN',
-      'Referrer-Policy': 'strict-origin-when-cross-origin',
-      'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()',
-      'Cross-Origin-Opener-Policy': 'same-origin-allow-popups'
-    });
-    if (req.secure) res.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-    next();
-  });
-  app.use(canonicalPage);
   const connections = createLimiter({ windowMs: 60_000, max: 600 });
   const allowConnection = socket => connections.take(socketAddress(socket));
 
@@ -674,17 +693,7 @@ export async function createPlatform({
   app.get(/^\/previews\/([a-z0-9-]+)\.[a-f0-9]{12}\.png$/, (req, res) => {
     res.sendFile(join(root, 'www/previews', req.params[0] + '.png'), { maxAge: '1d' });
   });
-  // Only compress public assets, never private session or OAuth responses.
-  app.use(compression({ threshold: 1024, level: 4 }));
-  app.use(express.static(join(root, 'www'), { setHeaders(res, filename) {
-    if (/\.html$/.test(filename)) res.set('Cache-Control', 'private, no-store');
-    else if (/\.(?:woff2?|ttf|webp|svg|png|jpe?g|avif|ico)$/i.test(filename)) {
-      const versioned = /^[a-f0-9]{16}$/.test(res.req.query.v || '');
-      res.set('Cache-Control', versioned ? 'public, max-age=31536000, immutable'
-        : /\.(?:woff2?|ttf)$/i.test(filename) ? 'public, max-age=604800' : 'public, max-age=3600');
-    }
-    else if (/\.(?:js|css|json)$/.test(filename)) res.set('Cache-Control', 'no-cache, must-revalidate');
-  } }));
+  mountPublicAssets(app);
   app.get('/invite-config.js', (_req, res) => res.sendFile(join(root, 'www', 'config.js')));
 
   // Purga opcional de cuentas sin actividad (HAB_INACTIVE_DAYS, desactivada por defecto). Ver AUDITORIA.md, L-22.
@@ -733,8 +742,12 @@ export async function startService({
   publicOrigin = process.env.HAB_PUBLIC_ORIGIN, internalNetwork = true, log = console, timing, ...options
 }) {
   const database = { databaseUrl, databaseToken };
-  // El puerto se abre antes que la base de datos: quien llegue espera en vez de ver un error.
-  const contact = contactOf(port, publicOrigin || (databaseUrl ? siteOrigin : null), internalNetwork), front = createFront({ contact, log });
+  // Enzonic comprueba GET / antes de dar tráfico a una instancia. El lobby y
+  // sus recursos ya están compilados, incluso si otra instancia lleva las salas.
+  const lobby = createWebApp();
+  mountPublicAssets(lobby);
+  const contact = contactOf(port, publicOrigin || (databaseUrl ? siteOrigin : null), internalNetwork);
+  const front = createFront({ contact, lobby, log });
   await new Promise((resolve, reject) => front.server.once('error', reject).listen(port, host, resolve));
   let lease;
   for (let attempt = 1; !lease; attempt++) {

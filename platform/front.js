@@ -6,6 +6,9 @@ import { networkInterfaces } from 'node:os';
 const privateHeaders = ['x-hab-key', 'x-hab-client', 'x-hab-hop'];
 const hop = new Set(['connection', 'keep-alive', 'proxy-connection', 'transfer-encoding', 'te', 'trailer', 'upgrade']);
 
+// Solo ficheros del lobby. Las invitaciones, la API y las salas siguen su ruta habitual.
+const lobbyPath = /^\/(?!invite)(?:index\.html|(?:(?:fonts|icons|party|organos)\/)?[a-zA-Z0-9_-]+\.(?:js|css|svg|png|webp|woff2?|webmanifest))?$/;
+
 // Cómo puede llegar hasta este proceso otro que no tenga el turno: primero por
 // la red interna y, si el hosting los aísla, por el dominio público.
 export function contactOf(port, publicOrigin, internal = true) {
@@ -18,7 +21,7 @@ export function contactOf(port, publicOrigin, internal = true) {
 }
 
 // La puerta de entrada: siempre abierta, dirija las salas este proceso u otro.
-export function createFront({ contact, bodyLimit = 256 * 1024, holdMs = 15_000, log = console }) {
+export function createFront({ contact, lobby, bodyLimit = 256 * 1024, holdMs = 15_000, log = console }) {
   let local = null, leader = null, route = null, closed = false, retiring = false;
   const waiting = new Set(), tunnels = new Set();
   const changed = () => { for (const wake of [...waiting]) wake(); };
@@ -142,6 +145,11 @@ export function createFront({ contact, bodyLimit = 256 * 1024, holdMs = 15_000, 
     if (path === '/hab-turn') return res.writeHead(local && trusted ? 204 : 421).end();
     if (relayed && !(local && trusted)) return res.writeHead(421).end();
     if (local) return void local.emit('request', req, res);
+    // No reenviar la prueba de arranque al dominio público: el balanceador
+    // todavía puede estar esperando nuestra respuesta para habilitarlo.
+    if (lobby && (req.method === 'GET' || req.method === 'HEAD') && lobbyPath.test(path)) {
+      return lobby(req, res);
+    }
     if (path === '/health') {
       // Estar en espera es un estado sano: así el hosting puede retirar al anterior.
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
