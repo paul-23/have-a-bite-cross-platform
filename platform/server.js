@@ -766,7 +766,7 @@ export async function startService({
   }
   turn = keepTurn(lease, {
     contact, log, ...timing,
-    follow: front.follow, reachable: front.reachable,
+    follow: front.follow, reachable: front.reachable, findable: front.findable,
     async lead(lost) {
       const platform = await createPlatform({ ...options, filename, ...database, onStorageFailure: lost });
       // Este servidor interno nunca abre un puerto propio: recibe las peticiones de la entrada.

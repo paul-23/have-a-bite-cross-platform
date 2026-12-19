@@ -298,10 +298,18 @@ export function createFront({ contact, lobby, publicGames, standbyStatus, bodyLi
     });
   }
 
+  const reachable = async target => (await Promise.all(target.contact.urls.map(base => probe(target, base)))).some(Boolean);
   const dropTunnels = () => { for (const pair of [...tunnels]) pair.close(); };
   return {
     server,
-    reachable: async target => (await Promise.all(target.contact.urls.map(base => probe(target, base)))).some(Boolean),
+    reachable,
+    // El dominio público reparte entre procesos: un solo intento fallido no dice nada.
+    async findable(target) {
+      const { urls, publicUrl } = target.contact;
+      if (!urls.length && !publicUrl || await reachable(target)) return true;
+      for (let attempt = 0; publicUrl && attempt < 6; attempt++) if (await probe(target, publicUrl, 3000)) return true;
+      return false;
+    },
     // Los clientes de un titular que ya no lo es se reconectan con el nuevo.
     follow(target) {
       if (leader?.owner === target.owner && leader.contact.key === target.contact.key && !local) return;

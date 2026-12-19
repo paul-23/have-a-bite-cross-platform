@@ -212,3 +212,27 @@ test('Nadie puede hacerse pasar por otro proceso para falsear su dirección', as
   assert.equal(await status({ 'x-hab-key': 'falsa', 'x-hab-client': '198.51.100.1' }), 421);
   assert.equal(await status({ 'x-hab-client': '198.51.100.1' }), 200);
 });
+
+test('Si el titular sigue vivo pero ya no recibe tráfico, el relevo toma el mando sin perder la sala', { timeout: 20000 }, async t => {
+  const f = await cluster(t, true);
+  const fast = { probeMs: 60 };
+  const old = await f.launch(fast);
+  await f.until(async () => !(await f.health(old)).standby, 'el primero no dirige');
+  const ana = await f.peer('ultima');
+  const { code } = await action(ana, 'create', { name: 'Ana' });
+  const next = await f.launch(fast);
+  // Mientras el balanceador reparte entre los dos, el titular conserva su turno.
+  await delay(600);
+  assert.equal((await f.health(old)).standby, undefined);
+  assert.equal((await f.health(next)).standby, true);
+  // El hosting retira al anterior del balanceador sin apagarlo.
+  f.lb.ports.splice(f.lb.ports.indexOf(old.port), 1);
+  await f.until(async () => !(await f.health(next)).standby, 'nadie toma el mando');
+  await f.until(async () => (await f.health(old)).standby, 'el anterior no suelta el turno');
+  const pau = await f.peer('ultima');
+  await action(pau, 'join', { name: 'Pau', code });
+  assert.deepEqual((await state(pau, view => view.players.length === 2)).players.map(player => player.name), ['Ana', 'Pau']);
+  // Tampoco lo recupera a la fuerza: nadie llega ahora al anterior y el turno no rebota.
+  await delay(600);
+  assert.equal((await f.health(next)).standby, undefined);
+});

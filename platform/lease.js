@@ -38,12 +38,14 @@ export async function openLease(filename, options) {
 
 // Ejecuta `lead` mientras este proceso tiene el turno y `follow` mientras lo tiene otro.
 export function keepTurn(lease, {
-  contact, lead, follow, reachable = async () => false, log = console, beatMs = 3000, watchMs = 1000, idleMs = 11_000, handoverMs = 3000, patienceMs = 60_000
+  contact, lead, follow, reachable = async () => false, findable = async () => true, log = console, beatMs = 3000, watchMs = 1000, idleMs = 11_000, handoverMs = 3000, patienceMs = 60_000,
+  probeMs = 5000, strandedProbes = 3
 }) {
   const wake = new AbortController();
   let stopping = false, leading = null;
   // El estado público solo describe la fase y los tiempos, nunca contactos ni claves.
   let stage = 'checking', unchangedSince;
+  let hasLed = false;
   let nextWarning = 0;
   function storageIssue(phase, error) {
     stage = phase;
@@ -55,6 +57,7 @@ export function keepTurn(lease, {
 
   async function waitTurn() {
     let last, since = performance.now();
+    let missed = 0, nextProbe = performance.now() + probeMs;
     while (!stopping) {
       let seen;
       try { seen = await lease.read(); }
@@ -75,6 +78,15 @@ export function keepTurn(lease, {
         unchangedSince = since;
         follow(seen);
         free = quiet >= idleMs && (quiet >= patienceMs || !await reachable(seen).catch(() => false));
+        // Al desplegar, el hosting puede dejar vivo al titular pero sin tráfico:
+        // sigue latiendo y nadie llega a sus salas. El relevo ocupa su turno y el
+        // anterior lo suelta al renovarlo. Quien ya ha dirigido no lo reclama así,
+        // para que dos copias aisladas entre sí no se lo quiten sin fin.
+        if (!free && !hasLed && performance.now() >= nextProbe) {
+          missed = await findable(seen).catch(() => true) ? 0 : missed + 1;
+          nextProbe = performance.now() + probeMs;
+        }
+        if (missed >= strandedProbes) free = true;
       }
       if (free && !stopping) {
         stage = 'claiming';
@@ -89,6 +101,7 @@ export function keepTurn(lease, {
   async function hold() {
     const turn = Promise.withResolvers();
     leading = turn;
+    hasLed = true;
     let session;
     try {
       const beat = (async () => {
