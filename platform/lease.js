@@ -42,6 +42,15 @@ export function keepTurn(lease, {
 }) {
   const wake = new AbortController();
   let stopping = false, leading = null;
+  // El estado público solo describe la fase y los tiempos, nunca contactos ni claves.
+  let stage = 'checking', unchangedSince;
+  let nextWarning = 0;
+  function storageIssue(phase, error) {
+    stage = phase;
+    if (performance.now() < nextWarning) return;
+    nextWarning = performance.now() + 30000;
+    log.warn('No se pudo consultar o solicitar el turno de salas.', phase, error?.code || '');
+  }
   const pause = ms => sleep(ms, undefined, { signal: wake.signal }).catch(() => {});
 
   async function waitTurn() {
@@ -49,7 +58,8 @@ export function keepTurn(lease, {
     while (!stopping) {
       let seen;
       try { seen = await lease.read(); }
-      catch {
+      catch (error) {
+        storageIssue('read-error', error);
         // Si no se ve la base de datos tampoco se puede saber si el titular sigue vivo.
         since = performance.now();
         await pause(watchMs);
@@ -61,10 +71,17 @@ export function keepTurn(lease, {
       const quiet = performance.now() - since;
       let free = !seen || seen.beat < 0 || seen.owner === lease.owner;
       if (!free) {
+        stage = 'following';
+        unchangedSince = since;
         follow(seen);
         free = quiet >= idleMs && (quiet >= patienceMs || !await reachable(seen).catch(() => false));
       }
-      if (free && !stopping && await lease.claim(seen, contact).catch(() => false)) return;
+      if (free && !stopping) {
+        stage = 'claiming';
+        try {
+          if (await lease.claim(seen, contact)) return;
+        } catch (error) { storageIssue('claim-error', error); }
+      }
       await pause(free ? 200 : watchMs);
     }
   }
@@ -103,9 +120,11 @@ export function keepTurn(lease, {
       await waitTurn();
       if (stopping) break;
       try {
+        stage = 'loading';
         await hold();
         failures = 0;
       } catch (error) {
+        stage = 'load-error';
         if (++failures >= 6) throw error;
         log.error('No se pudieron abrir las salas. Se vuelve a intentar.', error);
         await pause(Math.min(8000, 500 * 2 ** failures));
@@ -115,6 +134,9 @@ export function keepTurn(lease, {
 
   return {
     finished,
+    status() {
+      return stage === 'following' ? { stage, unchangedSeconds: Math.floor((performance.now() - unchangedSince) / 1000) } : { stage };
+    },
     async stop() {
       stopping = true;
       leading?.resolve('stop');

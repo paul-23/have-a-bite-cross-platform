@@ -21,7 +21,7 @@ export function contactOf(port, publicOrigin, internal = true) {
 }
 
 // La puerta de entrada: siempre abierta, dirija las salas este proceso u otro.
-export function createFront({ contact, lobby, bodyLimit = 256 * 1024, holdMs = 15_000, log = console }) {
+export function createFront({ contact, lobby, standbyStatus, bodyLimit = 256 * 1024, holdMs = 15_000, log = console }) {
   let local = null, leader = null, route = null, closed = false, retiring = false;
   const waiting = new Set(), tunnels = new Set();
   const changed = () => { for (const wake of [...waiting]) wake(); };
@@ -153,7 +153,7 @@ export function createFront({ contact, lobby, bodyLimit = 256 * 1024, holdMs = 1
     if (path === '/health') {
       // Estar en espera es un estado sano: así el hosting puede retirar al anterior.
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-      return void res.end(JSON.stringify({ ok: true, standby: true }));
+      return void res.end(JSON.stringify({ ok: true, standby: true, uptime: Math.floor(process.uptime()), ...standbyStatus?.() }));
     }
     const body = await readBody(req);
     const until = Date.now() + holdMs;

@@ -102,7 +102,11 @@ test('El lobby responde a la comprobación de arranque antes del relevo de las s
   await asset.arrayBuffer();
   const html = await page.text();
   assert.match(html, /<title>.*Have a Bite/i);
-  assert.equal((await f.health(node)).standby, true);
+  await f.until(async () => (await f.health(node)).stage === 'following', 'debe indicar la espera');
+  const status = await f.health(node);
+  assert.equal(status.standby, true);
+  assert.ok(status.uptime >= 0 && status.unchangedSeconds >= 0);
+  assert.ok(!JSON.stringify(status).includes(old.owner));
   assert.ok(await old.renew());
   await old.release();
   await f.until(async () => (await f.health(node)).storage, 'el nuevo servidor debe tomar el turno');

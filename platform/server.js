@@ -747,7 +747,8 @@ export async function startService({
   const lobby = createWebApp();
   mountPublicAssets(lobby);
   const contact = contactOf(port, publicOrigin || (databaseUrl ? siteOrigin : null), internalNetwork);
-  const front = createFront({ contact, lobby, log });
+  let turn;
+  const front = createFront({ contact, lobby, log, standbyStatus: () => turn?.status() ?? { stage: 'opening' } });
   await new Promise((resolve, reject) => front.server.once('error', reject).listen(port, host, resolve));
   let lease;
   for (let attempt = 1; !lease; attempt++) {
@@ -761,7 +762,7 @@ export async function startService({
       await sleep(Math.min(8000, 500 * 2 ** attempt));
     }
   }
-  const turn = keepTurn(lease, {
+  turn = keepTurn(lease, {
     contact, log, ...timing,
     follow: front.follow, reachable: front.reachable,
     async lead(lost) {
