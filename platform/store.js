@@ -166,7 +166,7 @@ function databaseAddress(value) {
   return url.href;
 }
 
-export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
+export function openDatabase(filename, { databaseUrl, databaseToken } = {}) {
   const remote = !!(databaseUrl || databaseToken);
   if (remote && !(databaseUrl && databaseToken)) {
     throw Error('Configura TURSO_DATABASE_URL y TURSO_AUTH_TOKEN juntos.');
@@ -196,6 +196,11 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
       return fetch(input, { ...options, signal });
     }
   });
+  return { client, remote };
+}
+
+export async function openStore(filename, options) {
+  const { client, remote } = openDatabase(filename, options);
   const sql = (query, ...args) => ({ sql: query, args });
   const exec = (query, ...args) => databaseRequest(() => client.execute(sql(query, ...args)));
   const batch = statements => databaseRequest(() => client.batch(statements, 'write'));

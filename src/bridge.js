@@ -414,6 +414,7 @@ window.mobile={
   const url=new URL(location.href);
   url.searchParams.delete('room');
   url.searchParams.delete('resume');
+  url.searchParams.delete('join');
   history.replaceState(null,'',url);
  },
  bindResume(socket,event,enter,expired,problem){
@@ -455,9 +456,9 @@ window.mobile={
   socket.on('hab:handoff',code=>{transferred=code;});
  },
  savedRooms:()=>client?Object.keys(games).flatMap(id=>client.get('rooms:'+id,[]).map(room=>({game:id,code:room.code,activity:room.activity,...(room.solo?{solo:room.solo}:{})}))).sort((a,b)=>b.activity-a.activity):[],
- openRoom(id,code,byProfile=false){
+ openRoom(id,code,byProfile=false,join=false){
   if(Object.hasOwn(games,id)&&/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test(code)){
-   navigate(new URL('/'+id+'/index.html?room='+code+(byProfile?'&resume=1':''),location.href).href);
+   navigate(new URL('/'+id+'/index.html?room='+code+(byProfile?'&resume=1':'')+(join?'&join=1':''),location.href).href);
   }
  },
  platformSocket(){
@@ -578,8 +579,8 @@ window.mobile={
   }
   if(valid&&isAdultGame(game)&&!adultConfirmed()){
    if(!adultAllowed())void ask({title:tr('No disponible en la app'),message:tr('Este juego solo está disponible en la web.'),accept:tr('Volver'),cancel:tr('Cerrar')}).then(()=>navigate('../index.html',true));
-   else void confirmAdult().then(ok=>ok?socket.connect():navigate('../index.html',true));
-  }else if(valid)socket.connect();else ask({title:tr('Servidor no configurado'),message:tr('Configura la URL HTTPS de ')+titles[game]+tr(' en src/config.js.'),accept:tr('Entendido'),cancel:tr('Cerrar')});
+   else void confirmAdult().then(ok=>{if(!ok)return navigate('../index.html',true);socket.connect();takeSeat();});
+  }else if(valid){socket.connect();takeSeat();}else ask({title:tr('Servidor no configurado'),message:tr('Configura la URL HTTPS de ')+titles[game]+tr(' en src/config.js.'),accept:tr('Entendido'),cancel:tr('Cerrar')});
   window.mobile.initialized=true;
   void updater?.markReady().catch(() => {});
  },
@@ -669,6 +670,7 @@ async function routeDestination(value,dest){
  if(current&&!await ask({title:tr('¿Abrir otra partida?'),message:tr('Podrás recuperar tu sala anterior mientras siga disponible.'),accept:dest.code?tr('Abrir invitación'):tr('Jugar ahora'),cancel:tr('Seguir jugando')}))return false;
  const target=new URL(`${game?'../':'./'}${dest.game}/index.html`,location.href);
  if(dest.code)target.searchParams.set('room',dest.code);
+ if(dest.join)target.searchParams.set('join','1');
  if(oldEndpoint)target.searchParams.set('legacy','1');
  if(host){host.open(target);return true;}navigate(target.href);return true;
 }
@@ -780,7 +782,15 @@ function keepInbox(socket){
 async function acceptInvitation(notice){
  const room=await client.api('/notifications/'+notice.id+'/respond','POST',{accept:true});
  invitations.dismiss(notice.id);
- await routeDestination(new URL('/invite-'+room.game+'.html?room='+room.room,central).href,{game:room.game,code:room.room});
+ await routeDestination(new URL('/invite-'+room.game+'.html?room='+room.room,central).href,{game:room.game,code:room.room,join:true});
+}
+
+// Quien acepta la invitación de un amigo ya ha decidido entrar: no hace falta
+// que vuelva a confirmarlo. Si algo falla, el formulario queda listo para repetir.
+function takeSeat(){
+ if(params.get('join')!=='1'||!invitedCode||storedRoom||!client?.get('profile'))return;
+ const form=document.querySelector('input[name=code], input#room-code, input#code')?.form;
+ if(form)setTimeout(()=>{if(!window.mobile.savedRoom()&&!leaving&&!navigating)form.requestSubmit();},0);
 }
 
 function bindGameNotices(){

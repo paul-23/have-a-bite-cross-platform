@@ -1048,7 +1048,7 @@ if (client) {
                 const room = await client.api('/notifications/' + notice.id + '/respond', 'POST', { accept });
                 if (accept) {
                   dialog.close();
-                  mobile.openRoom(room.game, room.room);
+                  mobile.openRoom(room.game, room.room, false, true);
                   return;
                 }
               }

@@ -1,7 +1,10 @@
 import { canonicalPage, createRenderRelay, isRenderRelay } from './domain-routing.js';
+import { siteOrigin } from '../src/origins.js';
 import { languageOf } from '../src/i18n/language.js';
 import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
+import { contactOf, createFront } from './front.js';
+import { keepTurn, openLease } from './lease.js';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -722,47 +725,80 @@ export async function createPlatform({
   return { app, server, io, close, purgeInactive };
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  try {
-    const start = () => createPlatform({
-      onStorageFailure() {
-        console.error('Otro servidor ha tomado el control de las salas y este se cierra. Si no estás desplegando una versión, hay dos servidores activos con la misma base de datos.');
-        process.exitCode = 1;
-        setTimeout(() => { void close().catch(() => { process.exitCode = 1; }); }, 150).unref();
+// Arranca el servicio completo. Durante un despliegue, o si el hosting mantiene
+// varias copias, solo una dirige las salas; las demás le pasan todo su tráfico.
+export async function startService({
+  port, host = '0.0.0.0', filename = process.env.HAB_DB || join(root, 'data/have-a-bite.sqlite'),
+  databaseUrl = process.env.TURSO_DATABASE_URL, databaseToken = process.env.TURSO_AUTH_TOKEN,
+  publicOrigin = process.env.HAB_PUBLIC_ORIGIN, internalNetwork = true, log = console, timing, ...options
+}) {
+  const database = { databaseUrl, databaseToken };
+  // El puerto se abre antes que la base de datos: quien llegue espera en vez de ver un error.
+  const contact = contactOf(port, publicOrigin || (databaseUrl ? siteOrigin : null), internalNetwork), front = createFront({ contact, log });
+  await new Promise((resolve, reject) => front.server.once('error', reject).listen(port, host, resolve));
+  let lease;
+  for (let attempt = 1; !lease; attempt++) {
+    try { lease = await openLease(filename, database); }
+    catch (error) {
+      if (!transient(error) || attempt >= 8) {
+        await front.close();
+        throw new StorageError(error);
       }
-    });
-    // Un tropiezo de la base de datos al arrancar no debe alargar el corte.
-    const startPatiently = async () => {
-      for (let attempt = 1; ; attempt++) {
-        try { return await start(); }
-        catch (error) {
-          if (!(error instanceof StorageError) || !transient(error) || attempt >= 6) throw error;
-          console.warn('La base de datos no responde al arrancar. Intento ' + attempt + ' de 6.', error.code || '');
-          await sleep(Math.min(8000, 500 * 2 ** attempt));
-        }
-      }
-    };
-    const { server, close } = isRenderRelay(process.env) ? createRenderRelay() : await startPatiently();
-    const port = Number(process.env.PORT) || 3000;
-    server.listen(port, '0.0.0.0', () => {
-      console.log('Have a Bite · ' + port);
-    });
-    for (const signal of ['SIGINT', 'SIGTERM']) {
-      process.once(signal, () => { void close().catch(() => { process.exitCode = 1; }); });
+      log.warn('La base de datos no responde al arrancar. Se reintenta.', error.code || '');
+      await sleep(Math.min(8000, 500 * 2 ** attempt));
     }
-    // Un fallo inesperado se registra y el proceso se cierra ordenadamente para que Render lo reinicie (S-14).
+  }
+  const turn = keepTurn(lease, {
+    contact, log, ...timing,
+    follow: front.follow, reachable: front.reachable,
+    async lead(lost) {
+      const platform = await createPlatform({ ...options, filename, ...database, onStorageFailure: lost });
+      // Este servidor interno nunca abre un puerto propio: recibe las peticiones de la entrada.
+      platform.server.close = done => { done?.(); return platform.server; };
+      front.lead(platform.server);
+      log.log('Este servidor dirige las salas.');
+      return { close() { front.pause(); return platform.close(); } };
+    }
+  });
+  let closing;
+  return {
+    server: front.server,
+    failed: turn.finished,
+    // Guardar, ceder el turno y solo entonces dejar de atender: el relevo ya está escuchando.
+    close() {
+      front.retire();
+      return closing ??= turn.stop().finally(() => front.close());
+    }
+  };
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const port = Number(process.env.PORT) || 3000;
+  try {
+    let service;
+    if (isRenderRelay(process.env)) {
+      service = createRenderRelay();
+      service.server.listen(port, '0.0.0.0');
+    } else service = await startService({ port });
+    const { close } = service;
+    console.log('Have a Bite · ' + port);
+    const finish = code => {
+      process.exitCode = code;
+      setTimeout(() => process.exit(code), 15_000).unref();
+      return close().then(() => process.exit(code), () => process.exit(1));
+    };
+    for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => { void finish(0); });
+    // Un fallo inesperado se registra y el proceso se cierra ordenadamente para que el hosting lo reinicie (S-14).
     let crashing = false;
     const crash = kind => error => {
       console.error('Error no controlado (' + kind + ').', error);
       if (crashing) return;
       crashing = true;
-      process.exitCode = 1;
-      const timer = setTimeout(() => process.exit(1), 5_000);
-      timer.unref();
-      void close().catch(() => {}).finally(() => process.exit(1));
+      void finish(1);
     };
     process.on('unhandledRejection', crash('promesa'));
     process.on('uncaughtException', crash('excepción'));
+    service.failed?.catch(crash('salas'));
   } catch (error) {
     if (error instanceof StorageError) {
       console.error('Have a Bite no pudo abrir la base de datos. Comprueba los ajustes de conexión.', error.code || '');

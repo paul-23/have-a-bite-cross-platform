@@ -539,6 +539,8 @@ Su acción `start` (`platform/games.js:255-258`) no exige que todos estén conec
 
 #### M-04 🟠 Solo puede haber una instancia del servidor · 👤 + 🤖
 
+**Actualización (19/12/2026).** Resuelto en el código. `platform/lease.js` da el turno de dirigir las salas a un solo proceso y `platform/front.js` hace que los demás le reenvíen todo su tráfico (por la red interna o, si el hosting los aísla, por `HAB_PUBLIC_ORIGIN`). En un despliegue el servidor nuevo espera, el antiguo guarda y cede el turno, y las partidas continúan. `/health` responde `standby: true` en los que esperan.
+
 **Qué pasa.** El candado `room_writer` (`platform/store.js:204-210`, `239-243`) está bien pensado para los despliegues de Render: la instancia nueva reclama la escritura, la antigua falla en su siguiente guardado y se apaga. Pero si se escala a **dos instancias**, cada una tumbaría a la otra en bucle. Además, las salas viven en la memoria de cada proceso.
 
 **Solución:**
