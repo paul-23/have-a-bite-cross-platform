@@ -168,9 +168,6 @@ export function createHangman({ socket, send, enter, showScene, person, action, 
   create.append(solo);
 
   const scene = document.getElementById('scene');
-  for (const button of document.querySelectorAll('.hab-room-toolbar [data-room-action]')) {
-    if (!button.title) button.title = button.textContent;
-  }
   const status = document.getElementById('game-status');
   // A slow acknowledgement should only lock its own key, never the entire keyboard.
   const press = ({ match, round }, letter, key) => {

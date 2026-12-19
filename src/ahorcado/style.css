@@ -177,17 +177,6 @@ body[data-screen=ahorcado] {
 @keyframes ah-flip { from { transform: perspective(350px) rotateX(-90deg); opacity: .35; } }
 @keyframes ah-jolt { 25%,75% { transform: translateX(5px); } 50% { transform: translateX(-5px); } }
 @keyframes ah-fly { 25% { transform: translate(-24px,-20px) rotate(-11deg); } 70% { transform: translate(-7px,-24px) rotate(10deg); } }
-@media (max-width: 740px), (max-height: 520px) {
-  body[data-screen=ahorcado] :is(main, .hab-screen > main):has(.ah-live:not([hidden])) { padding-top: 6px; }
-  .ah-live .hab-room-heading { display: flex; gap: 5px; }
-  .ah-live .hab-room-heading small { display: none; }
-  .ah-live .hab-room-heading h2 { font-size: .99rem; margin: 0; }
-  .ah-live .hab-room-toolbar { display: flex; width: auto; }
-  .ah-live .hab-room-toolbar button:is([data-room-action=save], [data-room-action=players], [data-room-action=leave]) {
-    width: 44px; height: 44px; font-size: 0; gap: 0;
-  }
-  .ah-live .hab-room-toolbar button::before { width: 18px; height: 18px; }
-}
 @media (max-height: 735px) and (orientation: portrait) {
   .ah-stage .showcase-art { height: clamp(87px, calc(40svh - 134px), 156px); }
   .ah-board { gap: 8px; }

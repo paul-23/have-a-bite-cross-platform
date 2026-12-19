@@ -217,16 +217,89 @@ body [data-room-action][hidden],body #share[hidden],body #share-room[hidden]{dis
 }
 body .hab-room-toolbar [data-room-action=leave]{opacity:.85}
 .room-actions [data-room-action=leave]{display:inline-flex;align-items:center;justify-content:center;gap:6px}
-:is(.hab-room-toolbar [data-room-action],.room-actions [data-room-action=leave])::before{content:'';flex:none;width:15px;height:15px;background:currentColor;-webkit-mask:var(--room-action-icon) center/contain no-repeat;mask:var(--room-action-icon) center/contain no-repeat}
+:is(.hab-room-toolbar,.room-actions) [data-room-action]::before{content:'';flex:none;width:15px;height:15px;background:currentColor;-webkit-mask:var(--room-action-icon) center/contain no-repeat;mask:var(--room-action-icon) center/contain no-repeat}
+body [data-room-action=seats]::before,.room-actions [data-room-action]:not([data-room-action=leave])::before{display:none}
 .hab-room-toolbar [data-room-action=share]{--room-action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V3m-4 4 4-4 4 4M5 12v8h14v-8'/%3E%3C/svg%3E")}
 .hab-room-toolbar [data-room-action=invite]{--room-action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='9' cy='8' r='3'/%3E%3Cpath d='M3 19v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m4-8v6m-3-3h6'/%3E%3C/svg%3E")}
-.hab-room-toolbar [data-room-action=players]{--room-action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='9' cy='8' r='3'/%3E%3Ccircle cx='17' cy='9' r='2.5'/%3E%3Cpath d='M3 19v-1a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v1m2-5h1a3 3 0 0 1 3 3v2'/%3E%3C/svg%3E")}
-.hab-room-toolbar [data-room-action=save]{--room-action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 3h12l3 3v15H4V3zm3 0v7h8V3m-8 18v-6h8v6'/%3E%3C/svg%3E")}
+[data-room-action=players]{--room-action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='9' cy='8' r='3'/%3E%3Ccircle cx='17' cy='9' r='2.5'/%3E%3Cpath d='M3 19v-1a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v1m2-5h1a3 3 0 0 1 3 3v2'/%3E%3C/svg%3E")}
+[data-room-action=save]{--room-action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 3h12l3 3v15H4V3zm3 0v7h8V3m-8 18v-6h8v6'/%3E%3C/svg%3E")}
 [data-room-action=leave]{--room-action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 5H5v14h6m-1-7h11m-4-4 4 4-4 4'/%3E%3C/svg%3E")}
 @media(max-width:620px){
   body .hab-room-heading{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
   body .hab-room-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
   body .hab-room-toolbar button{width:100%;min-width:0;margin:0}
+}
+
+/* During play, keep the code and the original touch controls on one line. */
+@media (max-width:740px), (max-height:520px) and (pointer:coarse) {
+  body[data-screen] main:has(> :not([hidden],.hidden) > .hab-compact) { padding-top:6px }
+  body .hab-room-heading.hab-compact {
+    display:flex;
+    align-items:center;
+    gap:5px;
+  }
+  .hab-room-heading.hab-compact > div:not(.mc-stage) > small { display:none }
+  .hab-room-heading.hab-compact h2 { font-size:1rem; margin:0 }
+  .hab-compact .hab-room-code { white-space:nowrap; min-height:44px }
+  .hab-compact .hab-room-toolbar {
+    display:flex;
+    width:auto;
+    gap:6px;
+    margin-inline-start:auto;
+  }
+  .hab-compact [data-room-action=seats] {
+    --room-action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='9' cy='8' r='3'/%3E%3Cpath d='M3 19v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m1-9h6'/%3E%3C/svg%3E");
+  }
+  .hab-compact :is(.hab-room-toolbar,.room-actions) button[data-room-action]:not([hidden]) {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    flex:none;
+    box-sizing:border-box;
+    width:44px;
+    height:44px;
+    min-width:44px;
+    padding:0;
+    margin:0;
+    gap:0;
+    font-size:0;
+    letter-spacing:0;
+  }
+  .hab-compact :is(.hab-room-toolbar,.room-actions) button[data-room-action]::before { display:block; width:18px; height:18px }
+  /* HDP includes the round in the toolbar. Stack it below the room code. */
+  body[data-screen=frases] .game-head.hab-compact {
+    display:grid;
+    grid-template-columns:1fr;
+    grid-auto-flow:column;
+    grid-template-rows:auto auto;
+    gap:0 6px;
+    align-items:center;
+    margin-bottom:12px;
+  }
+  .game-head.hab-compact .room-actions { display:contents }
+  .game-head.hab-compact .eyebrow { display:none }
+  .game-head.hab-compact .room-code-line { margin:0; font-size:0; gap:0; letter-spacing:0 }
+  body[data-screen=frases] .hab-compact .room-code-line .hab-room-code {
+    margin-left:-6px;
+    font-size:1rem;
+  }
+  .game-head.hab-compact .round-pill {
+    grid-area:2/1;
+    justify-self:start;
+    width:auto;
+    padding:4px 7px;
+    min-height:0;
+    white-space:normal;
+  }
+  .game-head.hab-compact .room-actions button { grid-row:1/3 }
+}
+@media (max-width:365px) {
+  body[data-screen] .hab-compact .hab-room-code[data-room-code] {
+    font-size:14px;
+    letter-spacing:.06em;
+    padding-inline:3px;
+    margin-left:-3px;
+  }
 }
 
 .quick-guide > ol {

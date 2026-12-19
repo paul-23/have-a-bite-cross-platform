@@ -903,7 +903,12 @@ function bindRoomTools(socket,profile) {
  }
  share.hidden=true;
  const allowsShare=state=>state.canInvite??(state.phase==='lobby'||game==='secuencia'&&state.phase==='lost');
- socket.on('state',state=>{share.hidden=!allowsShare(state);});
+ const heading=toolbar.parentElement;
+ socket.on('state',state=>{
+  const compact=!allowsShare(state);
+  if(share.hidden!==compact)share.hidden=compact;
+  heading.classList.toggle('hab-compact',compact);
+ });
  const pause=document.createElement('button');
  pause.type='button';
  pause.className=share.className;
@@ -919,6 +924,7 @@ function bindRoomTools(socket,profile) {
  seats.type='button';
  seats.className=share.className;
  seats.textContent=tr('Plazas inactivas');
+ seats.dataset.roomAction='seats';
  seats.hidden=true;
  pause.after(seats);
  let latest;
@@ -950,6 +956,10 @@ function bindRoomTools(socket,profile) {
  people.dataset.roomAction='players';
  people.hidden=true;
  seats.after(people);
+ // Keep each localized action name available when only its icon is visible.
+ for(const action of toolbar.querySelectorAll('[data-room-action]')){
+  if(!action.title)action.title=action.textContent;
+ }
  socket.on('state',state=>{people.hidden=!(state.players?.length>1);});
  people.addEventListener('click',()=>{
   if(!latest||document.querySelector('dialog[open]'))return;

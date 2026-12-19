@@ -163,11 +163,6 @@ body[data-screen=bite-escape] {
 .escape-live #scene {position:relative}
 .escape-live #controls {justify-content:center}
 .suggestions:not(:empty) {display:block;text-align:center;padding:5px;color:var(--gold);font-size:.84rem}
-@media(max-width:620px){
- #room.escape-live .hab-room-toolbar {display:flex;flex-wrap:wrap}
- #room.escape-live .hab-room-toolbar button {width:auto;flex:1;padding-inline:5px;font-size:.74rem;min-height:40px}
- #room.escape-live .hab-room-toolbar [data-room-action=save] {flex:1.55}
-}
 .seal-flash {position:absolute;inset:0;max-width:880px;margin:auto;overflow:hidden;border-radius:22px;pointer-events:none;z-index:2;animation:open-vault .8s both}
 .seal-flash .escape-sky {height:100%}
 .seal-flash .relic {animation:turn-vault .72s both}
