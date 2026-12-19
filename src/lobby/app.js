@@ -14,19 +14,24 @@ const mobile = window.mobile;
 const client = mobile.platform;
 const shareLobby = document.getElementById('share-lobby');
 const shareLobbyStatus = document.getElementById('share-lobby-status');
+let shareLobbyTimer;
+function showShareStatus(text = '') {
+  clearTimeout(shareLobbyTimer);
+  shareLobbyStatus.textContent = text;
+  shareLobbyStatus.hidden = !text;
+  if (text) shareLobbyTimer = setTimeout(() => showShareStatus(), 4000);
+}
 shareLobby.addEventListener('click', async () => {
-  shareLobbyStatus.hidden = true;
+  showShareStatus();
   shareLobby.disabled = true;
   try {
     const origin = mobile.isNative ? window.HAB_SERVER_ORIGIN || window.HAB_INVITE_ORIGIN : location.origin;
     if (await mobile.shareLink(new URL('/', canonicalOrigin(origin)).href, tr('Have a Bite · Juegos entre amigos')) === 'copied') {
-      shareLobbyStatus.textContent = tr('Enlace del lobby copiado.');
-      shareLobbyStatus.hidden = false;
+      showShareStatus(tr('Enlace del lobby copiado.'));
     }
   } catch (error) {
     if (error?.name === 'AbortError' || /cancel/i.test(error?.message || '')) return;
-    shareLobbyStatus.textContent = tr('No se pudo compartir el enlace.');
-    shareLobbyStatus.hidden = false;
+    showShareStatus(tr('No se pudo compartir el enlace.'));
   } finally {
     shareLobby.disabled = false;
   }
@@ -141,10 +146,18 @@ if (client) {
   const { open: openPanel, close: closePanel } = createPanelMotion(dialog, {
     scroller, tabs, grip: $('platform-grip'), step: moveTab, dragTabs: dragProfileTabs, endTabDrag
   });
-  function status(text = '') {
-    $('platform-status').hidden = !text;
-    $('platform-status').textContent = text;
+  // Lo que está en curso y los errores se quedan hasta la siguiente acción.
+  // Una confirmación se retira sola: ya no describe nada pendiente.
+  let statusTimer;
+  function status(text = '', brief = false) {
+    clearTimeout(statusTimer);
+    const box = $('platform-status');
+    box.hidden = !text;
+    box.textContent = text;
+    box.classList.toggle('is-brief', brief);
+    if (brief) statusTimer = setTimeout(() => status(), 4000);
   }
+  const done = text => status(text, true);
   async function run(action) {
     try {
       status();
@@ -418,15 +431,18 @@ if (client) {
         while (dialog.open && googleFlow === flow && Date.now() < deadline) {
           await waitForProvider();
           if (!dialog.open || googleFlow !== flow) return;
-          const result = await client.api('/auth/' + provider + '/complete', 'POST', { ticket: flow.ticket });
+          // Al volver del navegador, la red del móvil puede tardar en despertar.
+          const result = await client.api('/auth/' + provider + '/complete', 'POST', { ticket: flow.ticket })
+            .catch(error => { if (error.unreachable) return { status: 'pending' }; throw error; });
           if (result.status === 'pending') continue;
           if (googleFlow !== flow) return;
+          status();
           if (mobile.isNative) void mobile.closeLogin();
           else popup?.close();
           if (result.status === 'linked') {
             remember({ [provider]: true });
             await render('profile', 'account');
-            status(labels.done);
+            done(labels.done);
           } else if (result.status === 'signed-in') await entered(result.account);
           else {
             const registration = element('div', undefined, 'profile-google-registration');
@@ -437,7 +453,6 @@ if (client) {
               }));
             const accessPane = parent.closest('.account-view');
             if (accessPane?.isConnected) accessPane.replaceChildren(registration);
-            if (view === accessPane) status();
           }
           return;
         }
@@ -582,14 +597,14 @@ if (client) {
       if (!file) return;
       remember(await client.api('/profile/photo', 'POST', { image: await photoPayload(file) }));
       await render('profile', 'account');
-      status(tr('Foto actualizada.'));
+      done(tr('Foto actualizada.'));
     });
     profile.append(photoTools);
     const style = wardrobe(account, stats, profile, mobile, element);
     const editor = form(tr('Guardar perfil'), [nameField(account.name), handleField(account.username || ''), style], async data => {
       remember(await client.api('/profile', 'POST', data));
       await render('profile', 'account');
-      status(tr('Perfil actualizado.'));
+      done(tr('Perfil actualizado.'));
     });
     const markEdited = () => { editor.dataset.edited = 'true'; };
     editor.addEventListener('input', markEdited);
@@ -628,7 +643,7 @@ if (client) {
       form(tr('Guardar acceso'), [emailField(account.googleEmail || ''), passwordField(true)], async data => {
         remember(await client.api('/profile/credentials', 'POST', data));
         await render('profile', 'account');
-        status(tr('Correo vinculado.'));
+        done(tr('Correo vinculado.'));
       })));
     const pairing = element('div', undefined, 'profile-pairing');
     parent.append(details(tr('Vincular otro dispositivo por QR'), button(tr('Generar QR'), async () => {
@@ -641,7 +656,7 @@ if (client) {
       pairing.replaceChildren(image, element('p', tr('Escanéalo con la cámara del otro dispositivo. Caduca en 10 minutos y se puede usar una vez.')),
         element('code', code), button(tr('Copiar enlace de acceso'), async () => {
           if (!await mobile.copy(url)) throw Error(tr('No se pudo copiar el enlace de acceso.'));
-          status(tr('Enlace de acceso copiado.'));
+          done(tr('Enlace de acceso copiado.'));
         }));
     }), pairing));
     showDataControls(parent);
@@ -665,7 +680,7 @@ if (client) {
     showCount();
     if (deviceCode) await claimDevice();
     else await render('profile', 'activity');
-    if (message) status(message);
+    if (message) done(message);
   }
   // Derechos RGPD: copia de los datos, cierre de sesión global y borrado de la cuenta (AUDITORIA.md L-20, L-21, L-23).
   function showDataControls(parent) {
@@ -675,7 +690,7 @@ if (client) {
     actions.append(button(tr('Descargar mis datos'), async () => {
       const data = await client.api('/profile/export');
       await mobile.saveFile('have-a-bite-mis-datos.json', JSON.stringify(data, null, 2));
-      status(tr('Copia de tus datos preparada.'));
+      done(tr('Copia de tus datos preparada.'));
     }), button(tr('Cerrar sesión en todos los dispositivos'), async () => {
       if (!await mobile.ask({
         title: tr('¿Cerrar sesión en todos los dispositivos?'),
@@ -741,7 +756,7 @@ if (client) {
     row.append(element('div', account.username ? '@' + account.username : account.name),
       button(tr('Compartir enlace de amistad'), async () => {
         const url = new URL('/add-friend.html?friend=' + account.id, canonicalOrigin(client.endpoint));
-        if (await mobile.shareLink(url.href, tr('Añádeme en Have a Bite')) === 'copied') status(tr('Enlace de amistad copiado.'));
+        if (await mobile.shareLink(url.href, tr('Añádeme en Have a Bite')) === 'copied') done(tr('Enlace de amistad copiado.'));
       }));
     const found = element('ul', undefined, 'profile-game-list profile-friend-result');
     const search = async code => {
@@ -774,7 +789,7 @@ if (client) {
             await client.api('/friends', 'POST', { code: friend.id });
             if (pendingFriend) clearFriendLink();
             send.textContent = tr('Pendiente');
-            status(tr('Solicitud enviada.'));
+            done(tr('Solicitud enviada.'));
           } catch (error) {
             send.disabled = false;
             throw error;
@@ -812,7 +827,7 @@ if (client) {
           await client.api('/blocks/' + person.id, 'DELETE');
           blocked.querySelector('li')?.remove();
           blockedSection.open = false;
-          status(tr('Has desbloqueado a esta persona.'));
+          done(tr('Has desbloqueado a esta persona.'));
         })) : [element('li', tr('No has bloqueado a nadie.'), 'profile-empty')]));
       });
     });
@@ -967,7 +982,7 @@ if (client) {
       if (registered) actions.append(button(tr('Probar aviso push'), async () => {
         try {
           await mobile.testNotices(pushSetup);
-          status(tr('Aviso de prueba enviado a este dispositivo.'));
+          done(tr('Aviso de prueba enviado a este dispositivo.'));
         } catch (error) {
           if (!['BadJwtToken', 'BadAuthorizationHeader', 'BadVapidPublicKey'].includes(error.reason)) throw error;
           status(error.message + ' (' + error.reason + ')');
@@ -1012,7 +1027,7 @@ if (client) {
       await client.api('/notifications', 'DELETE');
       await loadInbox();
       showInbox(parent);
-      status(tr('Avisos eliminados.'));
+      done(tr('Avisos eliminados.'));
     }, 'notice-delete');
     tools.append(controls);
     if (inbox.length) parent.append(tools);
@@ -1058,7 +1073,7 @@ if (client) {
               }
               await loadInbox();
               showInbox(parent);
-              status(isRequest ? (accept ? tr('Solicitud aceptada.') : tr('Solicitud rechazada.')) : tr('Invitación rechazada.'));
+              done(isRequest ? (accept ? tr('Solicitud aceptada.') : tr('Solicitud rechazada.')) : tr('Invitación rechazada.'));
             } catch (error) {
               if (!isRequest) await loadInbox().then(refreshVisibleInbox).catch(() => {});
               throw error;
@@ -1073,6 +1088,9 @@ if (client) {
         } else if (notice.type !== 'finish' || mobile.savedRooms().some(room => room.game === notice.game && room.code === notice.room)) {
           actions.append(iconButton(tr('Abrir partida'), 'arrow', () => {
             void client.api('/notifications/' + notice.id + '/read', 'POST').catch(() => {});
+            // En las apps el lobby sigue vivo debajo de la partida.
+            notice.read = 1;
+            showCount();
             dialog.close();
             mobile.openRoom(notice.game, notice.room);
           }, 'notice-open'));
@@ -1346,6 +1364,7 @@ if (client) {
   dialog.addEventListener('close', () => {
     if (dialog.open) return;
     renderId++;
+    status();
     panes.clear();
     panelName = view = undefined;
     content.replaceChildren();
@@ -1405,7 +1424,7 @@ if (client) {
     deviceCode = null;
     await render('profile', 'activity');
     await enteredFrom('/profile/claim', { code });
-    status(tr('Dispositivo vinculado. Ya puedes usar tu perfil.'));
+    done(tr('Dispositivo vinculado. Ya puedes usar tu perfil.'));
   }
   function receiveDevice() {
     const match = /^#device=([A-F0-9]{24})$/.exec(location.hash);
@@ -1441,12 +1460,13 @@ if (client) {
       currentTab === 'inbox' ? 'inbox' : 'activity'));
   });
   window.addEventListener('hab-resume', refreshRecovery);
-  window.addEventListener('pageshow', refreshRecovery);
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible') return;
+  const refreshAll = () => {
     refreshRecovery();
     if (account) void loadInbox().then(refreshVisibleInbox).catch(() => {});
-  });
+  };
+  // Al volver atrás, el navegador puede restaurar la página con los avisos de antes.
+  window.addEventListener('pageshow', event => event.persisted ? refreshAll() : refreshRecovery());
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshAll(); });
   if ('requestIdleCallback' in window) requestIdleCallback(mobile.warmConnection, { timeout: 1200 });
   else setTimeout(mobile.warmConnection, 400);
 }

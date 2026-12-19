@@ -23,6 +23,9 @@ export function migrateNativeStorage(storage) {
   storage.setItem(prefix + 'migrated', '1');
 }
 
+// El texto del navegador ("Load failed", "Failed to fetch"…) no le dice nada a quien juega.
+const unreachable = cause => Object.assign(Error(tr('No se pudo conectar con Have a Bite.'), { cause }), { unreachable: true });
+
 export function platformClient(endpoint, native = false) {
   if (native && endpoint === siteOrigin) {
     try { migrateNativeStorage(localStorage); } catch { /* Storage may be disabled. */ }
@@ -55,7 +58,10 @@ export function platformClient(endpoint, native = false) {
           response = await request(attempt ? 30_000 : 12_000);
           if (method !== 'GET' || ![502, 503, 504].includes(response.status)) break;
         } catch (error) {
-          if (method !== 'GET' || Date.now() - started > 90_000) throw error;
+          if (method !== 'GET' || Date.now() - started > 90_000) {
+            dispatchEvent(new CustomEvent('hab-awake'));
+            throw unreachable(error);
+          }
         }
         if (Date.now() - started > 90_000) break;
         dispatchEvent(new CustomEvent('hab-waking'));

@@ -46,6 +46,7 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 @keyframes account-fade { from { opacity: 0; } }
 
 .account-shell {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -231,6 +232,20 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
   color: #ffddaa;
   font-size: .86rem;
   overflow-wrap: anywhere;
+}
+/* Flota para no mover los botones al aparecer ni al irse. */
+#platform-status.is-brief {
+  position: absolute;
+  inset: auto 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 3;
+  width: fit-content;
+  margin: 0 auto;
+  border-color: #d8fa6540;
+  background: #23261c;
+  color: #e6f7b0;
+  box-shadow: 0 10px 30px #0009;
+  text-align: center;
+  pointer-events: none;
 }
 .account-view { min-width: 0; }
 #platform-pane-friends { -webkit-tap-highlight-color: transparent; }
