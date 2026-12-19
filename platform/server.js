@@ -748,7 +748,7 @@ export async function startService({
   mountPublicAssets(lobby);
   const contact = contactOf(port, publicOrigin || (databaseUrl ? siteOrigin : null), internalNetwork);
   let turn;
-  const front = createFront({ contact, lobby, log, standbyStatus: () => turn?.status() ?? { stage: 'opening' } });
+  const front = createFront({ contact, lobby, publicGames: new Set(gameIds), log, standbyStatus: () => turn?.status() ?? { stage: 'opening' } });
   await new Promise((resolve, reject) => front.server.once('error', reject).listen(port, host, resolve));
   let lease;
   for (let attempt = 1; !lease; attempt++) {

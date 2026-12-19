@@ -6,8 +6,8 @@ import { networkInterfaces } from 'node:os';
 const privateHeaders = ['x-hab-key', 'x-hab-client', 'x-hab-hop'];
 const hop = new Set(['connection', 'keep-alive', 'proxy-connection', 'transfer-encoding', 'te', 'trailer', 'upgrade']);
 
-// Solo ficheros del lobby. Las invitaciones, la API y las salas siguen su ruta habitual.
-const lobbyPath = /^\/(?!invite)(?:index\.html|(?:(?:fonts|icons|party|organos)\/)?[a-zA-Z0-9_-]+\.(?:js|css|svg|png|webp|woff2?|webmanifest))?$/;
+// Solo recursos públicos ya compilados. La API y las salas siguen su ruta habitual.
+const lobbyPath = /^\/(?!invite)(?:index\.html|(?:(?:fonts|icons|party|table)\/)?[a-zA-Z0-9_-]+\.(?:js|css|svg|png|webp|woff2?|webmanifest))?$/;
 
 // Cómo puede llegar hasta este proceso otro que no tenga el turno: primero por
 // la red interna y, si el hosting los aísla, por el dominio público.
@@ -21,24 +21,66 @@ export function contactOf(port, publicOrigin, internal = true) {
 }
 
 // La puerta de entrada: siempre abierta, dirija las salas este proceso u otro.
-export function createFront({ contact, lobby, standbyStatus, bodyLimit = 256 * 1024, holdMs = 15_000, log = console }) {
+export function createFront({ contact, lobby, publicGames, standbyStatus, bodyLimit = 256 * 1024, holdMs = 15_000, log = console }) {
   let local = null, leader = null, route = null, closed = false, retiring = false;
   const waiting = new Set(), tunnels = new Set();
   const changed = () => { for (const wake of [...waiting]) wake(); };
 
-  // Durante un relevo, una petición espera unos instantes en vez de fallar.
-  async function destination(until) {
-    for (;;) {
-      if (local || closed) return local;
-      if (leader && (route ??= await findRoute(leader))) return route;
+  // Tanto el relevo como el cierre del cliente interrumpen la espera.
+  function waitForChange(client, ms) {
+    return new Promise(resolve => {
+      const done = () => {
+        clearTimeout(timer);
+        client.off('close', done);
+        waiting.delete(done);
+        resolve();
+      };
+      const timer = setTimeout(done, ms);
+      waiting.add(done);
+      client.once('close', done);
+    });
+  }
+
+  // Una sola búsqueda de ruta por titular, incluso si llega una ráfaga de peticiones.
+  let discovery, nextRouteWarning = 0;
+  async function destination(until, client) {
+    while (!closed && !client.destroyed) {
+      if (local) return local;
+      if (Date.now() >= until) {
+        if (leader && Date.now() >= nextRouteWarning) {
+          nextRouteWarning = Date.now() + 30_000;
+          log.warn('No se pudo llegar al servidor que dirige las salas durante el plazo de reenvío.');
+        }
+        return null;
+      }
+      if (route) return route;
+      if (leader) {
+        const target = leader;
+        discovery ??= findRoute(target).finally(() => {
+          if (leader === target) discovery = null;
+        });
+        const found = await discovery;
+        if (leader !== target || closed || client.destroyed) continue;
+        if (found) {
+          route = found;
+          return route;
+        }
+      }
       const left = until - Date.now();
-      if (left <= 0) return null;
-      await new Promise(resolve => {
-        const done = () => { clearTimeout(timer); waiting.delete(done); resolve(); };
-        const timer = setTimeout(done, Math.min(left, 500));
-        waiting.add(done);
-      });
+      if (left > 0) await waitForChange(client, Math.min(left, 500));
     }
+    return null;
+  }
+
+  // Tras dos intentos fallidos se duplica la espera, con variación para que
+  // los clientes no vuelvan a intentar el reenvío todos a la vez.
+  async function backoff(client, to, attempt, until) {
+    if (client.destroyed || route !== to || closed) return;
+    if (attempt % to.tries === 0) route = null;
+    const left = until - Date.now();
+    const step = Math.min(Math.floor((attempt - 1) / 2), 6);
+    const ms = Math.min(1000, 25 * 2 ** step);
+    if (left > 0) await waitForChange(client, Math.min(left, ms * (0.8 + Math.random() * 0.4)));
   }
 
   function call(base, options) {
@@ -112,16 +154,28 @@ export function createFront({ contact, lobby, standbyStatus, bodyLimit = 256 * 1
       const headers = headersFor(req, to);
       if (body) headers['content-length'] = String(body.length);
       const request = call(to.base, { method: req.method, path: req.url, headers, timeout: 45_000 });
+      // El listener pertenece a este intento. Tras un 421 o error se debe
+      // soltar antes de reintentar; en caso de éxito protege todo el stream.
+      const cancel = () => { if (!res.writableFinished) request.destroy(); };
+      const detach = () => res.off('close', cancel);
+      res.once('close', cancel);
+      request.once('close', detach);
       let sent = false;
       request.on('finish', () => { sent = true; });
       request.on('timeout', () => request.destroy());
       request.on('error', error => {
+        detach();
+        if (res.destroyed) return resolve(true);
         if (res.headersSent) { res.destroy(); return resolve(true); }
         reject(Object.assign(error, { repeatable: error.code === 'ECONNREFUSED' || !sent || ['GET', 'HEAD'].includes(req.method) }));
       });
       request.on('response', response => {
         // Ha respondido un proceso que tampoco dirige las salas.
-        if (response.statusCode === 421) { response.resume(); return resolve(false); }
+        if (response.statusCode === 421) {
+          detach();
+          response.resume();
+          return resolve(false);
+        }
         const out = {};
         for (const [name, value] of Object.entries(response.headers)) if (!hop.has(name)) out[name] = value;
         res.writeHead(response.statusCode, out);
@@ -129,12 +183,12 @@ export function createFront({ contact, lobby, standbyStatus, bodyLimit = 256 * 1
         response.on('error', () => res.destroy());
         resolve(true);
       });
-      res.on('close', () => { if (!res.writableFinished) request.destroy(); });
       request.end(body ?? undefined);
     });
   }
 
   const server = http.createServer((req, res) => void handle(req, res).catch(error => {
+    if (res.destroyed) return;
     if (!error.status) log.warn('No se pudo reenviar una petición.', error.code || error.message);
     refuse(res, error.status || 503);
   }));
@@ -147,7 +201,9 @@ export function createFront({ contact, lobby, standbyStatus, bodyLimit = 256 * 1
     if (local) return void local.emit('request', req, res);
     // No reenviar la prueba de arranque al dominio público: el balanceador
     // todavía puede estar esperando nuestra respuesta para habilitarlo.
-    if (lobby && (req.method === 'GET' || req.method === 'HEAD') && lobbyPath.test(path)) {
+    const asset = /^\/([a-z0-9-]+)(?:\/(?:index\.html|[a-zA-Z0-9_-]+\.(?:js|css|svg|png|webp))?)?$/.exec(path);
+    const gameAsset = asset && publicGames?.has(asset[1]);
+    if (lobby && (req.method === 'GET' || req.method === 'HEAD') && (lobbyPath.test(path) || gameAsset)) {
       return lobby(req, res);
     }
     if (path === '/health') {
@@ -158,7 +214,8 @@ export function createFront({ contact, lobby, standbyStatus, bodyLimit = 256 * 1
     const body = await readBody(req);
     const until = Date.now() + holdMs;
     for (let attempt = 0; !res.destroyed; attempt++) {
-      const to = await destination(until);
+      const to = await destination(until, res);
+      if (res.destroyed) return;
       if (!to) return refuse(res, 503);
       if (to === local) {
         if (body) replay(req, body);
@@ -169,11 +226,7 @@ export function createFront({ contact, lobby, standbyStatus, bodyLimit = 256 * 1
       } catch (error) {
         if (!error.repeatable) throw error;
       }
-      if (attempt + 1 >= to.tries) {
-        if (route === to) route = null;
-        if (Date.now() >= until) return refuse(res, 503);
-        await new Promise(resolve => setTimeout(resolve, 250));
-      }
+      await backoff(res, to, attempt + 1, until);
     }
   }
 
@@ -203,15 +256,12 @@ export function createFront({ contact, lobby, standbyStatus, bodyLimit = 256 * 1
     if (retiring && !local) return socket.destroy();
     const until = Date.now() + holdMs;
     for (let attempt = 0; !socket.destroyed; attempt++) {
-      const to = await destination(until);
+      const to = await destination(until, socket);
+      if (socket.destroyed) return;
       if (!to) return socket.end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
       if (to === local) return void local.emit('upgrade', req, socket, head);
       if (await tunnel(req, socket, head, to).catch(() => false)) return;
-      if (attempt + 1 >= to.tries) {
-        if (route === to) route = null;
-        if (Date.now() >= until) return socket.destroy();
-        await new Promise(resolve => setTimeout(resolve, 250));
-      }
+      await backoff(socket, to, attempt + 1, until);
     }
   }
 
@@ -257,12 +307,12 @@ export function createFront({ contact, lobby, standbyStatus, bodyLimit = 256 * 1
       if (leader?.owner === target.owner && leader.contact.key === target.contact.key && !local) return;
       local = null;
       leader = target;
-      route = null;
+      discovery = route = null;
       dropTunnels();
       changed();
     },
     lead(platform) {
-      leader = route = null;
+      discovery = leader = route = null;
       local = platform;
       dropTunnels();
       changed();

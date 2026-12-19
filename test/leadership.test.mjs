@@ -100,6 +100,13 @@ test('El lobby responde a la comprobación de arranque antes del relevo de las s
   assert.match(page.headers.get('content-security-policy'), /default-src 'self'/);
   assert.match(asset.headers.get('content-type'), /javascript/);
   await asset.arrayBuffer();
+  // Se pueden abrir los juegos sin lanzar reenvíos por cada archivo estático.
+  for (const path of ['/pulso/?room=ABC234', '/secuencia/index.html', '/pulso/app.js', '/table/style.css']) {
+    const file = await get(path);
+    assert.equal(file.status, 200, path);
+    if (file.headers.get('content-type').includes('html')) assert.match(file.headers.get('cache-control'), /no-store/);
+    await file.arrayBuffer();
+  }
   const html = await page.text();
   assert.match(html, /<title>.*Have a Bite/i);
   await f.until(async () => (await f.health(node)).stage === 'following', 'debe indicar la espera');
