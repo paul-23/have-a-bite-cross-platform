@@ -63,7 +63,7 @@ function completePhrase(el, prompt, answers){
 $("share-room").addEventListener("click",()=>window.mobile.shareRoom(roomCode));
 
 window.mobile.bindResume(socket, "resumeRoom", result => showGame(result.code, result.token), resetHome, toast);
-socket.on("disconnect",reason=>{pending=false;clearTimeout(settingsTimer);settingsDraft=null;settingsAwait=null;settingsFlight=false;settingsKey="";if(state && reason!=="io client disconnect")toast(tr("Conexión perdida. Reconectando…"));});
+socket.on("disconnect",reason=>{pending=false;clearTimeout(settingsTimer);settingsDraft=null;settingsAwait=null;settingsFlight=false;settingsKey="";if(state && reason!=="io client disconnect")window.mobile.whenDown(socket, () => toast(tr("Conexión perdida. Reconectando…")));});
 socket.on("roomClosed",d=>{resetHome();toast(d.message);});
 socket.on("notice", n => toast(n.message));
 socket.on("state", s => { state = s; myId=s.myId; privateState=s.private; if(settingsAwait&&sameSettings(s.settings,settingsAwait)){settingsAwait=null;settingsStatus(settingsDraft?tr("Sincronizando…"):tr("✓ Cambios sincronizados"));} render();if(settingsDraft&&!settingsFlight&&!settingsAwait)flushSettings(); });

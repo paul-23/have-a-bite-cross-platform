@@ -87,7 +87,7 @@ mobile.bindResume(socket, 'resume', enter, reset, toast);
 socket.on('closed', reason => { reset(); toast(reason); });
 socket.on('disconnect', reason => {
   pending = false;
-  if (state && reason !== 'io client disconnect') toast(tr('Conexión perdida. Reconectando…'));
+  if (state && reason !== 'io client disconnect') mobile.whenDown(socket, () => toast(tr('Conexión perdida. Reconectando…')));
 });
 
 function name(s, id) { return s.players.find(player => player.id === id)?.name || tr('La mesa'); }

@@ -1,4 +1,4 @@
-import { retrySnapshot } from './storage-resilience.js';
+import { isConstraint, retrySnapshot, transient } from './storage-resilience.js';
 import { backgrounds, milestones, festivalAt, festivalGoal, gifts } from '../src/rewards.js';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
@@ -140,6 +140,14 @@ export class StorageError extends Error {
   }
 }
 
+// Otro servidor ha reclamado las salas de esta misma base de datos.
+export class WriterLostError extends StorageError {
+  constructor(cause) {
+    super(cause);
+    this.code = 'ROOM_WRITER_LOST';
+  }
+}
+
 async function databaseRequest(action) {
   try {
     return await action();
@@ -191,7 +199,15 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
   const sql = (query, ...args) => ({ sql: query, args });
   const exec = (query, ...args) => databaseRequest(() => client.execute(sql(query, ...args)));
   const batch = statements => databaseRequest(() => client.batch(statements, 'write'));
-  const all = async (query, ...args) => (await exec(query, ...args)).rows;
+  // Repetir una lectura no cambia nada: un tropiezo de la red no debe llegar a quien juega.
+  const all = async (query, ...args) => {
+    const read = () => exec(query, ...args);
+    if (!/^\s*(SELECT|WITH|PRAGMA)\b/i.test(query)) return (await read()).rows;
+    return (await read().catch(error => {
+      if (!transient(error)) throw error;
+      return read();
+    })).rows;
+  };
   const get = async (query, ...args) => (await all(query, ...args))[0];
 
   try {
@@ -247,7 +263,12 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
     LEFT JOIN profile_photos f ON f.profile = p.id LEFT JOIN profile_handles h ON h.profile = p.id`;
   const profileWhere = profileSelect + ' WHERE p.id = ?';
   const noticeInsert = `INSERT OR IGNORE INTO notifications VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)`;
-  const newNotice = notice => ({ ...notice, id: randomUUID(), created: Date.now(), read: 0 });
+  // Guarda el identificador en el propio aviso para que un reintento reconozca el que ya escribió.
+  const newNotice = notice => {
+    notice.id ??= randomUUID();
+    notice.created ??= Date.now();
+    return { ...notice, read: 0 };
+  };
   const noticeStatement = notice => sql(noticeInsert, notice.id, notice.profile, notice.key,
     notice.type, notice.text, notice.game, notice.room, notice.created);
   const inviteByRoom = (game, room) => sql("DELETE FROM notifications WHERE type = 'invite' AND game = ? AND room = ? RETURNING id, profile", game, room);
@@ -261,23 +282,31 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
   }
 
   let writer;
-  function roomBatch(statements) {
+  async function roomBatch(statements) {
     if (!writer) throw Error('La instancia todavía no ha reclamado la escritura de salas.');
     // An older Render process must roll back the whole write once the new process owns the rooms.
     const guard = sql('UPDATE room_writer SET owner = CASE WHEN owner = ? THEN owner ELSE NULL END WHERE slot = 1', writer);
-    return batch([guard, ...statements]);
+    try {
+      return await batch([guard, ...statements]);
+    } catch (error) {
+      if (isConstraint(error)) {
+        const current = await get('SELECT owner FROM room_writer WHERE slot = 1');
+        if (current?.owner !== writer) throw new WriterLostError(error.cause);
+      }
+      throw error;
+    }
   }
 
   async function saveAccount(statements, profileId, credentials, username) {
     try {
       return await batch(statements);
     } catch (error) {
-      if (error.code?.startsWith('SQLITE_CONSTRAINT') && username) {
+      if (isConstraint(error) && username) {
         if (await get('SELECT 1 FROM profile_handles WHERE username = ? AND profile <> ?', username, profileId)) {
           throw Error('Ese nombre de usuario ya está en uso.');
         }
       }
-      if (error.code?.startsWith('SQLITE_CONSTRAINT') && credentials) {
+      if (isConstraint(error) && credentials) {
         if (await get('SELECT 1 FROM profile_credentials WHERE profile = ?', profileId)) {
           throw Error('Este perfil ya tiene un correo vinculado.');
         }
@@ -329,6 +358,8 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
     invitedRooms: () => all("SELECT DISTINCT game, room FROM notifications WHERE type = 'invite'"),
     expireInvitedRooms: rooms => roomBatch(rooms.map(({ game, room }) => inviteByRoom(game, room))),
     invitation: (profile, id) => get("SELECT id, profile, key, game, room FROM notifications WHERE type = 'invite' AND profile = ? AND id = ?", profile, id),
+    sentInvitation: (profile, key) => get(
+      "SELECT id, profile, key, type, text, game, room, created, read FROM notifications WHERE type = 'invite' AND profile = ? AND key = ?", profile, key),
     async removeInvitation(profile, id) {
       const [, result] = await roomBatch([sql("DELETE FROM notifications WHERE type = 'invite' AND profile = ? AND id = ? RETURNING id, profile", profile, id)]);
       return result.rows;
@@ -358,7 +389,7 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
         WHERE position <= 50 OR r.profile = ? ORDER BY position`,
         day, ...(general ? [] : [day, level]), id ?? '', id ?? '');
     },
-    async commitRoom(game, room, { newSolo = false, deleted = false, finish, notices = [], expireInvitations = false, joinedProfile, invitation } = {}) {
+    async commitRoom(game, room, { newSolo = false, deleted = false, finish, notices = [], expireInvitations = false, joinedProfile, invitation, repeated = false } = {}) {
       const statements = [deleted
         ? sql('DELETE FROM rooms WHERE game = ? AND code = ?', game, room.code)
         : sql('INSERT OR REPLACE INTO rooms VALUES (?, ?, ?)', game, room.code, serialize(room))];
@@ -407,7 +438,7 @@ export async function openStore(filename, { databaseUrl, databaseToken } = {}) {
       const writes = [...statements, ...prepared.map(noticeStatement)];
       // Creating a ranked attempt increments a counter and is not idempotent.
       const results = newSolo ? await roomBatch(writes) : await retrySnapshot(attempt => {
-        if (!attempt || !prepared.length) return roomBatch(writes);
+        if (!attempt && !repeated || !prepared.length) return roomBatch(writes);
         // A lost HTTP response can hide a committed INSERT. Check only IDs
         // generated for this call, never a previous notice with the same key.
         const ids = prepared.map(n => n.id);

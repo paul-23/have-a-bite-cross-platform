@@ -552,6 +552,8 @@ Cada acción espera a que se escriba en Turso antes de procesar la siguiente **d
 
 - 🤖 A medio plazo, una cola por sala en lugar de por juego. No es urgente.
 
+**Actualización (19/12/2026).** Las jugadas ya no esperan a la base de datos: la partida avanza en memoria y `platform/room-writer.js` guarda cada sala en segundo plano, en orden y con reintentos. Un fallo de Turso solo aplaza el guardado de esa sala; el proceso se cierra únicamente si otro servidor reclama las salas (M-04). A cambio, una caída brusca del proceso puede perder como máximo el último medio segundo de juego más lo que la base de datos llevara sin responder. `/health` muestra `delayedSaves` con las salas pendientes de guardar.
+
 #### M-06 ✅ Reconexión, salida del anfitrión, salas huérfanas, códigos duplicados
 
 Todo está resuelto:

@@ -400,3 +400,23 @@ body:not([data-screen=lobby]) .hab-avatar[data-rim] { margin: 5px 6px; }
   width: 26px; height: 26px; font-size: 10px;
 }
 body:not([data-screen=lobby]) button[aria-busy=true] { cursor: progress; opacity: .7; }
+
+.hab-invitation {
+  position:fixed;z-index:3100;left:0;right:0;top:calc(66px + env(safe-area-inset-top,0px));margin:0 auto;
+  width:min(430px,calc(100% - 24px));box-sizing:border-box;display:grid;grid-template-columns:1fr 1fr;gap:10px;
+  padding:14px;border:1px solid #ffffff24;border-radius:20px;background:#1a1b24;color:#f7f6f2;box-shadow:0 14px 40px #0008;
+  font:650 15px/1.4 system-ui,-apple-system,sans-serif;letter-spacing:0;text-align:left
+}
+.hab-invitation p {grid-column:1/-1;margin:0;color:inherit;font:inherit;overflow-wrap:anywhere}
+.hab-invitation button {
+  min-height:44px;width:100%;margin:0;padding:9px 12px;border:1px solid transparent;border-radius:13px;box-shadow:none;
+  font:750 14px/1.2 system-ui,sans-serif;letter-spacing:0;text-transform:none;transform:none;cursor:pointer;touch-action:manipulation
+}
+.hab-invitation .hab-invitation-later {background:#2b2d38;color:#f7f6f2;border-color:#ffffff12}
+.hab-invitation .hab-invitation-join {background:#d8fa65;color:#171c0d}
+.hab-invitation button:disabled {opacity:.6}
+.hab-invitation button:focus-visible {outline:2px solid #fff;outline-offset:3px}
+@media (prefers-reduced-motion:no-preference) {
+ .hab-invitation {animation:hab-invitation-in .22s cubic-bezier(.2,.8,.2,1) both}
+ @keyframes hab-invitation-in {from{opacity:0;transform:translateY(-14px)}}
+}

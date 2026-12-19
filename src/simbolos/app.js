@@ -6,7 +6,7 @@ function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(
 function reset(){session=null;window.mobile.saveRoom(null);state=null;$('home').hidden=false;$('room').hidden=true;window.mobile.clearRoomQuery();$('create').hidden=false;$('join').elements.code.readOnly=false}
 function send(event,data={},done){if(!socket.connected)return toast(tr('Reconectando…'));socket.timeout(5000).emit(event,data,(err,res)=>{if(err)return toast(tr('Sin respuesta del servidor.'));if(!res?.ok){if(event==='resume')reset();return toast(res?.error||'Error')}done?.(res)})}
 function enter(res){session={code:res.code,token:res.token};window.mobile.saveRoom(session)}
-window.mobile.bindResume(socket,'resume',enter,reset,toast);socket.on('disconnect',reason=>{if(state && reason!=='io client disconnect')toast(tr('Conexión perdida. Reconectando…'));});socket.on('closed',m=>{reset();toast(m)});
+window.mobile.bindResume(socket,'resume',enter,reset,toast);socket.on('disconnect',reason=>{if(state && reason!=='io client disconnect')window.mobile.whenDown(socket, () => toast(tr('Conexión perdida. Reconectando…')));});socket.on('closed',m=>{reset();toast(m)});
 const invite=new URLSearchParams(location.search).get('room');if(invite){$('join').elements.code.value=invite.toUpperCase();$('create').hidden=true;$('join').elements.code.readOnly=true}
 for(const event of ['create','join'])$(event).onsubmit=e=>{e.preventDefault();window.mobile.enterRoom(socket,event,Object.fromEntries(new FormData(e.target)),enter,toast)};
 $('share').onclick=()=>window.mobile.shareRoom(state?.code);

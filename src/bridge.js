@@ -1,4 +1,5 @@
 import { createRoomEntry } from './room-entry.js';
+import { createInvitationBanner } from './invitation-banner.js';
 import { installAppIcons } from './app-icons.js';
 import { watchWebVersion } from './web-navigation.js';
 import { sameService, canonicalOrigin } from './origins.js';
@@ -97,8 +98,11 @@ window.addEventListener('pagehide', () => {
 });
 const motion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
 const keys={frases:'frases-session',organos:'organos-session',simbolos:'simbolos-session',secuencia:'secuencia-session',stop:'altoSession',spark:'spark-session',clue:'clue-session',orbit:'orbit-session','bite-chaos':'bite-chaos-session',codicia:'codicia-session','bite-party':'bite-party-session','fake-news':'fake-news-session',motitas:'motitas-session','totem-relampago':'totem-relampago-session','espectro-7':'espectro-7-session','michi-club':'michi-club-session',ahorcado:'ahorcado-session','bite-escape':'bite-escape-session'};
-const options={transports:['websocket','polling'],tryAllTransports:true,autoConnect:false,reconnection:true,reconnectionDelay:500,reconnectionDelayMax:5000,timeout:15000};
-let manager, presence;
+const options={transports:['websocket','polling'],tryAllTransports:true,autoConnect:false,reconnection:true,reconnectionDelay:300,reconnectionDelayMax:5000,timeout:15000};
+// Un corte que se recupera antes de este margen no se anuncia.
+const quietMs=1200;
+let manager, presence, stopListening;
+const invitations=client&&document.body ? createInvitationBanner({accept:acceptInvitation,defer:!!game}) : null;
 const frameChannels=new Map();
 function warmConnection(){
  if(!central||manager)return;
@@ -313,12 +317,17 @@ function enterRoom(socket, event, data, enter, problem) {
 }
 
 function monitor(socket,valid=true){
- let connectedOnce=false;
- const update=state=>{if(!leaving&&!navigating)setStatus(!valid?'offline':!navigator.onLine?'offline':state);};
+ let connectedOnce=false,dropped;
+ const update=state=>{clearTimeout(dropped);if(!leaving&&!navigating)setStatus(!valid?'offline':!navigator.onLine?'offline':state);};
  update('connecting');
  socket.on('connect',()=>{connectedOnce=true;update('online');});
- socket.on('disconnect',reason=>{if(reason!=='io client disconnect')update('reconnecting');});
- socket.on('connect_error',()=>update(connectedOnce?'reconnecting':'offline'));
+ socket.on('disconnect',reason=>{
+  if(reason==='io client disconnect')return;
+  if(!navigator.onLine)return update('reconnecting');
+  clearTimeout(dropped);
+  dropped=setTimeout(()=>{if(!socket.connected)update('reconnecting');},quietMs);
+ });
+ socket.on('connect_error',()=>{if(!connectedOnce)update('offline');});
 
  window.addEventListener('offline',()=>update('offline'));
  window.addEventListener('online',()=>update(socket.connected?'online':connectedOnce?'reconnecting':'connecting'));
@@ -347,7 +356,18 @@ function watchConnection(socket,valid){
    }else roomEntry?.ready();
   });
  };
- socket.on('disconnect',()=>{probe=null;});
+ // Una red que cambia puede dejar la conexión abierta pero muda. Si una jugada
+ // se queda sin respuesta, se comprueba ya en lugar de esperar al latido.
+ const unconfirmed=new Set(['hab:probe','page:visible','instrument']);
+ let unanswered;
+ const heard=()=>{clearTimeout(unanswered);unanswered=null;};
+ socket.io?.on?.('packet',heard);
+ stopListening=()=>{clearTimeout(unanswered);socket.io?.off?.('packet',heard);};
+ socket.onAnyOutgoing?.(event=>{
+  if(unanswered||unconfirmed.has(event))return;
+  unanswered=setTimeout(()=>{unanswered=null;wake();},3000);
+ });
+ socket.on('disconnect',()=>{probe=null;clearTimeout(unanswered);unanswered=null;});
  socket.on('connect',()=>{clearTimeout(retry);failures=0;});
  socket.on('connect_error',()=>{
   // Los rechazos del middleware (p. ej. base de datos ocupada) desactivan
@@ -443,9 +463,26 @@ window.mobile={
  platformSocket(){
   if(!client)return null;
   const auth={profileToken:client.get('profile')?.token,foreground:foreground()};
-  inboxSocket=!game?channel('/platform',auth):io(central+'/platform',{...options,auth});
-  inboxSocket.on('connect',reportVisibility);
-  return inboxSocket;
+  const socket=inboxSocket=!game?channel('/platform',auth):io(central+'/platform',{...options,auth});
+  socket.on('connect',reportVisibility);
+  keepInbox(socket);
+  socket.on('notification',notice=>{
+   if(notice.type!=='invite')return;
+   // La mesa abierta es la que se ve: el lobby queda detrás.
+   if(shell?.current)shell.current.showInvitation?.(notice);
+   else invitations?.show(notice);
+  });
+  socket.on('notificationRemoved',id=>{
+   shell?.current?.dismissInvitation?.(id);
+   invitations?.dismiss(id);
+  });
+  return socket;
+ },
+ showInvitation:notice=>invitations?.show(notice),
+ dismissInvitation:id=>invitations?.dismiss(id),
+ // Para los avisos de cada juego: solo interrumpir si el corte dura.
+ whenDown(socket,show){
+  setTimeout(()=>{if(!socket.connected&&!leaving&&!navigating)show();},quietMs);
  },
  refreshNotices:push=>refreshPush(client,native,platform,push),
  enableNotices:push=>enablePush(client,native,platform,push),
@@ -506,7 +543,7 @@ window.mobile={
   const link=document.createElement('a');link.href=url;link.download=name;link.hidden=true;document.body.append(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(url),2000);return 'downloaded';
  },
- disposeGame(){leaving=true;roomEntry?.cancel();gameSocket?.disconnect();gameInbox?.disconnect();},
+ disposeGame(){leaving=true;roomEntry?.cancel();stopListening?.();gameSocket?.disconnect();gameInbox?.disconnect();},
  bindGame(socket,back){
   gameSocket=socket;bindRoomCode();
   document.querySelectorAll('[data-portal-back]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();back();}));
@@ -724,6 +761,28 @@ function openNotifications(){
  current.location.replace(new URL('/index.html?notifications=1',location.href).href);
 }
 
+// Si el servidor no puede comprobar el perfil en ese momento, Socket.IO deja de
+// intentarlo. Sin esto no llegarían más avisos hasta recargar la página.
+function keepInbox(socket){
+ let failures=0, retry;
+ socket.on('connect',()=>{clearTimeout(retry);failures=0;});
+ socket.on('connect_error',error=>{
+  if(socket.active||/^Perfil no válido/.test(error?.message||''))return;
+  const token=socket.auth?.profileToken;
+  clearTimeout(retry);
+  retry=setTimeout(()=>{
+   const current=socket===inboxSocket&&token===client.get('profile')?.token;
+   if(current&&!socket.connected&&!socket.active&&!leaving)socket.connect();
+  },Math.min(30000,1500*2**Math.min(5,failures++))+Math.random()*500);
+ });
+}
+
+async function acceptInvitation(notice){
+ const room=await client.api('/notifications/'+notice.id+'/respond','POST',{accept:true});
+ invitations.dismiss(notice.id);
+ await routeDestination(new URL('/invite-'+room.game+'.html?room='+room.room,central).href,{game:room.game,code:room.room});
+}
+
 function bindGameNotices(){
  // An embedded game already shares the lobby's authenticated presence.
  if(host?.channel)return;
@@ -921,11 +980,13 @@ function bindRoomTools(socket,profile) {
  share.after(button);
  socket.on('state',state=>{button.hidden=!allowsShare(state);});
  let sentRoom, refreshInvites;
- const sent=new Set();
+ const sent=new Set(), present=new Set(), sentAt=new Map(), resendMs=30000;
  socket.on('state',state=>{
   sentRoom=state.code+':'+(state.invitationWindow||'');
   sent.clear();
   for(const id of state.invitedFriends||[])sent.add(id);
+  present.clear();
+  for(const player of state.players||[])if(player.profile?.id)present.add(player.profile.id);
   refreshInvites?.();
  });
  button.addEventListener('click',async()=>{
@@ -975,12 +1036,15 @@ function bindRoomTools(socket,profile) {
     }
     const send=document.createElement('button');
     send.type='button';
-    let sending=false;
+    let sending=false,again;
     const mark=()=>{
-     const invited=sent.has(friend.id);
-     send.disabled=sending||invited;
-     send.textContent=sending?tr('Enviando…'):invited?tr('✓ Enviada'):tr('Invitar');
-     send.setAttribute('aria-label',invited?tr('Invitación enviada a ')+friend.name:tr('Invitar a ')+friend.name);
+     const seated=present.has(friend.id),invited=sent.has(friend.id);
+     const wait=invited?(sentAt.get(friend.id)||0)+resendMs-Date.now():0;
+     send.disabled=sending||seated||wait>0;
+     send.textContent=sending?tr('Enviando…'):seated?tr('En la sala'):wait>0?tr('✓ Enviada'):invited?tr('Reenviar'):tr('Invitar');
+     send.setAttribute('aria-label',wait>0?tr('Invitación enviada a ')+friend.name:seated||invited?send.textContent+' · '+friend.name:tr('Invitar a ')+friend.name);
+     clearTimeout(again);
+     if(wait>0)again=setTimeout(()=>{if(dialog.open)mark();},wait+50);
     };
     rows.push(mark);
     mark();
@@ -988,9 +1052,9 @@ function bindRoomTools(socket,profile) {
      const windowKey=sentRoom;
      sending=true;
      mark();
-     socket.timeout(5000).emit('inviteFriend',{friend:friend.id},(error,result)=>{
+     socket.timeout(10000).emit('inviteFriend',{friend:friend.id},(error,result)=>{
       sending=false;
-      if(result?.ok&&windowKey===sentRoom)sent.add(friend.id);
+      if(result?.ok&&windowKey===sentRoom){sent.add(friend.id);sentAt.set(friend.id,Date.now());}
       status.textContent=result?.ok?tr('Invitación enviada a ')+friend.name+'.':result?.error||tr('No se pudo enviar la invitación.');
       mark();
      });

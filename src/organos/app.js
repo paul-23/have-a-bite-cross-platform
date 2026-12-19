@@ -66,7 +66,7 @@ function reset() {
   $('leave').hidden = true;
 }
 window.mobile.bindResume(socket, 'resume', enter, reset, toast);
-socket.on('disconnect', reason => { pending = false; if (state && reason !== 'io client disconnect') toast(tr('Reconectando…')); });
+socket.on('disconnect', reason => { pending = false; if (state && reason !== 'io client disconnect') window.mobile.whenDown(socket, () => toast(tr('Reconectando…'))); });
 socket.on('closed', message => { reset(); toast(message); });
 $('join-form').onsubmit = event => {
   event.preventDefault();

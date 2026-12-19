@@ -439,7 +439,19 @@ test('las invitaciones sobreviven a limpiar, permiten rechazar y reenviar, y cad
   assert.notEqual(second.id, first.id);
   await f.api(`/notifications/${first.id}/respond`, 'POST', { accept: true }, b.token, 404);
   assert.deepEqual(await f.api(`/notifications/${second.id}/respond`, 'POST', { accept: true }, b.token), { game: 'organos', room: room.code });
+  // Un corte antes de ocupar la plaza no pierde la invitación.
+  assert.deepEqual((await inbox()).map(notice => notice.id), [second.id]);
+  assert.deepEqual(await f.api(`/notifications/${second.id}/respond`, 'POST', { accept: true }, b.token), { game: 'organos', room: room.code });
+  const seated = once(recipient, 'notificationRemoved');
+  const guest = await f.peer('organos', b);
+  await action(guest, 'join', { code: room.code, name: b.name });
+  assert.deepEqual(await seated, [second.id]);
   assert.deepEqual(await inbox(), []);
+  await state(sender, s => s.players.length === 2 && !s.invitedFriends.includes(b.id));
+  assert.match((await action(sender, 'inviteFriend', { friend: b.id }, false)).error, /ya está en la sala/);
+  // Si entra y se va, se le puede volver a invitar de inmediato.
+  await action(guest, 'leave');
+  assert.notEqual((await invite()).id, second.id);
   await action(sender, 'leave');
   await action(sender, 'create', { name: a.name });
   const expiring = await invite();

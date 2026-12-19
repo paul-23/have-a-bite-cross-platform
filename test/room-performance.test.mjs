@@ -55,7 +55,9 @@ test('Un guardado lento no bloquea otra sala, el perfil ni el reloj y los borrad
   };
   const slow = action(first,'start');
   await started.promise;
-  assert.equal((await rooms.activeRooms(a.id))[0].phase,'lobby');
+  // La mesa avanza aunque su guardado siga esperando.
+  await slow;
+  assert.equal((await rooms.activeRooms(a.id))[0].phase,'write');
   await action(second,'start');
   const round = await state(second,s=>s.phase==='write');
   const { room } = io.of('/stop').sockets.get(second.id).data;
@@ -69,8 +71,6 @@ test('Un guardado lento no bloquea otra sala, el perfil ni el reloj y los borrad
   assert.ok(responses.filter(s=>s.phase==='write').length < 3);
   assert.ok(responses.every(s => !s.answers.some(Boolean)));
   gate.resolve();
-  await slow;
-  assert.equal((await rooms.activeRooms(a.id))[0].phase,'write');
   await action(first,'answer',{round:1,index:0,text:'Última respuesta'});
   rooms.stop();
   await rooms.drain();

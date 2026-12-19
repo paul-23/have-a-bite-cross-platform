@@ -89,6 +89,8 @@ test('la navegación antigua conserva la ruta, pero la API y las actualizaciones
 
 test('Render reenvía API y WebSocket sin crear una segunda mesa ni perder el perfil', async t => {
   assert.ok(isRenderRelay({ RENDER: 'true', RENDER_EXTERNAL_URL: renderOrigin }));
+  assert.ok(isRenderRelay({ RENDER: 'true', RENDER_EXTERNAL_HOSTNAME: 'have-a-bite.onrender.com' }));
+  assert.ok(!isRenderRelay({ RENDER: 'true', RENDER_EXTERNAL_HOSTNAME: 'otro-servicio.onrender.com' }));
   assert.ok(!isRenderRelay({ HAB_PUBLIC_ORIGIN: renderOrigin }));
   const f = await fixture(t);
   const relay = createRenderRelay(f.url);

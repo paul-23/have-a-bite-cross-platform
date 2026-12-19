@@ -1968,5 +1968,11 @@
   "Estadísticas de la app": ["Estadístiques de l’app", "App analytics"],
   "Eliminar foto": ["Elimina la foto", "Delete photo"],
   "¿Eliminar tu foto?": ["Vols eliminar la foto?", "Delete your photo?"],
-  "Si la eliminas, tendrás que volver a subirla.": ["Si l’elimines, l’hauràs de tornar a pujar.", "If you delete this photo, you’ll need to upload it again."]
+  "Si la eliminas, tendrás que volver a subirla.": ["Si l’elimines, l’hauràs de tornar a pujar.", "If you delete this photo, you’ll need to upload it again."],
+  "Ahora no": ["Ara no", "Not now"],
+  "Reenviar": ["Torna-ho a enviar", "Resend"],
+  "En la sala": ["A la sala", "In the room"],
+  "No se pudo abrir la invitación.": ["No s’ha pogut obrir la invitació.", "Couldn’t open the invite."],
+  "Esa persona ya está en la sala.": ["Aquesta persona ja és a la sala.", "That person is already in the room."],
+  "No se pudo guardar en este momento. Inténtalo de nuevo.": ["Ara mateix no s’ha pogut desar. Torna-ho a provar.", "Couldn’t save right now. Please try again."]
 }

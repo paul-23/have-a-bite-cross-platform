@@ -2,12 +2,13 @@ import { canonicalPage, createRenderRelay, isRenderRelay } from './domain-routin
 import { languageOf } from '../src/i18n/language.js';
 import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import express from 'express';
 import compression from 'compression';
-import { cacheSessions } from './storage-resilience.js';
+import { cacheSessions, transient } from './storage-resilience.js';
 import { Server } from 'socket.io';
 import sharp from 'sharp';
 import { checkPassword, emailAddress, makePassword } from './credentials.js';
@@ -53,11 +54,20 @@ export async function createPlatform({
   // The engine protects the first handshake (including /lobby); namespace
   // limits also cover repeated joins on an already-open transport.
   const handshakes = createLimiter({ windowMs: 60_000, max: 360 });
+  let proxyWarned = process.env.HAB_TRUST_PROXY === '1';
+  function warnUntrustedProxy(req) {
+    if (proxyWarned || !req.headers['x-forwarded-for']) return;
+    proxyWarned = true;
+    console.warn('Falta HAB_TRUST_PROXY=1: detrás de un proxy todas las personas comparten el mismo límite de conexiones.');
+  }
   const io = new Server(server, {
     allowRequest(req, done) {
+      warnUntrustedProxy(req);
       done(null, handshakes.take(clientNetwork(req.headers, req.socket.remoteAddress)));
     },
-    maxHttpBufferSize: 32_768, pingTimeout: 40_000,
+    // El latido frecuente mantiene abierta la conexión en proxies y redes móviles,
+    // y detecta en 40 s la que se ha quedado colgada.
+    maxHttpBufferSize: 32_768, pingInterval: 15_000, pingTimeout: 25_000,
     cors: { origin: [...nativeOrigins] }
   });
   const store = cacheSessions(await openStore(filename, { databaseUrl, databaseToken }));
@@ -65,9 +75,6 @@ export async function createPlatform({
   let rooms, push, google, apple;
   app.disable('x-powered-by');
   if (process.env.HAB_TRUST_PROXY === '1') app.set('trust proxy', 1);
-  else if (process.env.RENDER) {
-    console.warn('Falta HAB_TRUST_PROXY=1: detrás del proxy de Render todos los usuarios compartirían los límites de peticiones.');
-  }
 
   // Cabeceras de seguridad (AUDITORIA.md S-12). El código no usa scripts en línea ni eval, así que la CSP es estricta.
   const contentSecurityPolicy = [
@@ -591,7 +598,8 @@ export async function createPlatform({
   app.get('/admin/reports.js', (_req, res) => res.set('Cache-Control', 'no-store').sendFile(join(root, 'platform/admin/reports.js')));
   app.get('/admin/reports.css', (_req, res) => res.sendFile(join(root, 'platform/admin/reports.css')));
   app.get('/health', (_req, res) =>
-    res.status(rooms.healthy ? 200 : 503).json({ ok: rooms.healthy, games: gameIds, storage: store.backend }));
+    // Un guardado aplazado no es motivo para reiniciar: la partida sigue en memoria.
+    res.status(rooms.healthy ? 200 : 503).json({ ok: rooms.healthy, games: gameIds, storage: store.backend, delayedSaves: rooms.delayedSaves }));
   app.get('/frases/categories', (_req, res) => res.json(categories));
   app.get('/stop/categories', (_req, res) => res.json(CATEGORIES));
   const associated = join(root, 'link-site/.well-known');
@@ -716,13 +724,25 @@ export async function createPlatform({
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   try {
-    const { server, close } = isRenderRelay(process.env) ? createRenderRelay() : await createPlatform({
-      onStorageFailure(error) {
-        console.error('Fallo al confirmar una escritura. Reiniciando para recuperar las salas.', error.code || '');
+    const start = () => createPlatform({
+      onStorageFailure() {
+        console.error('Otro servidor ha tomado el control de las salas y este se cierra. Si no estás desplegando una versión, hay dos servidores activos con la misma base de datos.');
         process.exitCode = 1;
         setTimeout(() => { void close().catch(() => { process.exitCode = 1; }); }, 150).unref();
       }
     });
+    // Un tropiezo de la base de datos al arrancar no debe alargar el corte.
+    const startPatiently = async () => {
+      for (let attempt = 1; ; attempt++) {
+        try { return await start(); }
+        catch (error) {
+          if (!(error instanceof StorageError) || !transient(error) || attempt >= 6) throw error;
+          console.warn('La base de datos no responde al arrancar. Intento ' + attempt + ' de 6.', error.code || '');
+          await sleep(Math.min(8000, 500 * 2 ** attempt));
+        }
+      }
+    };
+    const { server, close } = isRenderRelay(process.env) ? createRenderRelay() : await startPatiently();
     const port = Number(process.env.PORT) || 3000;
     server.listen(port, '0.0.0.0', () => {
       console.log('Have a Bite · ' + port);

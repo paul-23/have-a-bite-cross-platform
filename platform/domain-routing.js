@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { createProxyServer } from 'http-proxy-3';
-import { previousOrigins, renderOrigin, siteOrigin } from '../src/origins.js';
+import { previousOrigins, siteOrigin } from '../src/origins.js';
 
 const aliases = new Set(previousOrigins.map(origin => new URL(origin).hostname));
 const documents = /^\/(?:$|[a-z0-9-]+(?:\.html|\/(?:index\.html)?)?$|admin\/(?:reportes|estadisticas)$)/i;
@@ -25,9 +25,10 @@ export function canonicalPage(req, res, next) {
 }
 
 export function isRenderRelay(env) {
-  // Never start a second room manager against the same Turso database.
-  return env.RENDER === 'true' && (env.RENDER_EXTERNAL_HOSTNAME === new URL(renderOrigin).hostname
-    || env.RENDER_EXTERNAL_URL === renderOrigin);
+  // Never start a second room manager against the same Turso database: two of
+  // them would keep taking the rooms from each other and disconnecting everyone.
+  return env.RENDER === 'true' && previousOrigins.some(origin => origin.endsWith('.onrender.com')
+    && (env.RENDER_EXTERNAL_HOSTNAME === new URL(origin).hostname || env.RENDER_EXTERNAL_URL === origin));
 }
 
 // Older Capacitor builds cannot follow a redirect for either the signed update

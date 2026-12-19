@@ -4,7 +4,9 @@ export function roomKey(room) {
   return room.solo?.ranked ? 'solo:' + room.players[0].profile : room;
 }
 
-export function createRoomQueue(fail) {
+// A failed task is reported by whoever queued it. It never blocks the next
+// one in the same room, and never affects any other room.
+export function createRoomQueue() {
   const tails = new Map();
   function enqueue(key, action) {
     const keys = [key];
@@ -16,7 +18,7 @@ export function createRoomQueue(fail) {
       tails.set(room, tail);
     }
     const next = (tails.get(key) ?? Promise.resolve()).then(() => action(reserve));
-    const tail = next.catch(fail).finally(() => {
+    const tail = next.catch(() => {}).finally(() => {
       for (const resource of keys) if (tails.get(resource) === tail) tails.delete(resource);
     });
     tails.set(key, tail);

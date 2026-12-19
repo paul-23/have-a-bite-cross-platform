@@ -1,7 +1,10 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
 
-function transient(error) {
+// El código de un error no siempre es texto: el de un tiempo agotado es un número.
+export const isConstraint = error => /^SQLITE_CONSTRAINT/.test(error?.code);
+
+export function transient(error) {
   for (let e = error; e; e = e.cause) {
     if (/^SQLITE_CONSTRAINT/.test(e.code)) return false;
     if (['TimeoutError', 'AbortError'].includes(e.name)
@@ -25,6 +28,9 @@ export async function retrySnapshot(write, wait = sleep) {
 
 // Only cache successful authentication, keyed by digest. Never cache authorization
 // decisions about friends, room seats, roles or the content of private views.
+// If the database is briefly unreachable, a session verified minutes ago can still
+// reconnect to its game. Logging out, suspending or deleting drops it at once.
+const outageMs = 15 * 60_000;
 export function cacheSessions(store) {
   const sessions = new Map(), pending = new Map();
   const authenticate = store.authenticate.bind(store);
@@ -44,8 +50,17 @@ export function cacheSessions(store) {
         });
         pending.set(key, read);
       }
-      const session = await read;
-      if (!session) return null;
+      let session;
+      try { session = await read; }
+      catch (error) {
+        const known = sessions.get(key);
+        if (!known || known.until + outageMs <= Date.now() || !transient(error)) throw error;
+        return includeAdult ? { profile: { ...known.profile }, adult: known.adult } : { ...known.profile };
+      }
+      if (!session) {
+        sessions.delete(key);
+        return null;
+      }
       if (before !== revision) return authenticate(token, { includeAdult });
       entry = { ...session, until: now + 2000 };
       if (sessions.size >= 2048) sessions.delete(sessions.keys().next().value);

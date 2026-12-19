@@ -31,6 +31,7 @@ function setup(game,{rejectShare=false,ack=true,started=false,platform='android'
   context.Capacitor.isPluginAvailable=()=>true;
   context.platformClient=()=>({get:()=>null});
   context.createFeedback=()=>({});
+  context.createInvitationBanner=()=>({show(){},dismiss(){}});
   context.listenForPush=()=>{};
   context.LiveUpdate=ota.plugin;
   context.createMobileUpdates=options=>createMobileUpdates({...options,request:ota.request});
@@ -39,7 +40,7 @@ function setup(game,{rejectShare=false,ack=true,started=false,platform='android'
 }
 for(const game of Object.keys(games))test(`bridge ${game}: conexión y menú nativo de invitación`,async()=>{
  const f=setup(game);if(game==='frases')f.storage.set('hab:adult','1');f.mobile.bindGame(f.mobile.connect(),()=>{});assert.equal(f.status.textContent,'En línea');assert.equal(f.status.dataset.status,'online');
- f.socket.connected=false;f.socketEvents.fire('disconnect');assert.equal(f.status.textContent,'Reconectando…');f.navigator.onLine=false;f.winEvents.fire('offline');assert.equal(f.status.textContent,'Sin conexión');f.navigator.onLine=true;f.winEvents.fire('online');assert.equal(f.status.textContent,'En línea');
+ f.socket.connected=false;f.socketEvents.fire('disconnect','transport close');assert.equal(f.status.textContent,'En línea','un corte breve no se anuncia');await new Promise(resolve=>setTimeout(resolve,1300));assert.equal(f.status.textContent,'Reconectando…');f.navigator.onLine=false;f.winEvents.fire('offline');assert.equal(f.status.textContent,'Sin conexión');f.navigator.onLine=true;f.winEvents.fire('online');assert.equal(f.status.textContent,'En línea');
  await f.mobile.shareRoom('ABC234');assert.equal(f.shares.length,1);assert.equal(new URL(f.shares[0].url).pathname,`/invite-${game}.html`);assert.equal(f.active(),undefined);
 });
 test('cancelar el menú de compartir no copia ni muestra otro diálogo',async()=>{const f=setup('frases',{rejectShare:true});await f.mobile.shareRoom('ABC234');assert.equal(f.shares.length,1);assert.equal(f.active(),undefined);});
