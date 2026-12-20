@@ -42,7 +42,7 @@ No importa si sois de cartas, reflejos, palabras o estrategia: elegid vuestra pr
 <td width="50%" valign="top"><a href="https://haveabiteplay.com/orbit/index.html"><img src="docs/readme/orbita.svg" width="480" alt="Órbita — 2–8 jugadores · Intuición · Original. Interpretad una pista, ajustad cada uno vuestro dial e intentad acercar la estimación del grupo al objetivo secreto durante cinco rondas. Jugar ahora" /></a></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><a href="https://haveabiteplay.com/bite-chaos/"><img src="docs/readme/bite-chaos.svg" width="480" alt="Bite Chaos — 1–8 jugadores · 24 microjuegos de reflejos, memoria y supervivencia. Partidas de 3 a 5 minutos. Jugar ahora" /></a></td>
+<td width="50%" valign="top"><a href="https://haveabiteplay.com/bite-chaos/"><img src="docs/readme/bite-chaos.svg" width="480" alt="Bite Chaos — 1–8 jugadores · 30 microjuegos de reflejos, ritmo, memoria y puntería. Partidas de 3 a 5 minutos. Jugar ahora" /></a></td>
 <td width="50%" valign="top"><a href="https://haveabiteplay.com/codicia/"><img src="docs/readme/codicia.svg" width="480" alt="Codicia — 3–8 jugadores · Faroleo. Pedid monedas en secreto. La cuota segura está protegida y el exceso se penaliza. Gana quien acumule más monedas en seis rondas. Jugar ahora" /></a></td>
 </tr>
 <tr>

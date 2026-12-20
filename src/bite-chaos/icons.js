@@ -18,7 +18,17 @@ const vectors = {
   clock: '<path d="M27 5h10v7H27zM49 10l6 6-5 5-6-6z"/><circle cx="32" cy="36" r="23"/><path d="M32 22v14l9 5" class="chaos-icon-line"/>',
   cable: '<path d="M4 20h15c15 0 11 24 26 24h15M4 26h15c10 0 8 24 26 24h15" stroke="currentColor" stroke-width="5" fill="none" stroke-linecap="round"/>',
   blocks: '<rect x="11" y="46" width="42" height="12" rx="3"/><rect x="18" y="29" width="31" height="12" rx="3"/><rect x="23" y="8" width="27" height="12" rx="3" transform="rotate(-11 36 14)"/>',
-  check: '<path d="m10 33 14 14 31-31" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>'
+  check: '<path d="m10 33 14 14 31-31" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>',
+  target: '<circle cx="32" cy="32" r="27"/><circle cx="32" cy="32" r="18" class="chaos-icon-line" stroke-width="6"/><circle cx="32" cy="32" r="7" fill="#fff"/>',
+  bomb: '<circle cx="28" cy="38" r="21"/><path d="m40 20 6-6m-2 0h6v6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="m50 8 3-4m2 8 5-1m-7 4 4 4" class="chaos-icon-line"/><path d="M19 33q2-8 10-9" class="chaos-icon-line"/>',
+  cup: '<path d="M12 54 19 12h26l7 42Z"/><path d="M10 54h44v6H10Zm13-34h18m-20 10h22" class="chaos-icon-line"/>',
+  note: '<path d="M24 46V12l28-6v34"/><circle cx="17" cy="47" r="9"/><circle cx="45" cy="41" r="9"/><path d="M24 20 52 14" class="chaos-icon-line"/>',
+  battery: '<rect x="14" y="10" width="36" height="48" rx="7"/><rect x="25" y="4" width="14" height="7" rx="2"/><path d="m35 20-9 15h10l-4 13" class="chaos-icon-line"/>',
+  turbine: '<circle cx="32" cy="32" r="8"/><path d="M32 24q-4-17 8-18 7 5-8 18Zm8 8q17-4 18 8-5 7-18-8Zm-8 8q4 17-8 18-7-5 8-18Zm-8-8q-17 4-18-8 5-7 18 8Z"/>',
+  lock: '<rect x="11" y="28" width="42" height="31" rx="7"/><path d="M20 28v-7a12 12 0 0 1 24 0v7" fill="none" stroke="currentColor" stroke-width="6"/><path d="M32 39v9" class="chaos-icon-line"/>',
+  scale: '<path d="M30 8h4v44h-4z"/><path d="M14 56h36v-5H14ZM10 18h44" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M4 34 12 18l8 16Zm40 0 8-16 8 16Z"/>',
+  scissors: '<circle cx="15" cy="46" r="9"/><circle cx="15" cy="18" r="9"/><path d="m21 40 37-26M21 24l37 26" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>',
+  eye: '<path d="M4 32q28-32 56 0-28 32-56 0Z"/><circle cx="32" cy="32" r="11" class="chaos-icon-line" stroke-width="5"/>'
 };
 
 export const symbolNames = {

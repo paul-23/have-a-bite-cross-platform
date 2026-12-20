@@ -19,9 +19,9 @@ export const partyCatalog = {
     rules: 'En cada una de las cinco rondas, una persona ve el punto objetivo en un eje y da una pista sin cifras, en voz alta o por escrito. Cada compañero mueve el dial y confirma su propia posición. Se revela la mediana del grupo y se ganan hasta tres puntos según la distancia al objetivo. El equipo gana con ocho puntos.'
   },
   'bite-chaos': {
-    title: 'Bite Chaos', mark: '↯', players: '1–8 jugadores', genre: '24 microjuegos',
+    title: 'Bite Chaos', mark: '↯', players: '1–8 jugadores', genre: '30 microjuegos',
     description: 'Esquiva, memoriza y reacciona. Cada pocos segundos cambia el reto y la mesa vuelve a ponerse a prueba.',
-    rules: 'Jugad de 3 a 5 minutos. Los retos se barajan y cambian automáticamente. En los retos de velocidad, quien termine primero con acierto gana 100 puntos. Cada puesto posterior da 10 menos y las llegadas casi simultáneas empatan. En ¡Quieto! y en los retos de aguantar hasta el final, cada acierto da 100 puntos. Gana quien acumule más. Puedes practicar en solitario o jugar con hasta ocho personas. Los retos de dirección admiten deslizar, flechas en pantalla y teclado.'
+    rules: 'Jugad de 3 a 5 minutos. Treinta retos se barajan sin repetirse: reflejos, ritmo, memoria, puntería, cálculo y nervios. Muchos tienen varias rondas seguidas y un fallo los termina. En los retos de velocidad, quien termine primero con acierto gana 100 puntos. Cada puesto posterior da 10 menos y las llegadas casi simultáneas empatan. En ¡Quieto!, Lluvia de chatarra, Tiro al blanco y los demás retos de aguantar hasta el final, cada acierto da 100 puntos. Gana quien acumule más. Puedes practicar en solitario o jugar con hasta ocho personas. Los retos de dirección admiten deslizar, flechas en pantalla y teclado.'
   },
   codicia: {
     title: 'Codicia', mark: '⬢', players: '3–8 jugadores', genre: 'Faroleo',

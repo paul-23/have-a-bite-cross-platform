@@ -213,7 +213,7 @@ export const showcases = {
   'espectro-7': { draw: prism, ink: '#e0b0fc', light: '#6964a3', shade: '#342743',
     lines: ['Pide otra carta o asegura tus puntos.', 'Repetir un número te deja a cero.'] },
   'bite-chaos': { draw: chaos, ink: '#ffbe92', light: '#824987', shade: '#382553',
-    lines: ['Reflejos, memoria y supervivencia.', '24 microjuegos en 3–5 minutos.'] },
+    lines: ['Reflejos, memoria y supervivencia.', '30 microjuegos en 3–5 minutos.'] },
   codicia: { draw: codicia, ink: '#ffdb8d', light: '#776047', shade: '#302b32',
     lines: ['El botín se comparte en secreto.', 'Pedir demasiado te cuesta monedas.'] },
   'bite-party': { draw: party, ink: '#dcfa86', light: '#6961a2', shade: '#38315f',

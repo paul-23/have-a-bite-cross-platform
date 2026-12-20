@@ -2,7 +2,8 @@ import { tr } from '../mobile-utils.js';
 import { enableArtworkHover } from '../party/art-motion.js';
 import { button, makeBoard, node, tileFace } from './boards.js';
 import { icon, symbolNames } from './icons.js';
-import { colors, directions, durations, games, introMs, playMs, revealMs, traceLimits } from './microgames.js';
+import { burst, replay } from './kit.js';
+import { arrows, colors, cupsAnswer, durations, games, introMs, playMs, revealMs } from './microgames.js';
 
 enableArtworkHover();
 
@@ -109,13 +110,15 @@ function elapsed() { return Math.floor(performance.now() + serverOffset - state.
 
 const challengeKinds = {
   stars: [tr('Trazo'), '✦'], reactor: [tr('Ingenio'), 'bolt'], sparks: [tr('Reflejos'), 'firefly'], orbit: [tr('Precisión'), '●'],
-  color: [tr('Reflejos'), 'bolt'], odd: [tr('Observación'), '◆'], dodge: [tr('Esquiva'), 'ship'],
+  color: [tr('Reflejos'), 'eye'], odd: [tr('Observación'), '◆'], dodge: [tr('Esquiva'), 'ship'],
   memory: [tr('Memoria'), '✦'], zero: [tr('Precisión'), 'clock'], opposite: [tr('Dirección'), 'arrow'],
   sort: [tr('Orden'), '▲'], bar: [tr('Precisión'), 'clock'], maze: [tr('Movimiento'), 'door'],
-  freeze: [tr('Autocontrol'), 'bolt'], math: [tr('Cálculo'), '✚'], wire: [tr('Reflejos'), 'cable'],
+  freeze: [tr('Autocontrol'), 'bolt'], math: [tr('Cálculo'), '✚'], wire: [tr('Nervios'), 'scissors'],
   stack: [tr('Equilibrio'), 'blocks'], catch: [tr('Atrapa'), 'basket'], missing: [tr('Memoria'), '☾'],
   count: [tr('Observación'), '✦'], parity: [tr('Cálculo'), '✚'], pairs: [tr('Observación'), '⬟'],
-  signal: [tr('Reflejos'), '●'], pulse: [tr('Ritmo'), '✦']
+  signal: [tr('Reflejos'), '●'], pulse: [tr('Ritmo'), 'note'], targets: [tr('Puntería'), 'target'],
+  cups: [tr('Atención'), 'cup'], hold: [tr('Precisión'), 'battery'], mash: [tr('Velocidad'), 'turbine'],
+  code: [tr('Memoria'), 'lock'], compare: [tr('Cálculo'), 'scale']
 };
 
 function header(s) {
@@ -141,17 +144,23 @@ function activeRound(s) {
   const overlay = node('div', undefined, 'chaos-ready');
   const preview = node('strong');
   overlay.setAttribute('aria-hidden', 'true');
-  overlay.append(icon(challengeKinds[s.challenge][1]), node('span', tr('Prepárate'), 'chaos-caption'), preview);
+  overlay.append(icon(challengeKinds[s.challenge][1]), node('span', game.name, 'chaos-caption'), preview);
   const message = node('p', undefined, 'chaos-message');
   const trace = [];
   let sealed = s.submitted, inFlight = false, fault = '', retryAt = 0;
   const stopped = () => sealed || state.submitted;
   function record(value) {
     const at = elapsed();
-    if (stopped() || at < 0 || at > playMs || trace.length >= traceLimits[game.kind]) return false;
+    if (stopped() || at < 0 || at > playMs || trace.length >= game.limit) return false;
     trace.push({ at: Math.max(at, trace.at(-1)?.at ?? 0), value });
     mobile.feedback('select');
     return true;
+  }
+  // Cada acierto o fallo se nota en la mesa, en el oído y en la mano.
+  function cheer(tone, target) {
+    burst(stage, target, tone, tone === 'good' ? 10 : 7);
+    replay(stage, tone === 'good' ? 'chaos-cheer' : 'chaos-hurt');
+    mobile.feedback(tone === 'good' ? 'ah-hit' : 'ah-miss');
   }
   function flush() {
     if (!sealed || state.submitted || inFlight || fault || !socket.connected || performance.now() < retryAt) return;
@@ -171,7 +180,10 @@ function activeRound(s) {
     sealed = true;
     flush();
   }
-  const board = makeBoard(s.challenge, s.card, { trace, record, submit });
+  const board = makeBoard(s.challenge, s.card, {
+    trace, record, submit, now: elapsed,
+    good: target => cheer('good', target), bad: target => cheer('bad', target)
+  });
   stage.append(board.root, overlay, message);
   scene.append(heading, stage);
 
@@ -213,11 +225,17 @@ function activeRound(s) {
   }
   roundView = {
     update,
-    keydown(event) {
+    key(event, down) {
       const time = elapsed();
       if (stopped() || time < 0 || time > playMs || event.defaultPrevented
         || event.altKey || event.ctrlKey || event.metaKey
         || event.target.closest('input,textarea,select,dialog') || document.querySelector('dialog[open]')) return;
+      if (event.code === 'Space' && board.hold) {
+        event.preventDefault();
+        if (!event.repeat) board.hold(down);
+        return;
+      }
+      if (!down) return;
       const direction = directionKeys.indexOf(event.key);
       if (direction >= 0 && board.direction) {
         event.preventDefault();
@@ -225,7 +243,10 @@ function activeRound(s) {
       } else if (event.code === 'Space' && board.tap && !event.target.closest('button')) {
         event.preventDefault();
         if (!event.repeat) board.tap();
-      } else if (board.choice && /^[1-9]$/.test(event.key) && (s.card.options?.length ?? 0) <= 9 && !event.repeat) {
+      } else if (board.digit && /^[0-9]$/.test(event.key) && !event.repeat) {
+        event.preventDefault();
+        board.digit(Number(event.key));
+      } else if (board.choice && /^[1-9]$/.test(event.key) && !event.repeat) {
         event.preventDefault();
         board.choice(Number(event.key) - 1);
       }
@@ -236,22 +257,25 @@ function activeRound(s) {
 
 function resultNote(s) {
   const { challenge, card, solution, count } = s;
+  const { kind } = games[challenge];
   if (typeof count === 'number') {
     if (challenge === 'dodge') return tr('Chatarra esquivada · ') + count + '/' + card.objects.length;
-    if (challenge === 'catch') return tr('Estrellas atrapadas · ') + count + '/4 necesarias';
-    return tr('Bloques con apoyo · ') + count + '/3';
+    if (challenge === 'catch') return tr('Estrellas atrapadas · ') + count + tr('/5 necesarias');
+    if (challenge === 'targets') return tr('Dianas · ') + count + tr('/6 necesarias');
+    return tr('Bloques con apoyo · ') + count + '/4';
   }
-  if (challenge === 'wire' || challenge === 'color') {
-    return solution === undefined ? '' : tr('Color correcto · ') + colors[solution].name;
+  switch (challenge) {
+    case 'color': return solution ? tr('Colores · ') + solution.map(color => colors[color].name).join(' · ') : '';
+    case 'math': case 'parity': return solution ? tr('Respuestas · ') + solution.join(' · ') : '';
+    case 'opposite': return tr('Direcciones correctas · ') + card.directions.map(direction => arrows[(direction + 2) % 4]).join(' ');
+    case 'wire': return tr('Orden · ') + card.order.map(wire => colors[card.wires[wire]].name).join(' → ');
+    case 'code': return tr('Código · ') + card.digits.join('');
+    case 'cups': return tr('La bola estaba en el vaso ') + (cupsAnswer(card) + 1);
+    case 'count': return tr('Destellos · ') + card.count;
+    case 'zero': return tr('El cero llegaba a los ') + (card.target / 1000).toFixed(2) + ' s';
   }
-  if (challenge === 'opposite') {
-    return tr('Dirección correcta · ') + directions[(card.direction + 2) % 4];
-  }
-  if (typeof solution === 'number' && challenge !== 'odd') return tr('Respuesta correcta · ') + solution;
   if (!s.attempted && !s.passed) return tr('El tiempo terminó antes de registrar una respuesta.');
-  if (!s.passed && (games[challenge].kind === 'timing' || challenge === 'pulse' || challenge === 'orbit')) {
-    return tr('La pulsación quedó fuera de la zona de acierto.');
-  }
+  if (!s.passed && ['timing', 'bar', 'rhythm', 'orbit', 'hold'].includes(kind)) return tr('La pulsación quedó fuera de la zona de acierto.');
   return '';
 }
 
@@ -265,10 +289,6 @@ function resultPreview(s) {
   if (s.challenge === 'missing' && s.solution) {
     label.textContent = tr('El símbolo que faltaba');
     values = [s.solution];
-  }
-  if (s.challenge === 'odd' && Number.isInteger(s.solution)) {
-    label.textContent = tr('El símbolo distinto');
-    values = [s.card.options[s.solution]];
   }
   if (s.challenge === 'pairs') {
     label.textContent = tr('La pareja');
@@ -284,12 +304,24 @@ function resultPreview(s) {
   const tiles = node('div', undefined, 'chaos-review-tiles');
   for (const value of values) {
     const slot = node('span', undefined, 'chaos-review-tile');
-    slot.setAttribute('aria-label', String(symbolNames[value] ?? value));
+    slot.setAttribute('aria-label', String(symbolNames[String(value)[0]] ?? value));
     slot.append(tileFace(value));
     tiles.append(slot);
   }
   summary.append(label, tiles);
   return summary;
+}
+
+// Los puntos suben de cero en lugar de aparecer de golpe.
+function countUp(target, value) {
+  if (!value || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const start = performance.now();
+  const step = now => {
+    const part = Math.min(1, (now - start) / 650);
+    target.textContent = '+' + Math.round(value * (1 - (1 - part) ** 3));
+    if (part < 1 && target.isConnected) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 
 function result(s) {
@@ -300,6 +332,7 @@ function result(s) {
     const mark = node('span', undefined, 'chaos-result-mark');
     mark.append(icon(s.passed ? 'check' : 'bolt'));
     const number = node('span', '+' + (s.points ?? (s.passed ? 100 : 0)), 'chaos-result-points');
+    countUp(number, s.points ?? (s.passed ? 100 : 0));
     const info = node('div');
     info.append(node('h2', s.passed ? tr('¡Reto superado!') : tr('Reto fallido')));
     const note = resultNote(s);
@@ -388,7 +421,8 @@ function render(s) {
   if (s.phase === 'lobby' && $('chaos-start')) $('chaos-start').disabled = !canStart(s);
 }
 
-document.addEventListener('keydown', event => roundView?.keydown(event));
+document.addEventListener('keydown', event => roundView?.key(event, true));
+document.addEventListener('keyup', event => roundView?.key(event, false));
 socket.on('state', render);
 window.returnToLobby = () => mobile.leaveToLobby(socket, session, 'leave', () => mobile.saveRoom(null));
 mobile.bindGame(socket, window.returnToLobby);
