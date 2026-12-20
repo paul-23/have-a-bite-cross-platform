@@ -20,6 +20,8 @@ const games=['frases','organos','simbolos','secuencia','stop'];
 for(const game of games)await cp(at('src',game),at('www',game),{recursive:true});
 // El formato de cartas lo comparten el motor del servidor y el cliente: una sola copia.
 await cp(at('platform','engines','frases','card-format.js'),at('www','frases','card-format.js'));
+// Igual con las palabras válidas de Alto el Lápiz.
+await cp(at('platform','engines','stop','words.js'),at('www','stop','words.js'));
 await cp(at('src','brand.svg'),at('www','brand.svg'));
 // Fuentes alojadas en local (AUDITORIA.md L-31).
 await cp(at('src','fonts'),at('www','fonts'),{recursive:true});
@@ -160,7 +162,7 @@ await Promise.all(standalonePartyApps.map(id => build({entryPoints:[at('src',id,
 await build({entryPoints:[at('src','bridge.js')],outfile:at('www','bridge.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
 await build({entryPoints:[at('src','lobby','app.js')],outfile:at('www','app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
 await build({ entryPoints: [at('src', 'ads.js')], outfile: at('www', 'ads.js'), bundle: true, minify: true, target: 'es2020', format: 'iife' });
-for(const file of [...games.map(g=>`${g}/app.js`),'frases/card-format.js','stop/categories.js']){const target=at('www',file);const result=await transform(await readFile(target,'utf8'),{minify:true,target:'es2020',loader:'js'});await writeFile(target,result.code);}
+for(const file of [...games.map(g=>`${g}/app.js`),'frases/card-format.js','stop/categories.js','stop/words.js']){const target=at('www',file);const result=await transform(await readFile(target,'utf8'),{minify:true,target:'es2020',loader:'js'});await writeFile(target,result.code);}
 
 // Run after the static markup is parsed and before the first application script.
 await build({ entryPoints: [at('src', 'i18n', 'client.js')], outfile: at('www', 'language.js'),

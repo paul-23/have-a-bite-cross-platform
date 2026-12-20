@@ -1,4 +1,4 @@
-const {test}=require('node:test'),assert=require('node:assert/strict'),{Game,norm,valid}=require('../../platform/engines/stop/game');
+const {test}=require('node:test'),assert=require('node:assert/strict'),{Game,norm,valid}=require('../../platform/engines/stop/game'),{problem,same}=require('../../platform/engines/stop/words');
 function setup(n=3){const g=new Game(),{r,p}=g.create('Ana');for(let i=1;i<n;i++)g.join(r.code,'Jugador '+i);g.configure(r,p,{categories:['Uno','Dos','Tres'],rounds:2});g.start(r,p);return {g,r,p}}
 function fill(g,r,p,words){words.forEach((text,index)=>g.answer(r,p,{round:r.round,index,text}))}
 test('normalización y letra',()=>{assert.equal(norm(' ÁRBOL '),'arbol');assert.equal(norm('Ñ'),'ñ');assert.equal(valid('123','A'),false);assert.equal(valid('Árbol','A'),true)});
@@ -13,3 +13,30 @@ test('una revisión antigua con plazo vencido acepta los votos pendientes',()=>{
 test('desconexión permanente transfiere anfitrión',()=>{const {g,r,p}=setup();g.leave(r,p);assert.equal(r.host,r.players[0].id);g.leave(r,r.players[0]);assert.equal(r.phase,'lobby')});
 test('bonus opcional y respuestas inválidas',()=>{const {g,r,p}=setup();r.settings.bonus=true;fill(g,r,p,[r.letter+'na','123','']);g.review(r);g.finish(r);assert.equal(p.score,20);assert.equal(r.results.filter(x=>x.player===p.id&&x.points===0).length,2)});
 test('voto repetido y ronda antigua rechazados',()=>{const {g,r,p}=setup();assert.throws(()=>g.answer(r,p,{round:0,index:0,text:'A'}));g.review(r);g.vote(r,p,{round:r.round,reject:[]});assert.throws(()=>g.vote(r,p,{round:r.round,reject:[]}))});
+test('las tildes y los signos no estropean una palabra buena',()=>{
+  for(const text of ['Árbol','a\u0301rbol','¡Avatar!','¿Aló?','«Amélie»','"Alien"','...Antena','(Avión)','#Amor','Ánimo, amigo','AC/DC','Al·lèrgia','A-ha','Adán & Eva','Alien 3','101 ánades','🐝 Abeja','Amor 💜'])assert.equal(problem(text,'A'),null,text);
+  assert.equal(problem('Çelik','C'),null);assert.equal(problem('Niño','N'),null);
+});
+test('cuenta la primera letra, no el signo que haya delante',()=>{
+  for(const text of ['¡Barco!','123','!!!','—','💜','3 barcos'])assert.equal(problem(text,'A'),'letter',text);
+  assert.equal(problem('Ñandú','N'),'letter');
+  for(const text of ['','   '])assert.equal(problem(text,'A'),'empty');
+});
+test('una sola letra no vale aunque se repita o lleve signos',()=>{
+  for(const text of ['A','á','¡A!','A.','a 7','Aaaa','A-Á'])assert.equal(problem(text,'A'),'short',text);
+  const {g,r,p}=setup(),l=r.letter;fill(g,r,p,[l,l+'no',l+'ne']);
+  assert.equal(g.state(r,r.players[1]).players[0].filled,2);
+  assert.throws(()=>g.stop(r,p,{round:r.round}),/Completa/);
+  fill(g,r,p,['¡'+l+'na!']);assert.equal(g.state(r,p).players[0].filled,3);
+  g.stop(r,p,{round:r.round});assert.equal(r.phase,'review');
+});
+test('la misma palabra con otros signos o tildes se reparte los puntos',()=>{
+  assert.equal(same('¡Coca-Cola!'),same('coca cola'));assert.equal(same('Árbol.'),same('arbol'));
+  assert.notEqual(same('Alien'),same('Alien 3'));assert.notEqual(same('Año'),same('Ano'));
+  const {g,r,p}=setup(2),l=r.letter;fill(g,r,p,['¡'+l+'árbol!']);fill(g,r,r.players[1],[l+'arbol']);
+  g.review(r);for(const x of r.players)g.vote(r,x,{round:r.round,reject:[]});
+  assert.deepEqual(r.players.map(x=>x.score),[5,5]);
+});
+test('una ronda empezada con la versión anterior conserva su marcador',()=>{
+  const {g,r,p}=setup();p.answers=[r.letter+'na','',''];delete p.filled;assert.equal(g.state(r,p).players[0].filled,1);
+});
