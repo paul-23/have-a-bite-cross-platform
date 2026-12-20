@@ -10,12 +10,14 @@ const score = n => Number.isInteger(n) && n>=1 && n<=20 ? n : 5;
 const ids = categories.map(c=>c.id);
 const select = a => Array.isArray(a) ? [...new Set(a.filter(x=>ids.includes(x)))] : [...ids];
 const translations = require('./translations.json');
+// Las cartas de categoría «*» entran sea cual sea la combinación elegida.
+const inPlay = (room, card) => card.category === '*' || room.settings.categories.includes(card.category);
 function cardText(room, card) {
   const language = room.language === 'ca' ? 0 : room.language === 'en' ? 1 : -1;
   return translations[card.text]?.[language] ?? card.text;
 }
 function pool(room, kind) {
-  const enabled = card => room.settings.categories.includes(card.category);
+  const enabled = card => inPlay(room, card);
   const builtIn = data[kind].filter(enabled).map(card => ({ ...card, text: cardText(room, card) }));
   const custom = room.custom.filter(card => card.kind === kind && enabled(card));
   return [...builtIn, ...custom].map(card => ({ ...card, id: randomUUID() }));
@@ -157,5 +159,5 @@ class Game {
    };
  }
 }
-function poolCount(r,k){return data[k].filter(c=>r.settings.categories.includes(c.category)).length+r.custom.filter(c=>c.kind===k&&r.settings.categories.includes(c.category)).length;}
+function poolCount(r,k){return data[k].filter(c=>inPlay(r,c)).length+r.custom.filter(c=>c.kind===k&&inPlay(r,c)).length;}
 module.exports={Game};

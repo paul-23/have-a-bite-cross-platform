@@ -28,10 +28,6 @@
   ],
   "black": [
     {
-      "category": "absurdo",
-      "text": "Mi mayor talento oculto es ________."
-    },
-    {
       "category": "negro",
       "text": "Nadie esperaba que en la boda apareciera ________."
     },
@@ -48,10 +44,6 @@
       "text": "Este año Papá Noel traerá ________."
     },
     {
-      "category": "absurdo",
-      "text": "La próxima gran moda será ________."
-    },
-    {
       "category": "negro",
       "text": "No es una fiesta hasta que alguien saca ________."
     },
@@ -62,10 +54,6 @@
     {
       "category": "picante",
       "text": "El secreto para conquistar a alguien es ________."
-    },
-    {
-      "category": "cotidiano",
-      "text": "La humanidad está condenada por culpa de ________."
     },
     {
       "category": "absurdo",
@@ -84,16 +72,8 @@
       "text": "El nuevo sabor de helado que está causando polémica: ________."
     },
     {
-      "category": "cotidiano",
-      "text": "¿Qué arruinaría por completo unas vacaciones?"
-    },
-    {
       "category": "absurdo",
       "text": "La próxima vez que diga «confía en mí», recuerda ________."
-    },
-    {
-      "category": "negro",
-      "text": "El peor regalo de cumpleaños posible sería ________."
     },
     {
       "category": "fiesta",
@@ -104,52 +84,8 @@
       "text": "¿Qué no debería aparecer nunca en una reunión familiar?"
     },
     {
-      "category": "cotidiano",
-      "text": "La solución a todos mis problemas es ________."
-    },
-    {
-      "category": "absurdo",
-      "text": "El nuevo deporte olímpico consiste en ________."
-    },
-    {
-      "category": "absurdo",
-      "text": "El verdadero origen del universo es ________."
-    },
-    {
-      "category": "absurdo",
-      "text": "La ciencia no puede explicar ________."
-    },
-    {
       "category": "absurdo",
       "text": "Mi mascota tiene un doctorado en ________."
-    },
-    {
-      "category": "absurdo",
-      "text": "La próxima misión a Marte llevará ________."
-    },
-    {
-      "category": "absurdo",
-      "text": "El alcalde ha prohibido ________."
-    },
-    {
-      "category": "absurdo",
-      "text": "La receta secreta de la abuela incluye ________."
-    },
-    {
-      "category": "absurdo",
-      "text": "Mi superpoder inútil es ________."
-    },
-    {
-      "category": "absurdo",
-      "text": "El museo acaba de adquirir ________."
-    },
-    {
-      "category": "absurdo",
-      "text": "El próximo premio Nobel será por ________."
-    },
-    {
-      "category": "absurdo",
-      "text": "En el fondo del océano encontraron ________."
     },
     {
       "category": "negro",
@@ -169,19 +105,11 @@
     },
     {
       "category": "negro",
-      "text": "La humanidad se extinguirá por ________."
-    },
-    {
-      "category": "negro",
       "text": "Mi plan de jubilación depende de ________."
     },
     {
       "category": "negro",
       "text": "La lápida debería mencionar ________."
-    },
-    {
-      "category": "negro",
-      "text": "El apocalipsis empezará con ________."
     },
     {
       "category": "negro",
@@ -276,28 +204,8 @@
       "text": "Los suegros me sorprendieron con ________."
     },
     {
-      "category": "picante",
-      "text": "Mi cita perfecta incluye ________."
-    },
-    {
-      "category": "picante",
-      "text": "El secreto de una relación duradera es ________."
-    },
-    {
-      "category": "cotidiano",
-      "text": "Mi jefe cree que soy experto en ________."
-    },
-    {
-      "category": "cotidiano",
-      "text": "La contraseña del wifi debería ser ________."
-    },
-    {
       "category": "cotidiano",
       "text": "El grupo familiar se quedó en silencio por ________."
-    },
-    {
-      "category": "cotidiano",
-      "text": "El lunes sería mejor con ________."
     },
     {
       "category": "cotidiano",
@@ -310,14 +218,6 @@
     {
       "category": "cotidiano",
       "text": "La reunión podría haberse evitado con ________."
-    },
-    {
-      "category": "cotidiano",
-      "text": "Mi talento inútil es ________."
-    },
-    {
-      "category": "cotidiano",
-      "text": "La compra semanal terminó con ________."
     },
     {
       "category": "cotidiano",
@@ -1070,6 +970,366 @@
     {
       "text": "Para cancelar ________, el banco me pidió que confirmara ________ por videollamada.",
       "category": "cotidiano"
+    },
+    {
+      "category": "negro",
+      "text": "En el funeral de la abuela, el cura se puso a hablar de ________."
+    },
+    {
+      "category": "negro",
+      "text": "Lo último que vio Hitler antes de pegarse el tiro fue ________."
+    },
+    {
+      "category": "negro",
+      "text": "Hitler suspendió Bellas Artes por culpa de ________."
+    },
+    {
+      "category": "negro",
+      "text": "El verdadero motivo por el que se hundió el Titanic: ________."
+    },
+    {
+      "category": "negro",
+      "text": "Mi abuelo no murió en paz. Murió gritando ________."
+    },
+    {
+      "category": "negro",
+      "text": "Lo que de verdad hay dentro de la urna del tío Paco: ________."
+    },
+    {
+      "category": "negro",
+      "text": "El psicólogo me ha dicho que mi trauma infantil se llama ________."
+    },
+    {
+      "category": "negro",
+      "text": "¿Qué es lo que más se echa de menos en el infierno?"
+    },
+    {
+      "category": "negro",
+      "text": "La nueva atracción de Port Aventura: ________."
+    },
+    {
+      "category": "negro",
+      "text": "Napoleón no era bajito. Simplemente estaba al lado de ________."
+    },
+    {
+      "category": "negro",
+      "text": "Nerón quemó Roma solo para tapar ________."
+    },
+    {
+      "category": "negro",
+      "text": "El inventor de la guillotina murió pensando en ________."
+    },
+    {
+      "category": "negro",
+      "text": "El ataúd venía con regalo: ________."
+    },
+    {
+      "category": "negro",
+      "text": "Lo que encontraron los forenses en mi estómago: ________."
+    },
+    {
+      "category": "negro",
+      "text": "Dios creó el mundo en seis días. El séptimo inventó ________."
+    },
+    {
+      "category": "negro",
+      "text": "Mi último deseo es que me entierren junto a ________."
+    },
+    {
+      "category": "negro",
+      "text": "La residencia de ancianos ha subido la cuota por ________."
+    },
+    {
+      "category": "negro",
+      "text": "Jesucristo resucitó al tercer día porque se le había olvidado ________."
+    },
+    {
+      "category": "negro",
+      "text": "El diablo me ofreció la vida eterna a cambio de ________."
+    },
+    {
+      "category": "negro",
+      "text": "La lápida de mi suegra pone: «Aquí yace ________»."
+    },
+    {
+      "category": "negro",
+      "text": "Mi madre me dijo que el perro se había ido a vivir al campo con ________."
+    },
+    {
+      "category": "negro",
+      "text": "El karma por fin me alcanzó en forma de ________."
+    },
+    {
+      "category": "negro",
+      "text": "Estoy en la UCI por intentar ________."
+    },
+    {
+      "category": "negro",
+      "text": "Los últimos minutos del avión los pasamos con ________."
+    },
+    {
+      "category": "negro",
+      "text": "La herencia de mi padre: una casa embargada y ________."
+    },
+    {
+      "category": "negro",
+      "text": "El médico me ha dado tres meses de vida y ________."
+    },
+    {
+      "category": "negro",
+      "text": "Lo que gritaba Juana la Loca por los pasillos: ________."
+    },
+    {
+      "category": "negro",
+      "text": "Ahora mismo, en el infierno, Hitler está obligado a ________."
+    },
+    {
+      "category": "negro",
+      "text": "________: la verdadera causa del fin de los dinosaurios."
+    },
+    {
+      "category": "negro",
+      "text": "Me desheredaron cuando mi padre encontró ________ en mi cuarto."
+    },
+    {
+      "category": "negro",
+      "text": "Si mueres en el juego, mueres en la vida real. El juego es ________."
+    },
+    {
+      "category": "negro",
+      "text": "Me han echado del tanatorio por ________ encima del difunto."
+    },
+    {
+      "category": "negro",
+      "text": "________ es la única razón por la que sigo vivo. ________ es la razón por la que quiero morirme."
+    },
+    {
+      "category": "negro",
+      "text": "Mi plan para heredar antes: ________ y luego ________."
+    },
+    {
+      "category": "picante",
+      "text": "Lo que mi ex hacía en la cama y nunca le perdonaré: ________."
+    },
+    {
+      "category": "picante",
+      "text": "Mi palabra de seguridad es ________."
+    },
+    {
+      "category": "picante",
+      "text": "Lo que encontró mi madre en mi mesilla de noche: ________."
+    },
+    {
+      "category": "picante",
+      "text": "Mi OnlyFans tiene más suscriptores desde que empecé a subir ________."
+    },
+    {
+      "category": "picante",
+      "text": "Lo peor que puedes gritar en pleno orgasmo: ________."
+    },
+    {
+      "category": "picante",
+      "text": "La nueva postura del Kamasutra se llama ________."
+    },
+    {
+      "category": "picante",
+      "text": "Mi fetiche secreto: ________."
+    },
+    {
+      "category": "picante",
+      "text": "En el sex shop me recomendaron ________."
+    },
+    {
+      "category": "picante",
+      "text": "Nada pone más cachonda a mi pareja que ________."
+    },
+    {
+      "category": "picante",
+      "text": "La primera vez que lo hice fue en el coche de mi padre, con ________ mirando."
+    },
+    {
+      "category": "picante",
+      "text": "Mi bio de Tinder: «Busco a alguien que soporte ________»."
+    },
+    {
+      "category": "picante",
+      "text": "Me pillaron masturbándome pensando en ________."
+    },
+    {
+      "category": "picante",
+      "text": "El trío salió mal porque el tercero era ________."
+    },
+    {
+      "category": "picante",
+      "text": "Lo que no te cuentan del sexo después de los cincuenta: ________."
+    },
+    {
+      "category": "picante",
+      "text": "Mi vibrador ha empezado a hacer ruidos de ________."
+    },
+    {
+      "category": "picante",
+      "text": "Lo que más se busca en Pornhub en Navidad: ________."
+    },
+    {
+      "category": "picante",
+      "text": "Ella dijo que no le importaba el tamaño. Luego vio ________."
+    },
+    {
+      "category": "picante",
+      "text": "El nombre de mi pene es ________."
+    },
+    {
+      "category": "picante",
+      "text": "Después del sexo, a mi pareja le gusta ________."
+    },
+    {
+      "category": "picante",
+      "text": "¿Qué hay en la carpeta «Deberes de mates» de mi ordenador?"
+    },
+    {
+      "category": "picante",
+      "text": "Me he hecho un tatuaje en el culo de ________."
+    },
+    {
+      "category": "picante",
+      "text": "Mi cuñado vino a la cena de Navidad con ________ y ________."
+    },
+    {
+      "category": "picante",
+      "text": "La cita iba genial hasta que saqué ________."
+    },
+    {
+      "category": "picante",
+      "text": "Lo último que esperaba ver en un club de intercambio: ________."
+    },
+    {
+      "category": "picante",
+      "text": "Un consejo para el sexo anal: nunca olvides ________."
+    },
+    {
+      "category": "picante",
+      "text": "Le pedí matrimonio en plena faena y usé ________ como anillo."
+    },
+    {
+      "category": "fiesta",
+      "text": "En la despedida de soltera contrataron a ________."
+    },
+    {
+      "category": "fiesta",
+      "text": "Lo que vomité en el taxi a las seis de la mañana: ________."
+    },
+    {
+      "category": "fiesta",
+      "text": "Me desperté en Benidorm, sin zapatos y abrazado a ________."
+    },
+    {
+      "category": "fiesta",
+      "text": "El nuevo cóctel de moda lleva vodka, Red Bull y ________."
+    },
+    {
+      "category": "fiesta",
+      "text": "En la boda, el tío borracho dio un discurso sobre ________."
+    },
+    {
+      "category": "fiesta",
+      "text": "Lo que pasa en Magaluf se queda en Magaluf, salvo ________."
+    },
+    {
+      "category": "fiesta",
+      "text": "La fiesta del pueblo acabó con la Guardia Civil y ________."
+    },
+    {
+      "category": "fiesta",
+      "text": "Mi mejor amigo me grabó haciendo ________ y lo subió al grupo de la familia."
+    },
+    {
+      "category": "fiesta",
+      "text": "Lo único que recuerdo de Nochevieja: ________."
+    },
+    {
+      "category": "fiesta",
+      "text": "Para aguantar la boda de mi prima necesito ________."
+    },
+    {
+      "category": "fiesta",
+      "text": "El botellón se descontroló cuando apareció ________."
+    },
+    {
+      "category": "fiesta",
+      "text": "Lo peor de despertarse en una casa ajena es ________."
+    },
+    {
+      "category": "cotidiano",
+      "text": "Mi madre me dijo «no me enfado, pero» y luego me habló de ________."
+    },
+    {
+      "category": "cotidiano",
+      "text": "Hacienda me ha mandado una carta por ________."
+    },
+    {
+      "category": "cotidiano",
+      "text": "Lo que mi cuñado sabe de todo: ________."
+    },
+    {
+      "category": "cotidiano",
+      "text": "El jefe me ha pillado en Teams viendo ________."
+    },
+    {
+      "category": "cotidiano",
+      "text": "En la reunión de vecinos se votó prohibir ________."
+    },
+    {
+      "category": "cotidiano",
+      "text": "La IA me ha recomendado tratar mi depresión con ________."
+    },
+    {
+      "category": "cotidiano",
+      "text": "Mi abuela ha descubierto TikTok y ahora solo sube ________."
+    },
+    {
+      "category": "cotidiano",
+      "text": "El Mercadona ha sacado ________ de marca blanca."
+    },
+    {
+      "category": "cotidiano",
+      "text": "Lo que nunca deberías buscar en Google con el móvil del trabajo: ________."
+    },
+    {
+      "category": "cotidiano",
+      "text": "En el grupo de madres del cole ya saben lo de ________."
+    },
+    {
+      "category": "absurdo",
+      "text": "Los extraterrestres por fin contactaron, pero solo querían ________."
+    },
+    {
+      "category": "absurdo",
+      "text": "El nuevo meme que está arrasando: ________ con gafas de sol."
+    },
+    {
+      "category": "absurdo",
+      "text": "Mi gato me mira como si supiera lo de ________."
+    },
+    {
+      "category": "absurdo",
+      "text": "El manual de IKEA de hoy incluye ________."
+    },
+    {
+      "category": "absurdo",
+      "text": "Si los perros pudieran hablar, lo primero que dirían sería ________."
+    },
+    {
+      "category": "absurdo",
+      "text": "La próxima pandemia empezará con ________."
+    },
+    {
+      "category": "absurdo",
+      "text": "Cristóbal Colón no buscaba las Indias. Buscaba ________."
+    },
+    {
+      "category": "absurdo",
+      "text": "Calígula nombró senador a su caballo y ministro de Economía a ________."
     }
   ],
   "white": [
@@ -1319,123 +1579,11 @@
     },
     {
       "category": "absurdo",
-      "text": "Una cabra que habla latín."
-    },
-    {
-      "category": "absurdo",
-      "text": "Un pingüino con hipoteca."
-    },
-    {
-      "category": "absurdo",
-      "text": "Un unicornio con alopecia."
-    },
-    {
-      "category": "absurdo",
-      "text": "Una lavadora con opiniones propias."
-    },
-    {
-      "category": "absurdo",
-      "text": "Un hámster con un plan de negocio."
-    },
-    {
-      "category": "absurdo",
-      "text": "Un dragón alérgico al fuego."
-    },
-    {
-      "category": "absurdo",
-      "text": "Una piña con complejo de superioridad."
-    },
-    {
-      "category": "absurdo",
-      "text": "Una aspiradora cantando ópera."
-    },
-    {
-      "category": "absurdo",
-      "text": "Un ejército de cucharas."
-    },
-    {
-      "category": "absurdo",
       "text": "Un dinosaurio que vende seguros."
     },
     {
       "category": "absurdo",
       "text": "Una tostadora con ansiedad."
-    },
-    {
-      "category": "absurdo",
-      "text": "Un cactus que exige abrazos."
-    },
-    {
-      "category": "absurdo",
-      "text": "Un caracol con multas de velocidad."
-    },
-    {
-      "category": "absurdo",
-      "text": "Una bicicleta con remordimientos."
-    },
-    {
-      "category": "absurdo",
-      "text": "Un fantasma que trabaja de vigilante."
-    },
-    {
-      "category": "absurdo",
-      "text": "Un koala que cobra por horas."
-    },
-    {
-      "category": "absurdo",
-      "text": "Una sandía con peluca."
-    },
-    {
-      "category": "absurdo",
-      "text": "Un pez que odia el agua."
-    },
-    {
-      "category": "absurdo",
-      "text": "Un loro que solo dice facturas."
-    },
-    {
-      "category": "absurdo",
-      "text": "Un robot que teme las actualizaciones."
-    },
-    {
-      "category": "absurdo",
-      "text": "Un sofá con licencia de armas imaginarias."
-    },
-    {
-      "category": "absurdo",
-      "text": "Un pingüino en chanclas."
-    },
-    {
-      "category": "absurdo",
-      "text": "Una gallina que estudia filosofía."
-    },
-    {
-      "category": "absurdo",
-      "text": "Un pepino con un podcast."
-    },
-    {
-      "category": "absurdo",
-      "text": "Una patata que exige derechos de autor."
-    },
-    {
-      "category": "absurdo",
-      "text": "Una nube con contrato temporal."
-    },
-    {
-      "category": "absurdo",
-      "text": "Un semáforo sentimental."
-    },
-    {
-      "category": "absurdo",
-      "text": "Un tomate con complejo de influencer."
-    },
-    {
-      "category": "absurdo",
-      "text": "Un gato que factura en criptomonedas."
-    },
-    {
-      "category": "absurdo",
-      "text": "Un tenedor con carnet de conducir."
     },
     {
       "category": "negro",
@@ -1935,19 +2083,11 @@
     },
     {
       "category": "negro",
-      "text": "Un ataúd con financiación a 48 meses."
-    },
-    {
-      "category": "negro",
       "text": "El fantasma del abuelo reclamando su parte de la herencia."
     },
     {
       "category": "negro",
       "text": "Un seguro de vida contratado con demasiado entusiasmo."
-    },
-    {
-      "category": "negro",
-      "text": "Una esquela patrocinada por una casa de apuestas."
     },
     {
       "category": "negro",
@@ -2031,14 +2171,6 @@
     },
     {
       "category": "negro",
-      "text": "Una lápida con un código QR que lleva a un error 404."
-    },
-    {
-      "category": "negro",
-      "text": "Un apocalipsis aplazado por falta de presupuesto."
-    },
-    {
-      "category": "negro",
       "text": "La abuela dejando la herencia al gato por motivos de rendimiento."
     },
     {
@@ -2107,10 +2239,6 @@
     },
     {
       "category": "negro",
-      "text": "Un entierro con lista de espera y tarifa dinámica."
-    },
-    {
-      "category": "negro",
       "text": "El premio de consolación del juicio final."
     },
     {
@@ -2166,19 +2294,7 @@
       "text": "La última neurona haciendo su carta de renuncia."
     },
     {
-      "text": "Un mapache con chaleco reflectante.",
-      "category": "absurdo"
-    },
-    {
-      "text": "Un pepino juzgándome en silencio.",
-      "category": "absurdo"
-    },
-    {
       "text": "Viajar en el tiempo solo para llegar tarde.",
-      "category": "absurdo"
-    },
-    {
-      "text": "Un espagueti con aspiraciones filosóficas.",
       "category": "absurdo"
     },
     {
@@ -2186,75 +2302,7 @@
       "category": "absurdo"
     },
     {
-      "text": "Un unicornio con asma.",
-      "category": "absurdo"
-    },
-    {
-      "text": "Un microondas que reproduce ópera.",
-      "category": "absurdo"
-    },
-    {
-      "text": "Una nube con mal carácter.",
-      "category": "absurdo"
-    },
-    {
-      "text": "Un flamenco haciendo breakdance.",
-      "category": "absurdo"
-    },
-    {
-      "text": "Una cuchara que se niega a tocar la sopa.",
-      "category": "absurdo"
-    },
-    {
-      "text": "Un ejército de hormigas con walkie-talkies.",
-      "category": "absurdo"
-    },
-    {
-      "text": "Un cactus emocionalmente disponible.",
-      "category": "absurdo"
-    },
-    {
-      "text": "Una sandía con identidad falsa.",
-      "category": "absurdo"
-    },
-    {
-      "text": "Un pingüino en pleno desierto del Sáhara.",
-      "category": "absurdo"
-    },
-    {
-      "text": "Un ascensor que solo sube a plantas imaginarias.",
-      "category": "absurdo"
-    },
-    {
-      "text": "Una moneda de tres euros.",
-      "category": "absurdo"
-    },
-    {
-      "text": "Un perro que ladra en otro idioma.",
-      "category": "absurdo"
-    },
-    {
-      "text": "Un sombrero hecho de papel de aluminio de marca blanca.",
-      "category": "absurdo"
-    },
-    {
-      "text": "Una silla giratoria que te marea con solo mirarla.",
-      "category": "absurdo"
-    },
-    {
-      "text": "Un pez dorado con memoria de elefante.",
-      "category": "absurdo"
-    },
-    {
       "text": "Una siesta de cuatro años.",
-      "category": "absurdo"
-    },
-    {
-      "text": "Un botón rojo que nadie sabe qué hace.",
-      "category": "absurdo"
-    },
-    {
-      "text": "Un dragón que le tiene miedo al fuego.",
       "category": "absurdo"
     },
     {
@@ -2262,43 +2310,11 @@
       "category": "absurdo"
     },
     {
-      "text": "Un caracol a toda velocidad.",
-      "category": "absurdo"
-    },
-    {
-      "text": "Una manta eléctrica con vida propia.",
-      "category": "absurdo"
-    },
-    {
       "text": "Un alienígena que vino a por aceitunas.",
       "category": "absurdo"
     },
     {
-      "text": "Un diccionario lleno de palabras inventadas.",
-      "category": "absurdo"
-    },
-    {
       "text": "Una piñata rellena de cebollas.",
-      "category": "absurdo"
-    },
-    {
-      "text": "Un reloj que va hacia atrás cuando mientes.",
-      "category": "absurdo"
-    },
-    {
-      "text": "Un cubo de Rubik resuelto por un bebé.",
-      "category": "absurdo"
-    },
-    {
-      "text": "Una medusa con traje de chaqueta.",
-      "category": "absurdo"
-    },
-    {
-      "text": "Un despertador que suena en sueños.",
-      "category": "absurdo"
-    },
-    {
-      "text": "Una empanadilla voladora no identificada.",
       "category": "absurdo"
     },
     {
@@ -2327,10 +2343,6 @@
     },
     {
       "text": "Un extintor vacío en el peor momento.",
-      "category": "negro"
-    },
-    {
-      "text": "Una herencia que consiste en deudas.",
       "category": "negro"
     },
     {
@@ -2722,19 +2734,7 @@
       "category": "picante"
     },
     {
-      "text": "Hacer como que miras el móvil para evitar saludar.",
-      "category": "cotidiano"
-    },
-    {
-      "text": "Decir «igualmente» cuando dicen «que aproveche».",
-      "category": "cotidiano"
-    },
-    {
       "text": "Empujar una puerta que claramente pone «TIRAR».",
-      "category": "cotidiano"
-    },
-    {
-      "text": "Tener 47 pestañas abiertas en el navegador.",
       "category": "cotidiano"
     },
     {
@@ -2742,79 +2742,7 @@
       "category": "cotidiano"
     },
     {
-      "text": "Esperar diez minutos a que cargue un PDF.",
-      "category": "cotidiano"
-    },
-    {
-      "text": "Decir «un segundito» y tardar veinte minutos.",
-      "category": "cotidiano"
-    },
-    {
-      "text": "Buscar las gafas teniéndolas puestas.",
-      "category": "cotidiano"
-    },
-    {
-      "text": "Poner el despertador cada cinco minutos durante una hora.",
-      "category": "cotidiano"
-    },
-    {
-      "text": "Pagar con tarjeta por un café de 1,30 euros.",
-      "category": "cotidiano"
-    },
-    {
-      "text": "Llegar puntual a un sitio donde todos llegan tarde.",
-      "category": "cotidiano"
-    },
-    {
-      "text": "Responder «vale» a un mensaje de tres párrafos.",
-      "category": "cotidiano"
-    },
-    {
-      "text": "Abrir la nevera cinco veces esperando comida nueva.",
-      "category": "cotidiano"
-    },
-    {
       "text": "Decir «ya voy» desde el sofá sin moverte.",
-      "category": "cotidiano"
-    },
-    {
-      "text": "Una contraseña que debes cambiar cada mes y olvidas.",
-      "category": "cotidiano"
-    },
-    {
-      "text": "Quedarte sin batería al 1% justo al pedir transporte.",
-      "category": "cotidiano"
-    },
-    {
-      "text": "Un tupper que nadie sabe de quién es.",
-      "category": "cotidiano"
-    },
-    {
-      "text": "Decir «sí, claro» sin haber escuchado.",
-      "category": "cotidiano"
-    },
-    {
-      "text": "Llevar paraguas el único día que no llueve.",
-      "category": "cotidiano"
-    },
-    {
-      "text": "Una cola interminable en caja justo con prisa.",
-      "category": "cotidiano"
-    },
-    {
-      "text": "Activar el modo avión y olvidar quitarlo.",
-      "category": "cotidiano"
-    },
-    {
-      "text": "Decir «qué frío hace» con el aire a 16 grados.",
-      "category": "cotidiano"
-    },
-    {
-      "text": "Un cable USB que nunca entra a la primera.",
-      "category": "cotidiano"
-    },
-    {
-      "text": "Hacer scroll infinito sin recordar qué buscabas.",
       "category": "cotidiano"
     },
     {
@@ -2822,67 +2750,7 @@
       "category": "cotidiano"
     },
     {
-      "text": "Una notificación de batería baja en mitad de una foto.",
-      "category": "cotidiano"
-    },
-    {
-      "text": "Quedarte en la puerta hablando media hora antes de irte.",
-      "category": "cotidiano"
-    },
-    {
-      "text": "Revisar si cerraste la puerta ya en la esquina.",
-      "category": "cotidiano"
-    },
-    {
-      "text": "Un audio de voz que podría haber sido un «ok».",
-      "category": "cotidiano"
-    },
-    {
-      "text": "Perder el boli justo cuando vas a firmar.",
-      "category": "cotidiano"
-    },
-    {
-      "text": "Una alarma puesta «por si acaso» sin motivo claro.",
-      "category": "cotidiano"
-    },
-    {
-      "text": "Decir «no pasa nada» cuando claramente pasa algo.",
-      "category": "cotidiano"
-    },
-    {
-      "text": "Una notificación grupal a las 7:00 de la mañana.",
-      "category": "cotidiano"
-    },
-    {
-      "text": "Una suscripción olvidada durante ocho meses.",
-      "category": "cotidiano"
-    },
-    {
-      "text": "Fingir que entiendes una explicación técnica larga.",
-      "category": "cotidiano"
-    },
-    {
-      "text": "La palabra «prácticamente» en boca de un cirujano.",
-      "category": "negro"
-    },
-    {
-      "text": "Una esquela redactada en primera persona para ahorrar intermediarios.",
-      "category": "negro"
-    },
-    {
       "text": "Un ataúd con un adhesivo que dice «Si vuelvo, no abrir».",
-      "category": "negro"
-    },
-    {
-      "text": "El pasante de la notaría preguntando si el difunto tenía LinkedIn.",
-      "category": "negro"
-    },
-    {
-      "text": "Un minuto de silencio que se podía saltar a los cinco segundos.",
-      "category": "negro"
-    },
-    {
-      "text": "Un nicho interior anunciado como «ideal para hacer vida fuera».",
       "category": "negro"
     },
     {
@@ -2894,39 +2762,7 @@
       "category": "negro"
     },
     {
-      "text": "Un pésame con «responder a todos» y un Excel adjunto.",
-      "category": "negro"
-    },
-    {
-      "text": "Un coche fúnebre anunciado en BlaBlaCar con una plaza libre.",
-      "category": "negro"
-    },
-    {
-      "text": "Una alfombra de bienvenida en la puerta de la morgue.",
-      "category": "negro"
-    },
-    {
-      "text": "Una morgue con un cartel de «Vuelvo en cinco minutos».",
-      "category": "negro"
-    },
-    {
-      "text": "Los portadores del ataúd apostando a que cabe en el ascensor.",
-      "category": "negro"
-    },
-    {
-      "text": "El único familiar que se vistió de negro por casualidad.",
-      "category": "negro"
-    },
-    {
       "text": "Una lápida que dice «Por fin hablamos en persona».",
-      "category": "negro"
-    },
-    {
-      "text": "Una urna que el robot aspirador reconoce como incidente.",
-      "category": "negro"
-    },
-    {
-      "text": "Una carta de pésame con un enlace para darse de baja del duelo.",
       "category": "negro"
     },
     {
@@ -2934,19 +2770,7 @@
       "category": "negro"
     },
     {
-      "text": "El médico de guardia aclarando que el «nos quedan cinco minutos» iba en plural de cortesía.",
-      "category": "negro"
-    },
-    {
-      "text": "Una radiografía con la marca de agua de una demo.",
-      "category": "negro"
-    },
-    {
       "text": "Un anestesista diciendo «si te acuerdas, te lo descuento».",
-      "category": "negro"
-    },
-    {
-      "text": "Un historial médico donde «restaurar de fábrica» ya sale deshabilitado.",
       "category": "negro"
     },
     {
@@ -2954,47 +2778,7 @@
       "category": "negro"
     },
     {
-      "text": "Un botiquín de empresa con una tirita y la política de privacidad.",
-      "category": "negro"
-    },
-    {
-      "text": "Un corazón donado con 89.000 kilómetros y libro de revisiones.",
-      "category": "negro"
-    },
-    {
-      "text": "Un médico explicando que «estable» también describe a una mesa.",
-      "category": "negro"
-    },
-    {
-      "text": "Un donante de órganos que había marcado «regalar a domicilio».",
-      "category": "negro"
-    },
-    {
       "text": "La llamada del dentista que empieza con «hemos encontrado la muela».",
-      "category": "negro"
-    },
-    {
-      "text": "La opción «sedación ligera con anuncios».",
-      "category": "negro"
-    },
-    {
-      "text": "Una morgue que en Google Maps figura como «muy tranquila».",
-      "category": "negro"
-    },
-    {
-      "text": "Una carpeta médica titulada «No abrir si estás sentado».",
-      "category": "negro"
-    },
-    {
-      "text": "Un desfibrilador con una pegatina de «Fuera de garantía».",
-      "category": "negro"
-    },
-    {
-      "text": "Un bufé libre que acepta recetas médicas.",
-      "category": "negro"
-    },
-    {
-      "text": "Un maniquí de reanimación que ha pedido el traslado.",
       "category": "negro"
     },
     {
@@ -3002,15 +2786,7 @@
       "category": "negro"
     },
     {
-      "text": "Un terapeuta preguntando si mi trauma admite pago fraccionado.",
-      "category": "negro"
-    },
-    {
       "text": "La app de meditación que manda «llevas tres días sin respirar».",
-      "category": "negro"
-    },
-    {
-      "text": "Un fonendoscopio con la funda de una flauta dulce.",
       "category": "negro"
     },
     {
@@ -3018,51 +2794,11 @@
       "category": "negro"
     },
     {
-      "text": "Un historial clínico con créditos finales.",
-      "category": "negro"
-    },
-    {
-      "text": "Un hospital que cobra suplemento por abrir los dos ojos.",
-      "category": "negro"
-    },
-    {
       "text": "Un informe de autopsia con la frase «se veía venir».",
       "category": "negro"
     },
     {
-      "text": "La mutua ofreciendo reincorporación a título póstumo.",
-      "category": "negro"
-    },
-    {
-      "text": "Un santo que intercede según el orden de llegada.",
-      "category": "negro"
-    },
-    {
-      "text": "La eternidad en una silla de plástico que cojea.",
-      "category": "negro"
-    },
-    {
-      "text": "El folio de reclamaciones del Día del Juicio.",
-      "category": "negro"
-    },
-    {
       "text": "Un demonio pidiendo que valore mi experiencia del uno al diez.",
-      "category": "negro"
-    },
-    {
-      "text": "El infierno cerrando por inventario con todos dentro.",
-      "category": "negro"
-    },
-    {
-      "text": "La vecina del tercero dando referencias al diablo.",
-      "category": "negro"
-    },
-    {
-      "text": "Un alma en pena y su variante sin publicidad.",
-      "category": "negro"
-    },
-    {
-      "text": "El limbo con una máquina de turnos que empieza por la letra Z.",
       "category": "negro"
     },
     {
@@ -3074,27 +2810,7 @@
       "category": "negro"
     },
     {
-      "text": "El revendedor de pulseras para el Juicio Final.",
-      "category": "negro"
-    },
-    {
-      "text": "Un milagro que pide que no cierres la pestaña.",
-      "category": "negro"
-    },
-    {
-      "text": "Un médium sacando el móvil para comprobar si está en silencio.",
-      "category": "negro"
-    },
-    {
-      "text": "La dimisión del demonio interior por falta de promoción.",
-      "category": "negro"
-    },
-    {
       "text": "Un zombi que se come primero al de recursos humanos por orden de antigüedad.",
-      "category": "negro"
-    },
-    {
-      "text": "Un vampiro que pide el grupo sanguíneo «en versión sin alcohol».",
       "category": "negro"
     },
     {
@@ -3102,91 +2818,7 @@
       "category": "negro"
     },
     {
-      "text": "La opción de reencarnar en alguien con un convenio mejor.",
-      "category": "negro"
-    },
-    {
-      "text": "Un búnker con barbacoa en la salida de emergencias.",
-      "category": "negro"
-    },
-    {
-      "text": "Un meteorito con fecha estimada de llegada de «hoy antes de las 22 h».",
-      "category": "negro"
-    },
-    {
-      "text": "Un chaleco salvavidas que venía con el cambio justo para pagar a Caronte.",
-      "category": "negro"
-    },
-    {
-      "text": "Un helicóptero de rescate con el mensaje «Ahora no se pueden aceptar pasajeros».",
-      "category": "negro"
-    },
-    {
-      "text": "El único asiento del Arca de Noé que daba al baño.",
-      "category": "negro"
-    },
-    {
-      "text": "Un equipo de supervivencia que trae una vela de cumpleaños.",
-      "category": "negro"
-    },
-    {
-      "text": "La radio de emergencias interrumpiendo el aviso para anunciar un crucero.",
-      "category": "negro"
-    },
-    {
-      "text": "Un responsable de catástrofes que lo tenía todo apuntado en una pizarra borrable.",
-      "category": "negro"
-    },
-    {
-      "text": "La última estación de servicio de la Tierra cobrando por inflar las ruedas.",
-      "category": "negro"
-    },
-    {
-      "text": "Un mapa de evacuación con un «Suerte» en el centro.",
-      "category": "negro"
-    },
-    {
-      "text": "El cartel de «Aquí no ha pasado nada» en medio de un cráter.",
-      "category": "negro"
-    },
-    {
-      "text": "Una llamada del fin del mundo que entra como «Posible spam».",
-      "category": "negro"
-    },
-    {
-      "text": "El último minuto de la humanidad y una actualización obligatoria.",
-      "category": "negro"
-    },
-    {
-      "text": "Una alarma de incendio en modo «sonido de lluvia».",
-      "category": "negro"
-    },
-    {
-      "text": "El meteorólogo diciendo «sensación térmica de fin de ciclo».",
-      "category": "negro"
-    },
-    {
       "text": "La abuela poniendo «se alquila» en la puerta del búnker.",
-      "category": "negro"
-    },
-    {
-      "text": "El fiscal marcando su propia declaración como «leída».",
-      "category": "negro"
-    },
-    {
-      "text": "Un inspector de policía que le pregunta al cadáver si puede dejarle un WhatsApp.",
-      "category": "negro"
-    },
-    {
-      "text": "Un testigo protegido vendiendo saludos de cumpleaños con su nombre falso.",
-      "category": "negro"
-    },
-    {
-      "text": "La foto del calabozo que me pidió Instagram para verificar mi identidad.",
-      "category": "negro"
-    },
-    {
-      "text": "Un abogado que en la visita a prisión solo trajo la hoja de tarifas.",
       "category": "negro"
     },
     {
@@ -3194,63 +2826,7 @@
       "category": "negro"
     },
     {
-      "text": "Un jurado que pide cuarenta minutos más porque hay merienda.",
-      "category": "negro"
-    },
-    {
-      "text": "El pasamontañas de ganchillo que me hizo mi tía.",
-      "category": "negro"
-    },
-    {
-      "text": "Una llamada anónima desde el teléfono fijo de mi madre.",
-      "category": "negro"
-    },
-    {
-      "text": "El informe policial con «se recomienda llamar antes de acudir».",
-      "category": "negro"
-    },
-    {
-      "text": "El fiscal citando literalmente mi descripción en Wallapop.",
-      "category": "negro"
-    },
-    {
-      "text": "El juez pidiéndole al alguacil que ponga el audio a 1,5x.",
-      "category": "negro"
-    },
-    {
       "text": "Un perro policía desobedeciendo por un trozo de fuet.",
-      "category": "negro"
-    },
-    {
-      "text": "Una celda de aislamiento anunciada como retiro digital.",
-      "category": "negro"
-    },
-    {
-      "text": "La cámara de seguridad que reconoció a mi madre como administradora.",
-      "category": "negro"
-    },
-    {
-      "text": "El culpable ofreciendo cambiar la reseña si le quitan la multa.",
-      "category": "negro"
-    },
-    {
-      "text": "La parte de mi herencia que lleva localizador.",
-      "category": "negro"
-    },
-    {
-      "text": "Mi tío trayendo una calculadora al brindis de despedida.",
-      "category": "negro"
-    },
-    {
-      "text": "El contable de la familia guardando sitio para dos albaceas.",
-      "category": "negro"
-    },
-    {
-      "text": "Un álbum de familia con las páginas incómodas vendidas como NFT.",
-      "category": "negro"
-    },
-    {
-      "text": "La única felicitación de cumpleaños que me mandó un acreedor.",
       "category": "negro"
     },
     {
@@ -3258,43 +2834,7 @@
       "category": "negro"
     },
     {
-      "text": "Un pariente de Schrödinger que solo está muerto si abres el testamento.",
-      "category": "negro"
-    },
-    {
-      "text": "El buffet de Navidad dividido entre acreedores y usufructuarios.",
-      "category": "negro"
-    },
-    {
-      "text": "Una botella de cava abierta al minuto de leer la lista de herederos.",
-      "category": "negro"
-    },
-    {
-      "text": "Un árbol genealógico con hipotecas en las ramas.",
-      "category": "negro"
-    },
-    {
       "text": "Un tupper de lentejas identificado como legado sentimental.",
-      "category": "negro"
-    },
-    {
-      "text": "El único familiar que preguntó cuánto pesaba la urna en facturación.",
-      "category": "negro"
-    },
-    {
-      "text": "Una joya familiar que la familia conocía como «la fianza».",
-      "category": "negro"
-    },
-    {
-      "text": "La tía que nos tiene a todos silenciados y a la notaría en favoritos.",
-      "category": "negro"
-    },
-    {
-      "text": "La sobremesa en la que nos enteramos de que el albacea era el camarero.",
-      "category": "negro"
-    },
-    {
-      "text": "La carcajada del broker al oír la expresión «a largo plazo».",
       "category": "negro"
     },
     {
@@ -3302,27 +2842,7 @@
       "category": "negro"
     },
     {
-      "text": "Un atraco con encuesta de satisfacción.",
-      "category": "negro"
-    },
-    {
       "text": "La subida salarial que me concedieron a título póstumo.",
-      "category": "negro"
-    },
-    {
-      "text": "Una cláusula que hereda la deuda antes que tú.",
-      "category": "negro"
-    },
-    {
-      "text": "El cajero diciendo «hasta la próxima» con demasiada confianza.",
-      "category": "negro"
-    },
-    {
-      "text": "Un despido comunicado por la cuenta corporativa del difunto.",
-      "category": "negro"
-    },
-    {
-      "text": "La devolución de Hacienda a nombre de «quien resida en esta urna».",
       "category": "negro"
     },
     {
@@ -3330,83 +2850,7 @@
       "category": "negro"
     },
     {
-      "text": "Una consultoría para decidir si el oxígeno es un beneficio extra.",
-      "category": "negro"
-    },
-    {
-      "text": "Un fondo de inversión especializado en segundas oportunidades póstumas.",
-      "category": "negro"
-    },
-    {
-      "text": "Mi sustituto en la oficina reenviándome correos al más allá.",
-      "category": "negro"
-    },
-    {
-      "text": "Un salario inmaterial abonado puntualmente.",
-      "category": "negro"
-    },
-    {
-      "text": "Un alquiler con opción de compra en el otro mundo.",
-      "category": "negro"
-    },
-    {
-      "text": "El plus de peligrosidad pagado en vales para la tienda del hospital.",
-      "category": "negro"
-    },
-    {
-      "text": "Un patrocinador para la última bocanada de aire.",
-      "category": "negro"
-    },
-    {
-      "text": "Una hipoteca a tipo variable ligada a mi esperanza de vida.",
-      "category": "negro"
-    },
-    {
-      "text": "Un currículo que marca «disponibilidad inmediata» en la esquela.",
-      "category": "negro"
-    },
-    {
-      "text": "Una oferta laboral con mortalidad competitiva.",
-      "category": "negro"
-    },
-    {
-      "text": "El asesor financiero preguntando si el hijo viene con reembolso.",
-      "category": "negro"
-    },
-    {
-      "text": "Un contrato indefinido con una fecha de defunción ya reservada.",
-      "category": "negro"
-    },
-    {
-      "text": "Una escuela de negocios que cobra la visita al cementerio como prácticas.",
-      "category": "negro"
-    },
-    {
       "text": "El recibo que demuestra que mi última palabra fue «con tarjeta».",
-      "category": "negro"
-    },
-    {
-      "text": "La bandeja de entrada vacía a cambio de la extinción.",
-      "category": "negro"
-    },
-    {
-      "text": "Un robot encargado de cerrar mis pestañas después de morir.",
-      "category": "negro"
-    },
-    {
-      "text": "Una extensión que cambia «Borrar historial» por «Respetar su última voluntad».",
-      "category": "negro"
-    },
-    {
-      "text": "El icono de escribiendo en el móvil del difunto.",
-      "category": "negro"
-    },
-    {
-      "text": "Que mi cuenta premium sobreviva a mi prestigio.",
-      "category": "negro"
-    },
-    {
-      "text": "El antivirus haciendo una copia de seguridad de mi alma.",
       "category": "negro"
     },
     {
@@ -3414,67 +2858,7 @@
       "category": "negro"
     },
     {
-      "text": "Una impresora que me sobrevive por puro rencor.",
-      "category": "negro"
-    },
-    {
-      "text": "La cara de un arqueólogo al desenterrar un tique con «Aquí empieza mi nueva vida».",
-      "category": "negro"
-    },
-    {
-      "text": "Una cápsula del tiempo vacía con gastos de gestión.",
-      "category": "negro"
-    },
-    {
-      "text": "Un museo del futuro exhibiendo mi DNI como amuleto contra la identidad.",
-      "category": "negro"
-    },
-    {
-      "text": "Un documental que rebobina justo cuando dije «mira esto».",
-      "category": "negro"
-    },
-    {
-      "text": "Una rueda de prensa con un atril vacío y un cartel de «todo bajo control».",
-      "category": "negro"
-    },
-    {
-      "text": "El presentador del telediario pronunciando bien mi nombre por primera vez.",
-      "category": "negro"
-    },
-    {
-      "text": "Una estatua ecuestre del inventor de la letra pequeña.",
-      "category": "negro"
-    },
-    {
-      "text": "Un rumor que cobra derechos de autor en mi funeral.",
-      "category": "negro"
-    },
-    {
-      "text": "Un emoticono de pulgar arriba en mi certificado de defunción.",
-      "category": "negro"
-    },
-    {
       "text": "Un intento de resucitarme con un cargador universal.",
-      "category": "negro"
-    },
-    {
-      "text": "El tímido sonido de una alarma de coche debajo del agua.",
-      "category": "negro"
-    },
-    {
-      "text": "Un manual de instrucciones encontrado por fin en la sala de autopsias.",
-      "category": "negro"
-    },
-    {
-      "text": "Un diploma de supervivencia entregado a mis padres.",
-      "category": "negro"
-    },
-    {
-      "text": "La paciencia de un buitre esperando a que acabe la reunión.",
-      "category": "negro"
-    },
-    {
-      "text": "Un diván con opción de reclinar hasta posición de ataúd.",
       "category": "negro"
     },
     {
@@ -3486,22 +2870,6 @@
       "category": "negro"
     },
     {
-      "text": "Un plano de seguridad cuyo punto de encuentro es la cafetería.",
-      "category": "negro"
-    },
-    {
-      "text": "El dueño de la inmobiliaria diciendo «mucha luz al final del túnel».",
-      "category": "negro"
-    },
-    {
-      "text": "Una oferta de trabajo para personas con experiencia en volver del más allá.",
-      "category": "negro"
-    },
-    {
-      "text": "El Día del Juicio aplazado por un error al marcar mi correo como spam.",
-      "category": "negro"
-    },
-    {
       "text": "Fatality, pero con opción de fraccionar el pago.",
       "category": "negro"
     },
@@ -3510,83 +2878,7 @@
       "category": "negro"
     },
     {
-      "text": "El parpadeo del monitor que nadie se atreve a desenchufar.",
-      "category": "negro"
-    },
-    {
-      "text": "Un infierno donde se conserva tu antigüedad de empresa.",
-      "category": "negro"
-    },
-    {
-      "text": "El historial de búsquedas leído por el cura con buena dicción.",
-      "category": "negro"
-    },
-    {
-      "text": "Una médium que solo trae noticias del seguro.",
-      "category": "negro"
-    },
-    {
-      "text": "El doble digital de papá vendiendo cursos de duelo.",
-      "category": "negro"
-    },
-    {
-      "text": "Una placa conmemorativa con el nombre del becario equivocado.",
-      "category": "negro"
-    },
-    {
-      "text": "El becario que dice «ya está en producción» desde el búnker.",
-      "category": "negro"
-    },
-    {
-      "text": "El botón de «saltar anuncio» del juicio final.",
-      "category": "negro"
-    },
-    {
       "text": "Un traje hecho a medida que por fin le queda bien al difunto.",
-      "category": "negro"
-    },
-    {
-      "text": "El turno de preguntas después del apocalipsis.",
-      "category": "negro"
-    },
-    {
-      "text": "Un perro de terapia que toma notas para la acusación.",
-      "category": "negro"
-    },
-    {
-      "text": "La sarcástica puntualidad de la guillotina.",
-      "category": "negro"
-    },
-    {
-      "text": "Una sala de duelo con mesas altas para rotar más rápido.",
-      "category": "negro"
-    },
-    {
-      "text": "Un santo patrón para las causas archivadas por error.",
-      "category": "negro"
-    },
-    {
-      "text": "La cuota premium para elegir quién te identifica.",
-      "category": "negro"
-    },
-    {
-      "text": "Un médium pidiendo autenticación en dos pasos al fallecido.",
-      "category": "negro"
-    },
-    {
-      "text": "El actor de reparto que hace de familiar para el seguro.",
-      "category": "negro"
-    },
-    {
-      "text": "Una suscripción anual a los últimos deseos.",
-      "category": "negro"
-    },
-    {
-      "text": "El encargado del crematorio en modo avión.",
-      "category": "negro"
-    },
-    {
-      "text": "Un reconfortante correo automático de la morgue.",
       "category": "negro"
     },
     {
@@ -3594,63 +2886,7 @@
       "category": "negro"
     },
     {
-      "text": "Una cripta anunciada como loft sin humedad aparente.",
-      "category": "negro"
-    },
-    {
       "text": "Un padre que vuelve del más allá a reclamar el cargador.",
-      "category": "negro"
-    },
-    {
-      "text": "Una paloma que cobra comisión por avisar al buitre.",
-      "category": "negro"
-    },
-    {
-      "text": "La baraja marcada del responsable de seguridad.",
-      "category": "negro"
-    },
-    {
-      "text": "Un indulto redactado íntegramente en Comic Sans.",
-      "category": "negro"
-    },
-    {
-      "text": "Una colecta para pagar la segunda inspección del cráter.",
-      "category": "negro"
-    },
-    {
-      "text": "Un plato combinado que incluye la huella dactilar.",
-      "category": "negro"
-    },
-    {
-      "text": "Una nota de voz del secuestrador en velocidad 2×.",
-      "category": "negro"
-    },
-    {
-      "text": "El de recursos humanos llamando «baja definitiva» a la extinción.",
-      "category": "negro"
-    },
-    {
-      "text": "Un mapa del tesoro que no distingue entre oro y pruebas.",
-      "category": "negro"
-    },
-    {
-      "text": "Un certificado de defunción con área para las pegatinas.",
-      "category": "negro"
-    },
-    {
-      "text": "El descuento de empleado en el portal de esquelas.",
-      "category": "negro"
-    },
-    {
-      "text": "La banda sonora de un ascensor que ya sabe cómo acaba todo.",
-      "category": "negro"
-    },
-    {
-      "text": "El asesino del cluedo de verdad presentando su coartada en PowerPoint.",
-      "category": "negro"
-    },
-    {
-      "text": "Una pitonisa que se va antes del accidente para no hacer spoilers.",
       "category": "negro"
     },
     {
@@ -3696,6 +2932,1146 @@
     {
       "text": "Un enchufe inteligente con derecho a réplica.",
       "category": "cotidiano"
+    },
+    {
+      "category": "negro",
+      "text": "La acuarela que pintó Hitler."
+    },
+    {
+      "category": "negro",
+      "text": "El bigote de Hitler en un niño de comunión."
+    },
+    {
+      "category": "negro",
+      "text": "Hitler intentando ligar en Tinder."
+    },
+    {
+      "category": "negro",
+      "text": "Un audio de Hitler pidiendo perdón a las tres de la mañana."
+    },
+    {
+      "category": "negro",
+      "text": "El único testículo de Hitler."
+    },
+    {
+      "category": "negro",
+      "text": "Hitler en un karaoke cantando «Resistiré»."
+    },
+    {
+      "category": "negro",
+      "text": "Napoleón subido a un taburete."
+    },
+    {
+      "category": "negro",
+      "text": "Nerón tocando la lira mientras arde el piso."
+    },
+    {
+      "category": "negro",
+      "text": "Rasputín, que no se moría ni a tiros."
+    },
+    {
+      "category": "negro",
+      "text": "Jack el Destripador haciendo de cirujano."
+    },
+    {
+      "category": "negro",
+      "text": "Drácula pidiendo una transfusión a domicilio."
+    },
+    {
+      "category": "negro",
+      "text": "La cabeza de María Antonieta en una cesta de mimbre."
+    },
+    {
+      "category": "negro",
+      "text": "El iceberg que hundió el Titanic, orgulloso."
+    },
+    {
+      "category": "negro",
+      "text": "Un tanatorio con barra libre de chupitos."
+    },
+    {
+      "category": "negro",
+      "text": "Las cenizas del abuelo en el bote del Cola Cao."
+    },
+    {
+      "category": "negro",
+      "text": "Esnifar las cenizas del abuelo por error."
+    },
+    {
+      "category": "negro",
+      "text": "El abuelo, que en paz descanse, en el grupo de WhatsApp todavía."
+    },
+    {
+      "category": "negro",
+      "text": "Un cadáver en el maletero y un control de alcoholemia."
+    },
+    {
+      "category": "negro",
+      "text": "Morir atragantado con una uva en Nochevieja."
+    },
+    {
+      "category": "negro",
+      "text": "Una autopsia en directo en Twitch."
+    },
+    {
+      "category": "negro",
+      "text": "Un payaso con depresión y una pistola."
+    },
+    {
+      "category": "negro",
+      "text": "Que te lea el testamento tu ex."
+    },
+    {
+      "category": "negro",
+      "text": "El cuñado tirándose a la viuda en el tanatorio."
+    },
+    {
+      "category": "negro",
+      "text": "Desenchufar al abuelo para cargar el móvil."
+    },
+    {
+      "category": "negro",
+      "text": "Un orfanato con servicio de devoluciones."
+    },
+    {
+      "category": "negro",
+      "text": "La silla eléctrica con modo ahorro."
+    },
+    {
+      "category": "negro",
+      "text": "Un suicidio fallido por culpa de Ikea."
+    },
+    {
+      "category": "negro",
+      "text": "La muerte de Mufasa en bucle."
+    },
+    {
+      "category": "negro",
+      "text": "Llorar en el funeral de tu jefe, pero de alegría."
+    },
+    {
+      "category": "negro",
+      "text": "Un donante de órganos muy impaciente."
+    },
+    {
+      "category": "negro",
+      "text": "Robar el riñón del vecino mientras duerme."
+    },
+    {
+      "category": "negro",
+      "text": "La abuela que fingió su muerte para no ir a la boda."
+    },
+    {
+      "category": "negro",
+      "text": "Un exorcismo que acaba en trío."
+    },
+    {
+      "category": "negro",
+      "text": "Un testamento que dice «Os odio a todos»."
+    },
+    {
+      "category": "negro",
+      "text": "El perro comiéndose al dueño al tercer día."
+    },
+    {
+      "category": "negro",
+      "text": "Tirar las cenizas de la abuela al mar con el viento en contra."
+    },
+    {
+      "category": "negro",
+      "text": "Un epitafio que dice «Os lo dije»."
+    },
+    {
+      "category": "negro",
+      "text": "Morir en el baño de un Burger King."
+    },
+    {
+      "category": "negro",
+      "text": "Una caja de pino con olor a vainilla."
+    },
+    {
+      "category": "negro",
+      "text": "Que se te muera el tamagotchi y luego el hámster."
+    },
+    {
+      "category": "negro",
+      "text": "La crisis de los cuarenta con una Harley y un tumor."
+    },
+    {
+      "category": "negro",
+      "text": "La enfermera que te desconecta por error."
+    },
+    {
+      "category": "negro",
+      "text": "Un niño de la guerra que todavía se queja del pan."
+    },
+    {
+      "category": "negro",
+      "text": "Hacerse un selfie en Chernóbil."
+    },
+    {
+      "category": "negro",
+      "text": "Un tercer brazo cortesía de Chernóbil."
+    },
+    {
+      "category": "negro",
+      "text": "Una bomba atómica con lacito."
+    },
+    {
+      "category": "negro",
+      "text": "El Apocalipsis en hora punta."
+    },
+    {
+      "category": "negro",
+      "text": "Los cuatro jinetes del Apocalipsis en patinete eléctrico."
+    },
+    {
+      "category": "negro",
+      "text": "El Diablo con un contrato de permanencia."
+    },
+    {
+      "category": "negro",
+      "text": "Ir al infierno y que esté tu suegra."
+    },
+    {
+      "category": "negro",
+      "text": "Dios dejándome en visto."
+    },
+    {
+      "category": "negro",
+      "text": "Jesucristo haciendo crossfit en la cruz."
+    },
+    {
+      "category": "negro",
+      "text": "Judas pidiendo el Bizum de las treinta monedas."
+    },
+    {
+      "category": "negro",
+      "text": "Moisés abriendo el mar Rojo para coger un atajo."
+    },
+    {
+      "category": "negro",
+      "text": "La Virgen pidiendo una prueba de paternidad."
+    },
+    {
+      "category": "negro",
+      "text": "Rezar el rosario en el after."
+    },
+    {
+      "category": "negro",
+      "text": "La depresión de los domingos por la tarde."
+    },
+    {
+      "category": "negro",
+      "text": "Una pastilla de cianuro con sabor a fresa."
+    },
+    {
+      "category": "negro",
+      "text": "Un ataque al corazón en mitad del orgasmo."
+    },
+    {
+      "category": "negro",
+      "text": "Pagar la hipoteca hasta después de muerto."
+    },
+    {
+      "category": "negro",
+      "text": "Mi ex, ahora en una urna."
+    },
+    {
+      "category": "negro",
+      "text": "Un asesino en serie con muy buena reseña en Google."
+    },
+    {
+      "category": "negro",
+      "text": "Un cadáver en el congelador junto a las croquetas de mamá."
+    },
+    {
+      "category": "negro",
+      "text": "La foto de carnet del forense."
+    },
+    {
+      "category": "negro",
+      "text": "Un sicario que cobra por Bizum."
+    },
+    {
+      "category": "negro",
+      "text": "El abuelo diciendo «en mis tiempos esto se arreglaba con una guerra»."
+    },
+    {
+      "category": "negro",
+      "text": "La tercera guerra mundial empezando por un tuit."
+    },
+    {
+      "category": "negro",
+      "text": "Un búnker lleno de papel higiénico y cero amigos."
+    },
+    {
+      "category": "negro",
+      "text": "Caronte cobrando suplemento por equipaje."
+    },
+    {
+      "category": "negro",
+      "text": "La guillotina de segunda mano."
+    },
+    {
+      "category": "negro",
+      "text": "Mear en la tumba de tu enemigo."
+    },
+    {
+      "category": "negro",
+      "text": "Un mimo atrapado en una caja de verdad."
+    },
+    {
+      "category": "negro",
+      "text": "El hámster que se suicidó en la rueda."
+    },
+    {
+      "category": "negro",
+      "text": "Que la ambulancia te cobre la gasolina."
+    },
+    {
+      "category": "negro",
+      "text": "La eutanasia con tarjeta de puntos."
+    },
+    {
+      "category": "negro",
+      "text": "El Grim Reaper haciendo horas extra en Navidad."
+    },
+    {
+      "category": "negro",
+      "text": "Un pésame enviado con un sticker de gatito."
+    },
+    {
+      "category": "negro",
+      "text": "Un viudo muy alegre."
+    },
+    {
+      "category": "negro",
+      "text": "Una viuda negra con perfil de LinkedIn."
+    },
+    {
+      "category": "negro",
+      "text": "El coma etílico más bonito de mi vida."
+    },
+    {
+      "category": "negro",
+      "text": "Encontrar el ombligo de tu madre en un tupper."
+    },
+    {
+      "category": "negro",
+      "text": "Un gato que se ha comido al canario."
+    },
+    {
+      "category": "negro",
+      "text": "Morir haciendo lo que más te gustaba: el ridículo."
+    },
+    {
+      "category": "negro",
+      "text": "Un tumor con nombre propio."
+    },
+    {
+      "category": "negro",
+      "text": "El hospital perdiendo tu pierna."
+    },
+    {
+      "category": "negro",
+      "text": "Un trasplante de cara con la cara de tu suegro."
+    },
+    {
+      "category": "negro",
+      "text": "Las bragas de la abuela en el ataúd."
+    },
+    {
+      "category": "negro",
+      "text": "La tumba del faraón con wifi."
+    },
+    {
+      "category": "negro",
+      "text": "Que te entierren vivo por un error de Excel."
+    },
+    {
+      "category": "negro",
+      "text": "El niño del exorcista pidiendo la paga."
+    },
+    {
+      "category": "negro",
+      "text": "Un muñeco diabólico en la cuna."
+    },
+    {
+      "category": "negro",
+      "text": "El olor de un cadáver al tercer día de agosto."
+    },
+    {
+      "category": "negro",
+      "text": "Esconder un cuerpo con la ayuda de tu madre."
+    },
+    {
+      "category": "negro",
+      "text": "La última cena, pero con Glovo."
+    },
+    {
+      "category": "negro",
+      "text": "Un funeral vikingo en la piscina municipal."
+    },
+    {
+      "category": "negro",
+      "text": "Que te dé un ictus leyendo la factura de la luz."
+    },
+    {
+      "category": "negro",
+      "text": "Un loro que imita los gritos del asesinato."
+    },
+    {
+      "category": "negro",
+      "text": "El vecino que huele raro desde hace dos semanas."
+    },
+    {
+      "category": "negro",
+      "text": "Un brindis por los muertos, que pagan menos."
+    },
+    {
+      "category": "negro",
+      "text": "La caja negra del avión con mis gritos."
+    },
+    {
+      "category": "negro",
+      "text": "Que te reconozcan por la dentadura."
+    },
+    {
+      "category": "negro",
+      "text": "Un ascensor que se desploma con música de fondo."
+    },
+    {
+      "category": "negro",
+      "text": "Ganar la lotería un día antes de morirse."
+    },
+    {
+      "category": "picante",
+      "text": "Un consolador con Bluetooth conectado al altavoz de la boda."
+    },
+    {
+      "category": "picante",
+      "text": "Hacerlo en el coche de tu padre."
+    },
+    {
+      "category": "picante",
+      "text": "Mi ex en OnlyFans."
+    },
+    {
+      "category": "picante",
+      "text": "La postura del perrito con artrosis."
+    },
+    {
+      "category": "picante",
+      "text": "Un lubricante de marca blanca."
+    },
+    {
+      "category": "picante",
+      "text": "Los condones del Mercadona."
+    },
+    {
+      "category": "picante",
+      "text": "Gemir el nombre equivocado."
+    },
+    {
+      "category": "picante",
+      "text": "Un trío con Hacienda."
+    },
+    {
+      "category": "picante",
+      "text": "Un gatillazo en la noche de bodas."
+    },
+    {
+      "category": "picante",
+      "text": "Eyaculación precoz y un abrazo de consolación."
+    },
+    {
+      "category": "picante",
+      "text": "Una vagina con eco."
+    },
+    {
+      "category": "picante",
+      "text": "Un pene que mira hacia la izquierda políticamente."
+    },
+    {
+      "category": "picante",
+      "text": "Las fotos de pies que vendo para pagar el alquiler."
+    },
+    {
+      "category": "picante",
+      "text": "Un dedo en el culo y una sonrisa cómplice."
+    },
+    {
+      "category": "picante",
+      "text": "Hacer un 69 con tu peor enemigo."
+    },
+    {
+      "category": "picante",
+      "text": "Unas esposas sin llave."
+    },
+    {
+      "category": "picante",
+      "text": "El látigo de la abuela."
+    },
+    {
+      "category": "picante",
+      "text": "Una muñeca hinchable con más vida social que yo."
+    },
+    {
+      "category": "picante",
+      "text": "Mis gemidos grabados por el vecino."
+    },
+    {
+      "category": "picante",
+      "text": "Un tanga comestible caducado."
+    },
+    {
+      "category": "picante",
+      "text": "Un pezón de más."
+    },
+    {
+      "category": "picante",
+      "text": "Hacerlo en el probador de Zara."
+    },
+    {
+      "category": "picante",
+      "text": "Un polvo de reconciliación en el tanatorio."
+    },
+    {
+      "category": "picante",
+      "text": "Una erección en clase de yoga."
+    },
+    {
+      "category": "picante",
+      "text": "Mi historial de Pornhub en la pantalla del salón."
+    },
+    {
+      "category": "picante",
+      "text": "La ITS que me regaló mi ex por Navidad."
+    },
+    {
+      "category": "picante",
+      "text": "Un picor sospechoso ahí abajo."
+    },
+    {
+      "category": "picante",
+      "text": "El ladillo que vino de Ibiza."
+    },
+    {
+      "category": "picante",
+      "text": "Depilarse con cera las partes nobles."
+    },
+    {
+      "category": "picante",
+      "text": "Un tío que dice «¿te ha gustado?» cada treinta segundos."
+    },
+    {
+      "category": "picante",
+      "text": "Una felación con brackets."
+    },
+    {
+      "category": "picante",
+      "text": "Un orgasmo fingido digno de un Goya."
+    },
+    {
+      "category": "picante",
+      "text": "El chat de la suegra lleno de nudes."
+    },
+    {
+      "category": "picante",
+      "text": "Una foto de la polla enviada al grupo del trabajo."
+    },
+    {
+      "category": "picante",
+      "text": "Un swinger de setenta años."
+    },
+    {
+      "category": "picante",
+      "text": "Hacerlo con calcetines."
+    },
+    {
+      "category": "picante",
+      "text": "Ponerle cuernos a alguien con su gemelo."
+    },
+    {
+      "category": "picante",
+      "text": "Un consolador de doble cabeza."
+    },
+    {
+      "category": "picante",
+      "text": "El pene más triste del mundo."
+    },
+    {
+      "category": "picante",
+      "text": "Unas tetas operadas en Turquía."
+    },
+    {
+      "category": "picante",
+      "text": "Un culo que aplaude solo."
+    },
+    {
+      "category": "picante",
+      "text": "Hacerlo en el baño del avión."
+    },
+    {
+      "category": "picante",
+      "text": "Un vibrador que se activa con el wifi de los vecinos."
+    },
+    {
+      "category": "picante",
+      "text": "Un disfraz de enfermera de talla infinita."
+    },
+    {
+      "category": "picante",
+      "text": "El látex que se rompe en el peor momento."
+    },
+    {
+      "category": "picante",
+      "text": "Unas bragas colgadas del ventilador."
+    },
+    {
+      "category": "picante",
+      "text": "Un tío con calcetines de rombos y erección."
+    },
+    {
+      "category": "picante",
+      "text": "Gritar «¡olé!» al correrse."
+    },
+    {
+      "category": "picante",
+      "text": "El sexo tántrico de seis horas que solo duró seis minutos."
+    },
+    {
+      "category": "picante",
+      "text": "Mis nudes en la nube del trabajo."
+    },
+    {
+      "category": "picante",
+      "text": "Una prueba de embarazo positiva en la cena de Navidad."
+    },
+    {
+      "category": "picante",
+      "text": "El pelo en la lengua después del cunnilingus."
+    },
+    {
+      "category": "picante",
+      "text": "Una peli porno con argumento."
+    },
+    {
+      "category": "picante",
+      "text": "El fontanero del porno, pero de verdad."
+    },
+    {
+      "category": "picante",
+      "text": "Un beso negro en la primera cita."
+    },
+    {
+      "category": "picante",
+      "text": "El ruido del colchón de agua."
+    },
+    {
+      "category": "picante",
+      "text": "Una suegra que escucha detrás de la puerta."
+    },
+    {
+      "category": "picante",
+      "text": "Mi primo, que es mi ex, que es mi cuñado."
+    },
+    {
+      "category": "picante",
+      "text": "Un juguete sexual en el control de seguridad del aeropuerto."
+    },
+    {
+      "category": "picante",
+      "text": "La viagra del abuelo en el colacao."
+    },
+    {
+      "category": "picante",
+      "text": "Una erección de cuatro horas y una llamada al médico."
+    },
+    {
+      "category": "picante",
+      "text": "Un cura en un club de striptease."
+    },
+    {
+      "category": "picante",
+      "text": "Bailar en la barra de la cocina."
+    },
+    {
+      "category": "picante",
+      "text": "Un strip póker con la familia."
+    },
+    {
+      "category": "picante",
+      "text": "Un azotito en la reunión de Teams."
+    },
+    {
+      "category": "picante",
+      "text": "El vecino de abajo aplaudiendo al terminar."
+    },
+    {
+      "category": "picante",
+      "text": "Una sesión de sado con pinzas de tender."
+    },
+    {
+      "category": "picante",
+      "text": "Un ménage à trois con el repartidor de Amazon."
+    },
+    {
+      "category": "picante",
+      "text": "Unas braguitas en la sopa."
+    },
+    {
+      "category": "picante",
+      "text": "Un pene en un vaso de chupito."
+    },
+    {
+      "category": "picante",
+      "text": "Sexo telefónico con la operadora de Movistar."
+    },
+    {
+      "category": "picante",
+      "text": "Hacer cucharita hasta que se duerme el brazo."
+    },
+    {
+      "category": "picante",
+      "text": "Un «ya casi» que nunca llega."
+    },
+    {
+      "category": "picante",
+      "text": "Mi pareja disfrazada de mi madre."
+    },
+    {
+      "category": "picante",
+      "text": "Un pedo vaginal en pleno momento romántico."
+    },
+    {
+      "category": "picante",
+      "text": "El sexo de reconciliación con el ex de tu hermana."
+    },
+    {
+      "category": "picante",
+      "text": "Una despedida de soltero con boy de cincuenta kilos."
+    },
+    {
+      "category": "picante",
+      "text": "Mi novio con tanga de leopardo."
+    },
+    {
+      "category": "picante",
+      "text": "Un taburete del IKEA con usos alternativos."
+    },
+    {
+      "category": "picante",
+      "text": "Una berenjena con intenciones."
+    },
+    {
+      "category": "picante",
+      "text": "El emoji del melocotón enviado a mi madre."
+    },
+    {
+      "category": "picante",
+      "text": "Un consolador olvidado en la maleta de la abuela."
+    },
+    {
+      "category": "picante",
+      "text": "El jacuzzi del hotel lleno de cosas flotando."
+    },
+    {
+      "category": "picante",
+      "text": "Un masaje con final feliz en el fisio de la Seguridad Social."
+    },
+    {
+      "category": "picante",
+      "text": "Hacer el amor como un pingüino: torpe y con frío."
+    },
+    {
+      "category": "picante",
+      "text": "Unos calzoncillos con huellas de guerra."
+    },
+    {
+      "category": "fiesta",
+      "text": "Un chupito de Jägermeister a las once de la mañana."
+    },
+    {
+      "category": "fiesta",
+      "text": "Vomitar en el bolso de tu mejor amiga."
+    },
+    {
+      "category": "fiesta",
+      "text": "Despertarse en un portal de Malasaña con un traje de Spiderman."
+    },
+    {
+      "category": "fiesta",
+      "text": "Un botellón en el cementerio."
+    },
+    {
+      "category": "fiesta",
+      "text": "El kebab de las cinco de la mañana que me cambió la vida."
+    },
+    {
+      "category": "fiesta",
+      "text": "Un cubata de garrafón."
+    },
+    {
+      "category": "fiesta",
+      "text": "Mear en la piscina de la boda."
+    },
+    {
+      "category": "fiesta",
+      "text": "La conga que acabó en urgencias."
+    },
+    {
+      "category": "fiesta",
+      "text": "Darle un beso al portero para entrar."
+    },
+    {
+      "category": "fiesta",
+      "text": "El cuñado bailando reguetón en el bautizo."
+    },
+    {
+      "category": "fiesta",
+      "text": "Unas fiestas de pueblo con vaquillas y Ginebra."
+    },
+    {
+      "category": "fiesta",
+      "text": "Un selfie en el baño de la discoteca con un desconocido sin camiseta."
+    },
+    {
+      "category": "fiesta",
+      "text": "Perder un zapato y la virginidad en la misma noche."
+    },
+    {
+      "category": "fiesta",
+      "text": "El tequila que nunca debiste tomar."
+    },
+    {
+      "category": "fiesta",
+      "text": "Llamar a tu ex a las cuatro de la mañana para cantarle."
+    },
+    {
+      "category": "fiesta",
+      "text": "Una despedida de soltera con un pene hinchable gigante."
+    },
+    {
+      "category": "fiesta",
+      "text": "Bailar «Paquito el chocolatero» en un tanatorio."
+    },
+    {
+      "category": "fiesta",
+      "text": "El after en casa de un desconocido con tres gatos y un buda."
+    },
+    {
+      "category": "fiesta",
+      "text": "Una resaca que pide la extremaunción."
+    },
+    {
+      "category": "fiesta",
+      "text": "La Guardia Civil en la verbena."
+    },
+    {
+      "category": "fiesta",
+      "text": "Una tortilla de patatas a las seis de la mañana en el suelo de la cocina."
+    },
+    {
+      "category": "fiesta",
+      "text": "Un Bizum de dos euros para el hielo."
+    },
+    {
+      "category": "fiesta",
+      "text": "El amigo que siempre acaba llorando por su ex."
+    },
+    {
+      "category": "fiesta",
+      "text": "Una ronda de chupitos pagada con el dinero del alquiler."
+    },
+    {
+      "category": "fiesta",
+      "text": "Un Uber de 87 euros para tres kilómetros."
+    },
+    {
+      "category": "fiesta",
+      "text": "El karaoke de «Resistiré» a las cinco de la mañana."
+    },
+    {
+      "category": "fiesta",
+      "text": "Un tatuaje de un delfín en la nalga, recuerdo de Ibiza."
+    },
+    {
+      "category": "fiesta",
+      "text": "Una paella con cerveza y sin arroz."
+    },
+    {
+      "category": "fiesta",
+      "text": "Tres litros de calimocho en un cubo de fregar."
+    },
+    {
+      "category": "fiesta",
+      "text": "Perder a tu amigo en el Primavera Sound y encontrarlo en Cuenca."
+    },
+    {
+      "category": "fiesta",
+      "text": "El último en dormirse con la cara pintada de rotulador."
+    },
+    {
+      "category": "fiesta",
+      "text": "Un vecino en calzoncillos pidiendo silencio."
+    },
+    {
+      "category": "fiesta",
+      "text": "El DJ que pone el «Macarena» como arma."
+    },
+    {
+      "category": "fiesta",
+      "text": "Ligar con tu primo sin saberlo."
+    },
+    {
+      "category": "fiesta",
+      "text": "Una despedida en Praga que acabó en un juzgado checo."
+    },
+    {
+      "category": "cotidiano",
+      "text": "El cuñado que lo sabe todo de criptomonedas."
+    },
+    {
+      "category": "cotidiano",
+      "text": "Un audio de seis minutos de mi madre que acaba en «bueno, nada»."
+    },
+    {
+      "category": "cotidiano",
+      "text": "Hacienda, que somos todos menos los ricos."
+    },
+    {
+      "category": "cotidiano",
+      "text": "Una inspección de Hacienda por un Bizum de «drogas» de broma."
+    },
+    {
+      "category": "cotidiano",
+      "text": "Un jefe que dice «somos una familia»."
+    },
+    {
+      "category": "cotidiano",
+      "text": "La reunión que podría haber sido un suicidio."
+    },
+    {
+      "category": "cotidiano",
+      "text": "El grupo de WhatsApp de los padres del cole."
+    },
+    {
+      "category": "cotidiano",
+      "text": "La señora que se cuela en el súper con «solo llevo esto»."
+    },
+    {
+      "category": "cotidiano",
+      "text": "Un influencer de dieta keto con colesterol."
+    },
+    {
+      "category": "cotidiano",
+      "text": "La factura de la luz en enero."
+    },
+    {
+      "category": "cotidiano",
+      "text": "Un alquiler de 1.200 euros por un zulo con ventana al patio."
+    },
+    {
+      "category": "cotidiano",
+      "text": "Mi suegra comentando todas mis fotos con «qué guapa estabas antes»."
+    },
+    {
+      "category": "cotidiano",
+      "text": "El tío que te pregunta en Navidad cuándo te vas a casar."
+    },
+    {
+      "category": "cotidiano",
+      "text": "Un pedo silencioso en el ascensor del trabajo."
+    },
+    {
+      "category": "cotidiano",
+      "text": "Un cagarro que no se va por más que tires de la cadena."
+    },
+    {
+      "category": "cotidiano",
+      "text": "El becario que cobra en experiencia."
+    },
+    {
+      "category": "cotidiano",
+      "text": "El «ya si eso te llamo» de tu mejor amigo."
+    },
+    {
+      "category": "cotidiano",
+      "text": "Teletrabajar en calzoncillos con la cámara encendida."
+    },
+    {
+      "category": "cotidiano",
+      "text": "El seguro del coche que no cubre nada si es martes."
+    },
+    {
+      "category": "cotidiano",
+      "text": "Un pelo en la paella de la suegra."
+    },
+    {
+      "category": "cotidiano",
+      "text": "Una abuela con más vida sexual que yo."
+    },
+    {
+      "category": "cotidiano",
+      "text": "El gimnasio que pago desde 2019 y nunca he pisado."
+    },
+    {
+      "category": "cotidiano",
+      "text": "Mi madre leyendo mis mensajes en voz alta."
+    },
+    {
+      "category": "cotidiano",
+      "text": "Un vecino que tiende los calzoncillos en mi ventana."
+    },
+    {
+      "category": "cotidiano",
+      "text": "El chat de la comunidad discutiendo sobre una caca de perro."
+    },
+    {
+      "category": "cotidiano",
+      "text": "La señora de la limpieza que sabe demasiado."
+    },
+    {
+      "category": "cotidiano",
+      "text": "Hacer la declaración de la renta llorando."
+    },
+    {
+      "category": "cotidiano",
+      "text": "Un «tenemos que hablar» un domingo por la noche."
+    },
+    {
+      "category": "cotidiano",
+      "text": "El primo que vende Herbalife."
+    },
+    {
+      "category": "cotidiano",
+      "text": "Ola k ase."
+    },
+    {
+      "category": "absurdo",
+      "text": "Un pato con un cuchillo."
+    },
+    {
+      "category": "absurdo",
+      "text": "Shrek, pero con depresión."
+    },
+    {
+      "category": "absurdo",
+      "text": "Un perro con gafas de sol que se cree empresario."
+    },
+    {
+      "category": "absurdo",
+      "text": "Un gato juzgándote desde lo alto de la nevera."
+    },
+    {
+      "category": "absurdo",
+      "text": "La señora que gritaba en el meme del gato."
+    },
+    {
+      "category": "absurdo",
+      "text": "El perro de «Esto está bien» mientras arde la casa."
+    },
+    {
+      "category": "absurdo",
+      "text": "Un capibara que lo tiene todo controlado."
+    },
+    {
+      "category": "absurdo",
+      "text": "Un NPC del metro que repite siempre la misma frase."
+    },
+    {
+      "category": "absurdo",
+      "text": "Un tiburón con una pierna humana de souvenir."
+    },
+    {
+      "category": "absurdo",
+      "text": "Un pollo sin cabeza corriendo hacia mí."
+    },
+    {
+      "category": "absurdo",
+      "text": "Una paloma cagando en mi boda."
+    },
+    {
+      "category": "absurdo",
+      "text": "Un alienígena haciéndome una sonda anal por la ciencia."
+    },
+    {
+      "category": "absurdo",
+      "text": "Una cabra gritando como un humano."
+    },
+    {
+      "category": "absurdo",
+      "text": "Un gnomo de jardín con antecedentes."
+    },
+    {
+      "category": "absurdo",
+      "text": "Un Furby poseído."
+    },
+    {
+      "category": "absurdo",
+      "text": "Un unicornio que vomita arcoíris de verdad."
+    },
+    {
+      "category": "absurdo",
+      "text": "Un pez payaso que no hace gracia."
+    },
+    {
+      "category": "absurdo",
+      "text": "Un oso panda con resaca."
+    },
+    {
+      "category": "absurdo",
+      "text": "La Thermomix con conciencia propia."
+    },
+    {
+      "category": "absurdo",
+      "text": "Un ganso que te persigue por todo el parque."
+    },
+    {
+      "category": "absurdo",
+      "text": "Un chihuahua con ganas de pelea."
+    },
+    {
+      "category": "absurdo",
+      "text": "El Pato Lucas con una orden de alejamiento."
+    },
+    {
+      "category": "absurdo",
+      "text": "Un muñeco de nieve meado."
+    },
+    {
+      "category": "absurdo",
+      "text": "Un Tamagotchi muerto de hambre en 1998."
+    },
+    {
+      "category": "absurdo",
+      "text": "Un Roomba arrastrando caca de perro por todo el salón."
+    },
+    {
+      "category": "absurdo",
+      "text": "Un pulpo con ocho manos y ninguna moral."
+    },
+    {
+      "category": "absurdo",
+      "text": "Una jirafa con tortícolis."
+    },
+    {
+      "category": "absurdo",
+      "text": "Un hámster con una AK-47."
+    },
+    {
+      "category": "absurdo",
+      "text": "El abuelo hablando con Alexa como si fuera la nieta."
+    },
+    {
+      "category": "absurdo",
+      "text": "Un señor de Murcia que dice saber kárate."
+    },
+    {
+      "category": "*",
+      "text": "Toma dos tazas."
     }
   ]
 }

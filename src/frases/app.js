@@ -324,7 +324,7 @@ function escapeHtml(value) {
   })[c]);
 }
 
-function categoryLabel(id){const c=categoryMeta.find(c=>c.id===id);return c?`${c.emoji} ${c.name}`:"";}
+function categoryLabel(id){if(id==="*")return "☕ "+tr("Clásica");const c=categoryMeta.find(c=>c.id===id);return c?`${c.emoji} ${c.name}`:"";}
 function selectedCategories(id){return [...$(id).querySelectorAll("input:checked")].map(c=>c.value);}
 function renderCategories(id,selected){$(id).replaceChildren(...categoryMeta.map(c=>{const label=document.createElement("label");label.className="category-tile";const input=document.createElement("input");input.type="checkbox";input.value=c.id;input.checked=selected.includes(c.id);const icon=document.createElement("span");icon.className="category-icon";icon.textContent=c.emoji;const name=document.createElement("span");name.textContent=c.name;label.append(input,icon,name);return label;}));}
 renderCategories("create-categories",categoryMeta.map(c=>c.id));
