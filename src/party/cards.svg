@@ -36,40 +36,12 @@
       <path d="m61 90-7 12h7l-4 10 14-15h-9l4-7z" fill="#ffce72" stroke="#ffce72" stroke-width="1"/>
     </g>
   </symbol>
-  <symbol id="cell" viewBox="0 0 120 120">
-    <g stroke="#c0ffe5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M15 61h14m62 0h14m-72-30 6 8m43-8-7 8M38 85l-7 9m50-9 7 9" fill="none" opacity=".6"/>
-      <rect x="45" y="29" width="30" height="10" rx="4" fill="#4aab94"/>
-      <rect x="38" y="38" width="44" height="53" rx="10" fill="#357e69"/>
-      <path d="m64 46-15 20h12l-4 13 15-20H60z" fill="#ddffaa" stroke="none"/>
-    </g>
-  </symbol>
-  <symbol id="core" viewBox="0 0 120 120">
-    <g stroke="#ffe0a6" stroke-width="3" stroke-linejoin="round">
-      <path d="M60 16 97 36v45l-37 23-37-23V36z" fill="#8f6548"/>
-      <path d="M60 28 85 43v32L60 90 35 75V43z" fill="#d58b50"/>
-      <path d="m60 43 15 16-15 20-15-20z" fill="#ffe39b"/>
-      <path d="M60 16v12m37 8-12 7m12 38-12-6m-25 29V90M23 81l12-6M23 36l12 7" fill="none"/>
-    </g>
-  </symbol>
-  <symbol id="surge" viewBox="0 0 120 120">
-    <path d="m60 13 10 19 21-9 1 24 18 12-18 12-1 24-21-9-10 21-10-21-21 9-1-24-18-12 18-12 1-24 21 9z" fill="#883859" stroke="#ffafc5" stroke-width="3" stroke-linejoin="round"/>
-    <path d="M64 34 44 62h15l-6 21 24-31H61z" fill="#fff1ba"/>
-  </symbol>
-  <symbol id="repair" viewBox="0 0 120 120">
-    <path d="m39 75 37-41a18 18 0 0 1 24 23l-15-2-9 9 1 10-29 28a8 8 0 0 1-11-1L22 86a8 8 0 0 1 1-11l8-8z" fill="#3c8586" stroke="#adf5ed" stroke-width="3" stroke-linejoin="round"/>
-    <path d="m39 77 9 9 22-24M20 33h21m-10-10v20" fill="none" stroke="#eaffc8" stroke-width="4" stroke-linecap="round"/>
-  </symbol>
   <symbol id="supply" viewBox="0 0 120 120">
     <g stroke="#dfcdfb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
       <rect x="23" y="39" width="74" height="52" rx="12" fill="#6b5293"/>
       <path d="M47 39V29h26v10M23 61h74M50 55h20v15H50z" fill="#9772c0"/>
       <path d="M41 78h38" fill="none"/>
     </g>
-  </symbol>
-  <symbol id="shield" viewBox="0 0 120 120">
-    <path d="m60 18 34 14v26c0 20-16 34-34 45-18-11-34-25-34-45V32z" fill="#27776e" stroke="#bafbd5" stroke-width="4"/>
-    <path d="m46 59 10 10 20-23" fill="none" stroke="#f6ffb1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
   </symbol>
   <symbol id="signal" viewBox="0 0 120 120">
     <g stroke-linecap="round" stroke-linejoin="round">

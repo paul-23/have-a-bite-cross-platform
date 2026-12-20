@@ -18,9 +18,11 @@ test('las tildes y los signos no estropean una palabra buena',()=>{
   assert.equal(problem('Çelik','C'),null);assert.equal(problem('Niño','N'),null);
 });
 test('cuenta la primera letra, no el signo que haya delante',()=>{
-  for(const text of ['¡Barco!','123','!!!','—','💜','3 barcos'])assert.equal(problem(text,'A'),'letter',text);
+  for(const text of ['¡Barco!','3 barcos'])assert.equal(problem(text,'A'),'letter',text);
   assert.equal(problem('Ñandú','N'),'letter');
-  for(const text of ['','   '])assert.equal(problem(text,'A'),'empty');
+  // Los signos solos no son todavía una palabra: ni avisan ni valen.
+  for(const text of ['','   ','¡','¿«','123','!!!','—','💜'])assert.equal(problem(text,'A'),'empty',text);
+  assert.equal(valid('¡','A'),false);
 });
 test('una sola letra no vale aunque se repita o lleve signos',()=>{
   for(const text of ['A','á','¡A!','A.','a 7','Aaaa','A-Á'])assert.equal(problem(text,'A'),'short',text);

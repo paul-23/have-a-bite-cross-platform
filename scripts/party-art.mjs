@@ -4,17 +4,6 @@ function icon(base, name) {
   return `<svg viewBox="0 0 120 120" focusable="false"><use href="${base}cards.svg#${name}"></use></svg>`;
 }
 
-function sparkArt(base) {
-  const modules = [
-    ['left', 'cell', 'Celda', '+1'],
-    ['right', 'surge', 'Sobrecarga', '↯'],
-    ['center', 'core', 'Núcleo', '+2']
-  ];
-  return modules.map(([position, symbol, label, value]) => `<div class="art-card art-card--${position} art-card--${symbol}">
-    <span class="art-card-value">${value}</span>${icon(base, symbol)}<span class="art-card-caption">${label}</span>
-  </div>`).join('');
-}
-
 function clueArt(base) {
   return `<div class="art-card art-card--left art-card--secret">
     <span class="art-card-caption">Clave</span>${icon(base, 'earth')}<strong>Volcán</strong>
@@ -47,7 +36,7 @@ export function orbitArt() {
   </svg>`;
 }
 
-const artwork = { spark: sparkArt, clue: clueArt, orbit: orbitArt };
+const artwork = { clue: clueArt, orbit: orbitArt };
 
 export function partyArt(id, assetBase, scope) {
   if (Object.hasOwn(showcases, id)) {

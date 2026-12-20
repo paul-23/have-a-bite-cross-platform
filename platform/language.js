@@ -32,12 +32,9 @@ export function systemText(text, t) {
     .replace(/( jugadores conectados\.| jugadores como mínimo, todos conectados\.| votos dieron el reto por válido\.)$/u, t)
     .replace(/^(Nivel )(\d+)( superado)( · \+ (?:estrella|vida))?$/u,
       (_, level, n, done, reward) => t(level) + n + t(done) + t(reward || ''))
-    .replace(/ (encontró la clave\.|se planta\.|completa el espectro y suma 15 puntos extra\.|pierde un fusible y la carga del turno\.|se queda sin fusibles\.|bloquea la sobrecarga con el escudo\.|roba y pierde su turno\.)$/u, t)
-    .replace(/ (asegura la carga|baraja los módulos|envía el primer módulo al fondo)\.$/u, (_, action) => ' ' + t(action) + '.')
+    .replace(/ (encontró la clave\.|se planta\.|completa el espectro y suma 15 puntos extra\.|roba y pierde su turno\.)$/u, t)
     .replace(/ (ha repetido el|usa Vida extra y descarta el|repite el|se planta con|ha descartado|guarda) (\d+)(.*)$/u,
       (_, action, n, tail) => ' ' + t(action) + ' ' + n + t(tail))
-    .replace(/ encuentra (celda|núcleo|sobrecarga|reparación|suministros)\.$/u,
-      (_, card) => t(' encuentra ') + t(card[0].toUpperCase() + card.slice(1)) + '.')
     .replace(/ recibe (.+)\.$/u, (_, list) => t(' recibe ') + list.replace(/comodín|Eco|\(vida usada\)/gu, t) + '.')
     .replace(/ entrega (Vida extra|Roba tres|Bloqueo) a /u, (_, card) => t(' entrega ') + t(card) + t(' a '));
 }

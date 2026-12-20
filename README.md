@@ -35,7 +35,7 @@ No importa si sois de cartas, reflejos, palabras o estrategia: elegid vuestra pr
 </tr>
 <tr>
 <td width="50%" valign="top"><a href="https://haveabiteplay.com/stop/index.html"><img src="docs/readme/alto-el-lapiz.svg" width="480" alt="Alto el Lápiz! — 2–12 jugadores · Palabras. Una letra, varias categorías y una carrera por encontrar respuestas antes que los demás. Jugar ahora" /></a></td>
-<td width="50%" valign="top"><a href="https://haveabiteplay.com/spark/index.html"><img src="docs/readme/tripulacion-chispa.svg" width="480" alt="Tripulación Chispa — 2–6 jugadores · Riesgo · Original. Explora módulos, acumula energía y decide cuándo retirarte antes de sufrir una sobrecarga. Alcanza siete puntos de energía para ganar. Jugar ahora" /></a></td>
+<td width="50%" valign="top"><a href="https://haveabiteplay.com/spark/index.html"><img src="docs/readme/spark.svg" width="480" alt="Tripulación Chispa — 2–6 jugadores · Cartas y riesgo. Roba sin sacar una sobrecarga, frena las cartas de los demás y quédate a bordo hasta el final." /></a></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><a href="https://haveabiteplay.com/clue/index.html"><img src="docs/readme/clave-cero.svg" width="480" alt="Clave Cero — 3–8 jugadores · Palabras · Original. Ayuda al equipo a descubrir la palabra secreta mediante pistas, evitando los términos prohibidos. Cinco rondas cooperativas. Jugar ahora" /></a></td>

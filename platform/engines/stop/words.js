@@ -6,9 +6,10 @@
     return found.flatMap(letter => letter === 'ñ' ? letter : letter.normalize('NFKD').match(/\p{L}/gu) || []);
   }
   // null si vale. Se mira la primera letra, aunque delante haya un signo: «¡Avatar!» empieza por A.
+  // Sin ninguna letra aún no hay palabra que juzgar: «¡» o «3» cuentan como vacío.
   function problem(text, letter) {
     const found = letters(text);
-    if (!found.length) return String(text).trim() ? 'letter' : 'empty';
+    if (!found.length) return 'empty';
     if (found[0] !== String(letter).toLowerCase()) return 'letter';
     return new Set(found).size < 2 ? 'short' : null;
   }

@@ -85,7 +85,61 @@ body[data-screen=ultima] {
   display:flex; align-items:center; justify-content:center; gap:10px; min-height:54px; padding:5px 12px;
   background:#100e244f; color:var(--accent); font-size:clamp(.84rem,2.9vw,1rem); font-weight:750; text-align:center;
 }
-.ultima-pass[hidden] { display:none }
+.ultima-hint button[hidden] { display:none }
+.ultima-throw { min-width:92px }
+
+/* Castigo acumulado */
+.ultima-debt {
+  position:absolute; z-index:3; top:-12px; right:-12px; min-width:46px; padding:4px 9px; border-radius:20px;
+  background:#ff4d6b; color:#fff; font-size:1.05rem; font-weight:900; letter-spacing:-.03em; box-shadow:0 5px 14px #0008;
+}
+.ultima-debt:empty { display:none }
+.ultima-pile { position:relative }
+.ultima-stock.owed { color:#ff8b9e }
+.ultima-stock.owed svg { box-shadow:0 0 0 3px #ff4d6b,0 0 24px #ff4d6b88 }
+
+/* Varias cartas juntas */
+.ultima-table .ultima-card[data-order]::after {
+  content:attr(data-order); position:absolute; top:-10px; left:50%; translate:-50% 0; display:grid; place-items:center;
+  width:24px; height:24px; border-radius:50%; background:var(--sun); color:#33200a; font-size:.8rem; font-weight:900;
+  box-shadow:0 3px 8px #0008;
+}
+.ultima-hand.grouping .ultima-card.chosen:enabled { transform:translateY(-18px) }
+
+/* Reglas de la sala */
+.ultima-rules { max-width:560px; margin:4px auto 14px; display:grid; gap:12px }
+.ultima-rules h2 { margin:0 }
+.ultima-modes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+.ultima-mode {
+  display:grid; gap:3px; align-content:start; min-height:96px; padding:12px 13px; text-align:left; border-radius:16px;
+  border:2px solid #ffffff1f; background:#ffffff08; color:var(--text,#fff); opacity:1;
+}
+.ultima-mode strong { font-size:1.02rem }
+.ultima-mode small { color:var(--muted); font-size:.78rem; line-height:1.3; font-weight:500 }
+.ultima-mode[aria-checked=true] { border-color:var(--accent); background:#88f4de1c; box-shadow:inset 0 0 18px #88f4de22 }
+.ultima-mode[aria-checked=true] strong::after { content:" ✓"; color:var(--accent) }
+.ultima-mode:disabled { opacity:1; cursor:default }
+.ultima-mode:disabled[aria-checked=false] { opacity:.55 }
+.ultima-switches { display:grid; gap:2px; border-top:1px solid #ffffff17; padding-top:6px }
+.game-panel label.ultima-switch {
+  display:flex; align-items:center; justify-content:space-between; gap:14px; min-height:56px; padding:6px 2px; cursor:pointer;
+}
+.ultima-switch span { display:grid; gap:2px }
+.ultima-switch strong { color:var(--text,#fff); font-size:.95rem }
+.ultima-switch small { font-size:.76rem; line-height:1.3 }
+.ultima-switch input {
+  appearance:none; -webkit-appearance:none; flex:none; position:relative; width:48px; height:28px; margin:0; border-radius:20px;
+  background:#ffffff26; cursor:pointer; transition:background .15s;
+}
+.ultima-switch input::after {
+  content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#fff;
+  box-shadow:0 2px 5px #0006; transition:transform .18s cubic-bezier(.3,.8,.3,1.2);
+}
+.ultima-switch input:checked { background:var(--accent) }
+.ultima-switch input:checked::after { transform:translateX(20px) }
+.ultima-switch input:disabled { opacity:.6; cursor:default }
+.ultima-switch input:focus-visible { outline:2px solid #fff; outline-offset:3px }
+.ultima-note { margin:0; color:var(--muted); font-size:.82rem; text-align:center }
 .ultima-line { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 5% 0; font-size:.82rem }
 .ultima-line strong { flex:none }
 .ultima-line span { color:var(--muted); white-space:nowrap; text-overflow:ellipsis; overflow:hidden }

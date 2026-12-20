@@ -14,7 +14,6 @@
   background: radial-gradient(ellipse, var(--art-glow), transparent 68%);
   pointer-events: none;
 }
-.party-art--spark { --art-glow: #5de4be44; }
 .party-art--clue { --art-glow: #ff8c7449; }
 .party-art--orbit { --art-glow: #c493ff58; }
 .party-art--bite-chaos { --art-glow: #ffbaaa69; }
@@ -45,14 +44,6 @@
   transform: translate(20%, -47%) rotate(16deg);
   --card-open: translate(38%, -52%) rotate(23deg);
 }
-.art-card--center {
-  z-index: 1;
-  transform: translate(-50%, -61%) rotate(-3deg);
-  --card-open: translate(-48%, -70%) rotate(4deg);
-}
-.art-card--cell { --card-paper: #a4ead2; }
-.art-card--core { --card-paper: #f5cb92; }
-.art-card--surge { --card-paper: #dbb5f6; }
 .art-card svg {
   display: block;
   width: 87%;
@@ -60,14 +51,13 @@
   margin-block: -2px;
   filter: drop-shadow(0 3px 4px #26223c42);
 }
-.art-card-caption, .art-card-value {
+.art-card-caption {
   font-size: clamp(7px, 1.25vw, 10px);
   font-weight: 850;
   line-height: 1;
   letter-spacing: .045em;
   text-transform: uppercase;
 }
-.art-card-value { justify-self: start; color: #342447; font-size: clamp(9px, 1.5vw, 13px); }
 .party-art--clue .art-card { --card-width: 39%; }
 .art-card--secret {
   --card-paper: #f2a28f;

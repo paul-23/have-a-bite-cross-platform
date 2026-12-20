@@ -42,6 +42,49 @@ export function createBoard(send, mobile) {
     return (s.direction === 1 ? '↻  ' : '↺  ') + (s.actor === s.me ? tr('Tu turno') : tr('Turno de') + ' ' + name(s.actor));
   }
 
+  // Reglas de la sala: el anfitrión las cambia y los demás las ven en directo.
+  const choices = [
+    ['multi', 'Echar varias iguales', 'Varias cartas del mismo número a la vez. La primera encaja con la mesa.'],
+    ['stack2', 'Acumular +2', 'Un +2 sobre otro +2, o sobre el +4 si es del color que se pidió.'],
+    ['stack4', 'Acumular +4', 'Un +4 sobre cualquier +2 o +4.']
+  ];
+  function settingsPanel(s) {
+    const host = s.host === s.me, rules = s.settings;
+    const change = patch => send('configure', { ...rules, ...patch });
+    const panel = node('section', undefined, 'game-panel ultima-rules');
+    panel.append(node('h2', tr('Reglas de la partida')));
+    const modes = node('div', undefined, 'ultima-modes');
+    modes.setAttribute('role', 'radiogroup');
+    modes.setAttribute('aria-label', tr('Modo de juego'));
+    for (const [mode, title, detail] of [['classic', 'Clásica', 'Una carta por turno y cada +2 o +4 se roba al momento.'],
+      ['free', 'Libre', 'Las reglas de casa: juntar cartas y acumular castigos.']]) {
+      const option = button(undefined, 'ultima-mode', () => change({ mode }), host);
+      option.setAttribute('role', 'radio');
+      option.setAttribute('aria-checked', rules.mode === mode);
+      option.append(node('strong', tr(title)), node('small', tr(detail)));
+      modes.append(option);
+    }
+    panel.append(modes);
+    if (rules.mode === 'free') {
+      const list = node('div', undefined, 'ultima-switches');
+      for (const [key, title, detail] of choices) {
+        const row = node('label', undefined, 'ultima-switch');
+        const input = node('input');
+        input.type = 'checkbox';
+        input.checked = rules[key];
+        input.disabled = !host;
+        input.onchange = () => change({ [key]: input.checked });
+        const text = node('span');
+        text.append(node('strong', tr(title)), node('small', tr(detail)));
+        row.append(text, input);
+        list.append(row);
+      }
+      panel.append(list);
+    }
+    if (!host) panel.append(node('p', tr('Las elige quien ha creado la sala.'), 'ultima-note'));
+    return panel;
+  }
+
   function clear() {
     state = table = null;
     scene.replaceChildren();
@@ -74,7 +117,10 @@ export function createBoard(send, mobile) {
     }
     if (lobby || s.matchClosed) {
       table = null;
-      scene.replaceChildren();
+      // Conserva el foco del interruptor que se acaba de pulsar.
+      const focused = document.activeElement?.closest?.('.ultima-rules') && [...scene.querySelectorAll('button,input')].indexOf(document.activeElement);
+      scene.replaceChildren(...lobby && s.settings ? [settingsPanel(s)] : []);
+      if (focused >= 0) scene.querySelectorAll('button,input')[focused]?.focus({ preventScroll: true });
       return;
     }
     const resumed = table?.match === s.match;

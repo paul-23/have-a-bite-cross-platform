@@ -14,7 +14,6 @@ const socket = mobile.connect();
 const $ = id => document.getElementById(id);
 const artPath = '../party/cards.svg#';
 const topicArt = { Tierra: 'earth', Ciudad: 'city', Objetos: 'supply', Cultura: 'signal' };
-const names = { cell: tr('Celda'), core: tr('Núcleo'), surge: tr('Sobrecarga'), repair: tr('Reparación'), supply: tr('Suministros') };
 let state, pending = false, session = mobile.savedRoom(), toastTimer;
 let sceneKey, hintsKey, responseKey, orbitValue = 50, roundKey, draft = '';
 
@@ -138,7 +137,6 @@ function renderRoster(s) {
     const info = node('div');
     info.append(node('strong', player.name + (player.id === s.me ? tr(' (tú)') : '')));
     let detail = player.id === s.host ? tr('Anfitrión') : tr('En sala');
-    if (typeof player.hull === 'number') detail = '↯ ' + player.score + ' · ' + player.hull + tr(' fusibles');
     if (game === 'codicia' && typeof player.score === 'number') {
       detail = coins(player.score) + (s.phase === 'claim' && s.committed.includes(player.id) ? tr(' · Sellado') : '');
     } else if (game === 'fake-news' && typeof player.score === 'number') {
@@ -152,66 +150,6 @@ function renderRoster(s) {
 }
 
 function person(s, id) { return s.players.find(player => player.id === id)?.name || tr('El equipo'); }
-
-const moduleEffects = { cell: tr('+1 energía'), core: tr('+2 energía'), surge: tr('−1 fusible'), supply: tr('+1 herramienta'), repair: tr('+1 fusible') };
-const maneuvers = {
-  reroute: [tr('Desvío'), tr('Manda la siguiente carta al fondo.'), 'orbit'],
-  shuffle: [tr('Remolino'), tr('Baraja los módulos restantes.'), 'signal'],
-  reserve: [tr('Reserva'), tr('Guarda la carga y sigue jugando.'), 'shield']
-};
-
-function sparkCard(type) {
-  const card = node('div', undefined, 'spark-card ' + (type || 'empty'));
-  if (type) card.append(art(type), node('span', names[type]), node('small', moduleEffects[type]));
-  else card.setAttribute('aria-hidden', 'true');
-  return card;
-}
-
-function sparkBoard(s) {
-  const mine = s.turn === s.me;
-  const revealed = s.revealed.length ? s.revealed : s.last?.card ? [s.last.card] : [];
-  $('game-status').textContent = (mine ? tr('Tu turno') : tr('Turno de ') + person(s, s.turn))
-    + ' · ' + s.charge + tr(' de energía sin guardar');
-  showScene('spark:' + s.rev, () => {
-    const board = node('div', undefined, 'game-panel spark-board');
-    board.append(node('h2', tr('Módulos de la expedición')),
-      node('small', s.deckSize + tr(' en el mazo · Meta de ') + s.target + tr(' de energía')));
-    const cards = node('div', undefined, 'spark-cards');
-    for (let i = 0; i < 3; i++) cards.append(sparkCard(revealed[i]));
-    board.append(cards);
-    if (s.last) board.append(node('div', s.last.text));
-    if (s.peek) board.append(node('div', tr('Radar privado · ') + (s.scan ?? [s.peek]).map(id => names[id]).join(' → '), 'private-hint'));
-    if (mine && s.captured) {
-      const recycle = node('div', undefined, 'game-controls');
-      const slots = [tr('Primera'), tr('Segunda'), tr('Tercera')];
-      for (let depth = 0; depth <= Math.min(2, s.deckSize); depth++) {
-        recycle.append(action(slots[depth], 'bank', { depth }));
-      }
-      board.append(node('p', tr('Guarda la carga y recupera una herramienta devolviendo la sobrecarga. Solo tú sabrás en qué posición.'), 'private-hint'), recycle);
-    }
-    if (s.hand?.length) {
-      const row = node('div', undefined, 'spark-maneuvers');
-      for (const kind of s.hand) {
-        const [title, effect, artwork] = maneuvers[kind];
-        const move = action(undefined, 'maneuver', { kind }, false,
-          !mine || s.maneuverUsed || s.revealed.length >= 3 || (kind === 'reserve' && !s.charge));
-        move.append(art(artwork), node('strong', title), node('small', effect));
-        row.append(move);
-      }
-      board.append(node('small', tr('Tus maniobras · Una por turno')), row);
-    }
-    if (s.shield) board.append(node('div', tr('Escudo activo'), 'private-hint'));
-    return board;
-  });
-  const player = s.players.find(item => item.id === s.me);
-  if (!mine) return [];
-  return [
-    action(tr('Explorar módulo'), 'explore', undefined, true, s.revealed.length >= 3),
-    action(tr('Guardar energía'), 'bank', undefined, false, !s.revealed.length),
-    action(tr('Escudo · ') + player.tools, 'tool', { kind: 'shield' }, false, !player.tools || s.toolUsed || s.revealed.length >= 3),
-    action(tr('Escanear hasta 3'), 'tool', { kind: 'scan' }, false, !player.tools || s.toolUsed || s.revealed.length >= 3)
-  ];
-}
 
 function clueBoard(s) {
   const mine = s.giver === s.me;
@@ -461,16 +399,9 @@ function render(s) {
   } else if (hangman) {
     controls = hangman(s);
   } else {
-    controls = game === 'spark' && s.phase === 'finished' ? []
-      : { spark: sparkBoard, clue: clueBoard, orbit: orbitBoard, codicia: codiciaBoard, 'fake-news': newsBoard }[game](s);
+    controls = { clue: clueBoard, orbit: orbitBoard, codicia: codiciaBoard, 'fake-news': newsBoard }[game](s);
     if (s.phase === 'finished' && !['codicia', 'fake-news'].includes(game)) {
-      $('game-status').textContent = game === 'spark' ? person(s, s.winner) + tr(' gana la expedición.')
-        : (s.won ? tr('¡Objetivo cumplido!') : tr('Objetivo pendiente')) + ' · ' + s.points + '/' + s.goal + tr(' puntos');
-      if (game === 'spark') showScene('spark-finished', () => {
-        const card = node('div', undefined, 'game-panel game-result');
-        card.append(node('h2', person(s, s.winner)), node('p', s.last?.text || tr('La expedición ha terminado.')));
-        return card;
-      });
+      $('game-status').textContent = (s.won ? tr('¡Objetivo cumplido!') : tr('Objetivo pendiente')) + ' · ' + s.points + '/' + s.goal + tr(' puntos');
     }
   }
   if (s.phase === 'finished' && s.host === s.me) controls.push(action(tr('Volver a la sala'), 'reset', undefined, true));

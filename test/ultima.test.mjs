@@ -236,3 +236,119 @@ test('Última: partidas completas de 2 a 8 personas, con descuidos, conservan la
     assert.equal(r.phase, 'finished');
   }
 });
+
+// Mesa libre: un 5 coral arriba, con las opciones indicadas.
+function free(count, settings, ...hands) {
+  const t = setup(count);
+  t.r.phase = 'lobby';
+  t.act('configure', { mode: 'free', ...settings }, t.p);
+  t.r.phase = 'play';
+  Object.assign(t.r, { turn: 0, color: 0, top: card(200, 5), stack: 0 });
+  hands.forEach((hand, i) => { t.r.players[i].hand = hand; });
+  return t;
+}
+
+test('Última: la sala elige reglas clásicas o libres y solo el anfitrión las cambia', () => {
+  const game = createGames().ultima;
+  const { r, p } = game.newRoom({ name: 'Alba' });
+  const guest = game.joinRoom(r, { name: 'Pau' }).p;
+  const act = (event, data, who) => game.actions[event](r, who, { rev: r.rev, ...data }, 1000);
+  assert.deepEqual(game.state(r, guest).settings, { mode: 'classic', multi: true, stack2: true, stack4: true });
+  assert.throws(() => act('configure', { mode: 'free' }, guest), /anfitri|creado/);
+  act('configure', { mode: 'free', stack4: false, multi: 'sí' }, p);
+  assert.deepEqual(game.state(r, guest).settings, { mode: 'free', multi: true, stack2: true, stack4: false });
+  act('start', {}, p);
+  assert.throws(() => act('configure', { mode: 'classic' }, p), /anfitri|creado/);
+  assert.equal(game.state(r, guest).settings.mode, 'free');
+});
+
+test('Última libre: se echan juntas varias cartas del mismo número', () => {
+  const { r, p, act } = free(3, {}, [card(0, 5, 2), card(1, 5, 3), card(2, 5, 1), card(3, 7), card(4, 'skip')], [card(9, 1)], [card(8, 1)]);
+  assert.throws(() => act('play', { cards: [0, 3] }), /mismo número/);
+  assert.throws(() => act('play', { cards: [0, 0] }), /no encaja/);
+  act('play', { cards: [1, 0, 2] });
+  assert.deepEqual([r.top.id, r.color, r.turn, p.hand.length], [2, 1, 1, 2]);
+  assert.deepEqual(r.last.cards, [1, 0, 2]);
+  assert.equal(r.used.length, 3);
+  // La primera debe encajar: un 7 verde no entra sobre un 5 de jade aunque detrás vaya otro 5.
+  r.turn = 0;
+  p.hand.push(card(5, 7, 0), card(6, 7, 1));
+  assert.throws(() => act('play', { cards: [5, 6] }), /no encaja/);
+  // En la partida clásica no se juntan.
+  const classic = table(2, [card(0, 5, 2), card(1, 5, 3)], [card(9, 1)]);
+  assert.throws(() => classic.act('play', { cards: [0, 1] }), /una en una/);
+});
+
+test('Última libre: juntar hasta quedarse sin cartas gana, y quedarse con una obliga a cantarla', () => {
+  const { r, p, act } = free(2, {}, [card(0, 5, 2), card(1, 5, 3)], [card(9, 1), card(8, 2)]);
+  act('play', { cards: [0, 1] });
+  assert.deepEqual([r.phase, r.winner], ['finished', p.id]);
+  const other = free(2, {}, [card(0, 5, 2), card(1, 5, 3), card(2, 9)], [card(9, 1), card(8, 2)]);
+  other.act('play', { cards: [0, 1] }, other.p, 1000);
+  assert.equal(other.p.alert, 'grace');
+});
+
+test('Última libre: los +2 y +4 se acumulan hasta que alguien no puede sumar', () => {
+  const draw2 = (id, suit) => card(id, 'draw2', suit);
+  const { r, act, view } = free(3, {},
+    [draw2(0, 0), card(1, 9)], [draw2(10, 2), card(11, 9)], [wild(20, 'wild4'), draw2(21, 1), draw2(22, 3), card(23, 1)]);
+  const [a, b, c] = r.players;
+  r.deck = Array.from({ length: 20 }, (_, i) => card(100 + i, 3, 1));
+  act('play', { card: 0 }, a);
+  assert.deepEqual([r.stack, r.turn, b.hand.length], [2, 1, 2]);
+  assert.deepEqual(view(b).options, [10]);
+  act('play', { card: 10 }, b);
+  assert.deepEqual([r.stack, r.turn], [4, 2]);
+  // Sobre un +2 vale cualquier +2 y el +4.
+  assert.deepEqual(view(c).options, [20, 21, 22]);
+  act('play', { card: 20, color: 1 }, c);
+  assert.deepEqual([r.stack, r.turn, r.color], [8, 0, 1]);
+  // Sobre el +4 solo entra el +2 del color pedido, y aquí no lo hay.
+  assert.deepEqual(view(a).options, []);
+  assert.equal(view(a).canDraw, true);
+  assert.throws(() => act('play', { card: 1 }, a), /no encaja/);
+  act('draw', {}, a);
+  assert.deepEqual([a.hand.length, r.stack, r.turn, r.last.count], [9, 0, 1, 8]);
+  // Tras robar, la mesa vuelve a lo normal: el +4 pidió jade y se puede echar jade.
+  assert.deepEqual(view(b).options, []);
+  r.turn = 2;
+  r.top = wild(30, 'wild4');
+  r.stack = 4;
+  assert.deepEqual(view(c).options, [21]);
+});
+
+test('Última libre: cada acumulación se puede apagar por separado', () => {
+  const draw2 = (id, suit) => card(id, 'draw2', suit);
+  const only4 = free(2, { stack2: false }, [draw2(0, 0), card(1, 9)], [draw2(10, 0), wild(11, 'wild4'), card(12, 9)]);
+  only4.act('play', { card: 0 });
+  assert.deepEqual(only4.view(only4.r.players[1]).options, [11]);
+  const none = free(2, { stack2: false, stack4: false }, [draw2(0, 0), card(1, 9)], [draw2(10, 0), card(12, 9)]);
+  none.act('play', { card: 0 });
+  assert.deepEqual([none.r.stack, none.r.turn, none.r.players[1].hand.length], [0, 0, 4]);
+});
+
+test('Última libre: partidas completas con todo activado conservan las 108 cartas', () => {
+  for (let count = 2; count <= 6; count++) for (let round = 0; round < 10; round++) {
+    const { game, r, act, view } = setup(count);
+    r.settings = { mode: 'free', multi: true, stack2: true, stack4: true };
+    let now = 0;
+    for (let step = 0; r.phase === 'play' && step < 6000; step++) {
+      now += 700;
+      game.tick(r, now);
+      const quiet = r.players.find(player => ['grace', 'open'].includes(player.alert));
+      if (quiet) act('call', {}, quiet, now);
+      const actor = r.players[r.turn], s = view(actor);
+      const choice = s.hand.find(item => s.options.includes(item.id));
+      if (choice && (s.hand.length > 1 || actor.alert === 'called')) {
+        const twins = typeof choice.rank === 'number' && s.drawn === null
+          ? s.hand.filter(item => item !== choice && item.rank === choice.rank).map(item => item.id) : [];
+        act('play', { cards: [choice.id, ...twins.slice(0, step % 3)], color: step % 4 }, actor, now);
+      } else if (choice) act('call', {}, actor, now);
+      else act(s.canDraw ? 'draw' : 'pass', {}, actor, now);
+      const cards = [r.top, ...r.deck, ...r.used, ...r.players.flatMap(player => player.hand)];
+      assert.equal(new Set(cards.map(item => item.id)).size, 108);
+      assert.equal(cards.length, 108);
+    }
+    assert.equal(r.phase, 'finished');
+  }
+});

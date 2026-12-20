@@ -126,7 +126,7 @@ function partyGame(rules) {
           id: item.id, name: item.name, online: item.online,
           ...(room.phase === 'lobby' ? {} : rules.playerView?.(item))
         })),
-        ...(room.phase === 'lobby' ? {} : rules.view(room, player))
+        ...(room.phase === 'lobby' ? rules.lobbyView?.(room) : rules.view(room, player))
       };
     },
     winners: rules.winners,

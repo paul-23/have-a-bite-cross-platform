@@ -45,12 +45,6 @@ function stop() {
     + place(290,85,40,'<rect x="0" y="0" width="13" height="115" rx="3" fill="#fcbd40"/><path d="M6 4v107" stroke="#ffe99d" stroke-width="4"/><path fill="#fbe0bc" d="M0 113h13l-6 21Z"/><path d="M4 126h5l-2 8Z"/><rect width="13" height="15" rx="3" fill="#f48582"/>');
 }
 
-function sparkCrew() {
-  const cell = (name, title, fill, value) => framed(fill,group(7,28,.82,symbol(modules,name))
-    + label(56,137,ink,title) + text(10,22,14,ink,value));
-  return fan(cell('cell','CELDA','#92eedf','+1'),cell('core','NÚCLEO','#ffca84','+2'),cell('surge','SOBRECARGA','#d4b8ff','!'));
-}
-
 function clue() {
   const key = framed('#ffb08d',label(56,26,ink,'CLAVE') + group(15,35,.68,symbol(modules,'earth')) + centered(56,135,17,ink,'Volcán'));
   const words = framed('#fff1d2',label(56,26,ink,'EVITA DECIR') +
@@ -106,7 +100,6 @@ const base = {
   simbolos: [simbolos,classicTitles.simbolos + '.','2–8 jugadores','Velocidad','#ffcb63','#9461d6','#402269','Dos cartas, un símbolo en común.','¿Quién lo encuentra primero?'],
   secuencia: [secuencia,classicTitles.secuencia + '.','2–4 jugadores','Cooperativo','#ffcf80','#495997','#152443','Sin hablar y sin turnos. Ordenad','las cartas leyendo a vuestro equipo.'],
   stop: [stop,'Alto el Lápiz!','2–12 jugadores','Palabras','#ffcd72','#8469bf','#342756','Una letra para todas las categorías.','Rellena la lista y grita ¡alto!'],
-  spark: [sparkCrew,'Tripulación Chispa',null,null,'#97f6d8','#347e81','#17313c','Carga energía y protege tus fusibles.','¿Otra carta o te plantas?'],
   clue: [clue,'Clave Cero',null,null,'#ffb896','#a75b6d','#472135','Da pistas para que acierten la clave','sin decir las palabras prohibidas.'],
   orbit: [orbit,'Órbita',null,null,'#cdadff','#8667af','#302552','Interpreta la pista y mueve el dial.','¿Pensáis en lo mismo?']
 };

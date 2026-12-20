@@ -12,7 +12,6 @@ body {
   color: var(--ink);
   font: 520 16px/1.5 system-ui, sans-serif;
 }
-body[data-screen=spark] { --accent: #9ef3ce; --wash: #16463f; --hab-bar: #111f27; }
 body[data-screen=clue] { --accent: #ffb999; --wash: #5c2935; --hab-bar: #261b26; }
 body[data-screen=orbit] { --accent: #c4b8ff; --wash: #352d61; --hab-bar: #1a1930; }
 body[data-screen=codicia] {
@@ -115,19 +114,6 @@ summary { color: var(--accent); cursor: pointer; font-weight: 730; }
   .game-command--clue :is(input, button) { min-height: 48px; }
 }
 .game-toast { position: fixed; z-index: 55; left: 50%; bottom: max(12px,env(safe-area-inset-bottom)); width: max-content; max-width: calc(100vw - 28px); margin: 0; padding: 11px 14px; transform: translateX(-50%); border-radius: 10px; background: var(--accent); color: #14171b; box-shadow: 0 10px 30px #0008; }
-.spark-board { display: grid; gap: 12px; }
-.spark-cards { display: grid; grid-template-columns: repeat(3,minmax(0, 142px)); gap: 8px; }
-.spark-card {
-  display: grid; align-content: end; justify-items: center; gap: 4px; padding: 7px 5px;
-  min-width: 0; aspect-ratio: 3/4; border: 1px solid #a2f5d875; border-radius: 13px;
-  background: radial-gradient(circle at 50% 27%, #87e9ca40, #292c41 74%); text-align: center;
-  animation: card-rise .26s cubic-bezier(.15,.83,.3,1) both;
-}
-.spark-card.surge { background: radial-gradient(circle at 50% 27%, #fa739e64, #3c243e 74%); border-color: #fa739e82; }
-.spark-card.core { background: radial-gradient(circle at 50% 27%, #fab76e60, #484039 74%); border-color: #fad08284; }
-.spark-card svg { display: block; width: 100%; max-height: 112px; }
-.spark-card span { font-size: clamp(.7rem,2.4vw,.85rem); font-weight: 750; line-height: 1.18; }
-.spark-card.empty { min-height: 0; opacity: .5; background: repeating-linear-gradient(45deg,#30564b20 0 6px,transparent 6px 12px); border-style: dashed; animation: none; }
 @keyframes card-rise { from { opacity: 0; transform: translateY(11px) rotate(-2deg); } }
 .private-hint { color: var(--accent); }
 .clue-board { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr); gap: 15px; align-items: start; }
@@ -267,7 +253,7 @@ summary { color: var(--accent); cursor: pointer; font-weight: 730; }
   .clue-card svg { float: right; width: 60px; height: 60px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .spark-card,.clue-card,.dial-reveal,.codicia-pot { animation: none; }
+  .clue-card,.dial-reveal,.codicia-pot { animation: none; }
   button { transition: none; }
 }
 
@@ -454,41 +440,4 @@ body[data-screen=fake-news] {
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.spark-board { text-align: center; }
-.spark-board h2 { margin: 0; }
-.spark-board small { color: var(--muted); }
-.spark-cards, .spark-maneuvers { justify-content: center; }
-.spark-card { position: relative; overflow: hidden; box-shadow: inset 0 0 0 4px #ffffff08, 0 5px 16px #0e092944; }
-.spark-card:not(.empty)::before {
-  content: "";
-  position: absolute;
-  inset: 5px;
-  pointer-events: none;
-  background: radial-gradient(circle at 20% 20%, #fff8 1px, transparent 1.5px) 0 0/24px 21px;
-  mask-image: linear-gradient(#000, transparent 75%);
-}
-.spark-card.supply { background: radial-gradient(ellipse at top, #3c72a9, #222840); }
-.spark-card.repair { background: radial-gradient(ellipse at top, #518668, #193341); }
-.spark-card small { font-size: clamp(.6rem, 2.4vw, .8rem); line-height: 1.2; color: #fffc; }
-.spark-card svg { max-height: 9vw; min-height: 52px; }
-.spark-maneuvers { display: flex; flex-wrap: wrap; gap: 7px; }
-.spark-maneuvers button {
-  display: grid;
-  flex: 1 1 78px;
-  max-width: 154px;
-  align-content: start;
-  justify-items: center;
-  gap: 3px;
-  padding: 8px 5px;
-  border-color: #9ef3ce46;
-  background: linear-gradient(155deg, #274b50, #1a2035);
-}
-.spark-maneuvers svg { width: 40px; height: 40px; }
-.spark-maneuvers button small { font-size: .73rem; font-weight: 500; line-height: 1.22; color: #eef4fa; }
-.spark-maneuvers button:disabled { opacity: .73; }
-@media (prefers-reduced-motion: no-preference) {
-  .spark-card:not(.empty) svg { animation: module-hover 3s ease-in-out infinite alternate; }
-  @keyframes module-hover { to { translate: 0 -4px; rotate: 4deg; } }
 }

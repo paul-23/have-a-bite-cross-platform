@@ -1,4 +1,5 @@
 import { face as lastFace } from '../src/ultima/art.js';
+import { face as sparkFace } from '../src/spark/art.js';
 import { vault } from './escape-art.mjs';
 import { robotWorkshop } from './ahorcado-art.mjs';
 import { cats, portrait } from '../src/michi-club/cats.js';
@@ -187,9 +188,18 @@ function lastCard() {
     + piece('spark', spark(51, 46, 1.3, '#ffdea2') + spark(290, 35, 1, '#73ffe9') + spark(307, 55, .6, '#fff'));
 }
 
+function sparkCrew() {
+  const held = (name, x, y, angle, kind) => piece(name, place(x, y, angle, '<g transform="scale(.95) translate(-60 -84)">'
+    + '<rect y="7" width="120" height="168" rx="14" fill="#06101f" opacity=".45"/>' + sparkFace(kind) + '</g>'));
+  return held('left', 99, 132, -19, 'shield') + held('right', 261, 132, 19, 'cat') + held('main', 180, 109, -4, 'surge')
+    + piece('spark', spark(51, 46, 1.3, '#ffd796') + spark(290, 35, 1, '#7ff5e2') + spark(307, 55, .6, '#fff'));
+}
+
 export const showcases = {
   ultima: { draw: lastCard, ink: '#88f4de', light: '#6655ae', shade: '#282149',
     lines: ['Vacía tu mano antes que nadie.', 'Canta «¡Última!» o te harán robar.'] },
+  spark: { draw: sparkCrew, ink: '#7ff5e2', light: '#2f7486', shade: '#13233a',
+    lines: ['Roba sin sacar una sobrecarga.', 'Frena, roba y quédate a bordo.'] },
   'bite-escape': { draw: vault, ink: '#70f5da', light: '#248e96', shade: '#182545',
     lines: ['Descifra las pistas con tu equipo.', 'Quince minutos para escapar.'] },
   ahorcado: { draw: robotWorkshop, ink: '#73f3e1', light: '#397c92', shade: '#24244c',

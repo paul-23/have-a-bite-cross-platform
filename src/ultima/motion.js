@@ -69,7 +69,7 @@ export function createMotion({ root, mat, stock, slot, hand, held }) {
     }
   }
 
-  function animate(s, before) {
+  function animate(s, before, known = new Map()) {
     const { type, by, target, count = 0 } = s.last;
     const deal = type === 'deal';
     const fresh = [...held].filter(([id]) => !before.has(id)).map(([, item]) => item);
@@ -83,6 +83,11 @@ export function createMotion({ root, mat, stock, slot, hand, held }) {
       const rect = rectOf(slot);
       const own = before.get(s.top.id);
       fly({ from: own || seat(by), to: rect, card: s.top, hide: card, flip: !own, spin: tilt(s.top) });
+      // Las que van debajo caen antes y se funden con el montón.
+      (s.last.cards || []).filter(id => id !== s.top.id).forEach((id, i) => {
+        const mine = before.get(id);
+        fly({ from: mine || seat(by), to: rect, card: known.get(id), flip: !mine, spin: tilt({ id }), fade: true, delay: i * 40 });
+      });
     }
     const delay = type === 'play' ? 260 : 0;
     const faces = new Map(s.hand.map(card => [held.get(card.id), card]));

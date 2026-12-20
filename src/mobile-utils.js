@@ -91,7 +91,7 @@ const shareInfo=Object.freeze({
  simbolos:['🟣',classicTitles.simbolos,tr('¡Te reto a una partida de Ojo Avizor!'),tr('Encuentra el símbolo en común antes que nadie.')],
  secuencia:['✨',classicTitles.secuencia,tr('¡Conectemos nuestras mentes! Juega conmigo a Sintonía.'),tr('Conecta con el equipo y jugad las cartas sin hablar.')],
  stop:['✏️','Alto el Lápiz!',tr('¡Ponte a prueba en Alto el Lápiz!'),tr('Piensa rápido y completa las categorías antes que nadie.')],
- spark:['⚡','Tripulación Chispa',tr('¡Embarca en mi expedición!'),tr('Explora módulos y protege tus fusibles.')],
+ spark:['⚡','Tripulación Chispa',tr('¡Embarca en mi expedición!'),tr('Roba sin sacar una sobrecarga y quédate a bordo.')],
  clue:['◈','Clave Cero',tr('¡Ayúdame a encontrar la clave!'),tr('Encuentra la palabra a partir de las pistas del equipo.')],
  orbit:['◉','Órbita',tr('¡Sintoniza con mi equipo!'),tr('Una pista y un dial para encontrar la órbita escondida.')],
  'bite-chaos':['⚡','Bite Chaos',tr('¡A ver cuánto aguantas en Bite Chaos!'),tr('Veinticuatro microjuegos de reflejos, memoria y supervivencia.')],

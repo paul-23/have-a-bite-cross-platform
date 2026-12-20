@@ -1,5 +1,7 @@
 const tr = window.habLocale.t;
 const words=window.StopWords;
+// Tocar cualquier parte de la casilla lleva a escribir en ella.
+document.addEventListener('pointerdown',e=>{const box=e.target.closest?.('.answer');if(box&&e.target.tagName!=='INPUT'){e.preventDefault();box.querySelector('input').focus()}});
 const $=s=>document.querySelector(s),socket=window.mobile.connect(),escapeHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const invite=new URL(location.href).searchParams.get('room')?.toUpperCase()||'';let state=null,view='',draft=[],pending=new Map(),reject=new Set(),categories=[],offset=0,toastTimer,session=null;
 session=window.mobile.savedRoom();

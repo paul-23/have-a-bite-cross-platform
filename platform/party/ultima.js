@@ -6,6 +6,12 @@ export const graceMs = 1000;
 const handSize = 7, penalty = 2;
 const suits = [0, 1, 2, 3];
 const forced = { draw2: 2, wild4: 4 };
+// La partida libre añade las reglas de casa más habituales; cada una se puede apagar.
+const options = ['multi', 'stack2', 'stack4'];
+const defaults = { mode: 'classic', multi: true, stack2: true, stack4: true };
+const rulesOf = room => ({ ...defaults, ...room.settings });
+const house = (room, option) => rulesOf(room).mode === 'free' && rulesOf(room)[option];
+const stacking = room => house(room, 'stack2') || house(room, 'stack4');
 
 // Cada carta conserva su identidad al volver a barajar.
 function newDeck() {
@@ -35,8 +41,18 @@ function deal(room, player, count) {
   return dealt;
 }
 
-const playable = (room, card) => (room.drawn === null || room.drawn === card.id)
-  && (card.suit === null || card.suit === room.color || card.rank === room.top.rank);
+// Con un +2 o +4 acumulado solo se puede sumar otro. El +2 entra sobre el +4
+// si es del color que se pidió con él; el +4 entra sobre cualquiera de los dos.
+function stacks(room, card) {
+  if (card.rank === 'wild4') return house(room, 'stack4');
+  if (card.rank !== 'draw2' || !house(room, 'stack2')) return false;
+  return room.top.rank === 'draw2' || card.suit === room.color;
+}
+
+const playable = (room, card) => room.stack
+  ? room.drawn === null && stacks(room, card)
+  : (room.drawn === null || room.drawn === card.id)
+    && (card.suit === null || card.suit === room.color || card.rank === room.top.rank);
 
 const ahead = (room, steps) => {
   const { length } = room.players;
@@ -65,18 +81,34 @@ function schedule(room) {
   room.deadline = pending.length ? Math.min(...pending) : null;
 }
 
-function play(room, player, { card: id, color }, now) {
+// Varias cartas del mismo número van juntas (hay ocho de cada uno): la primera encaja con la mesa y la última queda arriba.
+function chosen(room, player, { card, cards = [card] }) {
+  check(Array.isArray(cards) && cards.length >= 1 && cards.length <= 8 && new Set(cards).size === cards.length,
+    'Esa carta no encaja con la mesa.');
+  const picked = cards.map(id => player.hand.find(item => item.id === id));
+  check(picked.every(Boolean) && playable(room, picked[0]), 'Esa carta no encaja con la mesa.');
+  if (picked.length > 1) {
+    check(house(room, 'multi'), 'Echa las cartas de una en una.');
+    check(room.drawn === null && picked.every(item => typeof item.rank === 'number' && item.rank === picked[0].rank),
+      'Solo puedes juntar cartas del mismo número.');
+  }
+  return picked;
+}
+
+function play(room, player, data, now) {
   checkTurn(room, player);
-  const card = player.hand.find(item => item.id === id);
-  check(card && playable(room, card), 'Esa carta no encaja con la mesa.');
+  const picked = chosen(room, player, data), card = picked.at(-1), { color } = data;
   check(card.suit !== null || suits.includes(color), 'Elige un color.');
   check(player.hand.length > 1 || player.alert === 'called', 'Canta «¡Última!» antes de echarla.');
 
-  player.hand.splice(player.hand.indexOf(card), 1);
-  room.used.push(room.top);
-  room.top = card;
+  for (const item of picked) {
+    player.hand.splice(player.hand.indexOf(item), 1);
+    room.used.push(room.top);
+    room.top = item;
+  }
   room.color = card.suit ?? color;
   const last = { type: 'play', by: player.id };
+  if (picked.length > 1) last.cards = picked.map(item => item.id);
   if (!player.hand.length) {
     player.alert = null;
     record(room, last);
@@ -88,6 +120,16 @@ function play(room, player, { card: id, color }, now) {
     player.graceUntil = now + graceMs;
   }
   if (card.rank === 'reverse') room.direction *= -1;
+  // Al acumular, quien sigue aún puede sumar otra: no roba ni pierde el turno todavía.
+  if (card.rank in forced && stacking(room)) {
+    room.stack = (room.stack || 0) + forced[card.rank];
+    last.target = room.players[ahead(room, 1)].id;
+    last.stack = room.stack;
+    record(room, last);
+    advance(room, 1);
+    schedule(room);
+    return;
+  }
   // Entre dos, la reversa devuelve el turno igual que el prohibido.
   const skips = card.rank === 'skip' || card.rank in forced || card.rank === 'reverse' && room.players.length === 2;
   if (skips) {
@@ -105,7 +147,7 @@ export const ultima = {
   start(room) {
     Object.assign(room, {
       phase: 'play', deck: newDeck(), used: [], direction: 1, turn: randomInt(room.players.length),
-      drawn: null, winner: null, deadline: null, beat: 0, turnRev: room.rev + 1, last: { type: 'deal' }
+      drawn: null, winner: null, deadline: null, beat: 0, turnRev: room.rev + 1, last: { type: 'deal' }, stack: 0
     });
     const first = room.deck.findLastIndex(card => typeof card.rank === 'number');
     [room.top] = room.deck.splice(first, 1);
@@ -122,6 +164,7 @@ export const ultima = {
     room.phase = 'lobby';
   },
   playerView: player => ({ count: player.hand.length, alert: player.alert || null }),
+  lobbyView: room => ({ settings: rulesOf(room) }),
   view(room, player) {
     const active = room.phase === 'play' && room.players[room.turn] === player;
     const stock = room.deck.length + room.used.length;
@@ -129,8 +172,8 @@ export const ultima = {
     return {
       actor: room.players[room.turn]?.id, top: room.top, color: room.color, direction: room.direction,
       hand: player.hand, stock: room.deck.length, last: room.last, beat: room.beat, winner: room.winner,
-      drawn: active ? room.drawn : null, options,
-      canDraw: active && stock > 0 && room.drawn === null,
+      drawn: active ? room.drawn : null, options, settings: rulesOf(room), stack: room.stack || 0,
+      canDraw: active && room.drawn === null && (stock > 0 || room.stack > 0),
       canPass: active && (room.drawn !== null || stock === 0 && !options.length)
     };
   },
@@ -162,10 +205,25 @@ export const ultima = {
     return true;
   },
   actions: {
+    configure(room, player, data) {
+      check(room.phase === 'lobby' && room.host === player.id, 'Solo quien ha creado la sala elige las reglas.');
+      const next = { mode: data.mode === 'free' ? 'free' : 'classic' };
+      for (const option of options) next[option] = typeof data[option] === 'boolean' ? data[option] : rulesOf(room)[option];
+      room.settings = next;
+    },
     play,
     draw(room, player) {
       checkTurn(room, player);
       check(room.drawn === null, 'No puedes robar ahora.');
+      // Quien no suma se lleva todo lo acumulado y pierde el turno.
+      if (room.stack) {
+        const count = deal(room, player, room.stack);
+        room.stack = 0;
+        record(room, { type: 'draw', by: player.id, count });
+        advance(room, 1);
+        schedule(room);
+        return;
+      }
       check(deal(room, player, 1), 'No puedes robar ahora.');
       const card = player.hand.at(-1);
       record(room, { type: 'draw', by: player.id, count: 1 });
