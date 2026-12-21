@@ -128,6 +128,18 @@ footer {
   .lobby-share:hover { background-color: #d8fa6512; border-color: #d8fa6558; }
 }
 .lobby-share-status { margin: -4px 0 12px; color: var(--muted); font-size: .86rem; text-align: end; }
+/* Qué es Have a Bite: texto para quien llega desde un buscador. En las apps sobra y no se muestra. */
+.lobby-about { display: grid; gap: 14px; margin: 46px 0 0; padding: 26px; border: 1px solid #ffffff12; border-radius: 26px; background: linear-gradient(160deg, #d8fa650a, transparent 46%), var(--surface); }
+.lobby-about h2 { margin: 0; font-size: clamp(1.3rem, 3.4vw, 1.7rem); line-height: 1.15; letter-spacing: -.04em; }
+.lobby-about > p { max-width: 68ch; margin: 0; color: var(--muted); }
+.lobby-faq { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 10px; }
+.lobby-faq details { padding: 14px 16px; border-radius: 16px; background: #ffffff08; }
+.lobby-faq summary { display: flex; justify-content: space-between; gap: 12px; font-weight: 700; cursor: pointer; list-style: none; }
+.lobby-faq summary::-webkit-details-marker { display: none; }
+.lobby-faq summary::after { content: '+'; color: var(--lime); font-weight: 800; transition: transform .2s; }
+.lobby-faq details[open] summary::after { transform: rotate(45deg); }
+.lobby-faq p { margin: 8px 0 0; color: var(--muted); font-size: .93rem; }
+.hab-native .lobby-about { display: none; }
 .lobby-legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 22px; margin: 34px 0 22px; color: var(--muted); font-size: .82rem; }
 .lobby-legal :is(a, button) { min-height: 44px; display: inline-flex; align-items: center; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-decoration-color: #ffffff38; text-underline-offset: 4px; cursor: pointer; }
 .lobby-legal :is(a, button):hover { color: var(--text); }

@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gameIds } from './games.js';
 import { siteOrigin } from '../src/origins.js';
+import { localizeHead, pageLanguage } from './seo.js';
 
 export const adClient = 'ca-pub-5410328670734652';
 const tag = `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adClient}" crossorigin="anonymous"></script>`;
@@ -26,14 +27,17 @@ export function adPages(www) {
   function add(path, file, extra = '') {
     if (!existsSync(file)) return;
     const html = readFileSync(file, 'utf8').replace('</head>',
-      extra + '<link rel="stylesheet" href="/ads.css"><script defer src="/ads.js"></script></head>').split('<script');
-    pages.set(path, html).set(path + 'index.html', html);
+      extra + '<link rel="stylesheet" href="/ads.css"><script defer src="/ads.js"></script></head>');
+    // Una versión por idioma de buscador (?lang=), preparada al arrancar.
+    const versions = { '': html.split('<script') };
+    for (const language of ['es', 'ca', 'en']) versions[language] = localizeHead(html, language).split('<script');
+    pages.set(path, versions).set(path + 'index.html', versions);
   }
   add('/', join(www, 'index.html'), tag);
   for (const id of gameIds) if (id !== 'frases') add(`/${id}/`, join(www, id, 'index.html'));
 
   return (req, res, next) => {
-    const html = pages.get(req.path);
+    const html = pages.get(req.path)?.[pageLanguage(req.query.lang) ?? ''];
     // Los dominios anteriores y el relé no están dados de alta en AdSense.
     if (!html || !['GET', 'HEAD'].includes(req.method) || req.headers['x-hab-relay']
       || req.headers.host?.toLowerCase().replace(/:\d+$/, '') !== host) return next();

@@ -4,6 +4,7 @@ import { buildAppIcons } from './app-icons.mjs';
 import { tableIds } from '../src/table/catalog.js';
 import { partyCatalog, partyIds } from '../src/party/catalog.js';
 import { gameShareDetails } from '../src/mobile-utils.js';
+import { gameSeo, lobbySeo, lobbyFaq, seoLanguages, seoLocales } from '../src/seo.js';
 import { partyArt } from './party-art.mjs';
 import { buildMobileUpdate } from './mobile-update.mjs';
 import { build, transform } from 'esbuild';
@@ -59,12 +60,52 @@ const previewVersions = Object.fromEntries(await Promise.all(['lobby', ...games,
   return [id, createHash('sha256').update(asset).digest('hex').slice(0, 12)];
 })));
 
+// Cada página existe en castellano, catalán e inglés con ?lang= (el servidor traduce la cabecera y el cliente el
+// resto). La dirección sin parámetro detecta el idioma del dispositivo: es la versión x-default.
+const pagePath = id => id === 'lobby' ? '/' : `/${id}/`;
+const localizedUrl = (path, language) => new URL(path + (language ? '?lang=' + language : ''), origin).href;
+const alternates = path => [...seoLanguages.map(language => [language, localizedUrl(path, language)]), ['x-default', localizedUrl(path)]];
+const jsonLd = data => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
+const platforms = ['Web', 'Android', 'iOS'];
+const brand = { '@type': 'Organization', '@id': new URL('/#organization', origin).href, name: 'Have a Bite',
+  url: new URL('/', origin).href, logo: new URL('/app-icon.png', origin).href };
+function videoGame(id) {
+  const seo = gameSeo[id], { title } = gameShareDetails(id);
+  return { '@type': 'VideoGame', '@id': new URL(pagePath(id) + '#game', origin).href, name: title, url: new URL(pagePath(id), origin).href,
+    description: seo.description, genre: seo.genre, image: new URL(`/previews/${id}.${previewVersions[id]}.png`, origin).href,
+    numberOfPlayers: { '@type': 'QuantitativeValue', minValue: seo.min, maxValue: seo.max },
+    playMode: seo.max > 1 ? (seo.min === 1 ? ['SinglePlayer', 'MultiPlayer'] : 'MultiPlayer') : 'SinglePlayer',
+    gamePlatform: platforms, operatingSystem: platforms.join(', '), applicationCategory: 'GameApplication',
+    inLanguage: seoLanguages, isAccessibleForFree: true, ...(id === 'frases' ? { contentRating: '18+' } : {}),
+    offers: { '@type': 'Offer', price: 0, priceCurrency: 'EUR' }, publisher: { '@id': brand['@id'] } };
+}
+function structuredData(id) {
+  const site = { '@type': 'WebSite', '@id': new URL('/#website', origin).href, name: 'Have a Bite', alternateName: ['HaveABite', 'Have a Bite Play'],
+    url: new URL('/', origin).href, inLanguage: seoLanguages, publisher: { '@id': brand['@id'] } };
+  if (id === 'lobby') return jsonLd({ '@context': 'https://schema.org', '@graph': [site, brand,
+    { '@type': 'ItemList', name: 'Juegos de Have a Bite', itemListElement: Object.keys(gameSeo).map((game, index) =>
+      ({ '@type': 'ListItem', position: index + 1, item: videoGame(game) })) },
+    { '@type': 'FAQPage', mainEntity: lobbyFaq.map(([question, answer]) =>
+      ({ '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: answer } })) }] });
+  return jsonLd({ '@context': 'https://schema.org', '@graph': [videoGame(id),
+    { '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Have a Bite', item: new URL('/', origin).href },
+      { '@type': 'ListItem', position: 2, name: gameShareDetails(id).title, item: new URL(pagePath(id), origin).href }] }] });
+}
+
 function shareMetadata(id, title, description, invitation = false) {
   const image = escape(new URL(`/previews/${id}.${previewVersions[id]}.png`, origin).href);
-  const canonical = escape(new URL(id === 'lobby' ? '/' : `/${id}/`, origin).href);
-  const alt = escape(id === 'lobby' ? 'Doce juegos de Have a Bite' : `Ilustración de ${title}`);
+  const canonical = escape(new URL(pagePath(id), origin).href);
+  const alt = escape(id === 'lobby' ? 'Juegos de Have a Bite' : `Ilustración de ${title}`);
   const name = escape(id === 'lobby' ? title : `${title} · Have a Bite`);
-  const summary = escape(description);
+  const seo = id === 'lobby' ? lobbySeo : gameSeo[id];
+  const summary = escape(invitation ? description : seo.description);
+  // Las invitaciones redirigen a una sala concreta: se comparten, pero no se indexan.
+  const indexing = invitation ? '<meta name="robots" content="noindex, follow">'
+    : `<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="keywords" content="${escape(seo.keywords ?? [title, seo.genre, 'juego online', 'juego con amigos', 'gratis', 'Have a Bite'].join(', '))}">
+${alternates(pagePath(id)).map(([language, href]) => `<link rel="alternate" hreflang="${language}" href="${escape(href)}">`).join('\n')}`;
+  // La imagen va al principio: algunos lectores de enlaces solo leen el primer kilobyte.
   return `<link rel="canonical" href="${canonical}">
 <meta name="description" content="${summary}">
 <meta property="og:type" content="website">${invitation ? '' : `
@@ -83,8 +124,15 @@ function shareMetadata(id, title, description, invitation = false) {
 <meta name="twitter:description" content="${summary}">
 <meta name="twitter:image" content="${image}">
 <meta name="twitter:image:alt" content="${alt}">
-<link rel="image_src" href="${image}">`;
+<link rel="image_src" href="${image}">
+<meta property="og:locale" content="${seoLocales.es}">
+${seoLanguages.filter(language => language !== 'es').map(language => `<meta property="og:locale:alternate" content="${seoLocales[language]}">`).join('\n')}
+${indexing}
+<meta name="application-name" content="Have a Bite">
+<meta name="apple-mobile-web-app-title" content="Have a Bite">${invitation ? '' : '\n' + structuredData(id)}`;
 }
+// El título que ve el buscador: nombre del juego, qué es y la marca.
+const withSeoTitle = (html, id) => html.replace(/<title>[^<]*<\/title>/, `<title>${escape((id === 'lobby' ? lobbySeo : gameSeo[id]).title)}</title>`);
 
 // Algunos lectores de enlaces solo inspeccionan los primeros bytes del HTML.
 function withShareMetadata(html, metadata) {
@@ -137,7 +185,7 @@ await Promise.all([...games, ...partyIds].map(async id => {
   const page = at('www', id, 'index.html');
   const html = await readFile(page, 'utf8');
   await Promise.all([
-    writeFile(page, withShareMetadata(html, shareMetadata(id, title, description))),
+    writeFile(page, withSeoTitle(withShareMetadata(html, shareMetadata(id, title, description)), id)),
     writeFile(at('www', `invite-${id}.html`), invitePage(id, title, description))
   ]);
 }));
@@ -155,7 +203,12 @@ const cards = ids => ids.map(id => {
   </article>`;
 }).join('\n');
 const lobbyHtml = await readFile(lobbyIndex, 'utf8');
-await writeFile(lobbyIndex, withShareMetadata(lobbyHtml, shareMetadata('lobby', lobbyShareTitle, lobbyShareDescription))
+await writeFile(lobbyIndex, withSeoTitle(withShareMetadata(lobbyHtml, shareMetadata('lobby', lobbyShareTitle, lobbyShareDescription)), 'lobby')
+  .replace('<!-- seo-about -->', `<section class="lobby-about" aria-labelledby="about-title">
+        <h2 id="about-title">Juegos de mesa online para jugar con amigos</h2>
+        <p>Have a Bite reúne juegos de cartas, de palabras, de reflejos y de fiesta para jugar gratis desde el navegador. Crea una sala, comparte el enlace o el QR y cada persona juega desde su móvil.</p>
+        <div class="lobby-faq">${lobbyFaq.map(([question, answer]) => `<details><summary>${escape(question)}</summary><p>${escape(answer)}</p></details>`).join('')}</div>
+      </section>`)
   .replace('<!-- table-games -->', cards(['ultima', ...tableIds]))
   .replace('<!-- party-games -->', cards(partyIds.filter(id => id !== 'ultima' && !tableIds.includes(id)))));
 await build({entryPoints:[at('src','table','app.js')],outfile:at('www','table','app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
@@ -174,17 +227,24 @@ await Promise.all(pages.map(async page => {
   const file = at('www', page);
   const html = await readFile(file, 'utf8');
   const src = page.includes('/') ? '../language.js' : 'language.js';
-  const insert = html.indexOf('<script');
+  // Antes del primer script ejecutable: los datos estructurados (ld+json) no cuentan.
+  const insert = html.search(/<script(?![^>]*application\/ld\+json)/);
   if (insert === -1) throw Error('Missing entry script in ' + page);
   const defer = insert < html.indexOf('<body') ? ' defer' : '';
   await writeFile(file, html.slice(0, insert) + `<script${defer} src="${src}"></script>` + html.slice(insert));
 }));
 
-// SEO básico (AUDITORIA.md Q-02): robots.txt y sitemap.xml con el origen público.
-const sitemapPaths = ['/', '/privacidad.html', ...[...games, ...partyIds].map(id => `/${id}/`)];
+// SEO (AUDITORIA.md Q-02): sitemap con las tres versiones de idioma de cada página y robots.txt.
+const missingSeo = [...games, ...partyIds].filter(id => !gameSeo[id]);
+if (missingSeo.length) throw Error('Faltan datos de buscadores (src/seo.js) para: ' + missingSeo.join(', '));
+// Google pide que cada versión aparezca como entrada propia con el grupo completo de alternativas.
+// Sin lastmod: la fecha del build cambiaría el paquete de las apps en cada despliegue sin cambios reales.
+const sitemapEntry = (path, priority, links = true) => [undefined, ...(links ? seoLanguages : [])].map(language =>
+  `  <url><loc>${escape(localizedUrl(path, language))}</loc><priority>${priority}</priority>${links
+    ? alternates(path).map(([hreflang, href]) => `\n    <xhtml:link rel="alternate" hreflang="${hreflang}" href="${escape(href)}"/>`).join('') + '\n  ' : ''}</url>`).join('\n');
 await writeFile(at('www', 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${sitemapPaths.map(path => `  <url><loc>${escape(new URL(path, origin).href)}</loc></url>`).join('\n')}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${[sitemapEntry('/', '1.0'), ...[...games, ...partyIds].map(id => sitemapEntry(pagePath(id), '0.8')), sitemapEntry('/privacidad.html', '0.2', false)].join('\n')}
 </urlset>
 `);
 await writeFile(at('www', 'robots.txt'), `User-agent: *

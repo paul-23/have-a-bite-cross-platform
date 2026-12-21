@@ -13,8 +13,10 @@ function preference() {
   return 'auto';
 }
 
+// ?lang= fija el idioma de esa visita (enlaces de buscadores y hreflang) sin cambiar la preferencia guardada.
+const requested = new URLSearchParams(location.search).get('lang');
 const selected = preference();
-const locale = resolveLanguage(selected, deviceLanguage());
+const locale = Object.hasOwn(names, requested) ? requested : resolveLanguage(selected, deviceLanguage());
 const t = translator(locale, messages);
 document.documentElement.lang = locale;
 
@@ -36,11 +38,16 @@ if (locale !== 'es') {
 }
 
 function change(language) {
-  if (language === selected || (language !== 'auto' && !Object.hasOwn(names, language))) return;
+  if ((language === selected && !requested) || (language !== 'auto' && !Object.hasOwn(names, language))) return;
   if (language === 'auto') localStorage.removeItem(preferenceKey);
   else localStorage.setItem(preferenceKey, language);
   try { sessionStorage.setItem('hab:reopen-settings', '1'); } catch {}
-  location.reload();
+  // Sin quitar ?lang=, la página volvería a abrirse en el idioma del enlace y no en el elegido.
+  const url = new URL(location.href);
+  if (url.searchParams.has('lang')) {
+    url.searchParams.delete('lang');
+    location.replace(url);
+  } else location.reload();
 }
 
 window.habLocale = { locale, selected, names, t, change };
