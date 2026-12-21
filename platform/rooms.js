@@ -797,6 +797,15 @@ export async function mountRooms(io, store, notify, {
   return {
     get healthy() { return !failed; },
     get delayedSaves() { return writer.delayed; },
+    // Salas en memoria y jugadores sentados, para el estado del servidor en la administración.
+    get loaded() {
+      let rooms = 0, seats = 0;
+      for (const game of Object.values(games)) {
+        rooms += game.rooms.size;
+        for (const room of game.rooms.values()) seats += room.players.length;
+      }
+      return { rooms, seats };
+    },
     async respondInvitation(profile, id, accept) {
       if (!/^[\da-f-]{36}$/u.test(id)) return null;
       const invitation = await store.invitation(profile, id);

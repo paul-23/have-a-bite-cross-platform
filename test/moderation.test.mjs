@@ -206,4 +206,15 @@ test('el panel de administración ordena y oculta juegos, publica avisos y gesti
     assert.equal(response.status, 302);
     assert.equal(response.headers.get('location'), '/?admin=' + section);
   }
+
+  // Estado del servidor y registro de lo que ha hecho la administración, del más reciente al más antiguo.
+  await f.api('/admin/system', 'GET', undefined, (await profile(f, 'Curiosa')).token, 403);
+  const system = await f.api('/admin/system', 'GET', undefined, admin.token);
+  assert.equal(system.healthy, true);
+  assert.equal(typeof system.push.web, 'boolean');
+  assert.deepEqual(system.loaded, { rooms: 0, seats: 0 });
+  assert.deepEqual(system.log.map(entry => entry.action),
+    ['unsuspend', 'suspend', 'notice-removed', 'notice', 'lobby']);
+  assert.equal(system.log[0].targetName, 'Pepa Molona');
+  assert.equal(system.log[0].adminName, 'Moderación');
 });

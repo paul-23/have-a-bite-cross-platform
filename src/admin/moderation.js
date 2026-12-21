@@ -1,7 +1,7 @@
 // Moderación: reportes y perfiles. Toda sanción pide confirmación y deja constancia en el servidor.
 import { h, icon, tr, fill, count, stamp, ago, skeleton, empty, failure, action, segmented } from './kit.js';
 
-const reasons = {
+export const reasons = {
   harassment: 'Acoso o insultos', hate: 'Odio o discriminación', sexual: 'Contenido sexual', cheating: 'Trampas',
   spam: 'Spam', name: 'Nombre inapropiado', photo: 'Foto inapropiada', other: 'Otro'
 };

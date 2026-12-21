@@ -114,7 +114,7 @@ html.adm-open, html.adm-open body { overflow: hidden; }
 .adm-select.adm-quiet { border-color: transparent; background-color: transparent; padding-left: 0; font-weight: 700; }
 .adm-input::placeholder { color: #8a899a; }
 textarea.adm-input { width: 100%; min-height: 96px; resize: vertical; line-height: 1.45; }
-.adm-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px; background: #ffffff10; color: var(--adm-muted); font: 700 .76rem var(--adm-font); }
+.adm-chip { display: inline-flex; flex: none; align-items: center; gap: 6px; white-space: nowrap; padding: 4px 10px; border-radius: 99px; background: #ffffff10; color: var(--adm-muted); font: 700 .76rem var(--adm-font); }
 .adm-chip.is-harassment, .adm-chip.is-hate { background: #ff8c8c1f; color: #ffb0b0; }
 .adm-chip.is-sexual, .adm-chip.is-photo { background: #ff9ed61c; color: #ffbde4; }
 .adm-chip.is-cheating, .adm-chip.is-spam { background: #ffc37c1c; color: var(--adm-orange); }
@@ -250,6 +250,18 @@ button.adm-tile { cursor: pointer; }
 .adm-facts .is-alert dd { color: #ffb0b0; }
 .adm-profile.is-suspended { border-color: #ff8c8c33; }
 
+/* Sistema */
+.adm-facts-wide { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.adm-channels, .adm-log { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.adm-channels li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 14px; background: #ffffff07; }
+.adm-channels li > span:first-child { display: grid; min-width: 0; }
+.adm-channels small { color: var(--adm-muted); font-size: .8rem; }
+.adm-channels li.is-off strong { color: var(--adm-muted); }
+.adm-log li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 2px; border-bottom: 1px solid var(--adm-line); font-size: .9rem; }
+.adm-log li:last-child { border-bottom: 0; }
+.adm-log li p { grid-column: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; }
+.adm-log time { grid-column: 2; grid-row: 1; font-size: .78rem; white-space: nowrap; }
+
 /* Juegos */
 .adm-order { position: relative; display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .adm-game-row {
@@ -322,7 +334,7 @@ button.adm-tile { cursor: pointer; }
   .adm-live { padding: 6px 10px; font-size: .76rem; }
   .adm-scroll { padding: 16px calc(14px + var(--adm-right)) 32px calc(14px + var(--adm-left)); }
   .adm-tabbar {
-    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px calc(6px + var(--adm-right)) calc(6px + var(--adm-bottom)) calc(6px + var(--adm-left));
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 6px calc(6px + var(--adm-right)) calc(6px + var(--adm-bottom)) calc(6px + var(--adm-left));
     border-top: 1px solid var(--adm-line); background: #0f0f16f2; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
   }
   .adm-tabbar .adm-nav-item { flex-direction: column; justify-content: center; gap: 3px; min-height: 54px; padding: 6px 2px; font-size: .7rem; text-align: center; }
@@ -348,7 +360,8 @@ button.adm-tile { cursor: pointer; }
   .adm-hours { gap: 2px; height: 120px; }
   .adm-hours button:nth-child(odd) span { visibility: hidden; }
   .adm-facts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .adm-facts div:last-child { grid-column: 1 / -1; }
+  .adm-facts:not(.adm-facts-wide) div:last-child { grid-column: 1 / -1; }
+  .adm-facts-wide { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .adm-actions .adm-button { flex: 1 1 auto; }
   .adm-game-row { gap: 8px; height: 62px; padding-right: 10px; }
   .adm-step { display: none; }

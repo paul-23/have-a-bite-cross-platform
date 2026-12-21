@@ -116,6 +116,10 @@ const schema = `
     CREATE INDEX IF NOT EXISTS reports_by_author ON reports(reporter, created);
     CREATE INDEX IF NOT EXISTS reports_status ON reports(status, created);
     CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS admin_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, admin TEXT NOT NULL, action TEXT NOT NULL, target TEXT, detail TEXT
+    );
+    CREATE INDEX IF NOT EXISTS admin_log_at ON admin_log(at);
     CREATE TABLE IF NOT EXISTS apple_accounts (
       subject TEXT PRIMARY KEY NOT NULL, profile TEXT UNIQUE NOT NULL REFERENCES profiles(id), email TEXT, refresh_token TEXT
     );
@@ -871,6 +875,8 @@ export async function openStore(filename, options) {
         sql('DELETE FROM notifications WHERE ' + invite + ' RETURNING id, profile', id),
         sql('DELETE FROM notifications WHERE profile = ?', id),
         sql('DELETE FROM subscriptions WHERE profile = ?', id),
+        // El registro de administración no conserva a quien borra su cuenta, ni como autor ni como afectado.
+        sql('DELETE FROM admin_log WHERE admin = ? OR target = ?', id, id),
         sql('DELETE FROM friend_requests WHERE sender = ?1 OR recipient = ?1', id),
         sql('DELETE FROM friends WHERE profile = ?1 OR friend = ?1', id),
         sql('UPDATE matches SET tournament = NULL WHERE tournament IN (SELECT code FROM tournaments WHERE owner = ?)', id),
@@ -961,7 +967,20 @@ export async function openStore(filename, options) {
         (SELECT count(*) FROM reports WHERE status = 'open') AS openReports`, day, day);
       return Object.fromEntries(Object.entries(row).map(([key, value]) => [key, Number(value) || 0]));
     },
-    // Búsqueda por ID, usuario o nombre. Sin texto devuelve la actividad reciente o las cuentas suspendidas.
+    // Registro de lo que hace la administración. Solo identificadores: el nombre se resuelve al consultarlo.
+    async logAdmin(admin, action, target = null, detail = null) {
+      await exec('INSERT INTO admin_log (at, admin, action, target, detail) VALUES (?, ?, ?, ?, ?)',
+        Date.now(), admin, action, target, detail === null ? null : String(detail).slice(0, 300));
+      await exec('DELETE FROM admin_log WHERE at < ?', Date.now() - 180 * 86_400_000);
+    },
+    adminLog: (limit = 60) => all(`SELECT l.id, l.at, l.action, l.target, l.detail, l.admin, a.name AS adminName, t.name AS targetName
+      FROM admin_log l LEFT JOIN profiles a ON a.id = l.admin LEFT JOIN profiles t ON t.id = l.target
+      ORDER BY l.at DESC, l.id DESC LIMIT ?`, limit),
+    async subscriptionCounts() {
+      const rows = await all('SELECT kind, count(*) AS devices, count(DISTINCT profile) AS profiles FROM subscriptions GROUP BY kind');
+      return Object.fromEntries(rows.map(row => [row.kind, { devices: Number(row.devices), profiles: Number(row.profiles) }]));
+    },
+        // Búsqueda por ID, usuario o nombre. Sin texto devuelve la actividad reciente o las cuentas suspendidas.
     // Nunca devuelve secretos ni correos.
     adminProfiles(query, view = 'recent') {
       const text = String(query ?? '').trim().replace(/^@/, '').slice(0, 40);

@@ -4,13 +4,15 @@ import { h, icon, tr, count, fill } from './kit.js';
 import { statsPage } from './stats.js';
 import { reportsPage, peoplePage } from './moderation.js';
 import { gamesPage, noticePage } from './lobby.js';
+import { systemPage } from './system.js';
 
 const sections = [
   ['stats', 'Estadísticas', 'Datos', 'stats', statsPage],
   ['reports', 'Reportes', 'Reportes', 'reports', reportsPage],
   ['games', 'Juegos del lobby', 'Juegos', 'games', gamesPage],
   ['people', 'Usuarios', 'Usuarios', 'people', peoplePage],
-  ['notice', 'Aviso global', 'Aviso', 'notice', noticePage]
+  ['notice', 'Aviso global', 'Aviso', 'notice', noticePage],
+  ['system', 'Sistema', 'Sistema', 'server', systemPage]
 ];
 const known = new Set(sections.map(([id]) => id));
 const lastPage = 'hab:admin-page';
@@ -100,6 +102,15 @@ export function createAdmin({ client, mobile, games, applyConfig, beforeOpen }) 
         tabbar),
       toastBox);
     dialog.addEventListener('close', finish);
+    // Escritorio: 1–6 cambian de sección y R actualiza, salvo mientras se escribe.
+    dialog.addEventListener('keydown', event => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest('input, textarea, select, [contenteditable]')) return;
+      const section = sections[Number(event.key) - 1];
+      if (section) show(section[0]);
+      else if (event.key.toLowerCase() === 'r') refresh.click();
+      else return;
+      event.preventDefault();
+    });
     dialog.addEventListener('cancel', event => {
       // Escape cierra; el botón atrás de Android llega como cierre directo.
       event.preventDefault();

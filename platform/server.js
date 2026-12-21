@@ -475,6 +475,9 @@ export async function createPlatform({
     res.sendStatus(204);
   }));
   const requireAdmin = (req, res, next) => admins.has(req.profile.id) ? next() : res.status(403).json({ error: 'Solo para moderación.' });
+  // Si no se puede anotar, la acción ya está hecha: el registro no debe romperla.
+  const audit = (req, action, target, detail) => store.logAdmin(req.profile.id, action, target, detail)
+    .catch(() => console.warn('No se pudo anotar la acción de administración.'));
   api.get('/admin/estadisticas/directo', requireAdmin, (_req, res) => {
     res.json({...analytics.live(), titles:{lobby:'Lobby',...titles}});
   });
@@ -489,6 +492,21 @@ export async function createPlatform({
     res.json({ live: analytics.live(), counts: await store.adminCounts(), admins: admins.size,
       titles: { lobby: 'Lobby', ...titles }, games: gameIds, lobby: appConfig.lobby, notice: appConfig.notice });
   }));
+  // Estado del servidor, de las notificaciones y lo último que ha hecho la administración.
+  const startedAt = Date.now();
+  const build = (() => {
+    try { return JSON.parse(readFileSync(join(root, 'www', 'web-version.json'), 'utf8')).version; } catch { return null; }
+  })();
+  api.get('/admin/system', requireAdmin, asynchronous(async (_req, res) => {
+    const memory = process.memoryUsage();
+    res.json({
+      build, node: process.version, startedAt, now: Date.now(), storage: store.backend,
+      healthy: rooms.healthy, delayedSaves: rooms.delayedSaves, loaded: rooms.loaded,
+      connections: io.engine?.clientsCount ?? null, memory: { rss: memory.rss, heap: memory.heapUsed },
+      push: { web: push.config.web, android: push.config.android, ios: push.config.ios, devices: await store.subscriptionCounts() },
+      admins: admins.size, log: await store.adminLog()
+    });
+  }));
   api.put('/admin/lobby', requireAdmin, asynchronous(async (req, res) => {
     const { order, hidden } = req.body || {};
     const valid = list => Array.isArray(list) && list.every(id => gameIds.includes(id)) && new Set(list).size === list.length;
@@ -497,6 +515,7 @@ export async function createPlatform({
     await store.saveSetting('lobby', next);
     appConfig.lobby = next;
     announceConfig();
+    void audit(req, 'lobby', null, next.hidden.length ? 'ocultos: ' + next.hidden.join(', ') : null);
     res.json(next);
   }));
   api.put('/admin/notice', requireAdmin, asynchronous(async (req, res) => {
@@ -509,6 +528,7 @@ export async function createPlatform({
     await store.saveSetting('notice', next);
     appConfig.notice = next;
     announceConfig();
+    void audit(req, next ? 'notice' : 'notice-removed', null, next?.text ?? null);
     res.json({ notice: next });
   }));
   api.get('/admin/profiles', requireAdmin, asynchronous(async (req, res) => {
@@ -528,6 +548,7 @@ export async function createPlatform({
       disconnectProfile(target);
     } else if (action === 'unsuspend') await store.suspend(target, false);
     else return res.status(400).json({ error: 'Acción no válida.' });
+    void audit(req, action, target);
     res.sendStatus(204);
   }));
   api.get('/admin/reports', requireAdmin, asynchronous(async (req, res) => {
@@ -541,6 +562,7 @@ export async function createPlatform({
     const target = report.target;
     const needsTarget = ['remove-photo', 'reset-name', 'suspend', 'unsuspend'];
     if (needsTarget.includes(action) && !target) return res.status(400).json({ error: 'Este reporte no tiene una cuenta asociada.' });
+    if (action === 'suspend' && admins.has(target)) return res.status(400).json({ error: 'No se puede suspender a otra persona administradora.' });
     if (action === 'remove-photo') rooms.updateProfile(await store.savePhoto(target, null));
     else if (action === 'reset-name') rooms.updateProfile(await store.resetName(target));
     else if (action === 'suspend') {
@@ -551,6 +573,7 @@ export async function createPlatform({
     else if (!['dismiss', 'resolve'].includes(action)) return res.status(400).json({ error: 'Acción no válida.' });
     await store.resolveReport(report.id, action === 'dismiss' ? 'dismissed' : 'resolved',
       [action, typeof note === 'string' ? note.trim().slice(0, 500) : ''].filter(Boolean).join(': '));
+    void audit(req, 'report-' + action, target, report.reason);
     res.sendStatus(204);
   }));
 
