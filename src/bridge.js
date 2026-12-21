@@ -17,6 +17,7 @@ import { createMobileUpdates } from './mobile-update.js';
 import { createFeedback } from './feedback.js';
 import { avatarNode } from './profile-avatar.js';
 import { enablePush, testPush, refreshPush, listenForPush, disablePush, dismissInvitationNotice, dismissResolvedInvitations } from './notifications.js';
+import { qrImage } from './qr.js';
 import { trafficSource, tr, invitationUrl, roomCodeFromUrl, parseDeepLink, parseAppLink, appInvitationUrl, sharePayload, shouldCommitSwipe, connectionLabel } from './mobile-utils.js';
 
 let host=null;
@@ -287,6 +288,41 @@ function ask({title,message,accept=tr('Salir del juego'),cancel=tr('Seguir jugan
   try{dialog.showModal();}catch{legacy=true;if(screen!==document.body)screen.inert=true;dialog.setAttribute('open','');dialog.classList.add('hab-dialog-legacy');dialog.setAttribute('aria-modal','true');dialog.close=value=>{dialog.returnValue=value;finish();};}no.focus({preventScroll:true});
  });return dialogPromise;
 }
+// Compartir: primero el QR para escanear en la misma mesa y, debajo, el menú del sistema (o copiar el enlace
+// donde no lo hay). Cancelar el menú deja el QR a la vista; compartir con éxito cierra la hoja.
+function shareSheet({title,message,url,code,payload}){
+ const previous=document.activeElement,dialog=document.createElement('dialog');dialog.className='hab-dialog hab-share';dialog.setAttribute('aria-labelledby','hab-share-title');
+ const close=document.createElement('button');close.type='button';close.className='hab-share-close';close.textContent='×';close.setAttribute('aria-label',tr('Cerrar'));
+ const h=document.createElement('h2');h.id='hab-share-title';h.textContent=title;
+ const p=document.createElement('p');p.textContent=message;
+ const card=document.createElement('div');card.className='hab-share-qr';
+ const image=document.createElement('img');image.alt=tr('Código QR de la invitación');image.width=232;image.height=232;image.src=qrImage(url,image.alt);card.append(image);
+ const room=document.createElement('div');room.className='hab-share-code';room.hidden=!code;room.textContent=code||'';room.setAttribute('aria-label',tr('Código de sala')+' '+(code||''));
+ const actions=document.createElement('div');actions.className='hab-dialog-actions hab-share-actions';
+ const canShare=native||!!navigator.share;
+ const button=document.createElement('button');button.type='button';button.className='hab-dialog-accept';button.textContent=canShare?tr('Compartir'):tr('Copiar enlace');
+ actions.append(button);dialog.append(close,h,p,card,room,actions);document.body.append(dialog);
+ return new Promise(resolve=>{
+  let result,legacy=false;
+  const finish=()=>{if(legacy&&screen!==document.body)screen.inert=false;dialog.remove();if(previous?.isConnected)previous.focus({preventScroll:true});resolve(result);};
+  const copied=async()=>{if(!await window.mobile.copy(url))return false;result='copied';button.textContent=tr('Enlace copiado ✓');return true;};
+  button.onclick=async()=>{
+   if(button.disabled)return;button.disabled=true;
+   try{
+    if(native)await nativeAPI.Share.share(payload);
+    else if(navigator.share)await navigator.share({title:payload.title,text:payload.text,url:payload.url});
+    else{if(!await copied())p.textContent=url;return;}
+    result='shared';dialog.close('shared');
+   }catch(e){if(e?.name==='AbortError'||/cancel/i.test(e?.message||''))return;if(!await copied())p.textContent=url;}
+   finally{button.disabled=false;}
+  };
+  close.onclick=()=>dialog.close('cancel');
+  dialog.addEventListener('cancel',e=>{e.preventDefault();dialog.close('cancel');});dialog.addEventListener('close',finish,{once:true});
+  dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close('cancel');}});
+  try{dialog.showModal();}catch{legacy=true;if(screen!==document.body)screen.inert=true;dialog.setAttribute('open','');dialog.classList.add('hab-dialog-legacy');dialog.setAttribute('aria-modal','true');dialog.close=value=>{dialog.returnValue=value;finish();};}
+  button.focus({preventScroll:true});
+ });
+}
 const confirmExit=(toLobby=true)=>ask({title:toLobby?tr('¿Salir del juego?'):tr('¿Salir de la sala?'),message:toLobby?tr('Abandonarás la sala actual y volverás a Have a Bite. Si la partida está en curso, podrías perder tu progreso.'):tr('Abandonarás la sala actual. Podrás crear otra o unirte a una nueva.'),accept:toLobby?tr('Salir del juego'):tr('Salir de la sala'),cancel:tr('Seguir jugando'),danger:true});
 function setStatus(status){const el=document.querySelector('[data-hab-connection]');if(!el)return;el.dataset.status=status;el.textContent=connectionLabel(status);}
 function enterRoom(socket, event, data, enter, problem) {
@@ -516,21 +552,16 @@ window.mobile={
   finally{field.remove();previous?.focus({preventScroll:true});}
  },
  async shareRoom(code){
-  if(!code||sharing)return;sharing=true;let url;
-  try{url=window.mobile.invitation(code);const data=sharePayload(game,code,url,!!client);if(native){await nativeAPI.Share.share(data);return;}if(navigator.share){await navigator.share({title:data.title,text:data.text,url:data.url});return;}throw Error(tr('Compartir no disponible'));}
-  catch(e){if(e?.name==='AbortError'||/cancel/i.test(e?.message||''))return;
-   if(!url){await ask({title:tr('Invitación no disponible'),message:tr('Comprueba la URL pública del juego.'),accept:tr('Entendido'),cancel:tr('Cerrar')});return;}
-   if(await ask({title:tr('No se pudo abrir Compartir'),message:tr('Puedes volver a intentarlo o copiar el enlace manualmente.'),accept:tr('Copiar enlace'),cancel:tr('Cerrar')})){
-    try{if(await window.mobile.copy(url)){await ask({title:tr('Enlace copiado'),message:tr('Pega la invitación en el chat que prefieras.'),accept:tr('Listo'),cancel:tr('Cerrar')});return;}}catch{}
-    await ask({title:tr('Enlace de invitación'),message:url,accept:tr('Listo'),cancel:tr('Cerrar')});
-   }
-  }finally{sharing=false;}
+  if(!code||sharing)return;sharing=true;let payload;
+  try{payload=sharePayload(game,code,window.mobile.invitation(code),!!client);}
+  catch{await ask({title:tr('Invitación no disponible'),message:tr('Comprueba la URL pública del juego.'),accept:tr('Entendido'),cancel:tr('Cerrar')});sharing=false;return;}
+  try{return await shareSheet({title:payload.dialogTitle,message:tr('Escanead el código con la cámara para entrar directamente en la sala.'),url:payload.url,code,payload});}
+  finally{sharing=false;}
  },
  async shareLink(url,title){
-  if(native){await nativeAPI.Share.share({title,url});return 'shared';}
-  if(navigator.share){await navigator.share({title,url});return 'shared';}
-  if(await window.mobile.copy(url))return 'copied';
-  throw Error(tr('No se pudo copiar el enlace.'));
+  if(sharing)return;sharing=true;
+  try{return await shareSheet({title,message:tr('Escanea el código con la cámara o compártelo con quien quieras.'),url,payload:{title,url}});}
+  finally{sharing=false;}
  },
  async closeLogin(){
   if(native)try{await nativeAPI.Browser.close();}catch{} // Android returns via its intent filter.

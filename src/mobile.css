@@ -96,6 +96,18 @@ body[data-screen=stop] [data-hab-connection][data-status=offline]::before{backgr
 
 body:not([data-screen=lobby]) :is(header .logo,header .brand){overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
 body:not([data-screen=lobby]) header [data-hab-connection]{flex-shrink:0}
+.hab-share{width:min(360px,calc(100% - 28px));padding:22px 22px 20px;text-align:center}
+.hab-share h2{margin:0 40px 6px}.hab-share p{margin:0 auto 18px;max-width:30ch}
+.hab-share-close{position:absolute;top:12px;right:12px;display:grid;place-items:center;width:38px;height:38px;margin:0;padding:0;border:0;border-radius:50%;background:#ffffff12;color:#f7f6f2;font:400 24px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.hab-share-close:hover,.hab-share-close:active{background:#ffffff22}.hab-share-close:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.hab-share-qr{width:min(232px,100%);aspect-ratio:1;margin:0 auto;padding:10px;box-sizing:content-box;border-radius:26px;background:#fff;box-shadow:0 0 0 6px #d8fa651f,0 18px 40px #0007}
+.hab-share-qr img{display:block;width:100%;height:100%;border-radius:16px;-webkit-user-drag:none;user-select:none}
+.hab-share-code{width:max-content;margin:16px auto 0;padding:6px 14px;border-radius:12px;background:#ffffff0d;color:#f7f6f2;font:800 20px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.22em;text-indent:.22em;user-select:all;-webkit-user-select:all}
+.hab-share-actions{grid-template-columns:1fr;margin-top:18px}
+.hab-share[open] .hab-share-qr{animation:hab-share-qr 320ms 60ms cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes hab-share-qr{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.hab-share[open] .hab-share-qr{animation:none}}
+@media(max-height:620px){.hab-share-qr{width:min(180px,100%)}.hab-share p{margin-bottom:12px}}
 .hab-dialog-legacy{position:fixed;inset:0;box-shadow:0 0 0 100vmax #080910b3,0 16px 48px #0004}
 @media(hover:none){body .room-btn:hover:not(:disabled),body .hab-room-actions button:hover:not(:disabled),body #share:hover:not(:disabled),body #share-room:hover:not(:disabled),body #leave:hover:not(:disabled),body form button:hover:not(:disabled){transform:none}body .room-btn:active:not(:disabled),body .hab-room-actions button:active:not(:disabled),body #share:active:not(:disabled),body #share-room:active:not(:disabled),body #leave:active:not(:disabled){opacity:.82}}
 @media(max-width:360px){body[data-screen=stop] header .logo{font-size:14px;letter-spacing:-.4px}:is(body,.hab-screen)>header [data-hab-connection]{gap:5px;font-size:10px}}

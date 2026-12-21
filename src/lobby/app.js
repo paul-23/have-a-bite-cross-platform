@@ -5,7 +5,7 @@ import { canonicalOrigin } from '../origins.js';
 import { tr } from '../mobile-utils.js';
 import { usesSystemSwitch } from '../web-haptics.js';
 import { noticeText } from '../i18n/notice.js';
-import QRCode from 'qrcode';
+import { qrImage } from '../qr.js';
 import { createPanelMotion } from './panel-motion.js';
 import { partyCatalog } from '../party/catalog.js';
 import { classicTitles } from '../game-titles.js';
@@ -775,8 +775,8 @@ if (client) {
       const { code } = await client.api('/profile/link', 'POST');
       const url = new URL('/link-device.html#device=' + code, canonicalOrigin(client.endpoint)).href;
       const image = element('img');
-      image.src = await QRCode.toDataURL(url, { width: 240, margin: 3 });
       image.alt = tr('QR para vincular otro dispositivo');
+      image.src = qrImage(url, image.alt);
       image.width = image.height = 192;
       pairing.replaceChildren(image, element('p', tr('Escanéalo con la cámara del otro dispositivo. Caduca en 10 minutos y se puede usar una vez.')),
         element('code', code), button(tr('Copiar enlace de acceso'), async () => {

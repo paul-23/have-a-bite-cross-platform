@@ -2522,5 +2522,9 @@
   "Volviendo a Have a Bite…": ["Tornant a Have a Bite…", "Taking you back to Have a Bite…"],
   "Vuelve a Have a Bite e inténtalo de nuevo.": ["Torna a Have a Bite i torna-ho a provar.", "Go back to Have a Bite and try again."],
   "Apple ha confirmado tu identidad.": ["Apple ha confirmat la teva identitat.", "Apple verified your identity."],
-  "No se pudo completar el acceso con Apple.": ["No s’ha pogut completar l’accés amb Apple.", "Couldn’t finish signing in with Apple."]
+  "No se pudo completar el acceso con Apple.": ["No s’ha pogut completar l’accés amb Apple.", "Couldn’t finish signing in with Apple."],
+  "Código QR de la invitación": ["Codi QR de la invitació", "Invitation QR code"],
+  "Enlace copiado ✓": ["Enllaç copiat ✓", "Link copied ✓"],
+  "Escanead el código con la cámara para entrar directamente en la sala.": ["Escanegeu el codi amb la càmera per entrar directament a la sala.", "Scan the code with your camera to go straight into the room."],
+  "Escanea el código con la cámara o compártelo con quien quieras.": ["Escaneja el codi amb la càmera o comparteix-lo amb qui vulguis.", "Scan the code with your camera or share it with anyone you like."]
 }
