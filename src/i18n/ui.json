@@ -2518,5 +2518,9 @@
   "Aún no hay acciones registradas.": ["Encara no hi ha accions registrades.", "No actions logged yet."],
   "Registro de administración": ["Registre d’administració", "Admin log"],
   "Últimos 180 días": ["Últims 180 dies", "Last 180 days"],
-  "Estado del servidor, notificaciones y registro de cambios.": ["Estat del servidor, notificacions i registre de canvis.", "Server status, notifications and change log."]
+  "Estado del servidor, notificaciones y registro de cambios.": ["Estat del servidor, notificacions i registre de canvis.", "Server status, notifications and change log."],
+  "Volviendo a Have a Bite…": ["Tornant a Have a Bite…", "Taking you back to Have a Bite…"],
+  "Vuelve a Have a Bite e inténtalo de nuevo.": ["Torna a Have a Bite i torna-ho a provar.", "Go back to Have a Bite and try again."],
+  "Apple ha confirmado tu identidad.": ["Apple ha confirmat la teva identitat.", "Apple verified your identity."],
+  "No se pudo completar el acceso con Apple.": ["No s’ha pogut completar l’accés amb Apple.", "Couldn’t finish signing in with Apple."]
 }

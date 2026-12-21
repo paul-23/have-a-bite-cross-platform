@@ -23,6 +23,8 @@ test('La confirmación de Google cierra el popup web y vuelve solo a la app que 
     assert.ok(response.headers.get('content-security-policy').includes("'nonce-"+nonce+"'"));
     assert.equal(html.includes('haveabite://open/auth/google'),native);
     assert.equal(html.includes('window.close()'),!native);
+    // Si el navegador no deja cerrar la pestaña (Safari en el móvil), vuelve sola al lobby, que termina el acceso.
+    assert.equal(html.includes('href="/?auth=return"'),!native);
     for(const secret of [key,flow.ticket,'example-code'])assert.ok(!html.includes(secret));
     assert.equal((await f.api('/auth/google/complete','POST',{ticket:flow.ticket})).status,'username');
     const replay=await f.page(callback);

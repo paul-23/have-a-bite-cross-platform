@@ -1,6 +1,7 @@
 import { canonicalPage, createRenderRelay, isRenderRelay } from './domain-routing.js';
 import { siteOrigin } from '../src/origins.js';
 import { languageOf } from '../src/i18n/language.js';
+import { ui } from './language.js';
 import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { contactOf, createFront } from './front.js';
@@ -39,6 +40,7 @@ const require = createRequire(import.meta.url);
 const { CATEGORIES } = require('./engines/stop/game.js');
 const { categories } = require('./engines/frases/cards.json');
 const root = fileURLToPath(new URL('../', import.meta.url));
+const escapeHtml = text => String(text).replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
 const pngSignature = Buffer.from('89504e470d0a1a0a', 'hex');
 
 function isPhoto(input) {
@@ -274,27 +276,43 @@ export async function createPlatform({
     if (!google) return res.status(503).json({ error: 'Google aún no está configurado en este servidor.' });
     res.json(await google.complete(req.body || {}, req.profile?.id));
   }));
-  function providerPage(res, ok, message, native = false) {
+  // Página de vuelta de Google o Apple. En la app abre Have a Bite por su enlace propio; en la web cierra la
+  // pestaña y, si el navegador no lo permite (Safari en el móvil, o tras las cabeceras COOP de Google),
+  // vuelve sola al lobby, que termina el acceso. El botón hace lo mismo por si el script no llega a actuar.
+  function providerPage(req, res, ok, message, native = false) {
     const nonce = randomBytes(18).toString('base64');
+    const t = ui(req.get('Accept-Language'));
     // No OAuth code, ticket or user data crosses the app link. The initiating
     // device still has to claim its original ticket over HTTPS.
-    const action = native ? "location.replace('haveabite://open/auth/google')" : 'window.close()';
-    const fallback = native ? '<a href="haveabite://open/auth/google">Volver a Have a Bite</a>'
-      : 'Puedes cerrar esta pestaña y volver a Have a Bite.';
+    // Un enlace de vuelta caducado o manipulado no abre la app ni ejecuta nada: solo ofrece ir al lobby.
+    const target = !ok ? '/' : native ? 'haveabite://open/auth/google' : '/?auth=return';
+    const script = native
+      ? `location.replace(${JSON.stringify(target)});`
+      : `const back=document.getElementById('back');const go=()=>{window.close();setTimeout(()=>location.replace(back.href),300);};
+        back.addEventListener('click',event=>{event.preventDefault();go();});go();`;
     res.status(ok ? 200 : 400).set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
       'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'` }).type('html').send(
-      `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-      <title>Have a Bite</title><style>body{margin:8vh auto;padding:24px;max-width:30rem;background:#151322;color:#faf7ff;font:18px system-ui}a{display:inline-block;padding:14px 20px;background:#a5f4ce;color:#101827;border-radius:20px;text-decoration:none}</style>
-      <h1>${message}</h1><p>${fallback}</p>${ok ? `<script nonce="${nonce}">history.replaceState(null,'',location.pathname);${action}</script>` : ''}</html>`);
+      `<!doctype html><html lang="${languageOf(req.get('Accept-Language'))}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+      <meta name="color-scheme" content="dark"><title>Have a Bite</title>
+      <style>body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:#151322;color:#faf7ff;font:17px/1.5 system-ui,sans-serif}
+      main{box-sizing:border-box;width:100%;max-width:30rem;padding:32px 24px;text-align:center}h1{margin:0 0 10px;font-size:1.6rem;line-height:1.2}
+      p{margin:0 0 26px;color:#c9c5d8}.mark{display:inline-grid;place-items:center;width:64px;height:64px;margin-bottom:20px;border-radius:50%;
+      background:${ok ? '#d8fa6524;color:#d8fa65' : '#ff8c8c24;color:#ffb0b0'};font-size:30px;font-weight:800}
+      a{display:block;padding:15px 20px;border-radius:16px;background:#d8fa65;color:#1c230a;font-weight:800;text-decoration:none}</style>
+      <main><div class="mark" aria-hidden="true">${ok ? '✓' : '!'}</div><h1>${escapeHtml(t(message))}</h1>
+      <p>${escapeHtml(ok ? t('Volviendo a Have a Bite…') : t('Vuelve a Have a Bite e inténtalo de nuevo.'))}</p>
+      <a id="back" href="${target}">${escapeHtml(t('Volver a Have a Bite'))}</a></main>
+      ${ok ? `<script nonce="${nonce}">history.replaceState(null,'',location.pathname);${script}</script>` : ''}</html>`);
   }
   app.get('/auth/google/callback', asynchronous(async (req, res) => {
     const ok = google && await google.callback(req.query);
-    providerPage(res, ok, ok ? 'Google ha confirmado tu identidad.' : 'No se pudo completar el acceso con Google.', ok && req.query.state.startsWith('app.'));
+    providerPage(req, res, ok, ok ? 'Google ha confirmado tu identidad.' : 'No se pudo completar el acceso con Google.',
+      String(req.query.state ?? '').startsWith('app.'));
   }));
   // Apple devuelve el resultado con un POST de formulario (response_mode=form_post).
   app.post('/auth/apple/callback', express.urlencoded({ extended: false, limit: '16kb' }), asynchronous(async (req, res) => {
     const ok = apple && await apple.callback(req.body);
-    providerPage(res, ok, ok ? 'Apple ha confirmado tu identidad.' : 'No se pudo completar el acceso con Apple.');
+    providerPage(req, res, ok, ok ? 'Apple ha confirmado tu identidad.' : 'No se pudo completar el acceso con Apple.');
   }));
   api.post('/auth/apple/start', limitAccount, asynchronous(async (req, res) => {
     if (!apple) return res.status(503).json({ error: 'Apple aún no está configurado en este servidor.' });

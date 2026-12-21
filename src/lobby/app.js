@@ -471,15 +471,64 @@ if (client) {
         clearTimeout(timer);
         window.removeEventListener('hab-auth-return', wake);
         window.removeEventListener('focus', wake);
+        window.removeEventListener('storage', stored);
         document.removeEventListener('visibilitychange', visible);
         resolve();
       };
       const visible = () => { if (!document.hidden) wake(); };
+      const stored = event => { if (event.key?.endsWith(':' + pendingProvider)) wake(); };
       const timer = setTimeout(wake, 2200);
       window.addEventListener('hab-auth-return', wake);
       window.addEventListener('focus', wake);
+      window.addEventListener('storage', stored);
       document.addEventListener('visibilitychange', visible);
     });
+  }
+  // En el móvil, Safari abre Google en otra pestaña y a veces no deja cerrarla: la página de vuelta trae a la
+  // persona al lobby en esa pestaña. La solicitud pendiente se guarda para que la termine la primera pestaña
+  // que la reclame; la otra se entera por el almacenamiento compartido y no repite el ticket.
+  const pendingProvider = 'authFlow';
+  const tabId = Math.random().toString(36).slice(2);
+  function claimProvider(ticket) {
+    const saved = client.get(pendingProvider);
+    if (saved?.ticket !== ticket || (saved.claim && saved.claim !== tabId && Date.now() - saved.claimed < 15_000)) return false;
+    client.set(pendingProvider, { ...saved, claim: tabId, claimed: Date.now() });
+    return client.get(pendingProvider)?.claim === tabId;
+  }
+  function releaseProvider(ticket) {
+    if (client.get(pendingProvider)?.ticket === ticket) client.set(pendingProvider, null);
+  }
+  async function settleProvider(provider, ticket, result, pane) {
+    releaseProvider(ticket);
+    if (result.status === 'linked') {
+      remember({ [provider]: true });
+      await render('profile', 'account');
+      done(providerLabels[provider].done);
+    } else if (result.status === 'signed-in') await entered(result.account);
+    else {
+      const registration = element('div', undefined, 'profile-google-registration');
+      registration.append(element('h3', tr('Elige tu nombre de usuario')), form(tr('Terminar registro'),
+        [nameField(result.name || ''), handleField('')], async data => {
+          const complete = await client.api('/auth/' + provider + '/complete', 'POST', { ...data, ticket });
+          await entered(complete.account);
+        }));
+      const accessPane = pane();
+      if (accessPane?.isConnected) accessPane.replaceChildren(registration);
+    }
+  }
+  // La pestaña a la que vuelve la página de Google (?auth=return) termina el acceso aquí mismo.
+  async function resumeProvider() {
+    const saved = client.get(pendingProvider);
+    if (!saved || !providerLabels[saved.provider] || Date.now() - saved.at > 600_000) return client.set(pendingProvider, null);
+    if (!claimProvider(saved.ticket)) return;
+    if (!dialog.open) openPanel();
+    await render('profile', saved.linking ? 'account' : 'activity');
+    const result = await client.api('/auth/' + saved.provider + '/complete', 'POST', { ticket: saved.ticket });
+    if (result.status === 'pending') {
+      client.set(pendingProvider, { ...saved, claim: null });
+      return status(tr('Esperando la confirmación de Google…'));
+    }
+    await settleProvider(saved.provider, saved.ticket, result, () => content.querySelector('.account-view'));
   }
   const googleButton = (parent, linking = false) => providerButton(parent, 'google', linking);
   async function providerButton(parent, provider, linking = false) {
@@ -493,6 +542,7 @@ if (client) {
       try {
         flow = await client.api('/auth/' + provider + '/start', 'POST', {native: !!mobile.isNative});
         googleFlow = flow;
+        client.set(pendingProvider, { provider, ticket: flow.ticket, linking, at: Date.now() });
         if (mobile.isNative) await mobile.open(flow.url);
         else if (popup) popup.location.replace(flow.url);
         else {
@@ -507,34 +557,33 @@ if (client) {
         while (dialog.open && googleFlow === flow && Date.now() < deadline) {
           await waitForProvider();
           if (!dialog.open || googleFlow !== flow) return;
+          // Otra pestaña (la de vuelta de Google) ya lo ha terminado: el perfil llega por el almacenamiento compartido.
+          if (client.get(pendingProvider)?.ticket !== flow.ticket) {
+            status();
+            return;
+          }
+          if (!claimProvider(flow.ticket)) continue;
           // Al volver del navegador, la red del móvil puede tardar en despertar.
           const result = await client.api('/auth/' + provider + '/complete', 'POST', { ticket: flow.ticket })
             .catch(error => { if (error.unreachable) return { status: 'pending' }; throw error; });
-          if (result.status === 'pending') continue;
+          if (result.status === 'pending') {
+            const saved = client.get(pendingProvider);
+            if (saved?.claim === tabId) client.set(pendingProvider, { ...saved, claim: null });
+            continue;
+          }
           if (googleFlow !== flow) return;
           status();
           if (mobile.isNative) void mobile.closeLogin();
           else popup?.close();
-          if (result.status === 'linked') {
-            remember({ [provider]: true });
-            await render('profile', 'account');
-            done(labels.done);
-          } else if (result.status === 'signed-in') await entered(result.account);
-          else {
-            const registration = element('div', undefined, 'profile-google-registration');
-            registration.append(element('h3', tr('Elige tu nombre de usuario')), form(tr('Terminar registro'),
-              [nameField(result.name || ''), handleField('')], async data => {
-                const complete = await client.api('/auth/' + provider + '/complete', 'POST', { ...data, ticket: flow.ticket });
-                await entered(complete.account);
-              }));
-            const accessPane = parent.closest('.account-view');
-            if (accessPane?.isConnected) accessPane.replaceChildren(registration);
-          }
+          await settleProvider(provider, flow.ticket, result, () => parent.closest('.account-view'));
           return;
         }
         if (googleFlow === flow && dialog.open) status(tr('La solicitud ha caducado. Vuelve a intentarlo.'));
       } finally {
         if (flow && googleFlow === flow) googleFlow = null;
+        const saved = flow && client.get(pendingProvider);
+        // Si esta pestaña lo dejó a medias (caducado o cancelado), nadie más debe reclamarlo.
+        if (saved?.ticket === flow.ticket && (!saved.claim || saved.claim === tabId)) releaseProvider(flow.ticket);
         popup?.close();
         start.disabled = false;
       }
@@ -1518,6 +1567,13 @@ if (client) {
   window.addEventListener('hab-device-link', receiveDevice);
   window.addEventListener('hashchange', receiveDevice);
   receiveDevice();
+  // La página de vuelta de Google o Apple trae aquí la pestaña que no pudo cerrarse.
+  const authLink = new URL(location.href);
+  if (authLink.searchParams.get('auth') === 'return') {
+    authLink.searchParams.delete('auth');
+    history.replaceState(history.state, '', authLink);
+    void run(resumeProvider);
+  }
   // /admin, /admin/estadisticas y /admin/reportes llegan aquí con ?admin=sección.
   const adminLink = new URL(location.href);
   if (adminLink.searchParams.has('admin')) {
