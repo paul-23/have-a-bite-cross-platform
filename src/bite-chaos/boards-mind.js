@@ -261,7 +261,8 @@ export function code(root, card, api) {
   };
 }
 
-// Trileros: los vasos se cruzan en arco y la bola sigue debajo del suyo.
+// Trileros: los dos vasos que se cruzan giran alrededor de su punto medio, uno por delante
+// y otro por detrás, así nunca se confunden con el tercero aunque pasen por su sitio.
 export function cups(root, card, api) {
   const { reveal } = games.cups;
   const table = node('div', undefined, 'chaos-cups');
@@ -303,18 +304,19 @@ export function cups(root, card, api) {
       const done = elapsed < 900 ? 0 : swap < 0 ? card.swaps.length : swap;
       const layout = layouts[done];
       pieces.forEach((cup, i) => {
-        let x = layout.indexOf(i), lift = 0;
+        let x = layout.indexOf(i), depth = 0;
         if (swap >= 0) {
           const [a, b] = card.swaps[swap];
           const from = layout.indexOf(i);
           if (from === a || from === b) {
             const to = from === a ? b : a, ease = (1 - Math.cos(progress * Math.PI)) / 2;
             x = from + (to - from) * ease;
-            lift = Math.sin(progress * Math.PI) * (from === a ? -1 : 1);
+            depth = Math.sin(progress * Math.PI) * (from === a ? 1 : -1);
           }
         }
-        cup.style.setProperty('--x', x);
-        cup.style.setProperty('--lift', lift);
+        cup.style.setProperty('--x', x.toFixed(3));
+        cup.style.setProperty('--depth', depth.toFixed(3));
+        cup.style.zIndex = depth > .02 ? 4 : depth < -.02 ? 1 : 2;
       });
       const peek = elapsed < 750;
       table.classList.toggle('chaos-peek', peek);

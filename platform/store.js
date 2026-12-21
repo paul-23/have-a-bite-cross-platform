@@ -115,6 +115,7 @@ const schema = `
     );
     CREATE INDEX IF NOT EXISTS reports_by_author ON reports(reporter, created);
     CREATE INDEX IF NOT EXISTS reports_status ON reports(status, created);
+    CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS apple_accounts (
       subject TEXT PRIMARY KEY NOT NULL, profile TEXT UNIQUE NOT NULL REFERENCES profiles(id), email TEXT, refresh_token TEXT
     );
@@ -944,6 +945,33 @@ export async function openStore(filename, options) {
       LEFT JOIN profile_photos f ON f.profile = r.target LEFT JOIN profiles rp ON rp.id = r.reporter
       WHERE r.status = ? ORDER BY r.created DESC LIMIT 200`, status),
     report: id => get('SELECT * FROM reports WHERE id = ?', id),
+    // Ajustes globales que decide la administración (orden del lobby, avisos…), guardados como JSON.
+    async setting(key) {
+      const row = await get('SELECT value FROM app_settings WHERE key = ?', key);
+      try { return row ? JSON.parse(row.value) : null; } catch { return null; }
+    },
+    saveSetting: (key, value) => exec(`INSERT INTO app_settings (key, value, updated) VALUES (?, ?, ?)
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated = excluded.updated`, key, JSON.stringify(value), Date.now()),
+    async adminCounts() {
+      const day = Date.now() - 86_400_000;
+      const row = await get(`SELECT (SELECT count(*) FROM profiles) AS profiles,
+        (SELECT count(*) FROM profiles WHERE created > ?) AS newProfiles,
+        (SELECT count(*) FROM profiles WHERE last_seen > ?) AS activeProfiles,
+        (SELECT count(*) FROM profiles WHERE suspended IS NOT NULL) AS suspended,
+        (SELECT count(*) FROM reports WHERE status = 'open') AS openReports`, day, day);
+      return Object.fromEntries(Object.entries(row).map(([key, value]) => [key, Number(value) || 0]));
+    },
+    // Búsqueda por ID, usuario o nombre. Nunca devuelve secretos ni correos.
+    adminProfiles(query) {
+      const text = String(query ?? '').trim().replace(/^@/, '').slice(0, 40);
+      if (text.length < 2) return [];
+      const like = '%' + text.toLowerCase().replace(/[\\%_]/g, '\\$&') + '%';
+      return all(`SELECT p.id, p.name, h.username, f.version AS photo, p.created, p.last_seen AS lastSeen, p.suspended,
+          (SELECT count(*) FROM reports r WHERE r.target = p.id) AS reports
+        FROM profiles p LEFT JOIN profile_handles h ON h.profile = p.id LEFT JOIN profile_photos f ON f.profile = p.id
+        WHERE p.id = ? OR lower(h.username) LIKE ? ESCAPE '\\' OR lower(p.name) LIKE ? ESCAPE '\\'
+        ORDER BY (p.id = ?) DESC, p.last_seen DESC LIMIT 25`, text.toUpperCase(), like, like, text.toUpperCase());
+    },
     resolveReport: (id, status, note) =>
       exec('UPDATE reports SET status = ?, note = ?, resolved = ? WHERE id = ?', status, note ?? null, Date.now(), id),
     async suspend(id, suspended) {

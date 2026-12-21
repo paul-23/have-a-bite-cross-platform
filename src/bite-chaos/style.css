@@ -756,15 +756,15 @@ body[data-screen=bite-chaos] {
 }
 .chaos-cups::after { content: ""; position: absolute; inset: auto 6% 16% 6%; height: 10px; border-radius: 50%; background: #0004; }
 .chaos-board .chaos-cup {
-  position: absolute; z-index: 2; bottom: 18%; left: calc(18% + var(--x, 0) * 32%); width: var(--cup); padding: 0; border: 0;
-  background: none; color: #e85a4f; translate: -50% calc(var(--lift, 0) * -38px); transition: translate .18s, rotate .18s;
-  filter: drop-shadow(0 8px 6px #0007);
+  position: absolute; z-index: 2; bottom: 22%; left: calc(18% + var(--x, 0) * 32%); width: var(--cup); padding: 0; border: 0;
+  background: none; color: #e85a4f; translate: -50% calc(var(--depth, 0) * 24px); scale: calc(1 + var(--depth, 0) * .13);
+  filter: drop-shadow(0 8px 6px #0007) brightness(calc(1 + var(--depth, 0) * .12));
 }
 .chaos-cup .chaos-icon { width: 100%; height: auto; --chaos-glyph-line: #8d2b2b; }
 .chaos-board .chaos-cup.chaos-lifted { translate: -50% -62px; rotate: -12deg; }
 .chaos-board .chaos-cup:disabled { opacity: 1; }
 .chaos-ball {
-  position: absolute; z-index: 1; bottom: 19%; left: calc(18% + var(--slot, 0) * 32%); width: calc(var(--cup) * .34); aspect-ratio: 1;
+  position: absolute; z-index: 0; bottom: 23%; left: calc(18% + var(--slot, 0) * 32%); width: calc(var(--cup) * .34); aspect-ratio: 1;
   border-radius: 50%; translate: -50% 0; background: radial-gradient(circle at 35% 30%, #fff, #ffd45a 45%, #e08a1f); opacity: 0;
   box-shadow: 0 4px 6px #0006;
 }
@@ -906,7 +906,6 @@ body[data-screen=bite-chaos] {
   .chaos-stage.chaos-hurt .chaos-board, .chaos-shake { animation: chaos-shake .32s ease-in-out, chaos-hurt .45s ease-out; }
   .chaos-crash { animation: chaos-hurt .45s ease-out; }
   .chaos-step-in { animation: chaos-step .2s var(--chaos-curve, ease-out) both; }
-  .chaos-cup { transition: none; }
   .chaos-board .chaos-cup.chaos-lifted { transition: translate .25s, rotate .25s; }
   .chaos-hole.chaos-up:is([data-kind=target],[data-kind=bomb]) .chaos-fuse { animation: chaos-fuse var(--life, 950ms) linear forwards; }
   .chaos-pulse { animation: chaos-pulse .25s ease-out; }

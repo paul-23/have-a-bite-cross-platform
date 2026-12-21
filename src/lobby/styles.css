@@ -688,3 +688,13 @@ body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
 .hab-season b {margin-left:auto;white-space:nowrap;font-size:1.15rem}
 @media(max-width:500px){.hab-season:not([hidden]){gap:9px;padding:10px 12px}.hab-season svg{width:39px}.hab-season small{font-size:.76rem}}
 @media(prefers-reduced-motion:no-preference){.hab-season svg{animation:hab-season 4s ease-in-out infinite alternate}@keyframes hab-season{to{transform:translateY(-3px) rotate(7deg)}}}
+
+/* Aviso general que publica la administración */
+.lobby-notice {
+  display: flex; align-items: flex-start; gap: 12px; margin: 0 0 16px; padding: 13px 14px 13px 16px;
+  border: 1px solid #d8fa6555; border-radius: 16px; background: linear-gradient(120deg, #d8fa6522, #ffffff08); color: #f7f6f2;
+}
+.lobby-notice.warning { border-color: #ffb36b77; background: linear-gradient(120deg, #ff9a4a2a, #ffffff08); }
+.lobby-notice.party { border-color: #c9a8ff77; background: linear-gradient(120deg, #b98cff2e, #ffffff08); }
+.lobby-notice p { flex: 1; margin: 0; font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; }
+.lobby-notice button { flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: #ffffff14; color: inherit; font-size: 1.2rem; line-height: 1; cursor: pointer; }

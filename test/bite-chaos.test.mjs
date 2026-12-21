@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomInt } from 'node:crypto';
 import { createGames } from '../platform/games.js';
-import { barPosition, cupsAnswer, durations, games, makeCard, aligned, passes, playMs, roundMs, seriesAnswer, stepMaze, sweep, tower } from '../src/bite-chaos/microgames.js';
+import { barPosition, cupsAnswer, durations, games, makeCard, aligned, passes, playMs, roundMs, roundsFor, seriesAnswer, stepMaze, sweep, tower } from '../src/bite-chaos/microgames.js';
 import { parseDeepLink, sharePayload } from '../src/mobile-utils.js';
 
 function mazeRoute(card) {
@@ -266,10 +266,11 @@ test('El temporizador dura 3, 4 o 5 minutos y baraja sin repetir hasta agotar el
       played.push(room.challenge.id);
       game.tick(room, room.challenge.endAt);
     }
-    assert.equal(room.challenge.endAt - start, duration * 60_000);
-    assert.equal(played.length, duration * 5);
-    assert.equal(new Set(played.slice(0,24)).size, Math.min(24, played.length));
-    if (played.length > 24) assert.notEqual(played[23], played[24]);
+    // La duración es aproximada: un número entero de retos de 13,5 s cada uno.
+    assert.equal(played.length, roundsFor(duration));
+    assert.equal(room.challenge.endAt - start, played.length * roundMs);
+    assert.ok(Math.abs(played.length * roundMs - duration * 60_000) < roundMs);
+    assert.equal(new Set(played).size, played.length, 'no se repite ningún reto');
     assert.deepEqual(game.winners(room), []);
   }
   assert.throws(() => setup(1, 2), /duración/);

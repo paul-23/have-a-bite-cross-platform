@@ -154,11 +154,20 @@ export async function createPlatform({
     if (!isVisible(profile)) void push.deliver(notice, () => isVisible(profile)).catch(() => console.warn('Se aplazó el aviso push.'));
   }
 
+  // Lo que la administración decide para toda la app: orden y juegos ocultos del lobby y el aviso general.
+  const appConfig = { lobby: { order: [], hidden: [] }, notice: null };
+  try {
+    Object.assign(appConfig.lobby, await store.setting('lobby') ?? {});
+    appConfig.notice = await store.setting('notice');
+  } catch { console.warn('No se pudieron leer los ajustes de la app; se usa el orden por defecto.'); }
+  const activeNotice = () => appConfig.notice && (!appConfig.notice.until || appConfig.notice.until > Date.now()) ? appConfig.notice : null;
+  const gameEnabled = id => !appConfig.lobby.hidden.includes(id);
+
   try {
     push = createPush(store);
     google = createGoogleAuth(store, googleOptions);
     apple = createAppleAuth(store, appleOptions);
-    rooms = await mountRooms(io, store, notify, { analytics, retentionMs, seatGraceMs, tournamentsEnabled, onStorageFailure, allowConnection, isVisible,
+    rooms = await mountRooms(io, store, notify, { analytics, retentionMs, seatGraceMs, tournamentsEnabled, onStorageFailure, allowConnection, isVisible, gameEnabled,
       onProfileChange: view => platform.to(view.id).emit('profileChanged', view),
       onResults: id => platform.to(id).emit('resultsChanged'),
       removeNotice: ({ id, profile }) => platform.to(profile).emit('notificationRemoved', id),
@@ -221,7 +230,7 @@ export async function createPlatform({
   }));
   const webVersion = join(root, 'www/web-version.json');
   api.get('/web-version', (_req, res) => res.sendFile(webVersion));
-  api.get('/config', (_req, res) => res.json({ avatars, push: push.config, google: !!google, apple: !!apple }));
+  api.get('/config', (_req, res) => res.json({ avatars, push: push.config, google: !!google, apple: !!apple, lobby: appConfig.lobby, notice: activeNotice() }));
   api.use(asynchronous(async (req, res, next) => {
     const token = req.get('Authorization')?.match(/^Bearer (.+)$/)?.[1];
     res.vary('Accept').set('Cache-Control', 'private, no-store');
@@ -472,6 +481,49 @@ export async function createPlatform({
     const history = typeof game === 'string' && await analytics.history(from,to,game);
     if (!history) return res.status(400).json({error:'Selecciona un juego y un intervalo válido de hasta 366 días.'});
     res.json(history);
+  }));
+  api.get('/admin/overview', requireAdmin, asynchronous(async (_req, res) => {
+    res.json({ live: analytics.live(), counts: await store.adminCounts(), admins: admins.size,
+      titles: { lobby: 'Lobby', ...titles }, games: gameIds, lobby: appConfig.lobby, notice: appConfig.notice });
+  }));
+  api.put('/admin/lobby', requireAdmin, asynchronous(async (req, res) => {
+    const { order, hidden } = req.body || {};
+    const valid = list => Array.isArray(list) && list.every(id => gameIds.includes(id)) && new Set(list).size === list.length;
+    if (!valid(order) || !valid(hidden)) return res.status(400).json({ error: 'Lista de juegos no válida.' });
+    const next = { order, hidden };
+    await store.saveSetting('lobby', next);
+    appConfig.lobby = next;
+    res.json(next);
+  }));
+  api.put('/admin/notice', requireAdmin, asynchronous(async (req, res) => {
+    const { text, tone, hours } = req.body || {};
+    const message = typeof text === 'string' ? text.trim().replace(/\s+/g, ' ').slice(0, 280) : '';
+    const next = message ? {
+      id: Date.now().toString(36), text: message, tone: ['info', 'warning', 'party'].includes(tone) ? tone : 'info',
+      until: Number.isFinite(hours) && hours > 0 ? Date.now() + Math.min(hours, 24 * 30) * 3_600_000 : null
+    } : null;
+    await store.saveSetting('notice', next);
+    appConfig.notice = next;
+    res.json({ notice: next });
+  }));
+  api.get('/admin/profiles', requireAdmin, asynchronous(async (req, res) => {
+    const found = await store.adminProfiles(req.query.q);
+    res.json(found.map(item => ({ ...item, admin: admins.has(item.id), suspended: !!item.suspended })));
+  }));
+  api.post('/admin/profiles/:id', requireAdmin, asynchronous(async (req, res) => {
+    const target = String(req.params.id).toUpperCase();
+    const { action } = req.body || {};
+    if (admins.has(target) && action === 'suspend') return res.status(400).json({ error: 'No se puede suspender a otra persona administradora.' });
+    if (!(await store.adminProfiles(target)).some(item => item.id === target)) return res.status(404).json({ error: 'Perfil no encontrado.' });
+    if (action === 'remove-photo') rooms.updateProfile(await store.savePhoto(target, null));
+    else if (action === 'reset-name') rooms.updateProfile(await store.resetName(target));
+    else if (action === 'suspend') {
+      await store.suspend(target, true);
+      await rooms.removeProfile(target);
+      disconnectProfile(target);
+    } else if (action === 'unsuspend') await store.suspend(target, false);
+    else return res.status(400).json({ error: 'Acción no válida.' });
+    res.sendStatus(204);
   }));
   api.get('/admin/reports', requireAdmin, asynchronous(async (req, res) => {
     const status = ['open', 'resolved', 'dismissed'].includes(req.query.status) ? req.query.status : 'open';

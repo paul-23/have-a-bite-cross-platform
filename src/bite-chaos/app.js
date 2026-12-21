@@ -3,7 +3,7 @@ import { enableArtworkHover } from '../party/art-motion.js';
 import { button, makeBoard, node, tileFace } from './boards.js';
 import { icon, symbolNames } from './icons.js';
 import { burst, replay } from './kit.js';
-import { arrows, colors, cupsAnswer, durations, games, introMs, playMs, revealMs } from './microgames.js';
+import { arrows, colors, cupsAnswer, durations, games, introMs, playMs, revealMs, roundsFor } from './microgames.js';
 
 enableArtworkHover();
 
@@ -90,7 +90,7 @@ function lobby(s) {
     const mode = node('select');
     mode.setAttribute('aria-label', tr('Duración de la partida'));
     for (const minutes of durations) {
-      const option = node('option', minutes + tr(' minutos · ') + minutes * 5 + tr(' retos'));
+      const option = node('option', minutes + tr(' minutos · ') + roundsFor(minutes) + tr(' retos'));
       option.value = String(minutes);
       mode.append(option);
     }

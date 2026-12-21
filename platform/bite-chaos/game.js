@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { check } from '../party/rules.js';
-import { durations, games, introMs, laneContacts, makeCard, passes, playMs, revealMs, roundMs, shuffle, targetHits, tower } from '../../src/bite-chaos/microgames.js';
+import { durations, games, introMs, laneContacts, makeCard, passes, playMs, revealMs, roundMs, roundsFor, shuffle, targetHits, tower } from '../../src/bite-chaos/microgames.js';
 
 const ids = Object.keys(games);
 const timingGraceMs = 650;
@@ -115,7 +115,7 @@ export const biteChaos = {
   start(room, { minutes = 4 }) {
     check(durations.includes(minutes), 'Elige una duración de 3, 4 o 5 minutos.');
     for (const player of room.players) Object.assign(player, { score: 0, streak: 0, bestStreak: 0 });
-    Object.assign(room, { rounds: minutes * 60_000 / roundMs, round: 0, deck: [], champions: [], challenge: null, rankBySpeed: true });
+    Object.assign(room, { rounds: roundsFor(minutes), round: 0, deck: [], champions: [], challenge: null, rankBySpeed: true });
     begin(room, Date.now());
   },
   restore(room) {

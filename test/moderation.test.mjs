@@ -148,3 +148,45 @@ test('los reportes llegan a moderación y permiten actuar sobre la cuenta', asyn
   await f.api('/admin/reports/' + fromRoom.id, 'POST', { action: 'unsuspend' }, admin.token, 204);
   await f.api('/profile/login', 'POST', { email: 'molesto@example.test', password: 'contraseña de prueba' });
 });
+
+test('el panel de administración ordena y oculta juegos, publica avisos y gestiona perfiles', async t => {
+  const f = await fixture(t, { adminProfiles: 'PENDIENTE' });
+  const admin = await profile(f, 'Moderación');
+  const player = await profile(f, 'Pepa Molona');
+  await f.restartWith({ adminProfiles: admin.id });
+
+  await f.api('/admin/overview', 'GET', undefined, player.token, 403);
+  const overview = await f.api('/admin/overview', 'GET', undefined, admin.token);
+  assert.equal(overview.counts.profiles, 2);
+  assert.ok(overview.games.includes('ultima'));
+  assert.deepEqual(overview.lobby, { order: [], hidden: [] });
+
+  await f.api('/admin/lobby', 'PUT', { order: ['ultima', 'inventado'], hidden: [] }, admin.token, 400);
+  await f.api('/admin/lobby', 'PUT', { order: ['ultima', 'frases'], hidden: ['organos'] }, admin.token);
+  const config = await f.api('/config');
+  assert.deepEqual(config.lobby, { order: ['ultima', 'frases'], hidden: ['organos'] });
+  const host = await f.peer('organos', player);
+  const refused = await action(host, 'create', { name: 'Pepa' }, false);
+  assert.match(refused.error, /desactivado/);
+
+  await f.api('/admin/notice', 'PUT', { text: '  Mantenimiento   a las 22:00 ', tone: 'warning', hours: 2 }, admin.token);
+  const { notice } = await f.api('/config');
+  assert.equal(notice.text, 'Mantenimiento a las 22:00');
+  assert.equal(notice.tone, 'warning');
+  assert.ok(notice.until > Date.now());
+  await f.restartWith({ adminProfiles: admin.id });
+  assert.equal((await f.api('/config')).notice.text, 'Mantenimiento a las 22:00', 'se conserva al reiniciar');
+  assert.deepEqual((await f.api('/config')).lobby.hidden, ['organos']);
+  await f.api('/admin/notice', 'PUT', { text: '' }, admin.token);
+  assert.equal((await f.api('/config')).notice, null);
+
+  const [found] = await f.api('/admin/profiles?q=molona', 'GET', undefined, admin.token);
+  assert.equal(found.id, player.id);
+  assert.equal((await f.api('/admin/profiles?q=' + player.id, 'GET', undefined, admin.token))[0].id, player.id);
+  assert.deepEqual(await f.api('/admin/profiles?q=%25', 'GET', undefined, admin.token), []);
+  await f.api('/admin/profiles/' + admin.id, 'POST', { action: 'suspend' }, admin.token, 400);
+  await f.api('/admin/profiles/' + player.id, 'POST', { action: 'suspend' }, admin.token, 204);
+  await f.api('/profile', 'GET', undefined, player.token, 401);
+  assert.equal((await f.api('/admin/overview', 'GET', undefined, admin.token)).counts.suspended, 1);
+  await f.api('/admin/profiles/' + player.id, 'POST', { action: 'unsuspend' }, admin.token, 204);
+});

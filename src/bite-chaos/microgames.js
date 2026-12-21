@@ -1,10 +1,12 @@
 import { tr } from '../mobile-utils.js';
 // Reglas compartidas por la mesa y el servidor: el servidor repite cada registro de pulsaciones con estas funciones.
-export const roundMs = 12_000;
-export const introMs = 1_500;
+// Cada ronda: 3 s de cuenta atrás para leer el reto, 8,3 s de juego y el resultado.
+export const introMs = 3_000;
 export const playMs = 8_300;
-export const revealMs = 10_500;
+export const revealMs = introMs + playMs + 700;
+export const roundMs = revealMs + 1_500;
 export const durations = [3, 4, 5];
+export const roundsFor = minutes => Math.round(minutes * 60_000 / roundMs);
 export const timingWindows = { zero: 250, signal: 700, rhythm: 165, hold: 6 };
 
 export const colors = {

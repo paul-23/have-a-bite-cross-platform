@@ -645,3 +645,88 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
     .icon-picker-grid button:hover .icon-preview { transform: translateY(-3px) rotate(-4deg); }
   }
 }
+
+/* Panel de administración */
+#platform-dialog .admin-entry {
+  display: flex; align-items: center; gap: 13px; width: 100%; margin: 0 0 6px; padding: 13px 14px; text-align: left;
+  border: 1px solid #d8fa6545; border-radius: 15px; background: linear-gradient(120deg, #d8fa6524, #ffffff06);
+  color: inherit;
+}
+.admin-entry svg { flex: none; width: 24px; height: 24px; fill: none; stroke: var(--account-accent); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.admin-entry svg:last-child { width: 18px; stroke: var(--account-quiet); }
+.admin-entry span { flex: 1; min-width: 0; }
+.admin-entry strong { display: block; font-size: .98rem; }
+.admin-entry small { display: block; color: var(--account-quiet); font-size: .76rem; }
+.admin-view { display: grid; gap: 14px; }
+#platform-dialog .admin-back { justify-self: start; display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 4px 12px 4px 6px; border: 0; background: none; color: var(--account-quiet); }
+.admin-back svg, .admin-games svg, .admin-entry svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.admin-back svg { width: 18px; height: 18px; }
+.admin-nav { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -6px; }
+#platform-dialog .admin-nav button { flex: 1 0 auto; min-height: 36px; padding: 5px 12px; border-radius: 99px; font-size: .84rem; }
+#platform-dialog .admin-nav button[aria-current=true] { background: var(--account-accent); color: #20270c; border-color: transparent; font-weight: 800; }
+.admin-body { display: grid; gap: 14px; min-width: 0; }
+.admin-card { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--account-border); border-radius: 16px; background: var(--account-surface); min-width: 0; }
+.admin-card h3, .admin-card h4 { margin: 0; }
+.admin-card h4 { color: var(--account-quiet); font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; }
+.admin-card p { margin: 0; overflow-wrap: anywhere; }
+.admin-card pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .75rem; color: var(--account-quiet); }
+.admin-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; }
+#platform-dialog .admin-metric, .admin-metric {
+  display: grid; gap: 2px; align-content: start; min-height: 0; padding: 11px 12px; text-align: left; color: inherit;
+  border: 1px solid var(--account-border); border-radius: 13px; background: #ffffff07;
+}
+.admin-metric small { color: var(--account-quiet); font-size: .74rem; letter-spacing: .04em; text-transform: uppercase; }
+.admin-metric strong { font-size: 1.55rem; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.admin-metric span { color: var(--account-quiet); font-size: .74rem; }
+button.admin-metric::after { content: '→'; justify-self: end; margin-top: -18px; color: var(--account-accent); }
+.admin-bars { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.admin-bars li {
+  position: relative; display: flex; justify-content: space-between; gap: 12px; padding: 7px 10px; border-radius: 9px; overflow: hidden; font-size: .88rem;
+}
+.admin-bars li::before { content: ''; position: absolute; inset: 0 auto 0 0; z-index: 0; width: calc(var(--share) * 100%); background: #d8fa652a; border-radius: inherit; }
+.admin-bars span, .admin-bars strong { position: relative; }
+.admin-bars strong { font-variant-numeric: tabular-nums; }
+.admin-empty, .admin-help { color: var(--account-quiet); font-size: .86rem; margin: 0; list-style: none; }
+.admin-meta { color: var(--account-quiet); font-size: .78rem; }
+.admin-segment { display: flex; gap: 6px; flex-wrap: wrap; }
+#platform-dialog .admin-segment button { min-height: 38px; padding: 6px 13px; border-radius: 99px; font-size: .85rem; }
+#platform-dialog .admin-segment button[aria-pressed=true] { background: #ffffff1c; border-color: #ffffff45; }
+.admin-reports { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.admin-person { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.admin-person img { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; flex: none; }
+.admin-person span { min-width: 0; overflow-wrap: anywhere; }
+.admin-person small { display: block; color: var(--account-quiet); font-size: .76rem; }
+.admin-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+#platform-dialog .admin-actions button { min-height: 40px; padding: 6px 13px; font-size: .86rem; }
+#platform-dialog .admin-danger { border-color: #ff8a8a66; color: #ffb3b3; }
+.admin-reports input, .admin-search input, .admin-notice textarea {
+  width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #ffffff28; border-radius: 11px; background: #ffffff0a; color: inherit; font: inherit;
+}
+.admin-notice textarea { resize: vertical; }
+.account-view .admin-notice { grid-template-columns: minmax(0, 1fr); }
+.admin-search { display: flex; gap: 8px; }
+.admin-search input { flex: 1; min-width: 0; }
+#platform-dialog .admin-wide { width: 100%; }
+.admin-games { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.admin-games li {
+  display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 4px; border: 1px solid var(--account-border); border-radius: 13px;
+  background: var(--account-surface); transition: opacity .15s, box-shadow .15s;
+}
+.admin-games li.is-off { opacity: .55; }
+.admin-games li.is-dragging { position: relative; z-index: 2; box-shadow: 0 12px 28px #0009; border-color: var(--account-accent); transition: none; }
+.admin-grip { display: grid; place-items: center; width: 34px; height: 44px; flex: none; color: var(--account-quiet); cursor: grab; touch-action: none; }
+.admin-grip svg { width: 22px; height: 22px; stroke-width: 3.2; }
+.admin-games .profile-game-mark { flex: none; }
+.admin-game-name { flex: 1; min-width: 0; }
+.admin-game-name strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .93rem; }
+.admin-game-name small { color: var(--account-quiet); font-size: .74rem; }
+#platform-dialog .admin-games .account-icon-button { width: 38px; height: 38px; min-height: 0; }
+.admin-games .account-icon-button svg { width: 18px; height: 18px; }
+.admin-games input[type=checkbox] {
+  appearance: none; display: inline-grid; align-items: center; flex: none; width: 45px; height: 27px; padding: 3px; margin: 0;
+  border: 1px solid #ffffff28; border-radius: 20px; background: #3b3949; cursor: pointer; transition: background .18s;
+}
+.admin-games input[type=checkbox]::before { content: ''; width: 19px; height: 19px; border-radius: 50%; background: #f7f6f2; transition: transform .18s; }
+.admin-games input[type=checkbox]:checked { background: var(--account-accent); }
+.admin-games input[type=checkbox]:checked::before { transform: translateX(18px); }
+.admin-sticky { position: sticky; bottom: 0; padding: 10px 0 2px; background: linear-gradient(transparent, var(--account-bg) 30%); }

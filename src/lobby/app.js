@@ -9,6 +9,7 @@ import QRCode from 'qrcode';
 import { createPanelMotion } from './panel-motion.js';
 import { partyCatalog } from '../party/catalog.js';
 import { classicTitles } from '../game-titles.js';
+import { createAdmin } from './admin.js';
 
 const mobile = window.mobile;
 const client = mobile.platform;
@@ -60,6 +61,19 @@ function restoreCatalog() {
     if (card.hidden) card.hidden = false;
   }
 }
+// La administración puede reordenar el lobby y ocultar juegos; se aplica en cuanto se conoce.
+const allCards = [...cards];
+const cardGame = card => card.querySelector('[data-game]')?.dataset.game;
+function arrangeCatalog({ order = [], hidden = [] } = {}) {
+  const rank = card => {
+    const index = order.indexOf(cardGame(card));
+    return index < 0 ? order.length + allCards.indexOf(card) : index;
+  };
+  const shown = allCards.filter(card => !hidden.includes(cardGame(card))).sort((a, b) => rank(a) - rank(b));
+  for (const card of allCards) if (!shown.includes(card)) card.remove();
+  cards.splice(0, cards.length, ...shown);
+  restoreCatalog();
+}
 window.addEventListener('hab-resume', restoreCatalog);
 window.addEventListener('pageshow', restoreCatalog);
 
@@ -86,7 +100,7 @@ if (client) {
   scroller.addEventListener('scroll', syncDivider, { passive: true });
   const tabs = $('platform-tabs'), tabFrame = $('platform-tab-frame');
   const panes = new Map(), scrollPositions = new WeakMap();
-  const titles = { profile: tr('Perfil'), notifications: tr('Notificaciones') };
+  const titles = { profile: tr('Perfil'), notifications: tr('Notificaciones'), admin: tr('Administración') };
   const sections = {
     profile: { activity: tr('Actividad'), friends: tr('Amigos'), account: tr('Cuenta'), preferences: tr('Ajustes') }
   };
@@ -97,6 +111,37 @@ if (client) {
   let account = client.get('profile');
   let deviceCode, googleFlow;
   const setup = client.api('/config').catch(() => null);
+  const applyConfig = config => {
+    if (!config) return;
+    arrangeCatalog(config.lobby);
+    showNotice(config.notice);
+  };
+  function showNotice(notice) {
+    document.getElementById('lobby-notice')?.remove();
+    if (!notice || client.get('noticeSeen') === notice.id) return;
+    const box = document.createElement('aside');
+    box.id = 'lobby-notice';
+    box.className = 'lobby-notice ' + notice.tone;
+    box.setAttribute('role', 'status');
+    const text = document.createElement('p');
+    text.textContent = notice.text;
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = '×';
+    close.setAttribute('aria-label', tr('Cerrar aviso'));
+    close.onclick = () => {
+      client.set('noticeSeen', notice.id);
+      box.remove();
+    };
+    box.append(text, close);
+    catalog.before(box);
+  }
+  applyConfig(client.get('appConfig'));
+  void setup.then(config => {
+    if (!config) return;
+    client.set('appConfig', { lobby: config.lobby, notice: config.notice });
+    applyConfig(config);
+  });
   const pushSetup = setup.then(config => config?.push);
   const friendCode = new URL(location.href).searchParams.get('friend');
   let pendingFriend = /^[A-Fa-f0-9]{12}$/.test(friendCode || '') ? friendCode : null;
@@ -120,6 +165,11 @@ if (client) {
     check: 'm5 12 4 4L19 6',
     trash: 'M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7',
     arrow: 'm9 6 6 6-6 6',
+    back: 'm15 6-6 6 6 6',
+    up: 'm6 15 6-6 6 6',
+    down: 'm6 9 6 6 6-6',
+    grip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',
+    shield: 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z m-3 9 2 2 4-4',
     play: 'm6 5 12 7-12 7z'
   };
   function icon(name) {
@@ -143,6 +193,8 @@ if (client) {
     mark.setAttribute('aria-hidden', 'true');
     return mark;
   }
+  const admin = createAdmin({ client, mobile, tr, element, button, icon, games,
+    status: text => status(text), done: text => done(text), render: (...args) => render(...args) });
   const { open: openPanel, close: closePanel } = createPanelMotion(dialog, {
     scroller, tabs, grip: $('platform-grip'), step: moveTab, dragTabs: dragProfileTabs, endTabDrag
   });
@@ -894,6 +946,13 @@ if (client) {
   }
 
   function showPreferences(parent) {
+    if (account?.admin) {
+      const entry = button(undefined, () => render('admin', 'summary'), 'admin-entry');
+      const text = element('span');
+      text.append(element('strong', tr('Panel de administrador')), element('small', tr('Estadísticas, reportes, juegos del lobby, usuarios y avisos.')));
+      entry.append(icon('shield'), text, icon('arrow'));
+      parent.append(entry);
+    }
     const { names, selected, locale, change } = window.habLocale;
     const row = element('label', undefined, 'preference-row language-row');
     const label = element('span');
@@ -917,9 +976,6 @@ if (client) {
     };
     row.append(label, select);
     parent.append(row);
-    if (account?.admin && !mobile.isNative) {
-      parent.append(button(tr('Estadísticas de la app'), () => mobile.open('/admin/estadisticas'), 'profile-primary'));
-    }
     showIconPicker(parent);
     parent.append(element('h3', tr('Sonidos y avisos')));
     const systemSwitch = usesSystemSwitch(mobile.isNative);
@@ -1299,7 +1355,7 @@ if (client) {
     if (panelName !== name) {
       panelName = dialog.dataset.panel = name;
       $('platform-title').textContent = titles[name];
-      $('platform-emblem').replaceChildren(icon(name === 'profile' ? 'person' : 'bell'));
+      $('platform-emblem').replaceChildren(icon({ profile: 'person', admin: 'shield' }[name] ?? 'bell'));
     }
     syncTabs(name, tab);
     if (reuse && panes.has(tab)) {
@@ -1324,6 +1380,14 @@ if (client) {
         if (!view || (tab === 'inbox') !== (view.dataset.tab === 'inbox')) {
           mountPane(element('div', tr('Cargando…'), 'account-placeholder'));
         }
+      }
+      if (name === 'admin') {
+        if (!account?.admin) throw Error(tr('Solo para moderación.'));
+        await admin.show(section, tab);
+        if (!isCurrent()) return;
+        mountPane(section, 0);
+        syncDivider();
+        return;
       }
       let data;
       if (account && tab === 'inbox') await loadInbox();
