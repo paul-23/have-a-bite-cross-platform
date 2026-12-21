@@ -162,6 +162,9 @@ export async function createPlatform({
   } catch { console.warn('No se pudieron leer los ajustes de la app; se usa el orden por defecto.'); }
   const activeNotice = () => appConfig.notice && (!appConfig.notice.until || appConfig.notice.until > Date.now()) ? appConfig.notice : null;
   const gameEnabled = id => !appConfig.lobby.hidden.includes(id);
+  const publicConfig = () => ({ lobby: appConfig.lobby, notice: activeNotice() });
+  // Cada lobby abierto aplica el cambio al momento: web, apps y pestañas en segundo plano.
+  const announceConfig = () => io.of('/lobby').emit('hab:config', publicConfig());
 
   try {
     push = createPush(store);
@@ -206,7 +209,7 @@ export async function createPlatform({
       res.vary('Origin');
       res.set('Access-Control-Allow-Origin', req.get('Origin'));
       res.set('Access-Control-Allow-Headers', 'Authorization, Content-Type');
-      res.set('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
+      res.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
     }
     if (req.method === 'OPTIONS') return res.sendStatus(204);
     const now = Date.now();
@@ -230,7 +233,7 @@ export async function createPlatform({
   }));
   const webVersion = join(root, 'www/web-version.json');
   api.get('/web-version', (_req, res) => res.sendFile(webVersion));
-  api.get('/config', (_req, res) => res.json({ avatars, push: push.config, google: !!google, apple: !!apple, lobby: appConfig.lobby, notice: activeNotice() }));
+  api.get('/config', (_req, res) => res.json({ avatars, push: push.config, google: !!google, apple: !!apple, ...publicConfig() }));
   api.use(asynchronous(async (req, res, next) => {
     const token = req.get('Authorization')?.match(/^Bearer (.+)$/)?.[1];
     res.vary('Accept').set('Cache-Control', 'private, no-store');
@@ -493,6 +496,7 @@ export async function createPlatform({
     const next = { order, hidden };
     await store.saveSetting('lobby', next);
     appConfig.lobby = next;
+    announceConfig();
     res.json(next);
   }));
   api.put('/admin/notice', requireAdmin, asynchronous(async (req, res) => {
@@ -504,17 +508,18 @@ export async function createPlatform({
     } : null;
     await store.saveSetting('notice', next);
     appConfig.notice = next;
+    announceConfig();
     res.json({ notice: next });
   }));
   api.get('/admin/profiles', requireAdmin, asynchronous(async (req, res) => {
-    const found = await store.adminProfiles(req.query.q);
+    const found = await store.adminProfiles(req.query.q, req.query.view === 'suspended' ? 'suspended' : 'recent');
     res.json(found.map(item => ({ ...item, admin: admins.has(item.id), suspended: !!item.suspended })));
   }));
   api.post('/admin/profiles/:id', requireAdmin, asynchronous(async (req, res) => {
     const target = String(req.params.id).toUpperCase();
     const { action } = req.body || {};
     if (admins.has(target) && action === 'suspend') return res.status(400).json({ error: 'No se puede suspender a otra persona administradora.' });
-    if (!(await store.adminProfiles(target)).some(item => item.id === target)) return res.status(404).json({ error: 'Perfil no encontrado.' });
+    if (!/^[A-Z0-9]{2,40}$/.test(target) || !(await store.adminProfiles(target)).some(item => item.id === target)) return res.status(404).json({ error: 'Perfil no encontrado.' });
     if (action === 'remove-photo') rooms.updateProfile(await store.savePhoto(target, null));
     else if (action === 'reset-name') rooms.updateProfile(await store.resetName(target));
     else if (action === 'suspend') {
@@ -660,19 +665,10 @@ export async function createPlatform({
   app.use('/api', api);
   app.get(['/link-device.html', '/add-friend.html'], (_req, res) => res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' })
     .sendFile(join(root, 'www', 'index.html')));
-  app.get('/admin/estadisticas', (_req,res) => res.set({
-    'Cache-Control':'no-store', 'Referrer-Policy':'no-referrer', 'X-Robots-Tag':'noindex',
-    'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'"
-  }).sendFile(join(root,'platform/admin/analytics.html')));
-  for (const file of ['analytics.js','analytics.css']) {
-    app.get('/admin/'+file, (_req,res) => res.set('Cache-Control','no-store').sendFile(join(root,'platform/admin',file)));
-  }
-  app.get('/admin/reportes', (_req, res) => res.set({
-    'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex',
-    'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; frame-ancestors 'none'"
-  }).sendFile(join(root, 'platform/admin/reports.html')));
-  app.get('/admin/reports.js', (_req, res) => res.set('Cache-Control', 'no-store').sendFile(join(root, 'platform/admin/reports.js')));
-  app.get('/admin/reports.css', (_req, res) => res.sendFile(join(root, 'platform/admin/reports.css')));
+  // La administración vive en el lobby (web y apps). Las direcciones antiguas abren esa misma sección.
+  app.get(['/admin', '/admin/estadisticas', '/admin/reportes'], (req, res) => res.set({
+    'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex'
+  }).redirect(302, '/?admin=' + (req.path.endsWith('reportes') ? 'reports' : 'stats')));
   app.get('/health', (_req, res) =>
     // Un guardado aplazado no es motivo para reiniciar: la partida sigue en memoria.
     res.status(rooms.healthy ? 200 : 503).json({ ok: rooms.healthy, games: gameIds, storage: store.backend, delayedSaves: rooms.delayedSaves }));

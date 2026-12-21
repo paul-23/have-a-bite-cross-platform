@@ -161,8 +161,15 @@ test('el panel de administración ordena y oculta juegos, publica avisos y gesti
   assert.ok(overview.games.includes('ultima'));
   assert.deepEqual(overview.lobby, { order: [], hidden: [] });
 
+  // Las apps nativas envían el PUT desde otro origen: la comprobación previa tiene que permitirlo.
+  const preflight = await f.page('/api/admin/lobby', { method: 'OPTIONS', headers: { Origin: 'capacitor://localhost', 'Access-Control-Request-Method': 'PUT' } });
+  assert.match(preflight.headers.get('access-control-allow-methods'), /\bPUT\b/);
   await f.api('/admin/lobby', 'PUT', { order: ['ultima', 'inventado'], hidden: [] }, admin.token, 400);
+  // Cada lobby abierto recibe el cambio al momento.
+  const lobby = await f.peer('lobby');
+  const live = once(lobby, 'hab:config');
   await f.api('/admin/lobby', 'PUT', { order: ['ultima', 'frases'], hidden: ['organos'] }, admin.token);
+  assert.deepEqual((await live)[0].lobby, { order: ['ultima', 'frases'], hidden: ['organos'] });
   const config = await f.api('/config');
   assert.deepEqual(config.lobby, { order: ['ultima', 'frases'], hidden: ['organos'] });
   const host = await f.peer('organos', player);
@@ -184,9 +191,19 @@ test('el panel de administración ordena y oculta juegos, publica avisos y gesti
   assert.equal(found.id, player.id);
   assert.equal((await f.api('/admin/profiles?q=' + player.id, 'GET', undefined, admin.token))[0].id, player.id);
   assert.deepEqual(await f.api('/admin/profiles?q=%25', 'GET', undefined, admin.token), []);
+  assert.deepEqual((await f.api('/admin/profiles', 'GET', undefined, admin.token)).map(item => item.id).sort(), [admin.id, player.id].sort());
   await f.api('/admin/profiles/' + admin.id, 'POST', { action: 'suspend' }, admin.token, 400);
   await f.api('/admin/profiles/' + player.id, 'POST', { action: 'suspend' }, admin.token, 204);
   await f.api('/profile', 'GET', undefined, player.token, 401);
   assert.equal((await f.api('/admin/overview', 'GET', undefined, admin.token)).counts.suspended, 1);
+  assert.deepEqual((await f.api('/admin/profiles?view=suspended', 'GET', undefined, admin.token)).map(item => item.id), [player.id]);
   await f.api('/admin/profiles/' + player.id, 'POST', { action: 'unsuspend' }, admin.token, 204);
+  await f.api('/admin/profiles/%25', 'POST', { action: 'suspend' }, admin.token, 404);
+
+  // Las direcciones antiguas abren la sección correspondiente del panel en el lobby.
+  for (const [path, section] of [['/admin/estadisticas', 'stats'], ['/admin/reportes', 'reports'], ['/admin', 'stats']]) {
+    const response = await f.page(path, { redirect: 'manual' });
+    assert.equal(response.status, 302);
+    assert.equal(response.headers.get('location'), '/?admin=' + section);
+  }
 });

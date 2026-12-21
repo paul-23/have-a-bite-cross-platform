@@ -29,6 +29,8 @@ await Promise.all(['privacidad.html', 'legal.css'].map(file => cp(at('src', 'leg
 await cp(at('src', 'ads.css'), at('www', 'ads.css'));
 await buildAppIcons(at('src'), at('www'));
 await cp(at('src','mobile.css'),at('www','mobile.css'));
+// El panel de administración se abre dentro del lobby, en la web y en las apps.
+await cp(at('src','admin','admin.css'),at('www','admin.css'));
 const sourceConfig=await readFile(at('src','config.js'),'utf8');
 const origin = buildOrigin(process.env.HAB_PUBLIC_ORIGIN);
 const config = sourceConfig.replaceAll(siteOrigin, origin.origin);

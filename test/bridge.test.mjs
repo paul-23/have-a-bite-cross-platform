@@ -16,7 +16,7 @@ function setup(game,{rejectShare=false,ack=true,started=false,platform='android'
  const body=element('body'),html=element('html'),status=element('span'),docEvents=emitter(),winEvents=emitter(),storage=new Map(),session=new Map(),browserUrls=[],shares=[],emits=[],paths=[],appEvents={},barStyles=[];
  if(started)session.set('hab-started','1');if(legacyFrame)session.set(platform==='ios'?'hab-ios-no-frame':'hab-android-no-frame','1');
  const active=()=>body.children.find(e=>e.tagName==='DIALOG'&&e.open);
- const document={body,documentElement:html,readyState:'loading',visibilityState:'visible',activeElement:body,createElement:element,querySelector(q){return q==='[data-hab-connection]'?status:q==='dialog[open]'?active():q==='.hab-screen'?body.children.find(e=>e.className==='hab-screen'):null},querySelectorAll(){return []},addEventListener:docEvents.on};
+ const document={body,documentElement:html,readyState:'loading',visibilityState:'visible',activeElement:body,createElement:element,querySelector(q){return q==='[data-hab-connection]'?status:q==='dialog[open]'?active():q==='.hab-screen'?body.children.find(e=>e.className==='hab-screen'):null},querySelectorAll(q){const open=q==='dialog[open]'&&active();return open?[open]:[]},addEventListener:docEvents.on};
  const pathname=game?`/${game}/index.html`:'/index.html';
  const location={pathname,protocol:'https:',host:'localhost',href:`https://localhost${pathname}`,origin:'https://localhost',replace(url){paths.push(url)}};
  const navigator={onLine:true};

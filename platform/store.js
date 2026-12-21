@@ -961,15 +961,21 @@ export async function openStore(filename, options) {
         (SELECT count(*) FROM reports WHERE status = 'open') AS openReports`, day, day);
       return Object.fromEntries(Object.entries(row).map(([key, value]) => [key, Number(value) || 0]));
     },
-    // Búsqueda por ID, usuario o nombre. Nunca devuelve secretos ni correos.
-    adminProfiles(query) {
+    // Búsqueda por ID, usuario o nombre. Sin texto devuelve la actividad reciente o las cuentas suspendidas.
+    // Nunca devuelve secretos ni correos.
+    adminProfiles(query, view = 'recent') {
       const text = String(query ?? '').trim().replace(/^@/, '').slice(0, 40);
+      const columns = `SELECT p.id, p.name, h.username, f.version AS photo, p.created, p.last_seen AS lastSeen, p.suspended,
+          (SELECT count(*) FROM reports r WHERE r.target = p.id) AS reports
+        FROM profiles p LEFT JOIN profile_handles h ON h.profile = p.id LEFT JOIN profile_photos f ON f.profile = p.id`;
+      if (!text) {
+        return view === 'suspended'
+          ? all(columns + ' WHERE p.suspended IS NOT NULL ORDER BY p.suspended DESC LIMIT 50')
+          : all(columns + ' ORDER BY p.last_seen DESC LIMIT 25');
+      }
       if (text.length < 2) return [];
       const like = '%' + text.toLowerCase().replace(/[\\%_]/g, '\\$&') + '%';
-      return all(`SELECT p.id, p.name, h.username, f.version AS photo, p.created, p.last_seen AS lastSeen, p.suspended,
-          (SELECT count(*) FROM reports r WHERE r.target = p.id) AS reports
-        FROM profiles p LEFT JOIN profile_handles h ON h.profile = p.id LEFT JOIN profile_photos f ON f.profile = p.id
-        WHERE p.id = ? OR lower(h.username) LIKE ? ESCAPE '\\' OR lower(p.name) LIKE ? ESCAPE '\\'
+      return all(columns + ` WHERE p.id = ? OR lower(h.username) LIKE ? ESCAPE '\\' OR lower(p.name) LIKE ? ESCAPE '\\'
         ORDER BY (p.id = ?) DESC, p.last_seen DESC LIMIT 25`, text.toUpperCase(), like, like, text.toUpperCase());
     },
     resolveReport: (id, status, note) =>

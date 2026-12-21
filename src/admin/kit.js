@@ -1,0 +1,122 @@
+// Piezas comunes del panel de administración: nodos, iconos, formatos y estados de carga.
+import { tr } from '../mobile-utils.js';
+
+export { tr };
+
+// h('div.clase', {attrs, on…}, ...hijos): los textos se insertan siempre como texto, nunca como HTML.
+export function h(spec, props, ...children) {
+  if (props === null || typeof props !== 'object' || props instanceof Node || Array.isArray(props)) {
+    if (props !== undefined) children.unshift(props);
+    props = {};
+  }
+  const [tag, ...classes] = spec.split('.');
+  const node = document.createElement(tag || 'div');
+  if (classes.length) node.className = classes.join(' ');
+  for (const [key, value] of Object.entries(props)) {
+    if (value === undefined || value === null || value === false) continue;
+    if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
+    else if (key === 'style') for (const [name, rule] of Object.entries(value)) node.style.setProperty(name, rule);
+    else if (key in node && typeof node[key] !== 'function' && !key.includes('-')) node[key] = value;
+    else node.setAttribute(key, value === true ? '' : value);
+  }
+  node.append(...children.flat(Infinity).filter(child => child !== undefined && child !== null && child !== false));
+  return node;
+}
+
+const paths = {
+  stats: 'M4 20V10m6 10V4m6 16v-7m4 7H2',
+  reports: 'M5 21V4m0 0h11l-2 4 2 4H5',
+  games: 'M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z',
+  people: 'M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20m16 0v-1.5a3.5 3.5 0 0 0-2.6-3.4M15 4.2a3.5 3.5 0 0 1 0 6.6M13.5 7.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0',
+  notice: 'M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1m13-2a5 5 0 0 1 0 8',
+  close: 'm6 6 12 12M18 6 6 18',
+  refresh: 'M20 11a8 8 0 0 0-14.6-4.5M4 4v3h3m-3 6a8 8 0 0 0 14.6 4.5M20 20v-3h-3',
+  grip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',
+  up: 'm6 15 6-6 6 6',
+  down: 'm6 9 6 6 6-6',
+  copy: 'M9 9h10v10H9zM5 15V5h10',
+  search: 'm20 20-4.2-4.2M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0',
+  download: 'M12 4v11m-5-5 5 5 5-5M5 20h14',
+  shield: 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z m-3 9 2 2 4-4',
+  check: 'm5 12 4 4L19 6',
+  eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6',
+  arrow: 'm9 6 6 6-6 6',
+  alert: 'M12 8v5m0 3.5h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0'
+};
+export function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.classList.add('adm-icon');
+  const path = document.createElementNS(svg.namespaceURI, 'path');
+  path.setAttribute('d', paths[name]);
+  svg.append(path);
+  return svg;
+}
+export function svg(tag, attrs = {}) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+  return node;
+}
+
+// Un solo botón para todo el panel: muestra que trabaja y nunca se pulsa dos veces a la vez.
+export function action(label, run, { kind = '', glyph, title } = {}) {
+  const node = h('button.adm-button' + (kind ? '.' + kind : ''), { type: 'button', title }, glyph && icon(glyph), label && h('span', label));
+  if (!label && title) node.setAttribute('aria-label', title);
+  node.addEventListener('click', async event => {
+    if (node.getAttribute('aria-busy') === 'true') return;
+    node.setAttribute('aria-busy', 'true');
+    try { await run(event); } finally { node.removeAttribute('aria-busy'); }
+  });
+  return node;
+}
+
+export const lang = () => document.documentElement.lang || 'es';
+export const count = value => new Intl.NumberFormat(lang()).format(value ?? 0);
+export const compact = value => new Intl.NumberFormat(lang(), { notation: 'compact' }).format(value ?? 0);
+export const share = (value, total) => total
+  ? new Intl.NumberFormat(lang(), { style: 'percent', maximumFractionDigits: 1 }).format(value / total) : '—';
+export const stamp = time => new Intl.DateTimeFormat(lang(), { dateStyle: 'medium', timeStyle: 'short' }).format(time);
+export function ago(time) {
+  const seconds = Math.round((time - Date.now()) / 1000);
+  const units = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60]];
+  const format = new Intl.RelativeTimeFormat(lang(), { numeric: 'auto' });
+  for (const [unit, size] of units) if (Math.abs(seconds) >= size) return format.format(Math.round(seconds / size), unit);
+  return format.format(0, 'minute');
+}
+// Sustituye {marcas} después de traducir la frase completa.
+export const fill = (text, values) => tr(text).replace(/\{(\w+)\}/g, (_, key) => values[key]);
+
+export function skeleton(rows = 3) {
+  return h('div.adm-skeleton', { 'aria-hidden': 'true' }, Array.from({ length: rows }, (_, i) => h('span', { style: { '--w': [92, 68, 80, 55][i % 4] + '%' } })));
+}
+export function empty(text, glyph = 'check') {
+  return h('div.adm-empty', icon(glyph), h('p', text));
+}
+export function failure(error, retry) {
+  return h('div.adm-empty.is-error', { role: 'alert' }, icon('alert'), h('p', error?.message || tr('No se pudo conectar con Have a Bite.')),
+    retry && action(tr('Reintentar'), retry, { glyph: 'refresh' }));
+}
+export function segmented(label, options, value, change) {
+  const group = h('div.adm-segmented', { role: 'radiogroup', 'aria-label': label });
+  const paint = current => {
+    for (const item of group.children) {
+      item.setAttribute('aria-checked', String(item.dataset.value === current));
+      item.tabIndex = item.dataset.value === current ? 0 : -1;
+    }
+  };
+  for (const [key, text] of options) {
+    group.append(h('button', { type: 'button', role: 'radio', 'data-value': key, onclick: () => { paint(key); change(key); } }, text));
+  }
+  group.addEventListener('keydown', event => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const items = [...group.children];
+    const next = items[(items.indexOf(document.activeElement) + step + items.length) % items.length];
+    next.focus();
+    next.click();
+  });
+  paint(value);
+  return { node: group, set: paint };
+}

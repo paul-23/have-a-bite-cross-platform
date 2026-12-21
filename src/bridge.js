@@ -108,6 +108,9 @@ function warmConnection(){
  if(!central||manager)return;
  manager=new Manager(central,options);
  presence=manager.socket('/lobby',{auth:{page:pageInfo()}});
+ presence.on('hab:config',config=>dispatchEvent(new CustomEvent('hab-config',{detail:config})));
+ // Tras un corte se pudo perder algún cambio del lobby: se vuelve a pedir.
+ manager.on('reconnect',()=>dispatchEvent(new Event('hab-config-stale')));
  presence.connect();
 }
 function channel(namespace,auth,owner){
@@ -538,9 +541,9 @@ window.mobile={
  },
  moderate,confirmAdult,adultConfirmed,adultAllowed,
  // Guarda un archivo de texto: descarga en la web y hoja de compartir en las apps (exportación de datos).
- async saveFile(name,text){
+ async saveFile(name,text,type='application/json'){
   if(native){await nativeAPI.Share.share({title:name,text});return 'shared';}
-  const url=URL.createObjectURL(new Blob([text],{type:'application/json'}));
+  const url=URL.createObjectURL(new Blob([text],{type:type+';charset=utf-8'}));
   const link=document.createElement('a');link.href=url;link.download=name;link.hidden=true;document.body.append(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(url),2000);return 'downloaded';
  },
@@ -600,7 +603,8 @@ window.mobile={
 };
 function handleBack(){
  if(shell?.pending)return;if(shell?.current)return shell.current.handleBack();
- const dialog=document.querySelector('dialog[open]');if(dialog){dialog.close('cancel');return;}
+ // El diálogo abierto más reciente es el que está encima.
+ const dialog=[...document.querySelectorAll('dialog[open]')].pop();if(dialog){dialog.close('cancel');return;}
  if(navigating||leaving)return;
  const focused=document.activeElement;if(focused?.matches('input,textarea,[contenteditable=true]')){focused.blur();return;}
  if(game){return window.returnToLobby?.();}

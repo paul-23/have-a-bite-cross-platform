@@ -9,7 +9,7 @@ import QRCode from 'qrcode';
 import { createPanelMotion } from './panel-motion.js';
 import { partyCatalog } from '../party/catalog.js';
 import { classicTitles } from '../game-titles.js';
-import { createAdmin } from './admin.js';
+import { createAdmin } from '../admin/index.js';
 
 const mobile = window.mobile;
 const client = mobile.platform;
@@ -64,7 +64,10 @@ function restoreCatalog() {
 // La administración puede reordenar el lobby y ocultar juegos; se aplica en cuanto se conoce.
 const allCards = [...cards];
 const cardGame = card => card.querySelector('[data-game]')?.dataset.game;
-function arrangeCatalog({ order = [], hidden = [] } = {}) {
+function arrangeCatalog({ order = [], hidden = [] } = {}, animate = false) {
+  // Un cambio en directo se anima: cada tarjeta se desliza a su nuevo sitio en vez de saltar.
+  const motion = animate && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const before = motion ? new Map(cards.map(card => [card, card.getBoundingClientRect()])) : null;
   const rank = card => {
     const index = order.indexOf(cardGame(card));
     return index < 0 ? order.length + allCards.indexOf(card) : index;
@@ -73,6 +76,17 @@ function arrangeCatalog({ order = [], hidden = [] } = {}) {
   for (const card of allCards) if (!shown.includes(card)) card.remove();
   cards.splice(0, cards.length, ...shown);
   restoreCatalog();
+  if (!before) return;
+  for (const card of cards) {
+    const from = before.get(card);
+    if (!from) {
+      card.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'ease-out' });
+      continue;
+    }
+    const to = card.getBoundingClientRect();
+    const dx = from.left - to.left, dy = from.top - to.top;
+    if (dx || dy) card.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+  }
 }
 window.addEventListener('hab-resume', restoreCatalog);
 window.addEventListener('pageshow', restoreCatalog);
@@ -100,7 +114,7 @@ if (client) {
   scroller.addEventListener('scroll', syncDivider, { passive: true });
   const tabs = $('platform-tabs'), tabFrame = $('platform-tab-frame');
   const panes = new Map(), scrollPositions = new WeakMap();
-  const titles = { profile: tr('Perfil'), notifications: tr('Notificaciones'), admin: tr('Administración') };
+  const titles = { profile: tr('Perfil'), notifications: tr('Notificaciones') };
   const sections = {
     profile: { activity: tr('Actividad'), friends: tr('Amigos'), account: tr('Cuenta'), preferences: tr('Ajustes') }
   };
@@ -111,14 +125,28 @@ if (client) {
   let account = client.get('profile');
   let deviceCode, googleFlow;
   const setup = client.api('/config').catch(() => null);
-  const applyConfig = config => {
-    if (!config) return;
-    arrangeCatalog(config.lobby);
-    showNotice(config.notice);
-  };
+  // Orden del lobby y aviso global: se guardan para el siguiente arranque y se aplican al recibirse,
+  // también en directo cuando la administración los cambia.
+  let appConfig = client.get('appConfig') || {}, configAt = Date.now(), noticeTimer;
+  function applyConfig(next, animate = true) {
+    if (!next) return;
+    appConfig = { lobby: next.lobby ?? appConfig.lobby, notice: 'notice' in next ? next.notice : appConfig.notice };
+    client.set('appConfig', appConfig);
+    arrangeCatalog(appConfig.lobby, animate);
+    showNotice(appConfig.notice);
+  }
+  function refreshConfig(force = false) {
+    if (!force && Date.now() - configAt < 15_000) return;
+    configAt = Date.now();
+    void client.api('/config').then(applyConfig).catch(() => {});
+  }
   function showNotice(notice) {
+    clearTimeout(noticeTimer);
     document.getElementById('lobby-notice')?.remove();
     if (!notice || client.get('noticeSeen') === notice.id) return;
+    const left = notice.until ? notice.until - Date.now() : Infinity;
+    if (left <= 0) return;
+    if (left < 2 ** 31) noticeTimer = setTimeout(() => showNotice(null), left);
     const box = document.createElement('aside');
     box.id = 'lobby-notice';
     box.className = 'lobby-notice ' + notice.tone;
@@ -136,12 +164,13 @@ if (client) {
     box.append(text, close);
     catalog.before(box);
   }
-  applyConfig(client.get('appConfig'));
-  void setup.then(config => {
-    if (!config) return;
-    client.set('appConfig', { lobby: config.lobby, notice: config.notice });
-    applyConfig(config);
-  });
+  arrangeCatalog(appConfig.lobby);
+  showNotice(appConfig.notice);
+  void setup.then(config => applyConfig(config));
+  addEventListener('hab-config', event => applyConfig(event.detail));
+  addEventListener('hab-config-stale', () => refreshConfig(true));
+  addEventListener('hab-resume', () => refreshConfig());
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshConfig(); });
   const pushSetup = setup.then(config => config?.push);
   const friendCode = new URL(location.href).searchParams.get('friend');
   let pendingFriend = /^[A-Fa-f0-9]{12}$/.test(friendCode || '') ? friendCode : null;
@@ -165,10 +194,6 @@ if (client) {
     check: 'm5 12 4 4L19 6',
     trash: 'M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7',
     arrow: 'm9 6 6 6-6 6',
-    back: 'm15 6-6 6 6 6',
-    up: 'm6 15 6-6 6 6',
-    down: 'm6 9 6 6 6-6',
-    grip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',
     shield: 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z m-3 9 2 2 4-4',
     play: 'm6 5 12 7-12 7z'
   };
@@ -193,8 +218,7 @@ if (client) {
     mark.setAttribute('aria-hidden', 'true');
     return mark;
   }
-  const admin = createAdmin({ client, mobile, tr, element, button, icon, games,
-    status: text => status(text), done: text => done(text), render: (...args) => render(...args) });
+  const admin = createAdmin({ client, mobile, games, applyConfig, beforeOpen: () => closePanel() });
   const { open: openPanel, close: closePanel } = createPanelMotion(dialog, {
     scroller, tabs, grip: $('platform-grip'), step: moveTab, dragTabs: dragProfileTabs, endTabDrag
   });
@@ -947,7 +971,7 @@ if (client) {
 
   function showPreferences(parent) {
     if (account?.admin) {
-      const entry = button(undefined, () => render('admin', 'summary'), 'admin-entry');
+      const entry = button(undefined, () => admin.open(), 'admin-entry');
       const text = element('span');
       text.append(element('strong', tr('Panel de administrador')), element('small', tr('Estadísticas, reportes, juegos del lobby, usuarios y avisos.')));
       entry.append(icon('shield'), text, icon('arrow'));
@@ -1140,7 +1164,7 @@ if (client) {
         }
       } else {
         if (notice.type === 'report') {
-          actions.append(iconButton(tr('Revisar reportes'), 'arrow', () => mobile.open(new URL('/admin/reportes', client.endpoint).href), 'notice-open'));
+          actions.append(iconButton(tr('Revisar reportes'), 'arrow', () => admin.open('reports'), 'notice-open'));
         } else if (notice.type !== 'finish' || mobile.savedRooms().some(room => room.game === notice.game && room.code === notice.room)) {
           actions.append(iconButton(tr('Abrir partida'), 'arrow', () => {
             void client.api('/notifications/' + notice.id + '/read', 'POST').catch(() => {});
@@ -1355,7 +1379,7 @@ if (client) {
     if (panelName !== name) {
       panelName = dialog.dataset.panel = name;
       $('platform-title').textContent = titles[name];
-      $('platform-emblem').replaceChildren(icon({ profile: 'person', admin: 'shield' }[name] ?? 'bell'));
+      $('platform-emblem').replaceChildren(icon(name === 'profile' ? 'person' : 'bell'));
     }
     syncTabs(name, tab);
     if (reuse && panes.has(tab)) {
@@ -1380,14 +1404,6 @@ if (client) {
         if (!view || (tab === 'inbox') !== (view.dataset.tab === 'inbox')) {
           mountPane(element('div', tr('Cargando…'), 'account-placeholder'));
         }
-      }
-      if (name === 'admin') {
-        if (!account?.admin) throw Error(tr('Solo para moderación.'));
-        await admin.show(section, tab);
-        if (!isCurrent()) return;
-        mountPane(section, 0);
-        syncDivider();
-        return;
       }
       let data;
       if (account && tab === 'inbox') await loadInbox();
@@ -1502,6 +1518,21 @@ if (client) {
   window.addEventListener('hab-device-link', receiveDevice);
   window.addEventListener('hashchange', receiveDevice);
   receiveDevice();
+  // /admin, /admin/estadisticas y /admin/reportes llegan aquí con ?admin=sección.
+  const adminLink = new URL(location.href);
+  if (adminLink.searchParams.has('admin')) {
+    const section = adminLink.searchParams.get('admin');
+    adminLink.searchParams.delete('admin');
+    history.replaceState(history.state, '', adminLink);
+    if (account?.admin) admin.open(section);
+    else {
+      openPanel();
+      void run(async () => {
+        await render('profile', account ? 'preferences' : 'activity');
+        status(account ? tr('Tu perfil no tiene acceso a la administración.') : tr('Inicia sesión con tu perfil de administrador.'));
+      });
+    }
+  }
   if (pendingFriend && !deviceCode && !dialog.open) {
     openPanel();
     void run(() => render('profile', account ? 'friends' : 'activity'));
