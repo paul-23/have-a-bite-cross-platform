@@ -17,6 +17,7 @@ import { escape } from './party/escape.js';
 import { ultima } from './party/ultima.js';
 import { ahorcado } from './party/ahorcado.js';
 import { alterEgo } from './party/alter-ego.js';
+import { duermevela } from './party/duermevela.js';
 import { fakeNews } from './party/fake-news.js';
 import { check } from './party/rules.js';
 import { biteParty } from './bite-party/game.js';
@@ -182,6 +183,7 @@ export function createGames() {
     'bite-chaos': partyGame(biteChaos),
     'bite-party': biteParty(simpleGame),
     'alter-ego': partyGame(alterEgo),
+    duermevela: partyGame(duermevela),
     'fake-news': partyGame(fakeNews),
     'michi-club': partyGame(michiClub),
     ultima: partyGame(ultima),

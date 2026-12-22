@@ -1,6 +1,7 @@
 import { createEscape } from '../bite-escape/board.js';
 import { createHangman } from '../ahorcado/board.js';
 import { createAlterEgo } from '../alter-ego/board.js';
+import { createDuermevela } from '../duermevela/board.js';
 import { tr } from '../mobile-utils.js';
 import { cloneShowcase, enableArtworkHover } from './art-motion.js';
 import { codiciaPayout } from './codicia-score.js';
@@ -425,16 +426,18 @@ function render(s) {
     $('room').classList.toggle('escape-live', s.phase !== 'lobby');
     $('players').hidden = s.phase !== 'lobby';
   }
-  if (alterBoard) $('players').hidden = s.phase !== 'lobby';
-  if ((!hangman && !escapeBoard && !alterBoard) || s.phase === 'lobby') renderRoster(s);
+  if (dreamBoard) $('room').classList.toggle('dv-live', s.phase !== 'lobby');
+  if (alterBoard || dreamBoard) $('players').hidden = s.phase !== 'lobby';
+  if ((!hangman && !escapeBoard && !alterBoard && !dreamBoard) || s.phase === 'lobby') renderRoster(s);
   const oldInput = document.activeElement?.hasAttribute('data-draft');
   const selection = oldInput ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
   let controls = [];
   $('room-intro').hidden = s.phase !== 'lobby';
   if (s.phase === 'lobby') {
-    const min = hangman || escapeBoard ? 1 : ['clue', 'codicia', 'fake-news'].includes(game) ? 3 : 2;
+    const min = hangman || escapeBoard ? 1 : ['clue', 'codicia', 'fake-news', 'duermevela'].includes(game) ? 3 : 2;
     $('game-status').textContent = s.players.length < min ? tr('Hacen falta ') + min + tr(' jugadores.') : tr('La mesa está preparada.');
     if (alterBoard) alterBoard.lobby(s);
+    else if (dreamBoard) dreamBoard.lobby(s);
     else if (escapeBoard) escapeBoard.lobby(s);
     else if (game === 'clue') clueSetup(s);
     else showScene('lobby', () => document.createDocumentFragment());
@@ -448,8 +451,8 @@ function render(s) {
   } else if (escapeBoard) {
     $('game-status').textContent = '';
     escapeBoard.render(s);
-  } else if (alterBoard) {
-    controls = alterBoard.render(s);
+  } else if (alterBoard || dreamBoard) {
+    controls = (alterBoard ?? dreamBoard).render(s);
   } else if (hangman) {
     controls = hangman(s);
   } else {
@@ -478,4 +481,5 @@ mobile.bindGame(socket, window.returnToLobby);
 
 const escapeBoard = game === 'bite-escape' ? createEscape({ socket, send, showScene, person, toast }) : null;
 const alterBoard = game === 'alter-ego' ? createAlterEgo({ send, showScene, person, toast }) : null;
+const dreamBoard = game === 'duermevela' ? createDuermevela({ send, showScene, toast }) : null;
 const hangman = game === 'ahorcado' ? createHangman({ socket, send, enter, showScene, person, action, toast }) : null;

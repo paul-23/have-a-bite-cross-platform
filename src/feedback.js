@@ -39,7 +39,7 @@ const vibrations = { light: 20, mark: 36, stroke: 28, medium: [26, 35, 32], succ
 const voting = phase => ['vote', 'review', 'star'].includes(phase);
 const deal = (game, state) => {
   if (!state.match || ['lobby','finished','lost','won'].includes(state.phase)) return null;
-  if (['motitas','totem-relampago','espectro-7','clue','orbit','fake-news','bite-party'].includes(game)) return state.match + ':' + state.round;
+  if (['motitas','totem-relampago','espectro-7','clue','orbit','fake-news','bite-party','duermevela'].includes(game)) return state.match + ':' + state.round;
   if (game === 'spark' || game === 'ultima') return state.match;
   if (game === 'frases' && state.phase === 'submit') return state.match + ':' + state.round;
   if (game === 'secuencia' && state.level > 0) return state.match + ':' + state.level;

@@ -9,7 +9,7 @@ import { partyArt } from './party-art.mjs';
 import { buildMobileUpdate } from './mobile-update.mjs';
 import { build, transform } from 'esbuild';
 import { createHash } from 'node:crypto';
-import { cp, mkdir, rm, readFile, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readdir, rm, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -171,12 +171,17 @@ for (const id of partyIds) {
     waitingArt: partyArt(id, '../party/', 'waiting'),
     appPath: table ? 'table' : standalone ? id : 'party',
     extraStyle: table ? '<link rel="stylesheet" href="../table/style.css">'
-      : standalone || ['ahorcado', 'bite-escape', 'alter-ego'].includes(id) ? '<link rel="stylesheet" href="style.css">' : '',
+      : standalone || ['ahorcado', 'bite-escape', 'alter-ego', 'duermevela'].includes(id) ? '<link rel="stylesheet" href="style.css">' : '',
     homeExtra: id === 'bite-party' ? '<section id="party-catalog" aria-labelledby="party-catalog-title"></section>' : ''
   };
   await writeFile(at('www', id, 'index.html'), shell.replace(/\{\{(\w+)\}\}/g, (_mark, name) => values[name]));
 }
-await Promise.all([...standalonePartyApps, 'ahorcado', 'bite-escape', 'alter-ego'].map(id => cp(at('src', id, 'style.css'), at('www', id, 'style.css'))));
+await Promise.all([...standalonePartyApps, 'ahorcado', 'bite-escape', 'alter-ego', 'duermevela'].map(id => cp(at('src', id, 'style.css'), at('www', id, 'style.css'))));
+// Las cartas de Duermevela llevan en su dirección la huella de la baraja: se guardan en caché para siempre.
+await cp(at('src', 'duermevela', 'cards'), at('www', 'duermevela'), { recursive: true });
+const deckHash = createHash('sha256');
+for (const file of (await readdir(at('src', 'duermevela', 'cards'))).sort()) deckHash.update(file).update(await readFile(at('src', 'duermevela', 'cards', file)));
+const define = { DREAM_DECK: JSON.stringify(deckHash.digest('hex').slice(0, 16)) };
 await mkdir(at('www', 'table'));
 await cp(at('src', 'table', 'style.css'), at('www', 'table', 'style.css'));
 await cp(at('src', 'bite-party', 'meme-art.svg'), at('www', 'bite-party', 'meme-art.svg'));
@@ -212,7 +217,7 @@ await writeFile(lobbyIndex, withSeoTitle(withShareMetadata(lobbyHtml, shareMetad
   .replace('<!-- table-games -->', cards(['ultima', ...tableIds]))
   .replace('<!-- party-games -->', cards(partyIds.filter(id => id !== 'ultima' && !tableIds.includes(id)))));
 await build({entryPoints:[at('src','table','app.js')],outfile:at('www','table','app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
-await build({entryPoints:[at('src','party','app.js')],outfile:at('www','party','app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
+await build({entryPoints:[at('src','party','app.js')],outfile:at('www','party','app.js'),define,bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
 await Promise.all(standalonePartyApps.map(id => build({entryPoints:[at('src',id,'app.js')],outfile:at('www',id,'app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'})));
 await build({entryPoints:[at('src','bridge.js')],outfile:at('www','bridge.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
 await build({entryPoints:[at('src','lobby','app.js')],outfile:at('www','app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});

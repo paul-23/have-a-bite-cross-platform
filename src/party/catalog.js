@@ -28,6 +28,17 @@ export const partyCatalog = {
     description: 'Un botín y muchas manos. Pide en secreto, decide cuánto arriesgas y evita que la avaricia te cueste monedas.',
     rules: 'Jugad seis rondas. Puedes pedir hasta la cuota segura sin coste. Al superarla pagas una moneda por cada dos de exceso, redondeando hacia arriba, y tres más por cada moneda por encima del doble de la cuota. Si la suma supera el botín, quienes se pasaron pierden el cobro y pagan una moneda adicional por cada moneda de exceso. La cuota segura siempre se respeta. Gana quien acabe con más monedas en positivo.'
   },
+  duermevela: {
+    title: 'Duermevela', mark: '☾', players: '3–8 jugadores', genre: 'Cartas ilustradas',
+    description: 'Cartas de sueños imposibles y pistas a medio camino. Que alguien te entienda, pero no todo el mundo.',
+    rules: [
+      ['Alguien sueña', 'Por turnos, una persona elige en secreto una carta de su mano y da una pista: una palabra, una frase, una canción, un recuerdo… Ni muy clara ni imposible.'],
+      ['Todos ponen una carta', 'Los demás eligen de su mano la carta que mejor encaje con esa pista. Si sois tres, cada uno pone dos. Se mezclan todas y se descubren a la vez.'],
+      ['¿Cuál era el sueño?', 'Vota la carta que crees que era la de quien sueña. No puedes votar la tuya. Una vez por partida puedes votar con tu luna llena: si aciertas ganas 2 puntos más y si fallas pierdes 1.'],
+      ['Puntos', 'Si acierta parte de la mesa, quien sueña gana 3 puntos y cada persona que acierta, otros 3. Si sois cinco o más y acierta la mitad, la pista redonda da 1 más. Si aciertan todos o no acierta nadie, el sueño se desvanece: quien soñaba no gana nada y los demás ganan 2. Además, cada voto que engañe tu carta te da 1 punto, hasta 3.'],
+      ['Online o en persona', 'Online la pista se escribe. En persona se dice en voz alta, se tararea o se hace con gestos, y cada cual juega sus cartas desde el móvil. Al final, el álbum guarda todos los sueños de la partida.']
+    ]
+  },
   'alter-ego': {
     title: 'Alter Ego', mark: '?', players: '2–10 jugadores', genre: 'Adivina el personaje',
     description: 'Todos ven tu personaje menos tú. Pregunta a la mesa, atrapa las pistas y descubre quién eres antes que nadie.',

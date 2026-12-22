@@ -27,6 +27,8 @@ const games = {
     'Roba otra carta o plántate con tus puntos: siete números distintos cierran la ronda y un repetido te deja a cero. Gratis y online.', 'Arriesgar', 2, 6],
   'bite-chaos': ['Bite Chaos: 30 microjuegos de reflejos multijugador | Have a Bite',
     'Esquiva, recuerda y reacciona en 30 microjuegos de pocos segundos para toda la mesa. Juego de reflejos online para 1 a 8 personas.', 'Microjuegos', 1, 8],
+  duermevela: ['Duermevela: juego de cartas ilustradas y pistas | Have a Bite',
+    'Elige una carta de sueños, da una pista ambigua y descubre quién te entiende. 84 ilustraciones originales, online o en persona, de 3 a 8 jugadores.', 'Cartas ilustradas', 3, 8],
   'alter-ego': ['Alter Ego: adivina el personaje famoso con amigos | Have a Bite',
     'Todos ven tu personaje menos tú: cantantes, actores, personajes de pelis, dibujos, videojuegos, deportistas y streamers. Pregunta y adivina quién eres.', 'Adivina el personaje', 2, 10],
   ahorcado: ['El Ahorcado online: adivina la palabra con amigos | Have a Bite',

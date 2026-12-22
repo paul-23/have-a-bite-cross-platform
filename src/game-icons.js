@@ -48,6 +48,11 @@ const icons = {
     + dot(16, 28, 2.6, '#fff') + dot(27, 28, 2.6, '#fff') + line('m12.5 22.5 5 2.5m13-2.5-5 2.5', '#fff', 2.4) + shape('M15 34h13l-2 4-2.2-2-2.3 3-2.3-3-2.2 2z', '#ff5d6c')],
   // Cofre lleno
   codicia: ['#ffd98a', '#8a5416', ring(16, 16, 5.5, '#ffe06b') + ring(32, 16, 5.5, '#ffe06b') + ring(24, 12.5, 6.5, '#ffe06b') + line('M24 9.5v6', '#c98a10', 2.4) + shape('M5 22h38v18a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z', '#b8652e') + shape('M4 19h40v8H4z', '#d98341') + line('M12 27v16M36 27v16', '#7c3d17', 3) + shape('M19 21h10v11a5 5 0 0 1-10 0z', '#ffd24a') + dot(24, 27, 2.2) + line('M24 27v4', '#1b1530', 2.2)],
+  // Luna dormida sobre una carta
+  duermevela: ['#a99bff', '#1f1a52', card(14.5, 27, -15, '#ff9dbb') + card(33.5, 27, 15, '#7fe0ff')
+    + shape('M15.5 8h17a3.5 3.5 0 0 1 3.5 3.5v25a3.5 3.5 0 0 1-3.5 3.5h-17a3.5 3.5 0 0 1-3.5-3.5v-25A3.5 3.5 0 0 1 15.5 8z', '#3d329c')
+    + '<path d="M26 13.5a10.5 10.5 0 1 0 7.5 14.5A9.5 9.5 0 0 1 26 13.5z" fill="#ffe08a"/>' + line('M16.6 25q1.8 1.8 3.6 0', '#1b1530', 1.8) + line('M20 30q2 1.3 4 .2', '#1b1530', 1.6)
+    + dot(30, 15, 1.2, '#fff') + dot(17, 14, 1, '#fff') + line('M37 5h6l-6 6h6', '#fff', 2.4)],
   // Quién lleva un papel en la frente
   'alter-ego': ['#ff9de2', '#5c1f78', shape('M7 46c0-8 6-12 17-12s17 4 17 12z', '#7fe0ff') + shape('M12 21a12 12 0 0 1 24 0v6a12 12 0 0 1-24 0z', '#ffd3ac') + shape('M14 2h20v18H14z', '#fff4a8') + line('M20.5 8.5a3.6 3.6 0 1 1 5 3.3c-1.2.6-1.5 1.2-1.5 2', '#e0368f', 2.8) + dot(24, 17, 1.6, '#e0368f') + dot(19, 26, 2) + dot(29, 26, 2) + line('M21 32q3 2 6 0', '#1b1530', 2)],
   // Cañón de confeti

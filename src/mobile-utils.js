@@ -58,7 +58,7 @@ export function parseDeepLink(value, origin, games) {
           return { game, code };
         }
       }
-      const match = url.pathname.match(/^\/invite-(frases|organos|simbolos|secuencia|hdp|virus|dobble|mind|stop|spark|clue|orbit|bite-chaos|codicia|bite-party|fake-news|motitas|totem-relampago|espectro-7|michi-club|pulso|ultima|ahorcado|frentazo|alter-ego|bite-escape)\.html$/);
+      const match = url.pathname.match(/^\/invite-(frases|organos|simbolos|secuencia|hdp|virus|dobble|mind|stop|spark|clue|orbit|bite-chaos|codicia|bite-party|fake-news|motitas|totem-relampago|espectro-7|michi-club|pulso|ultima|ahorcado|frentazo|alter-ego|duermevela|bite-escape)\.html$/);
       const requested = match?.[1] || (url.pathname === '/invite.html' ? url.searchParams.get('game') : null);
       const game = legacyIds[requested] ?? requested;
       const fields = url.searchParams.getAll('game');
@@ -102,6 +102,7 @@ const shareInfo=Object.freeze({
  'totem-relampago':['⚡','Tótem Relámpago',tr('¡Te reto al tótem!'),tr('Busca el símbolo gemelo y gana el duelo.')],
  'bite-escape':['🔐','Bite Escape',tr('¿Escapamos juntos?'),tr('Seis salas y pistas distintas en cada pantalla. Hay que hablar para salir.')],
  ultima:['◒','Última',tr('¿Quién se queda antes sin cartas?'),tr('Corta turnos, cambia el color y canta «¡Última!» a tiempo.')],
+ duermevela:['🌙','Duermevela',tr('¿Me entiendes con una sola pista?'),tr('Cartas de sueños imposibles, pistas ambiguas y una mesa dividida.')],
  'alter-ego':['🤔','Alter Ego',tr('¿Adivinas quién eres?'),tr('Todos ven tu personaje menos tú. Pregunta y descúbrelo antes que nadie.')],
  ahorcado:['🤖','El Ahorcado',tr('¿Adivinas la palabra secreta?'),tr('Seis fallos y el robot estará completo.')],
  'michi-club':['🐾','Michi Club',tr('¿Quién encuentra primero a los gatos?'),tr('Un gato por fila, columna y color. Tres tableros y una carrera entre amigos.')],

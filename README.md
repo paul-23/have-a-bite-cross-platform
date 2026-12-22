@@ -1,9 +1,9 @@
 <div align="center">
   <h1><a><img src="docs/readme/brand.svg" width="390" alt="Have a Bite" /></a></h1>
   <p><strong>TU GRUPO. TUS REGLAS. TU MESA.</strong></p>
-  <p>Veinte juegos, con 37 minijuegos repartidos entre Bite Party y Bite Chaos. Una mesa virtual para jugar otra ronda.</p>
+  <p>Veintiún juegos, con 37 minijuegos repartidos entre Bite Party y Bite Chaos. Una mesa virtual para jugar otra ronda.</p>
   <p><a href="https://haveabiteplay.com/"><img src="docs/readme/play.svg" width="260" alt="Jugar ahora" /></a></p>
-  <p><a><img src="https://img.shields.io/badge/20_juegos_y_37_minijuegos-181818?style=flat-square" alt="20 juegos y 37 minijuegos" /></a> <a><img src="https://img.shields.io/badge/Multijugador-online-BAFF39?style=flat-square" alt="Multijugador online" /></a> <a><img src="https://img.shields.io/badge/Web_%C2%B7_Android_%C2%B7_iOS-181818?style=flat-square" alt="Multiplataforma" /></a></p>
+  <p><a><img src="https://img.shields.io/badge/21_juegos_y_37_minijuegos-181818?style=flat-square" alt="21 juegos y 37 minijuegos" /></a> <a><img src="https://img.shields.io/badge/Multijugador-online-BAFF39?style=flat-square" alt="Multijugador online" /></a> <a><img src="https://img.shields.io/badge/Web_%C2%B7_Android_%C2%B7_iOS-181818?style=flat-square" alt="Multiplataforma" /></a></p>
 </div>
 
 ---
@@ -56,6 +56,9 @@ No importa si sois de cartas, reflejos, palabras o estrategia: elegid vuestra pr
 <tr>
 <td width="50%" valign="top"><a href="https://haveabiteplay.com/bite-escape/"><img src="docs/readme/bite-escape.svg" width="480" alt="Bite Escape — 1–6 jugadores · Seis salas contra el reloj con pistas distintas en cada pantalla: hay que hablar para escapar." /></a></td>
 <td width="50%" valign="top"><a href="https://haveabiteplay.com/alter-ego/"><img src="docs/readme/alter-ego.svg" width="480" alt="Alter Ego — 2–10 jugadores · Todos ven tu personaje menos tú. Pregunta a la mesa y adivina quién eres entre más de 200 famosos y personajes." /></a></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="https://haveabiteplay.com/duermevela/"><img src="docs/readme/duermevela.svg" width="480" alt="Duermevela — 3–8 jugadores · 84 cartas ilustradas originales: elige una, da una pista ambigua y descubre quién te entiende. Online o en persona." /></a></td>
 </tr>
 </table>
 

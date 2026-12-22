@@ -220,6 +220,12 @@
   @keyframes michi-glance { 0%, 17%, 61%, 100% { transform: none; } 21%, 42% { transform: translateX(1.4px); } 74%, 88% { transform: translateX(-1px); } }
   @keyframes michi-nod { 45% { transform: translateY(-4px) rotate(-7deg); } }
 }
+.party-art--duermevela {
+  --art-glow: #b7a4ff55;
+  --preview-main: translate(1px,-8px) rotate(3deg);
+  --preview-left: translate(-14px,-7px) rotate(-10deg);
+  --preview-right: translate(14px,-7px) rotate(10deg);
+}
 .party-art--alter-ego {
   --art-glow: #ff86de55;
   --preview-main: translate(2px,-7px) rotate(-4deg);
