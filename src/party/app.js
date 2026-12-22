@@ -1,5 +1,6 @@
 import { createEscape } from '../bite-escape/board.js';
 import { createHangman } from '../ahorcado/board.js';
+import { createFrentazo } from '../frentazo/board.js';
 import { tr } from '../mobile-utils.js';
 import { cloneShowcase, enableArtworkHover } from './art-motion.js';
 import { codiciaPayout } from './codicia-score.js';
@@ -142,6 +143,8 @@ function renderRoster(s) {
     } else if (game === 'fake-news' && typeof player.score === 'number') {
       detail = player.score + (player.score === 1 ? tr(' punto') : tr(' puntos'));
       if (s.committed.includes(player.id)) detail += s.phase === 'write' ? tr(' · Respondió') : tr(' · Votó');
+    } else if (game === 'frentazo' && s.phase !== 'lobby' && typeof player.score === 'number') {
+      detail = player.score + (player.score === 1 ? tr(' punto') : tr(' puntos'));
     } else if (s.committed?.includes(player.id)) detail = tr('Posición fijada');
     info.append(node('small', player.online ? detail : tr('Sin conexión')));
     item.append(mobile.avatar(player.profile || player), info);
@@ -386,7 +389,8 @@ function render(s) {
   if (s.phase === 'lobby') {
     const min = hangman || escapeBoard ? 1 : ['clue', 'codicia', 'fake-news'].includes(game) ? 3 : 2;
     $('game-status').textContent = s.players.length < min ? tr('Hacen falta ') + min + tr(' jugadores.') : tr('La mesa está preparada.');
-    showScene('lobby', () => document.createDocumentFragment());
+    if (frentazoBoard) showScene('fz-lobby:' + JSON.stringify([s.settings, s.host === s.me]), () => frentazoBoard.lobby(s));
+    else showScene('lobby', () => document.createDocumentFragment());
     const label = (hangman || escapeBoard) && s.players.length === 1 ? tr('Jugar en solitario') : tr('Empezar partida');
     if (s.host === s.me) controls.push(action(label, 'start', escapeBoard ? { expedition:true } : undefined, true,
       s.players.length < min || s.players.some(player => !player.online)));
@@ -396,6 +400,8 @@ function render(s) {
   } else if (escapeBoard) {
     sceneKey = null;
     escapeBoard(s);
+  } else if (frentazoBoard) {
+    controls = frentazoBoard.render(s);
   } else if (hangman) {
     controls = hangman(s);
   } else {
@@ -423,4 +429,5 @@ window.returnToLobby = () => mobile.leaveToLobby(socket, session, 'leave', () =>
 mobile.bindGame(socket, window.returnToLobby);
 
 const escapeBoard = game === 'bite-escape' ? createEscape({ socket, send, node, person, toast }) : null;
+const frentazoBoard = game === 'frentazo' ? createFrentazo({ send, showScene, person, toast }) : null;
 const hangman = game === 'ahorcado' ? createHangman({ socket, send, enter, showScene, person, action, toast }) : null;

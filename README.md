@@ -1,9 +1,9 @@
 <div align="center">
   <h1><a><img src="docs/readme/brand.svg" width="390" alt="Have a Bite" /></a></h1>
   <p><strong>TU GRUPO. TUS REGLAS. TU MESA.</strong></p>
-  <p>Diecinueve juegos, con 34 minijuegos repartidos entre Bite Party y Bite Chaos. Una mesa virtual para jugar otra ronda.</p>
+  <p>Veinte juegos, con 37 minijuegos repartidos entre Bite Party y Bite Chaos. Una mesa virtual para jugar otra ronda.</p>
   <p><a href="https://haveabiteplay.com/"><img src="docs/readme/play.svg" width="260" alt="Jugar ahora" /></a></p>
-  <p><a><img src="https://img.shields.io/badge/19_juegos_y_34_minijuegos-181818?style=flat-square" alt="19 juegos y 34 minijuegos" /></a> <a><img src="https://img.shields.io/badge/Multijugador-online-BAFF39?style=flat-square" alt="Multijugador online" /></a> <a><img src="https://img.shields.io/badge/Web_%C2%B7_Android_%C2%B7_iOS-181818?style=flat-square" alt="Multiplataforma" /></a></p>
+  <p><a><img src="https://img.shields.io/badge/20_juegos_y_37_minijuegos-181818?style=flat-square" alt="20 juegos y 37 minijuegos" /></a> <a><img src="https://img.shields.io/badge/Multijugador-online-BAFF39?style=flat-square" alt="Multijugador online" /></a> <a><img src="https://img.shields.io/badge/Web_%C2%B7_Android_%C2%B7_iOS-181818?style=flat-square" alt="Multiplataforma" /></a></p>
 </div>
 
 ---
@@ -46,7 +46,7 @@ No importa si sois de cartas, reflejos, palabras o estrategia: elegid vuestra pr
 <td width="50%" valign="top"><a href="https://haveabiteplay.com/codicia/"><img src="docs/readme/codicia.svg" width="480" alt="Codicia — 3–8 jugadores · Faroleo. Pedid monedas en secreto. La cuota segura está protegida y el exceso se penaliza. Gana quien acumule más monedas en seis rondas. Jugar ahora" /></a></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><a href="https://haveabiteplay.com/bite-party/"><img src="docs/readme/bite-party.svg" width="480" alt="Bite Party — 2–12 jugadores · 14 minijuegos. Elegid un juego o alternad entre rondas con Mezcla Party. Tono picante opcional. Jugar ahora" /></a></td>
+<td width="50%" valign="top"><a href="https://haveabiteplay.com/bite-party/"><img src="docs/readme/bite-party.svg" width="480" alt="Bite Party — 2–12 jugadores · 17 minijuegos. Elegid un juego o alternad entre rondas con Mezcla Party. Tono picante opcional. Jugar ahora" /></a></td>
 <td width="50%" valign="top"><a href="https://haveabiteplay.com/fake-news/"><img src="docs/readme/fake-news.svg" width="480" alt="Fake News — 3–8 jugadores · Engaño y humor. Completa noticias reales con mentiras creíbles y descubre la respuesta auténtica. Jugar ahora" /></a></td>
 </tr>
 <tr>
@@ -55,14 +55,15 @@ No importa si sois de cartas, reflejos, palabras o estrategia: elegid vuestra pr
 </tr>
 <tr>
 <td width="50%" valign="top"><a href="https://haveabiteplay.com/bite-escape/"><img src="docs/readme/bite-escape.svg" width="480" alt="Bite Escape — 1–6 jugadores · Descifra las pistas de tres escenarios y abre nueve cerraduras en quince minutos." /></a></td>
+<td width="50%" valign="top"><a href="https://haveabiteplay.com/frentazo/"><img src="docs/readme/frentazo.svg" width="480" alt="Frentazo — 2–10 jugadores · Todos ven tu personaje menos tú. Pregunta a la mesa y adivina quién eres entre más de 200 famosos y personajes." /></a></td>
 </tr>
 </table>
 
 ### Minijuegos de Bite Party
 
 - **Rompe el hielo** · Quién es más probable, Yo nunca, Verdad o reto, Qué prefieres y Ranking.
-- **Ponte a prueba** · 5 segundos, Quiz Battle y ¿Cuánto cuesta?.
-- **Lee la mesa** · Mayoría, Minoría, Confesiones, ¿Quién soy?, Dos verdades y una mentira y Batalla de memes.
+- **Ponte a prueba** · 5 segundos, Quiz Battle, Adivina el emoji, ¿Real o bulo? y ¿Cuánto cuesta?.
+- **Lee la mesa** · Mayoría, Minoría, ¿Cuántos de la mesa…?, Confesiones, ¿Quién soy?, Dos verdades y una mentira y Batalla de memes.
 
 ## De una invitación a una partida
 

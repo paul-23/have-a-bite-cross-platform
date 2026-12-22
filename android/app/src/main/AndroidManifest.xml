@@ -104,6 +104,10 @@
                 <data android:scheme="https" android:host="haveabiteplay.com" android:path="/ahorcado" />
                 <data android:scheme="https" android:host="haveabiteplay.com" android:path="/ahorcado/" />
                 <data android:scheme="https" android:host="haveabiteplay.com" android:path="/ahorcado/index.html" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/invite-frentazo.html" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/frentazo" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/frentazo/" />
+                <data android:scheme="https" android:host="haveabiteplay.com" android:path="/frentazo/index.html" />
                 <data android:scheme="https" android:host="haveabiteplay.com" android:path="/invite-bite-escape.html" />
                 <data android:scheme="https" android:host="haveabiteplay.com" android:path="/bite-escape" />
                 <data android:scheme="https" android:host="haveabiteplay.com" android:path="/bite-escape/" />
@@ -210,6 +214,10 @@
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/ahorcado" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/ahorcado/" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/ahorcado/index.html" />
+                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-frentazo.html" />
+                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/frentazo" />
+                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/frentazo/" />
+                <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/frentazo/index.html" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/invite-bite-escape.html" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/bite-escape" />
                 <data android:scheme="https" android:host="have-a-bite-cross-platform.onrender.com" android:path="/bite-escape/" />
@@ -316,6 +324,10 @@
                 <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/ahorcado" />
                 <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/ahorcado/" />
                 <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/ahorcado/index.html" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/invite-frentazo.html" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/frentazo" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/frentazo/" />
+                <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/frentazo/index.html" />
                 <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/invite-bite-escape.html" />
                 <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/bite-escape" />
                 <data android:scheme="https" android:host="have-a-bite.enzonic.dev" android:path="/bite-escape/" />
@@ -422,6 +434,10 @@
                 <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/ahorcado" />
                 <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/ahorcado/" />
                 <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/ahorcado/index.html" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/invite-frentazo.html" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/frentazo" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/frentazo/" />
+                <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/frentazo/index.html" />
                 <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/invite-bite-escape.html" />
                 <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/bite-escape" />
                 <data android:scheme="https" android:host="have-a-bite.onrender.com" android:path="/bite-escape/" />

@@ -26,6 +26,7 @@ test('un servidor conserva salas y datos privados de los juegos tras reiniciar',
     'bite-escape': { events: ['create', 'join', 'start', 'resume'], phase: 'escape', count: 2 },
     ultima: { events: ['create', 'join', 'start', 'resume'], phase:'play', count:2 },
     ahorcado: { events: ['create', 'join', 'start', 'resume'], phase: 'choose', count: 2 },
+    frentazo: { events: ['create', 'join', 'start', 'resume'], phase: 'play', count: 2 },
     'michi-club': { events: ['create', 'join', 'start', 'resume'], phase: 'play', count: 2 },
     'fake-news': { events: ['create', 'join', 'start', 'resume'], phase: 'write', count: 3 }
   };

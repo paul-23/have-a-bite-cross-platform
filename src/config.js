@@ -17,6 +17,7 @@ window.GAME_URLS = Object.freeze({
   'bite-escape': 'https://haveabiteplay.com/bite-escape/',
   ultima: 'https://haveabiteplay.com/ultima/',
   ahorcado: 'https://haveabiteplay.com/ahorcado/',
+  frentazo: 'https://haveabiteplay.com/frentazo/',
   'michi-club': 'https://haveabiteplay.com/michi-club/'
 });
 

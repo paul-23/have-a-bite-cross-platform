@@ -28,6 +28,15 @@ export const partyCatalog = {
     description: 'Un botín y muchas manos. Pide en secreto, decide cuánto arriesgas y evita que la avaricia te cueste monedas.',
     rules: 'Jugad seis rondas. Puedes pedir hasta la cuota segura sin coste. Al superarla pagas una moneda por cada dos de exceso, redondeando hacia arriba, y tres más por cada moneda por encima del doble de la cuota. Si la suma supera el botín, quienes se pasaron pierden el cobro y pagan una moneda adicional por cada moneda de exceso. La cuota segura siempre se respeta. Gana quien acabe con más monedas en positivo.'
   },
+  frentazo: {
+    title: 'Frentazo', mark: '?', players: '2–10 jugadores', genre: 'Adivina el personaje',
+    description: 'Todos ven tu personaje menos tú. Pregunta a la mesa, atrapa las pistas y descubre quién eres antes que nadie.',
+    rules: [
+      ['Un famoso en la frente', 'Cada persona recibe un personaje secreto: cantantes, actores, personajes de pelis y series, dibujos, videojuegos, deportistas o streamers. Ves los de todos menos el tuyo. Toca una carta para leer quién es y abrir su ficha en Wikipedia.'],
+      ['Pregunta y arriesga', 'En tu turno haz una pregunta de sí o no, en voz alta o por escrito, y la mesa responde con los botones. Si gana el sí, puedes seguir preguntando. Cuando quieras, intenta adivinar. Si fallas, pasa el turno.'],
+      ['Puntos y pistas', 'Quien acierta antes gana más: tantos puntos como personas quedaban por adivinar. Cada pista cuesta un punto y rendirse no da ninguno. Elegid los tipos de personaje y jugad una, dos o tres rondas.']
+    ]
+  },
   'bite-party': {
     title: 'Bite Party', mark: '✦', players: '2–12 jugadores', genre: '17 minijuegos',
     description: 'Una sala para leer la mesa, improvisar, reírse y descubrir quién conoce mejor al grupo.',

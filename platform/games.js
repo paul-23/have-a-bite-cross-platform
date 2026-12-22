@@ -16,6 +16,7 @@ import { codicia } from './party/codicia.js';
 import { escape } from './party/escape.js';
 import { ultima } from './party/ultima.js';
 import { ahorcado } from './party/ahorcado.js';
+import { frentazo } from './party/frentazo.js';
 import { fakeNews } from './party/fake-news.js';
 import { check } from './party/rules.js';
 import { biteParty } from './bite-party/game.js';
@@ -180,6 +181,7 @@ export function createGames() {
     spark: partyGame(spark), clue: partyGame(clue), orbit: partyGame(orbit), codicia: partyGame(codicia),
     'bite-chaos': partyGame(biteChaos),
     'bite-party': biteParty(simpleGame),
+    frentazo: partyGame(frentazo),
     'fake-news': partyGame(fakeNews),
     'michi-club': partyGame(michiClub),
     ultima: partyGame(ultima),
