@@ -245,6 +245,8 @@ export async function mountRooms(io, store, notify, {
       return room.effect ? room.players.find(p => p.id === room.effect.id) : room.players[room.turn];
     }
     if ((game === 'organos' || game === 'spark' || game === 'ultima') && room.phase === 'play') return room.players[room.turn];
+    // En persona la mesa está junta: solo se avisa del turno cuando se juega en línea.
+    if (game === 'alter-ego' && room.phase === 'play' && room.settings.mode === 'online') return room.players.find(p => p.id === room.order[room.turn]);
   }
 
   async function transition(gameId, room, event, previousPhase, player, previousTurn, departed) {

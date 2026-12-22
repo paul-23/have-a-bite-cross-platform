@@ -467,6 +467,7 @@ function identity(s) {
       label: tr(value), handler: () => send('identity', { kind: 'answer', value })
     }))));
   }
+  if (!mine) children.push(waiting(tr('Es el turno de ') + name(s, s.actor) + (openQuestion ? tr('. Responded a su pregunta.') : tr('. Está pensando su próxima pregunta.'))));
   return children;
 }
 
@@ -610,6 +611,7 @@ function playScene(s) {
   const label = node('div', undefined, 'party-prompt-label');
   label.append(modeIcon(mode), node('span', mode.title));
   if (s.tone === 'spicy') label.append(node('span', tr('Picante'), 'party-badge'));
+  if (s.mode === 'identity' && !s.result && !isMine(s)) label.append(node('span', tr('Personaje de ') + name(s, s.actor), 'party-badge'));
   if (s.hint) label.append(node('span', s.hint, 'party-badge'));
   if (s.truthType) label.append(node('span', s.truthType === 'truth' ? tr('Verdad') : tr('Reto'), 'party-badge'));
   card.append(cloneShowcase(), label);

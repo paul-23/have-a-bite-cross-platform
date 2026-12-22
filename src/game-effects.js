@@ -9,7 +9,7 @@ const palettes = {
   ultima:['#71ffdf','#ffbb50','✦'], motitas:['#ffb5ce','#cbf6ba','✿'], 'totem-relampago':['#6ae4b7','#d1acff','ϟ'],
   'espectro-7':['#e6a3ff','#98f6c2','7'], 'fake-news':['#ff9569','#f4e3bd','?'],
   'bite-party':['#e3ff63','#ffb3cf','★'], 'bite-chaos':['#fa93c8','#5adfff','✹'],
-  'michi-club':['#ffbb8b','#e2a8ff','♥'], ahorcado:['#59f2e7','#f7a94b','A'], frentazo:['#ff86de','#8af0ff','?'],
+  'michi-club':['#ffbb8b','#e2a8ff','♥'], ahorcado:['#59f2e7','#f7a94b','A'], 'alter-ego':['#ff86de','#8af0ff','?'],
   'bite-escape':['#5ff5d7','#ffe89c','◇']
 };
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

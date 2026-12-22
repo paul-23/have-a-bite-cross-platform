@@ -1,7 +1,7 @@
 import { face as lastFace } from '../src/ultima/art.js';
 import { face as sparkFace } from '../src/spark/art.js';
 import { vault } from './escape-art.mjs';
-import { foreheads } from './frentazo-art.mjs';
+import { foreheads } from './alter-ego-art.mjs';
 import { robotWorkshop } from './ahorcado-art.mjs';
 import { cats, portrait } from '../src/michi-club/cats.js';
 import { creatureColors, motitaShape, prismColors, prismShape, runeShape, totemShape } from '../src/table/figures.js';
@@ -201,7 +201,7 @@ export const showcases = {
     lines: ['Vacía tu mano antes que nadie.', 'Canta «¡Última!» o te harán robar.'] },
   spark: { draw: sparkCrew, ink: '#7ff5e2', light: '#2f7486', shade: '#13233a',
     lines: ['Roba sin sacar una sobrecarga.', 'Frena, roba y quédate a bordo.'] },
-  frentazo: { draw: foreheads, ink: '#ff86de', light: '#8b3fa0', shade: '#2b1640',
+  'alter-ego': { draw: foreheads, ink: '#ff86de', light: '#8b3fa0', shade: '#2b1640',
     lines: ['Todos ven tu personaje menos tú.', 'Pregunta, arriesga y descubre quién eres.'] },
   'bite-escape': { draw: vault, ink: '#70f5da', light: '#248e96', shade: '#182545',
     lines: ['Descifra las pistas con tu equipo.', 'Quince minutos para escapar.'] },

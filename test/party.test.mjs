@@ -90,3 +90,19 @@ test('Órbita revela la mediana aunque toda la mesa juegue con una pista hablada
   act(host, 'next');
   assert.throws(() => act(one, 'clue', { text: 'Ronda anterior', round: 1, rev: room.rev - 1 }), /cambiado/);
 });
+
+test('Clave Cero: las rondas se eligen en la sala y nunca son menos que jugadores', () => {
+  for (const [count, chosen, rounds, goal] of [[3, undefined, 5, 8], [3, 3, 3, 5], [3, 10, 10, 16], [7, 3, 7, 12]]) {
+    const game = createGames().clue;
+    const { r: room, p: host } = game.newRoom({ name: 'Alba' });
+    const guests = Array.from({ length: count - 1 }, (_, i) => game.joinRoom(room, { name: 'Amigo ' + i }).p);
+    const configure = (who, rounds) => game.actions.configure(room, who, { rounds, rev: room.rev });
+    assert.throws(() => configure(guests[0], 8), /elige las rondas/);
+    assert.throws(() => configure(host, 4), /cuántas rondas/);
+    if (chosen) configure(host, chosen);
+    assert.equal(game.state(room, guests[0]).settings.rounds, chosen ?? 5);
+    game.actions.start(room, host, { rev: room.rev });
+    const state = game.state(room, host);
+    assert.deepEqual([state.rounds, state.goal], [rounds, goal]);
+  }
+});

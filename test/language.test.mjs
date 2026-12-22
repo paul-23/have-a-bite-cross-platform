@@ -57,6 +57,10 @@ test('la portada de cada juego tiene traducido su género, solo y junto a los ju
   }
 });
 
+test('las claves de traducción no llevan espacios sobrantes: no se encontrarían nunca', () => {
+  assert.deepEqual(Object.keys(messages).filter(key => key !== key.trim().replace(/\s+/gu, ' ')), []);
+});
+
 for (const language of ['ca', 'en']) test('los mazos localizados siguen siendo jugables en ' + language, () => {
   const unique = values => assert.equal(new Set(values.map(value => normalize(value) || value)).size, values.length, values.join(' / '));
   for (const [target, , blocked] of localCard({ language }, clues)) unique([target, ...blocked]);

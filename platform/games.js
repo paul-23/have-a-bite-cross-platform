@@ -16,7 +16,7 @@ import { codicia } from './party/codicia.js';
 import { escape } from './party/escape.js';
 import { ultima } from './party/ultima.js';
 import { ahorcado } from './party/ahorcado.js';
-import { frentazo } from './party/frentazo.js';
+import { alterEgo } from './party/alter-ego.js';
 import { fakeNews } from './party/fake-news.js';
 import { check } from './party/rules.js';
 import { biteParty } from './bite-party/game.js';
@@ -25,9 +25,9 @@ import { biteChaos } from './bite-chaos/game.js';
 
 export const gameIds = ['frases', 'organos', 'simbolos', 'secuencia', 'stop', ...partyIds];
 // Ids anteriores al renombrado. Se mantienen como alias (rutas, sockets, enlaces y datos guardados).
-export const legacyGameIds = Object.freeze({ hdp: 'frases', virus: 'organos', dobble: 'simbolos', mind: 'secuencia', pulso: 'ultima' });
+export const legacyGameIds = Object.freeze({ hdp: 'frases', virus: 'organos', dobble: 'simbolos', mind: 'secuencia', pulso: 'ultima', frentazo: 'alter-ego' });
 // Solo para corregir los avisos guardados antes del renombrado. No se muestran en ningún otro sitio.
-export const legacyTitles = Object.freeze({ hdp: 'HDP', virus: 'Virus!', dobble: 'Dobble', mind: 'The Mind', pulso: 'Doble Pulso' });
+export const legacyTitles = Object.freeze({ hdp: 'HDP', virus: 'Virus!', dobble: 'Dobble', mind: 'The Mind', pulso: 'Doble Pulso', frentazo: 'Frentazo' });
 // Juegos solo para mayores de edad (AUDITORIA.md L-41). Bite Party solo lo es con el tono picante.
 export const adultGames = new Set(['frases']);
 export const titles = { ...classicTitles, stop: 'Alto el Lápiz',
@@ -181,7 +181,7 @@ export function createGames() {
     spark: partyGame(spark), clue: partyGame(clue), orbit: partyGame(orbit), codicia: partyGame(codicia),
     'bite-chaos': partyGame(biteChaos),
     'bite-party': biteParty(simpleGame),
-    frentazo: partyGame(frentazo),
+    'alter-ego': partyGame(alterEgo),
     'fake-news': partyGame(fakeNews),
     'michi-club': partyGame(michiClub),
     ultima: partyGame(ultima),

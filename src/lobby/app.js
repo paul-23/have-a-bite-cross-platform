@@ -5,6 +5,7 @@ import { canonicalOrigin } from '../origins.js';
 import { tr } from '../mobile-utils.js';
 import { usesSystemSwitch } from '../web-haptics.js';
 import { noticeText } from '../i18n/notice.js';
+import { noticeBody } from '../notice-icons.js';
 import { qrImage } from '../qr.js';
 import { createPanelMotion } from './panel-motion.js';
 import { partyCatalog } from '../party/catalog.js';
@@ -151,17 +152,15 @@ if (client) {
     box.id = 'lobby-notice';
     box.className = 'lobby-notice ' + notice.tone;
     box.setAttribute('role', 'status');
-    const text = document.createElement('p');
-    text.textContent = notice.text;
     const close = document.createElement('button');
     close.type = 'button';
-    close.textContent = '×';
+    close.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
     close.setAttribute('aria-label', tr('Cerrar aviso'));
     close.onclick = () => {
       client.set('noticeSeen', notice.id);
       box.remove();
     };
-    box.append(text, close);
+    box.append(...noticeBody(notice, { games: Object.keys(games), marks: id => games[id][1], tr }), close);
     catalog.before(box);
   }
   arrangeCatalog(appConfig.lobby);

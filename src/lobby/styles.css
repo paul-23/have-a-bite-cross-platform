@@ -680,7 +680,7 @@ body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
 .game.espectro-7 { --accent: #e0b0fc; --party-art: #6964a3; --party-shadow: #342743; }
 .game.bite-escape { --accent: #70f5da; --party-art: #248e96; --party-shadow: #182545; }
 .game.ahorcado { --accent: #73f3e1; --party-art: #397c92; --party-shadow: #24244c; }
-.game.frentazo { --accent: #ff86de; --party-art: #8b3fa0; --party-shadow: #2b1640; }
+.game.alter-ego { --accent: #ff86de; --party-art: #8b3fa0; --party-shadow: #2b1640; }
 .game.michi-club { --accent: #ffba87; --party-art: #95617c; --party-shadow: #403056; }
 
 
@@ -704,10 +704,20 @@ body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
 
 /* Aviso general que publica la administración */
 .lobby-notice {
-  display: flex; align-items: flex-start; gap: 12px; margin: 0 0 16px; padding: 13px 14px 13px 16px;
-  border: 1px solid #d8fa6555; border-radius: 16px; background: linear-gradient(120deg, #d8fa6522, #ffffff08); color: #f7f6f2;
+  --tone: #d8fa65;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 13px; margin: 0 0 16px; padding: 13px;
+  border: 1px solid color-mix(in srgb, var(--tone) 38%, transparent); border-radius: 18px; color: #f7f6f2;
+  background: radial-gradient(circle at 0 0, color-mix(in srgb, var(--tone) 24%, transparent), transparent 58%), #ffffff0a;
 }
-.lobby-notice.warning { border-color: #ffb36b77; background: linear-gradient(120deg, #ff9a4a2a, #ffffff08); }
-.lobby-notice.party { border-color: #c9a8ff77; background: linear-gradient(120deg, #b98cff2e, #ffffff08); }
-.lobby-notice p { flex: 1; margin: 0; font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; }
-.lobby-notice button { flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: #ffffff14; color: inherit; font-size: 1.2rem; line-height: 1; cursor: pointer; }
+.lobby-notice.warning { --tone: #ffb36b; }
+.lobby-notice.party { --tone: #c9a8ff; }
+#lobby-notice { animation: notice-in .5s cubic-bezier(.2, .8, .28, 1.2) both; }
+.lobby-notice .notice-glyph { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; font-size: 27px; line-height: 1; }
+.lobby-notice .notice-glyph:not(.profile-game-mark) { background: color-mix(in srgb, var(--tone) 20%, transparent); color: var(--tone); }
+.notice-glyph svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.lobby-notice small { color: var(--tone); font-size: .72rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+.lobby-notice p { margin: 2px 0 0; font-weight: 650; line-height: 1.38; overflow-wrap: anywhere; }
+.lobby-notice > button { align-self: start; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: #ffffff14; color: inherit; cursor: pointer; }
+.lobby-notice > button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+@keyframes notice-in { from { transform: translateY(-14px) scale(.97); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #lobby-notice { animation: none; } }

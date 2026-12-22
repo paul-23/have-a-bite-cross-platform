@@ -423,14 +423,6 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
   color: #d8fa65;
 }
 .recovery-play svg { width: 22px; height: 22px; }
-.profile-game-mark { display: grid; place-items: center; flex: none; width: 37px; height: 37px; border-radius: 11px; background: #d8fa6520; color: #e5ffa0; font-size: 19px; line-height: 1; }
-.profile-game-mark.virus { color: #9af4c5; background: #4cd69c24; }
-.profile-game-mark.dobble { color: #e1b5ff; background: #d391ff24; }
-.profile-game-mark.mind { color: #f6d794; background: #f7c97e24; }
-.profile-game-mark.stop { color: #ffc79f; background: #ffad7224; }
-.profile-game-mark.spark { color: #9ef3ce; background: #4cd69c24; }
-.profile-game-mark.clue { color: #ffb999; background: #ff967a24; }
-.profile-game-mark.orbit { color: #c4b8ff; background: #ac90ff24; }
 
 @media (hover: hover) {
   #platform-dialog button:not(:disabled):hover { background-color: #ffffff17; border-color: #ffffff34; }
@@ -467,6 +459,29 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
   #platform-dialog button:active:not(:disabled), .platform-recovery .recovery-card:hover { transform: none; }
 }
 
+/* Símbolo de cada juego en el perfil, el panel y los avisos, con el color de su portada. */
+.profile-game-mark { --mark: #e5ffa0; display: grid; place-items: center; flex: none; width: 37px; height: 37px; border-radius: 11px; background: color-mix(in srgb, var(--mark) 16%, transparent); color: var(--mark); font-size: 19px; line-height: 1; }
+.profile-game-mark.frases { --mark: #f1edff; }
+.profile-game-mark.organos { --mark: #9af4c5; }
+.profile-game-mark.simbolos { --mark: #e1b5ff; }
+.profile-game-mark.secuencia { --mark: #f6d794; }
+.profile-game-mark.stop { --mark: #ffc79f; }
+.profile-game-mark.spark { --mark: #9ef3ce; }
+.profile-game-mark.clue { --mark: #ffb999; }
+.profile-game-mark.orbit { --mark: #c4b8ff; }
+.profile-game-mark.bite-chaos { --mark: #ffbe92; }
+.profile-game-mark.bite-party { --mark: #dcfa86; }
+.profile-game-mark.fake-news { --mark: #ffad96; }
+.profile-game-mark.totem-relampago { --mark: #b2f9dc; }
+.profile-game-mark.espectro-7 { --mark: #e0b0fc; }
+.profile-game-mark.bite-escape { --mark: #70f5da; }
+.profile-game-mark.alter-ego { --mark: #ff86de; }
+.profile-game-mark.michi-club { --mark: #ffba87; }
+.profile-game-mark.codicia { --mark: #ffdb8d; }
+.profile-game-mark.ultima { --mark: #88f4de; }
+.profile-game-mark.motitas { --mark: #f5cda2; }
+.profile-game-mark.ahorcado { --mark: #73f3e1; }
+
 .language-row { flex-wrap: wrap; }
 :is(.language-row,.icon-picker) + h3 { margin-top: 18px; }
 .language-row select {
@@ -484,11 +499,6 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
   cursor: pointer;
 }
 .language-row select:focus-visible { outline: 2px solid var(--account-accent); outline-offset: 3px; }
-.profile-game-mark.bite-escape { color: #70f5da; background: #23898133; }
-.profile-game-mark.ultima { color: #88f4de; background: #6655ae55; }
-.profile-game-mark.ahorcado { color: #73f3e1; background: #53d2cf24; }
-.profile-game-mark.frentazo { color: #ff86de; background: #c74fb128; }
-.profile-game-mark.michi-club { color: #ffba87; background: #d3859b24; }
 
 .profile-data-section .hab-actions { margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
 .profile-delete-form p { margin: 0 0 6px; color: #d6d2e2; font-size: .86rem; }

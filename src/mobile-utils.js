@@ -1,7 +1,7 @@
 import { sameService } from './origins.js';
 import { classicTitles } from './game-titles.js';
 // Ids anteriores al renombrado: las invitaciones ya enviadas siguen funcionando.
-const legacyIds = { hdp: 'frases', virus: 'organos', dobble: 'simbolos', mind: 'secuencia', pulso: 'ultima' };
+const legacyIds = { hdp: 'frases', virus: 'organos', dobble: 'simbolos', mind: 'secuencia', pulso: 'ultima', frentazo: 'alter-ego' };
 export function tr(text) { return globalThis.habLocale?.t(text) ?? text; }
 const pattern = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/;
 export function invitationUrl(base, code) {
@@ -58,7 +58,7 @@ export function parseDeepLink(value, origin, games) {
           return { game, code };
         }
       }
-      const match = url.pathname.match(/^\/invite-(frases|organos|simbolos|secuencia|hdp|virus|dobble|mind|stop|spark|clue|orbit|bite-chaos|codicia|bite-party|fake-news|motitas|totem-relampago|espectro-7|michi-club|pulso|ultima|ahorcado|frentazo|bite-escape)\.html$/);
+      const match = url.pathname.match(/^\/invite-(frases|organos|simbolos|secuencia|hdp|virus|dobble|mind|stop|spark|clue|orbit|bite-chaos|codicia|bite-party|fake-news|motitas|totem-relampago|espectro-7|michi-club|pulso|ultima|ahorcado|frentazo|alter-ego|bite-escape)\.html$/);
       const requested = match?.[1] || (url.pathname === '/invite.html' ? url.searchParams.get('game') : null);
       const game = legacyIds[requested] ?? requested;
       const fields = url.searchParams.getAll('game');
@@ -102,7 +102,7 @@ const shareInfo=Object.freeze({
  'totem-relampago':['⚡','Tótem Relámpago',tr('¡Te reto al tótem!'),tr('Busca el símbolo gemelo y gana el duelo.')],
  'bite-escape':['🔐','Bite Escape',tr('¿Escapamos juntos?'),tr('Nueve cerraduras, tres escenarios y quince minutos para salir.')],
  ultima:['◒','Última',tr('¿Quién se queda antes sin cartas?'),tr('Corta turnos, cambia el color y canta «¡Última!» a tiempo.')],
- frentazo:['🤔','Frentazo',tr('¿Adivinas quién eres?'),tr('Todos ven tu personaje menos tú. Pregunta y descúbrelo antes que nadie.')],
+ 'alter-ego':['🤔','Alter Ego',tr('¿Adivinas quién eres?'),tr('Todos ven tu personaje menos tú. Pregunta y descúbrelo antes que nadie.')],
  ahorcado:['🤖','El Ahorcado',tr('¿Adivinas la palabra secreta?'),tr('Seis fallos y el robot estará completo.')],
  'michi-club':['🐾','Michi Club',tr('¿Quién encuentra primero a los gatos?'),tr('Un gato por fila, columna y color. Tres tableros y una carrera entre amigos.')],
  'espectro-7':['✦','Espectro 7',tr('¿Pides otra o te plantas?'),tr('Siete números distintos cierran la ronda. Repetir uno te deja a cero.')]

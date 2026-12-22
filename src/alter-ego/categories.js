@@ -14,3 +14,5 @@ export const categories = {
 export const categoryIds = Object.keys(categories);
 export const roundOptions = [1, 2, 3];
 export const maxHints = 2;
+// online: la app lleva los turnos y las preguntas. live: se habla en la mesa y solo se apunta el resultado.
+export const playModes = ['online', 'live'];

@@ -1,4 +1,4 @@
-// Frentazo: una cabeza con la carta en la frente y dos cartas de personaje a los lados.
+// Alter Ego: una cabeza con la carta en la frente y dos cartas de personaje a los lados.
 export function foreheads(scope = 'card') {
   const id = 'fz-' + scope;
   const ink = '#2a1238', pink = '#ff86de', cyan = '#8af0ff', gold = '#ffd36e';

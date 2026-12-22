@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGames } from '../platform/games.js';
-import { guessMatches } from '../platform/party/frentazo.js';
-import { characters } from '../platform/party/frentazo-cards.js';
-import { categories, categoryIds } from '../src/frentazo/categories.js';
+import { guessMatches } from '../platform/party/alter-ego.js';
+import { characters } from '../platform/party/alter-ego-cards.js';
+import { categories, categoryIds } from '../src/alter-ego/categories.js';
 import { normalize } from '../platform/party/rules.js';
 
 function play(count = 3, settings = { categories: categoryIds, rounds: 2 }) {
-  const game = createGames().frentazo;
+  const game = createGames()['alter-ego'];
   const { r: room, p: host } = game.newRoom({ name: 'Alba' });
   const players = [host, ...Array.from({ length: count - 1 }, (_, i) => game.joinRoom(room, { name: 'Amigo ' + i }).p)];
   room.match = { id: 'prueba' };
@@ -19,7 +19,7 @@ function play(count = 3, settings = { categories: categoryIds, rounds: 2 }) {
   return { game, room, players, act, actor, card, view: p => game.state(room, p) };
 }
 
-test('Frentazo tiene más de 200 personajes completos en tres idiomas, sin pistas que destapen el nombre', () => {
+test('Alter Ego tiene más de 200 personajes completos en tres idiomas, sin pistas que destapen el nombre', () => {
   assert.ok(characters.length >= 200);
   assert.equal(new Set(characters.map(c => c.id)).size, characters.length);
   for (const id of categoryIds) assert.ok(characters.filter(c => c.cat === id).length >= 15, id);
@@ -58,7 +58,7 @@ test('cada persona ve los personajes de los demás pero nunca el suyo, y solo lo
     assert.ok(s.cards.filter(c => c.id !== p.id).every(c => ['deporte', 'gaming'].includes(c.character.cat)));
     assert.ok(['deporte', 'gaming'].includes(s.secret.cat));
     assert.equal(JSON.stringify(s).includes(characters.find(c => c.id === room.cards[p.id]).desc.es), false);
-    assert.match(s.cards.find(c => c.id !== p.id).character.wiki, /^https:\/\/es\.wikipedia\.org\//);
+    for (const { character } of s.cards.filter(c => c.id !== p.id)) assert.match(character.wiki, /^https:\/\/(es|en)\.wikipedia\.org\/wiki\/[^ ]+$/);
   }
 });
 
@@ -85,10 +85,83 @@ test('preguntas: el sí deja seguir, el no obliga a adivinar; las respuestas lle
   assert.equal(room.question, null);
 });
 
+test('en línea: solo pregunta quien tiene el turno y las pistas las decide la mayoría', () => {
+  const { actor, act, players, view, room, game } = play(4);
+  const asking = players[0], [a, b, c] = players.slice(1);
+  act(asking, 'hint');
+  assert.equal(view(asking).secret.hints.length, 0, 'pedirla no la da');
+  assert.throws(() => act(a, 'hint'), /votando otra/);
+  const v = room.hintVote.id;
+  assert.throws(() => act(asking, 'voteHint', { v, yes: true }), /propia/);
+  act(a, 'voteHint', { v, yes: true });
+  assert.deepEqual([view(b).hintVote.yes, view(b).hintVote.needed, view(b).hintVote.mine], [1, 2, null]);
+  act(b, 'voteHint', { v, yes: false });
+  assert.ok(room.hintVote, 'con empate se espera al tercero');
+  act(c, 'voteHint', { v, yes: true });
+  assert.equal(room.hintVote, null);
+  assert.equal(view(asking).secret.hints.length, 1);
+  assert.throws(() => act(c, 'voteHint', { v, yes: true }), /ya ha terminado/);
+
+  act(asking, 'hint');
+  act(a, 'voteHint', { v: room.hintVote.id, yes: false });
+  act(b, 'voteHint', { v: room.hintVote.id, yes: false });
+  assert.equal(room.hintVote, null);
+  assert.equal(room.last.type, 'refused');
+  assert.equal(view(asking).secret.hints.length, 1);
+  assert.throws(() => act(asking, 'hint'), /próximo turno/);
+  act(actor(), 'pass');
+  act(asking, 'hint');
+  // Si alguien no vota, a los 30 segundos decide lo que haya.
+  assert.equal(game.tick(room, Date.now()), false);
+  act(a, 'voteHint', { v: room.hintVote.id, yes: true });
+  assert.equal(game.tick(room, Date.now() + 31_000), true);
+  assert.equal(view(asking).secret.hints.length, 2);
+  assert.throws(() => act(asking, 'hint'), /todas tus pistas/);
+  assert.throws(() => act(a, 'choose', { target: b.id }));
+  assert.throws(() => act(a, 'mark', { turn: room.turnId, result: 'solved' }));
+});
+
+test('en persona: la mesa elige a quién le toca y otra persona apunta el resultado', () => {
+  const { act, players, view, room, card } = play(3, { categories: categoryIds, rounds: 1, mode: 'live' });
+  const [ana, leo, mia] = players;
+  assert.equal(view(ana).actor, null);
+  assert.throws(() => act(ana, 'ask', { text: '¿Canto?' }));
+  act(leo, 'choose', { target: ana.id });
+  assert.equal(view(mia).actor, ana.id);
+  assert.throws(() => act(ana, 'ask', { text: '¿Canto?' }), /voz alta/);
+  assert.throws(() => act(ana, 'mark', { turn: room.turnId, result: 'solved' }), /otra persona/);
+  act(leo, 'mark', { turn: room.turnId, result: 'miss' });
+  assert.equal(room.last.type, 'miss');
+  assert.equal(view(ana).actor, null, 'tras fallar, la mesa vuelve a elegir');
+  act(ana, 'choose', { target: leo.id });
+  const turn = room.turnId;
+  act(ana, 'mark', { turn, result: 'solved' });
+  act(mia, 'mark', { turn, result: 'solved' });
+  assert.deepEqual([leo.score, ana.score, mia.score], [3, 0, 0], 'dos pulsaciones a la vez cuentan una');
+  assert.equal(view(leo).secret, null);
+  assert.throws(() => act(ana, 'choose', { target: leo.id }), /ya no está jugando/);
+  act(ana, 'choose', { target: ana.id });
+  act(ana, 'guess', { text: card(ana).name.es });
+  assert.equal(ana.score, 2, 'también puede escribirlo quien adivina');
+  assert.equal(view(mia).actor, mia.id, 'si solo queda alguien, le toca');
+  act(leo, 'mark', { turn: room.turnId, result: 'solved' });
+  assert.equal(room.phase, 'finished');
+});
+
+test('una partida empezada con las reglas anteriores vuelve a la sala de espera', () => {
+  const { room, game, view, players } = play(2);
+  delete room.turnId;
+  room.settings = { categories: ['pop'], rounds: 2 };
+  game.restore(room);
+  assert.equal(room.phase, 'lobby');
+  assert.deepEqual(view(players[0]).settings, { categories: ['pop'], rounds: 2, mode: 'online' });
+});
+
 test('acertar puntúa por orden menos las pistas; fallar o rendirse pasa el turno y la partida avanza de ronda', () => {
   const { actor, act, card, players, view, room } = play(3);
   const first = actor();
   act(first, 'hint');
+  for (const p of players) if (p !== first && room.hintVote) act(p, 'voteHint', { v: room.hintVote.id, yes: true });
   assert.equal(view(first).secret.hints.length, 1);
   act(first, 'guess', { text: card(first).name.en });
   assert.deepEqual(room.done[first.id], { points: 2, rank: 1 });
@@ -128,7 +201,7 @@ test('si alguien se va, la ronda sigue con el resto y el turno no se pierde', ()
 });
 
 test('la sala de espera valida los tipos de personaje y las rondas', () => {
-  const game = createGames().frentazo;
+  const game = createGames()['alter-ego'];
   const { r: room, p: host } = game.newRoom({ name: 'Alba' });
   const guest = game.joinRoom(room, { name: 'Bea' }).p;
   const configure = (who, data) => game.actions.configure(room, who, { rev: room.rev, ...data });
@@ -138,6 +211,7 @@ test('la sala de espera valida los tipos de personaje y las rondas', () => {
   assert.throws(() => configure(host, { categories: ['pop'], rounds: 7 }), /rondas/);
   configure(host, { categories: ['pop', 'urbano', 'pop'], rounds: 3 });
   const lobby = game.state(room, guest);
-  assert.deepEqual(lobby.settings, { categories: ['urbano', 'pop'], rounds: 3 });
+  assert.deepEqual(lobby.settings, { categories: ['urbano', 'pop'], rounds: 3, mode: 'online' });
+  assert.throws(() => configure(host, { categories: ['pop'], rounds: 1, mode: 'telepatía' }), /en línea o en persona/);
   assert.ok(lobby.counts.pop >= 15);
 });

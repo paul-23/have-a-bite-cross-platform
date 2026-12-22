@@ -29,7 +29,7 @@ const android=native&&platform==='android';
 const persistent=native&&(platform==='ios'||platform==='android');
 const frameFallbackKey=platform==='ios'?'hab-ios-no-frame':'hab-android-no-frame';
 const nativeAPI=host?.api||{Share,Clipboard,Browser};
-const game=location.pathname.match(/\/(frases|organos|simbolos|secuencia|stop|spark|clue|orbit|bite-chaos|codicia|bite-party|fake-news|motitas|totem-relampago|espectro-7|michi-club|ultima|ahorcado|frentazo|bite-escape)\/(?:index\.html)?$/)?.[1];
+const game=location.pathname.match(/\/(frases|organos|simbolos|secuencia|stop|spark|clue|orbit|bite-chaos|codicia|bite-party|fake-news|motitas|totem-relampago|espectro-7|michi-club|ultima|ahorcado|alter-ego|bite-escape)\/(?:index\.html)?$/)?.[1];
 const games=window.GAME_URLS||{},base=games[game];
 const params=new URL(location.href).searchParams;
 const legacy=params.get('legacy')==='1';
@@ -44,7 +44,7 @@ const feedback=client ? createFeedback(client,native,host) : null;
 // Salas guardadas con los ids anteriores al renombrado (AUDITORIA.md L-03).
 (function migrateLegacyRooms(){
  try{
-  for(const [old,id] of Object.entries({hdp:'frases',virus:'organos',dobble:'simbolos',mind:'secuencia',pulso:'ultima'})){
+  for(const [old,id] of Object.entries({hdp:'frases',virus:'organos',dobble:'simbolos',mind:'secuencia',pulso:'ultima',frentazo:'alter-ego'})){
    const session=localStorage.getItem(old+'-session');
    if(session!==null){if(localStorage.getItem(id+'-session')===null)localStorage.setItem(id+'-session',session);localStorage.removeItem(old+'-session');}
    const rooms=client?.get('rooms:'+old,null);
@@ -98,7 +98,7 @@ window.addEventListener('pagehide', () => {
  if (inboxSocket?.connected) inboxSocket.emit('foreground', false);
 });
 const motion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
-const keys={frases:'frases-session',organos:'organos-session',simbolos:'simbolos-session',secuencia:'secuencia-session',stop:'altoSession',spark:'spark-session',clue:'clue-session',orbit:'orbit-session','bite-chaos':'bite-chaos-session',codicia:'codicia-session','bite-party':'bite-party-session','fake-news':'fake-news-session',motitas:'motitas-session','totem-relampago':'totem-relampago-session','espectro-7':'espectro-7-session','michi-club':'michi-club-session',ultima:'ultima-session',ahorcado:'ahorcado-session',frentazo:'frentazo-session','bite-escape':'bite-escape-session'};
+const keys={frases:'frases-session',organos:'organos-session',simbolos:'simbolos-session',secuencia:'secuencia-session',stop:'altoSession',spark:'spark-session',clue:'clue-session',orbit:'orbit-session','bite-chaos':'bite-chaos-session',codicia:'codicia-session','bite-party':'bite-party-session','fake-news':'fake-news-session',motitas:'motitas-session','totem-relampago':'totem-relampago-session','espectro-7':'espectro-7-session','michi-club':'michi-club-session',ultima:'ultima-session',ahorcado:'ahorcado-session','alter-ego':'alter-ego-session','bite-escape':'bite-escape-session'};
 const options={transports:['websocket','polling'],tryAllTransports:true,autoConnect:false,reconnection:true,reconnectionDelay:300,reconnectionDelayMax:5000,timeout:15000};
 // Un corte que se recupera antes de este margen no se anuncia.
 const quietMs=1200;
@@ -130,7 +130,7 @@ function releaseChannels(owner){
   frameChannels.delete(namespace);
  }
 }
-const titles={...classicTitles,stop:'Alto el Lápiz',spark:'Tripulación Chispa',clue:'Clave Cero',orbit:'Órbita','bite-chaos':'Bite Chaos',codicia:'Codicia','bite-party':'Bite Party','fake-news':'Fake News',motitas:'Motitas','totem-relampago':'Tótem Relámpago','espectro-7':'Espectro 7','michi-club':'Michi Club',ultima:'Última',ahorcado:'El Ahorcado',frentazo:'Frentazo','bite-escape':'Bite Escape'};
+const titles={...classicTitles,stop:'Alto el Lápiz',spark:'Tripulación Chispa',clue:'Clave Cero',orbit:'Órbita','bite-chaos':'Bite Chaos',codicia:'Codicia','bite-party':'Bite Party','fake-news':'Fake News',motitas:'Motitas','totem-relampago':'Tótem Relámpago','espectro-7':'Espectro 7','michi-club':'Michi Club',ultima:'Última',ahorcado:'El Ahorcado','alter-ego':'Alter Ego','bite-escape':'Bite Escape'};
 const wordmark=()=>{const el=document.createElement('div');el.className='hab-wordmark';el.setAttribute('aria-label','Have a Bite');el.innerHTML='<span class="hab-mark" aria-hidden="true">△</span><span class="hab-name">have a bite</span><span class="hab-dot" aria-hidden="true">.</span>';return el;};
 let shell=null,screen=document.body,edge=null,underlay=null,navigating=false,leaving=false,sharing=false,dialogPromise=null,offset=0,animation=null,gesture=null,frame=0,queuedX=0;
 const readSession=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
@@ -211,7 +211,7 @@ if(persistent&&!host&&!game&&!sessionStorage.getItem(frameFallbackKey)){
  let active=null,opening=null,queuedInvite=null,returnFocus=null;
  const insetNames=['top','right','bottom','left'];
  const copyInsets=child=>{try{const style=getComputedStyle(probe);for(const side of insetNames)child.document.documentElement.style.setProperty('--hab-safe-'+side,style.getPropertyValue('padding-'+side));}catch{}};
- const validTarget=u=>isLocalPage(u)&&/^\/(frases|organos|simbolos|secuencia|stop|spark|clue|orbit|bite-chaos|codicia|bite-party|fake-news|motitas|totem-relampago|espectro-7|michi-club|ultima|ahorcado|frentazo|bite-escape)\/(?:index\.html)?$/.test(u.pathname);
+ const validTarget=u=>isLocalPage(u)&&/^\/(frases|organos|simbolos|secuencia|stop|spark|clue|orbit|bite-chaos|codicia|bite-party|fake-news|motitas|totem-relampago|espectro-7|michi-club|ultima|ahorcado|alter-ego|bite-escape)\/(?:index\.html)?$/.test(u.pathname);
  const dispose=f=>{if(!f)return;f.motion?.cancel();clearTimeout(f.timer);f.contentWindow?.mobile?.disposeGame?.();releaseChannels(f.contentWindow);f.remove();};
  const move=(f,x)=>{if(!f)return;f.x=x;f.style.transform=x?`translate3d(${x}px,0,0)`:'';};
  const freeze=(f,on)=>{if(!f)return;try{const layer=f.contentWindow.document.querySelector('.hab-screen');if(layer)layer.classList[on?'add':'remove']('hab-moving');}catch{}};

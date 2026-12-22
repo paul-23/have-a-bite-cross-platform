@@ -19,6 +19,7 @@ import sharp from 'sharp';
 import { checkPassword, emailAddress, makePassword } from './credentials.js';
 import { createAnalytics } from './analytics.js';
 import { gameIds, legacyGameIds, titles } from './games.js';
+import { noticeIcon, toneIcons } from '../src/notice-icons.js';
 import { openStore, avatars, StorageError } from './store.js';
 import { createPush, webSubscription } from './push.js';
 import { webPushReason } from './web-push.js';
@@ -58,7 +59,7 @@ function createWebApp() {
   // Cabeceras de seguridad (AUDITORIA.md S-12). El código no usa scripts en línea ni eval, así que la CSP es estricta.
   const contentSecurityPolicy = [
     "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "font-src 'self'", "img-src 'self' data: blob:", "connect-src 'self'", "media-src 'self'",
-    "worker-src 'self'", "manifest-src 'self'", "frame-src 'self'", "frame-ancestors 'self'", "base-uri 'self'",
+    "worker-src 'self'", "manifest-src 'self'", "frame-src 'self' https://*.wikipedia.org", "frame-ancestors 'self'", "base-uri 'self'",
     "form-action 'self'", "object-src 'none'"
   ].join('; ');
   app.use((req, res, next) => {
@@ -161,7 +162,10 @@ export async function createPlatform({
   // Lo que la administración decide para toda la app: orden y juegos ocultos del lobby y el aviso general.
   const appConfig = { lobby: { order: [], hidden: [] }, notice: null };
   try {
-    Object.assign(appConfig.lobby, await store.setting('lobby') ?? {});
+    const { order = [], hidden = [] } = await store.setting('lobby') ?? {};
+    // Un juego renombrado conserva su sitio y su visibilidad.
+    const current = ids => [...new Set(ids.map(id => legacyGameIds[id] ?? id))];
+    appConfig.lobby = { order: current(order), hidden: current(hidden) };
     appConfig.notice = await store.setting('notice');
   } catch { console.warn('No se pudieron leer los ajustes de la app; se usa el orden por defecto.'); }
   const activeNotice = () => appConfig.notice && (!appConfig.notice.until || appConfig.notice.until > Date.now()) ? appConfig.notice : null;
@@ -539,10 +543,11 @@ export async function createPlatform({
     res.json(next);
   }));
   api.put('/admin/notice', requireAdmin, asynchronous(async (req, res) => {
-    const { text, tone, hours } = req.body || {};
+    const { text, hours, icon } = req.body || {};
+    const tone = Object.hasOwn(toneIcons, req.body?.tone ?? '') ? req.body.tone : 'info';
     const message = typeof text === 'string' ? text.trim().replace(/\s+/g, ' ').slice(0, 280) : '';
     const next = message ? {
-      id: Date.now().toString(36), text: message, tone: ['info', 'warning', 'party'].includes(tone) ? tone : 'info',
+      id: Date.now().toString(36), text: message, tone, icon: noticeIcon(icon, tone, gameIds),
       until: Number.isFinite(hours) && hours > 0 ? Date.now() + Math.min(hours, 24 * 30) * 3_600_000 : null
     } : null;
     await store.saveSetting('notice', next);

@@ -1,10 +1,12 @@
 import { createEscape } from '../bite-escape/board.js';
 import { createHangman } from '../ahorcado/board.js';
-import { createFrentazo } from '../frentazo/board.js';
+import { createAlterEgo } from '../alter-ego/board.js';
 import { tr } from '../mobile-utils.js';
 import { cloneShowcase, enableArtworkHover } from './art-motion.js';
 import { codiciaPayout } from './codicia-score.js';
 import { newsScene } from './news-board.js';
+import { clueRounds, clueRoundsFor } from './clue-rounds.js';
+import { cheer } from './cheer.js';
 import { createDial } from './dial.js';
 
 enableArtworkHover();
@@ -63,7 +65,7 @@ function action(label, event, data, primary = false, disabled = false) {
 }
 
 function command(event, label, placeholder, limit) {
-  const form = node('form', undefined, event === 'clue' ? 'game-command game-command--clue' : 'game-command');
+  const form = node('form', undefined, 'game-command');
   const field = node('input');
   field.type = 'text';
   field.maxLength = limit;
@@ -143,8 +145,6 @@ function renderRoster(s) {
     } else if (game === 'fake-news' && typeof player.score === 'number') {
       detail = player.score + (player.score === 1 ? tr(' punto') : tr(' puntos'));
       if (s.committed.includes(player.id)) detail += s.phase === 'write' ? tr(' · Respondió') : tr(' · Votó');
-    } else if (game === 'frentazo' && s.phase !== 'lobby' && typeof player.score === 'number') {
-      detail = player.score + (player.score === 1 ? tr(' punto') : tr(' puntos'));
     } else if (s.committed?.includes(player.id)) detail = tr('Posición fijada');
     info.append(node('small', player.online ? detail : tr('Sin conexión')));
     item.append(mobile.avatar(player.profile || player), info);
@@ -153,6 +153,49 @@ function renderRoster(s) {
 }
 
 function person(s, id) { return s.players.find(player => player.id === id)?.name || tr('El equipo'); }
+
+// Rondas de Clave Cero: se eligen en la sala y nunca son menos que jugadores, para que todo el mundo dé pistas.
+function clueSetup(s) {
+  const host = s.host === s.me;
+  showScene('clue-lobby:' + host, () => {
+    const panel = node('section', undefined, 'game-panel game-setup');
+    const head = node('div', undefined, 'game-setup-head');
+    head.append(node('h3', tr('Rondas')), node('span', '', 'game-setup-total'));
+    const options = node('div', undefined, 'game-segments');
+    options.setAttribute('role', 'group');
+    options.setAttribute('aria-label', tr('Rondas'));
+    options.append(...clueRounds.map(rounds => action(String(rounds), 'configure', { rounds }, false, !host)));
+    panel.append(head, options, node('p', '', 'game-setup-note'));
+    return panel;
+  });
+  const { rounds } = s.settings, played = clueRoundsFor(rounds, s.players.length);
+  const panel = $('scene').firstElementChild;
+  for (const item of panel.querySelectorAll('.game-segments button')) item.setAttribute('aria-pressed', String(Number(item.textContent) === rounds));
+  panel.querySelector('.game-setup-total').textContent = played + tr(' rondas');
+  panel.querySelector('.game-setup-note').textContent = played > rounds
+    ? tr('Sois ') + s.players.length + tr(': habrá una ronda por persona para que todo el mundo dé pistas.')
+    : host ? tr('Como mínimo se juega una ronda por persona.') : tr('Quien ha creado la sala elige cuántas se juegan.');
+}
+
+let clueSeen;
+function reactClue(s, result) {
+  const last = clueSeen;
+  clueSeen = { key: [s.match, s.round].join(':'), result, attempts: s.attempts };
+  if (last?.key !== clueSeen.key || last.result) return;
+  const shake = target => {
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) target?.animate(
+      [0, -8, 7, -5, 3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 420, easing: 'ease-out' });
+  };
+  if (result && s.roundPoints) {
+    $('scene').querySelector('.clue-card')?.classList.add('clue-card--found');
+    cheer({ emoji: '🔑', title: s.resolution, name: s.card[0], color: '#ffb999', second: '#ffe08a',
+      detail: '+' + s.roundPoints + (s.roundPoints === 1 ? tr(' punto') : tr(' puntos')) });
+  } else if (result) shake($('scene').querySelector('.clue-card'));
+  else if (s.attempts > last.attempts) {
+    mobile.feedback('ah-miss');
+    shake($('controls'));
+  }
+}
 
 function clueBoard(s) {
   const mine = s.giver === s.me;
@@ -178,6 +221,7 @@ function clueBoard(s) {
     board.append(card, notes);
     return board;
   });
+  reactClue(s, result);
   if (result) return s.phase === 'result' ? nextButtons(s) : [];
   if (mine) return [
     ...(s.clues.length < 3 ? [command('clue', tr('Enviar pista'), tr('Tu pista'), 80)] : []),
@@ -381,7 +425,8 @@ function render(s) {
     $('room').classList.toggle('escape-solo', s.players.length === 1 && s.phase !== 'lobby');
     $('players').hidden = s.phase !== 'lobby';
   }
-  if ((!hangman && !escapeBoard) || s.phase === 'lobby') renderRoster(s);
+  if (alterBoard) $('players').hidden = s.phase !== 'lobby';
+  if ((!hangman && !escapeBoard && !alterBoard) || s.phase === 'lobby') renderRoster(s);
   const oldInput = document.activeElement?.hasAttribute('data-draft');
   const selection = oldInput ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
   let controls = [];
@@ -389,7 +434,8 @@ function render(s) {
   if (s.phase === 'lobby') {
     const min = hangman || escapeBoard ? 1 : ['clue', 'codicia', 'fake-news'].includes(game) ? 3 : 2;
     $('game-status').textContent = s.players.length < min ? tr('Hacen falta ') + min + tr(' jugadores.') : tr('La mesa está preparada.');
-    if (frentazoBoard) showScene('fz-lobby:' + JSON.stringify([s.settings, s.host === s.me]), () => frentazoBoard.lobby(s));
+    if (alterBoard) alterBoard.lobby(s);
+    else if (game === 'clue') clueSetup(s);
     else showScene('lobby', () => document.createDocumentFragment());
     const label = (hangman || escapeBoard) && s.players.length === 1 ? tr('Jugar en solitario') : tr('Empezar partida');
     if (s.host === s.me) controls.push(action(label, 'start', escapeBoard ? { expedition:true } : undefined, true,
@@ -400,8 +446,8 @@ function render(s) {
   } else if (escapeBoard) {
     sceneKey = null;
     escapeBoard(s);
-  } else if (frentazoBoard) {
-    controls = frentazoBoard.render(s);
+  } else if (alterBoard) {
+    controls = alterBoard.render(s);
   } else if (hangman) {
     controls = hangman(s);
   } else {
@@ -429,5 +475,5 @@ window.returnToLobby = () => mobile.leaveToLobby(socket, session, 'leave', () =>
 mobile.bindGame(socket, window.returnToLobby);
 
 const escapeBoard = game === 'bite-escape' ? createEscape({ socket, send, node, person, toast }) : null;
-const frentazoBoard = game === 'frentazo' ? createFrentazo({ send, showScene, person, toast }) : null;
+const alterBoard = game === 'alter-ego' ? createAlterEgo({ send, showScene, person, toast }) : null;
 const hangman = game === 'ahorcado' ? createHangman({ socket, send, enter, showScene, person, action, toast }) : null;

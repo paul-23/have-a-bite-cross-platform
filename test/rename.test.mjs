@@ -8,8 +8,8 @@ import { action, fixture, profile, remoteTestUrl, state } from './support/platfo
 
 test('los juegos clásicos ya no usan nombres de juegos comerciales', () => {
   for (const id of ['frases', 'organos', 'simbolos', 'secuencia']) assert.equal(titles[id], classicTitles[id]);
-  for (const brand of ['HDP', 'Virus!', 'Dobble', 'The Mind', 'Doble Pulso']) assert.ok(!Object.values(titles).includes(brand), brand);
-  assert.deepEqual(legacyGameIds, { hdp: 'frases', virus: 'organos', dobble: 'simbolos', mind: 'secuencia', pulso: 'ultima' });
+  for (const brand of ['HDP', 'Virus!', 'Dobble', 'The Mind', 'Doble Pulso', 'Frentazo']) assert.ok(!Object.values(titles).includes(brand), brand);
+  assert.deepEqual(legacyGameIds, { hdp: 'frases', virus: 'organos', dobble: 'simbolos', mind: 'secuencia', pulso: 'ultima', frentazo: 'alter-ego' });
 });
 
 test('las rutas antiguas redirigen de forma permanente conservando la sala', async t => {
@@ -19,6 +19,7 @@ test('las rutas antiguas redirigen de forma permanente conservando la sala', asy
     '/virus/': '/organos/',
     '/mind': '/secuencia/',
     '/pulso/?room=ABC234': '/ultima/?room=ABC234',
+    '/frentazo/?room=ABC234': '/alter-ego/?room=ABC234',
     '/invite-dobble.html?room=ABC234': '/invite-simbolos.html?room=ABC234',
     '/previews/virus.png?v=1': '/previews/organos.png?v=1',
     '/hdp/categories': '/frases/categories'

@@ -10,7 +10,7 @@ export const partyCatalog = {
     title: 'Clave Cero', mark: '◈', players: '3–8 jugadores',
     genre: 'Palabras',
     description: 'Da pistas al equipo sin escribir la clave ni las palabras que podrían delatarla.',
-    rules: 'Hay una ronda por jugador: cada persona conoce la clave una vez y puede dar las pistas en voz alta o enviar hasta tres por escrito. Cada compañero tiene cinco intentos privados. La primera persona que acierte da al equipo 3, 2 o 1 puntos según las pistas escritas. Si la clave se resiste, quien da las pistas puede pasar. El objetivo crece con la mesa: 5 puntos con tres jugadores, 8 con cinco y 13 con ocho.'
+    rules: 'Elegid cuántas rondas queréis en la sala; como mínimo hay una por persona, para que todo el mundo dé pistas. Quien conoce la clave puede darlas en voz alta o enviar hasta tres por escrito. Cada compañero tiene cinco intentos privados. La primera persona que acierte da al equipo 3, 2 o 1 puntos según las pistas escritas. Si la clave se resiste, quien da las pistas puede pasar. El objetivo crece con las rondas: 5 puntos en tres rondas, 8 en cinco y 13 en ocho.'
   },
   orbit: {
     title: 'Órbita', mark: '◉', players: '2–8 jugadores',
@@ -28,13 +28,14 @@ export const partyCatalog = {
     description: 'Un botín y muchas manos. Pide en secreto, decide cuánto arriesgas y evita que la avaricia te cueste monedas.',
     rules: 'Jugad seis rondas. Puedes pedir hasta la cuota segura sin coste. Al superarla pagas una moneda por cada dos de exceso, redondeando hacia arriba, y tres más por cada moneda por encima del doble de la cuota. Si la suma supera el botín, quienes se pasaron pierden el cobro y pagan una moneda adicional por cada moneda de exceso. La cuota segura siempre se respeta. Gana quien acabe con más monedas en positivo.'
   },
-  frentazo: {
-    title: 'Frentazo', mark: '?', players: '2–10 jugadores', genre: 'Adivina el personaje',
+  'alter-ego': {
+    title: 'Alter Ego', mark: '?', players: '2–10 jugadores', genre: 'Adivina el personaje',
     description: 'Todos ven tu personaje menos tú. Pregunta a la mesa, atrapa las pistas y descubre quién eres antes que nadie.',
     rules: [
-      ['Un famoso en la frente', 'Cada persona recibe un personaje secreto: cantantes, actores, personajes de pelis y series, dibujos, videojuegos, deportistas o streamers. Ves los de todos menos el tuyo. Toca una carta para leer quién es y abrir su ficha en Wikipedia.'],
-      ['Pregunta y arriesga', 'En tu turno haz una pregunta de sí o no, en voz alta o por escrito, y la mesa responde con los botones. Si gana el sí, puedes seguir preguntando. Cuando quieras, intenta adivinar. Si fallas, pasa el turno.'],
-      ['Puntos y pistas', 'Quien acierta antes gana más: tantos puntos como personas quedaban por adivinar. Cada pista cuesta un punto y rendirse no da ninguno. Elegid los tipos de personaje y jugad una, dos o tres rondas.']
+      ['No sabes quién eres', 'Cada persona recibe un personaje secreto: cantantes, actores, personajes de pelis y series, dibujos, videojuegos, deportistas o streamers. Ves los de todos menos el tuyo. Toca una carta para leer su ficha o abrir Wikipedia sin salir del juego.'],
+      ['Online', 'La app lleva los turnos. Haz una pregunta de sí o no, escrita o en voz alta, y la mesa responde con los botones. Si gana el sí, puedes seguir preguntando. Cuando quieras, escribe quién crees que eres. Si fallas, pasa el turno.'],
+      ['En persona', 'Hablad con naturalidad. La mesa decide a quién le toca tocando su nombre y, cuando esa persona dice su respuesta, cualquiera de los demás apunta si ha acertado o ha fallado.'],
+      ['Puntos y pistas', 'Quien acierta antes gana más: tantos puntos como personas quedaban por adivinar. Las pistas las da la mesa: hace falta que la mayoría vote que sí, y cada una cuesta un punto. Rendirse no da ninguno.']
     ]
   },
   'bite-party': {
