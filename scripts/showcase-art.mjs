@@ -204,7 +204,7 @@ export const showcases = {
   'alter-ego': { draw: foreheads, ink: '#ff86de', light: '#8b3fa0', shade: '#2b1640',
     lines: ['Todos ven tu personaje menos tú.', 'Pregunta, arriesga y descubre quién eres.'] },
   'bite-escape': { draw: vault, ink: '#70f5da', light: '#248e96', shade: '#182545',
-    lines: ['Descifra las pistas con tu equipo.', 'Quince minutos para escapar.'] },
+    lines: ['Cada pantalla tiene pistas distintas.', 'Hablad y abrid las seis salas.'] },
   ahorcado: { draw: robotWorkshop, ink: '#73f3e1', light: '#397c92', shade: '#24244c',
     lines: ['Elige una palabra o juega al azar.', 'Seis fallos completan el robot.'] },
   'michi-club': { draw: michi, ink: '#ffba87', light: '#95617c', shade: '#403056',

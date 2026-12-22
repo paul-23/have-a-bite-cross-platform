@@ -19,7 +19,7 @@ import sharp from 'sharp';
 import { checkPassword, emailAddress, makePassword } from './credentials.js';
 import { createAnalytics } from './analytics.js';
 import { gameIds, legacyGameIds, titles } from './games.js';
-import { noticeIcon, toneIcons } from '../src/notice-icons.js';
+import { noticeIcon, noticeLink, toneIcons } from '../src/notice-icons.js';
 import { openStore, avatars, StorageError } from './store.js';
 import { createPush, webSubscription } from './push.js';
 import { webPushReason } from './web-push.js';
@@ -543,11 +543,11 @@ export async function createPlatform({
     res.json(next);
   }));
   api.put('/admin/notice', requireAdmin, asynchronous(async (req, res) => {
-    const { text, hours, icon } = req.body || {};
+    const { text, hours, icon, link } = req.body || {};
     const tone = Object.hasOwn(toneIcons, req.body?.tone ?? '') ? req.body.tone : 'info';
     const message = typeof text === 'string' ? text.trim().replace(/\s+/g, ' ').slice(0, 280) : '';
     const next = message ? {
-      id: Date.now().toString(36), text: message, tone, icon: noticeIcon(icon, tone, gameIds),
+      id: Date.now().toString(36), text: message, tone, icon: noticeIcon(icon, tone, gameIds), link: noticeLink(link, gameIds),
       until: Number.isFinite(hours) && hours > 0 ? Date.now() + Math.min(hours, 24 * 30) * 3_600_000 : null
     } : null;
     await store.saveSetting('notice', next);

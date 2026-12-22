@@ -99,8 +99,8 @@ test('Bite Escape se recupera tras cambiar de juego y solo resincroniza al solic
   const other = await f.peer('bite-escape');
   await action(other,'join',{name:'Leo',code});
   const room = await state(host,s=>s.players.length===2);
-  await action(host,'start',{rev:room.rev,expedition:true});
-  const playing = await state(host,s=>s.phase==='escape');
+  await action(host,'start',{rev:room.rev});
+  const playing = await state(host,s=>s.phase==='briefing');
   host.disconnect();
   await state(other,s=>s.players.some(p=>!p.online));
   const next = await f.peer('ahorcado',a);
@@ -111,7 +111,7 @@ test('Bite Escape se recupera tras cambiar de juego y solo resincroniza al solic
   const denied = await action(back,'resume',{code,token:'incorrecto'},false);
   assert.equal(denied.expired,true);
   await action(back,'resume',{code,byProfile:true});
-  const restored = await state(back,s=>s.phase==='escape');
+  const restored = await state(back,s=>s.phase==='briefing');
   assert.equal(restored.match,playing.match);
   assert.equal(restored.me,playing.me);
   await state(other,s=>s.players.every(p=>p.online));
@@ -127,7 +127,7 @@ test('Bite Escape se recupera tras cambiar de juego y solo resincroniza al solic
   const tablet = await f.api('/profile/claim','POST',linked);
   const rejoin = await f.peer('bite-escape',tablet);
   await action(rejoin,'join',{code,name:'Nuevo apodo'});
-  const joined = await state(rejoin,s=>s.phase==='escape');
+  const joined = await state(rejoin,s=>s.phase==='briefing');
   assert.equal(joined.me,playing.me);
   assert.equal(joined.players.length,2);
   assert.equal(joined.match,playing.match);

@@ -712,12 +712,20 @@ body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
 .lobby-notice.warning { --tone: #ffb36b; }
 .lobby-notice.party { --tone: #c9a8ff; }
 #lobby-notice { animation: notice-in .5s cubic-bezier(.2, .8, .28, 1.2) both; }
-.lobby-notice .notice-glyph { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; font-size: 27px; line-height: 1; }
+.lobby-notice .notice-glyph { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 15px; }
 .lobby-notice .notice-glyph:not(.profile-game-mark) { background: color-mix(in srgb, var(--tone) 20%, transparent); color: var(--tone); }
-.notice-glyph svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.notice-glyph:not(.profile-game-mark) svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .lobby-notice small { color: var(--tone); font-size: .72rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
 .lobby-notice p { margin: 2px 0 0; font-weight: 650; line-height: 1.38; overflow-wrap: anywhere; }
-.lobby-notice > button { align-self: start; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: #ffffff14; color: inherit; cursor: pointer; }
+.lobby-notice .notice-go { display: inline-flex; align-items: center; gap: 7px; margin-top: 9px; padding: 8px 14px; border-radius: 999px; background: var(--tone); color: #14151c; font-size: .87rem; font-weight: 800; line-height: 1.15; text-decoration: none; }
+.notice-go svg { flex: none; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; transition: transform .18s; }
+/* Todo el aviso es el enlace; la ✕ queda por encima. */
+#lobby-notice { position: relative; }
+#lobby-notice .notice-go::after { content: ''; position: absolute; inset: 0; border-radius: 18px; }
+#lobby-notice:has(.notice-go):active { transform: scale(.985); }
+#lobby-notice .notice-go:focus-visible { outline: none; } #lobby-notice .notice-go:focus-visible::after { outline: 2px solid var(--tone); outline-offset: 2px; }
+@media (hover: hover) { #lobby-notice:has(.notice-go):hover { border-color: var(--tone); } #lobby-notice:hover .notice-go svg { transform: translateX(3px); } }
+.lobby-notice > button { position: relative; z-index: 1; align-self: start; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: #ffffff14; color: inherit; cursor: pointer; }
 .lobby-notice > button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 @keyframes notice-in { from { transform: translateY(-14px) scale(.97); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #lobby-notice { animation: none; } }

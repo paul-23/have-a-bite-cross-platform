@@ -174,6 +174,9 @@ body[data-screen=alter-ego] {
   display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; white-space: nowrap;
   background: color-mix(in srgb, var(--ae-color) 18%, transparent); color: var(--ae-color); font-size: .74rem; font-weight: 800; line-height: 1.2;
 }
+/* En una carta estrecha, un tipo largo baja a dos líneas en vez de salirse. */
+:is(.ae-face, .ae-card) .ae-tag { max-width: 100%; border-radius: 14px; white-space: normal; text-wrap: balance; text-align: center; overflow-wrap: anywhere; }
+.ae-face .ae-slot { display: grid; justify-items: center; max-width: 100%; min-width: 0; }
 .ae-medal { --size: 70px; position: relative; display: grid; place-items: center; flex: none; width: var(--size); height: var(--size); }
 .ae-medal--small { --size: 52px; }
 .ae-medal--big { --size: 104px; }
@@ -256,11 +259,12 @@ button.ae-close {
   .ae-cats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ae-panel { padding: 13px; border-radius: 20px; }
   .ae-me { grid-template-columns: 124px minmax(0, 1fr); align-items: stretch; }
-  .ae-flip { aspect-ratio: auto; min-height: 166px; }
+  .ae-flip { aspect-ratio: auto; min-height: 182px; }
   .ae-me-result, .ae-me-desc { text-align: left; }
   .ae-face { padding: 11px 6px; border-radius: 17px; }
   .ae-front::after { border-radius: 15px; }
   .ae-label { font-size: .6rem; letter-spacing: .06em; }
+  .ae-face .ae-tag { gap: 5px; padding: 4px 8px; font-size: .7rem; line-height: 1.12; }
   .ae-mark svg { height: min(88%, 74px); }
   .ae-back .ae-medal--big { --size: 66px; }
   .ae-back strong { font-size: .88rem; }

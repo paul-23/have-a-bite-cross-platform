@@ -1,11 +1,12 @@
 // Lobby: orden y visibilidad de los juegos, y el aviso que ve todo el mundo.
-import { noticeBody, noticeGlyph, noticeIcon, noticeIcons, toneIcons } from '../notice-icons.js';
+import { gameIcon } from '../game-icons.js';
+import { noticeBody, noticeGlyph, noticeIcon, noticeIcons, noticeLink, toneIcons } from '../notice-icons.js';
 import { h, icon, tr, fill, count, stamp, ago, skeleton, failure, action, segmented } from './kit.js';
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const same = (a, b) => a.length === b.length && a.every((item, i) => item === b[i]);
 
-export function gamesPage({ api, title, mark, toast, overview, applyConfig, mobile }) {
+export function gamesPage({ api, title, toast, overview, applyConfig, mobile }) {
   let order = [], defaults = [], hidden = new Set(), saved = null, online = {}, drag = null, ready = false;
   const rows = new Map();
   const list = h('ol.adm-order', { 'aria-label': tr('Orden del lobby') });
@@ -52,7 +53,7 @@ export function gamesPage({ api, title, mark, toast, overview, applyConfig, mobi
     const grip = h('button.adm-grip', { type: 'button', 'aria-label': fill('Mover {game}', { game: title(id) }), title: tr('Arrastra o usa las flechas') }, icon('grip'));
     const up = h('button.adm-icon-button.adm-step', { type: 'button', 'aria-label': fill('Subir {game}', { game: title(id) }), onclick: () => move(id, -1) }, icon('up'));
     const down = h('button.adm-icon-button.adm-step', { type: 'button', 'aria-label': fill('Bajar {game}', { game: title(id) }), onclick: () => move(id, 1) }, icon('down'));
-    const item = h('li.adm-game-row', { 'data-game': id }, grip, h('span.profile-game-mark.' + id, { 'aria-hidden': 'true' }, mark(id)),
+    const item = h('li.adm-game-row', { 'data-game': id }, grip, gameIcon(id),
       h('span.adm-game-name', h('strong', title(id)), position), up, down, toggle);
     grip.addEventListener('pointerdown', event => start(event, item));
     grip.addEventListener('keydown', event => {
@@ -246,21 +247,25 @@ export function gamesPage({ api, title, mark, toast, overview, applyConfig, mobi
   };
 }
 
-export function noticePage({ api, title, mark, gameIds, toast, confirm, overview, applyConfig }) {
+export function noticePage({ api, title, gameIds, toast, confirm, overview, applyConfig }) {
   const tones = [['info', tr('Información')], ['warning', tr('Importante')], ['party', tr('Novedad')]];
   const lengths = [['0', tr('Sin límite')], ['1', tr('1 hora')], ['6', tr('6 horas')], ['24', tr('1 día')], ['72', tr('3 días')], ['168', tr('1 semana')]];
   let tone = 'info', hours = '0', current = null, ready = false;
   // Mientras no se elija uno a mano, el icono acompaña al tipo de aviso.
   let glyph = toneIcons[tone], picked = false;
-  const preview = notice => h('aside.lobby-notice.adm-notice-preview.' + notice.tone, noticeBody(notice, { games: gameIds, marks: mark, tr }), h('span.adm-notice-x', { 'aria-hidden': 'true' }, icon('close')));
+  const preview = notice => h('aside.lobby-notice.adm-notice-preview.' + notice.tone, noticeBody(notice, { games: gameIds, title, tr }), h('span.adm-notice-x', { 'aria-hidden': 'true' }, icon('close')));
   const live = h('section.adm-card.adm-current');
   const text = h('textarea.adm-input', { maxLength: 280, rows: 3, placeholder: tr('Ej.: Esta noche a las 22:00 actualizamos el servidor.'), 'aria-label': tr('Mensaje para todo el lobby') });
   const counter = h('small.adm-counter', '0/280');
   const draft = h('div.adm-draft');
   const paintDraft = () => {
     counter.textContent = text.value.length + '/280';
-    draft.replaceChildren(preview({ text: text.value.trim() || tr('Así se verá tu aviso en el lobby.'), tone, icon: glyph }));
+    draft.replaceChildren(preview({ text: text.value.trim() || tr('Así se verá tu aviso en el lobby.'), tone, icon: glyph, link: link.value }));
   };
+  // A dónde lleva el aviso. Al elegir el icono de un juego se propone ese mismo juego, salvo que ya se haya decidido.
+  let linked = false;
+  const link = h('select.adm-select', { 'aria-label': tr('Al pulsar el aviso'), onchange: () => { linked = true; paintDraft(); } },
+    new Option(tr('No abre nada'), ''), gameIds.map(id => new Option(title(id), id)));
   text.addEventListener('input', paintDraft);
   const setIcon = value => {
     glyph = value;
@@ -268,7 +273,11 @@ export function noticePage({ api, title, mark, gameIds, toast, confirm, overview
     paintDraft();
   };
   const iconButton = (value, label) => h('button.adm-notice-icon', { type: 'button', title: label, 'aria-label': label, 'data-icon': value,
-    onclick: () => { picked = true; setIcon(value); } }, noticeGlyph(value, mark));
+    onclick: () => {
+      picked = true;
+      if (!linked) link.value = value.startsWith('game:') ? value.slice(5) : '';
+      setIcon(value);
+    } }, noticeGlyph(value));
   const icons = h('div.adm-notice-icons',
     h('div', { role: 'group', 'aria-label': tr('Iconos generales') }, Object.entries(noticeIcons).map(([id, [label]]) => iconButton(id, tr(label)))),
     h('div', { role: 'group', 'aria-label': tr('Iconos de los juegos') }, gameIds.map(id => iconButton('game:' + id, title(id)))));
@@ -286,11 +295,12 @@ export function noticePage({ api, title, mark, gameIds, toast, confirm, overview
     }
     if (!await confirm({ title: tr('¿Publicar el aviso?'), message: tr('Aparecerá al momento en el lobby de todo el mundo, en la web y en las apps.'), accept: tr('Publicar') })) return;
     try {
-      const { notice } = await api('/notice', 'PUT', { text: message, tone, icon: glyph, hours: Number(hours) });
+      const { notice } = await api('/notice', 'PUT', { text: message, tone, icon: glyph, link: link.value, hours: Number(hours) });
       current = notice;
       applyConfig({ notice });
       text.value = '';
-      picked = false;
+      picked = linked = false;
+      link.value = '';
       setIcon(toneIcons[tone]);
       paintCurrent();
       toast(tr('Aviso publicado para todo el mundo.'));
@@ -303,6 +313,7 @@ export function noticePage({ api, title, mark, gameIds, toast, confirm, overview
     h('div.adm-card-head', h('h3', tr('Nuevo aviso')), counter), text,
     h('div.adm-field', h('span.adm-eyebrow', tr('Tipo')), toneChoice.node),
     h('div.adm-field', h('span.adm-eyebrow', tr('Icono')), icons),
+    h('div.adm-field', h('span.adm-eyebrow', tr('Al pulsar el aviso')), link, h('p.adm-help', tr('Quien lo toque irá directo a ese juego.'))),
     h('div.adm-field', h('span.adm-eyebrow', tr('Duración')), lengthChoice.node),
     h('div.adm-field', h('span.adm-eyebrow', tr('Vista previa')), draft),
     h('div.adm-actions', publish));
@@ -331,7 +342,8 @@ export function noticePage({ api, title, mark, gameIds, toast, confirm, overview
       text.value = active.text;
       tone = active.tone;
       toneChoice.set(tone);
-      picked = true;
+      picked = linked = true;
+      link.value = noticeLink(active.link, gameIds) ?? '';
       setIcon(noticeIcon(active.icon, tone, gameIds));
       text.focus();
     });

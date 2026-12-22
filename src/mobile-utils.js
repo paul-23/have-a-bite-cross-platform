@@ -100,7 +100,7 @@ const shareInfo=Object.freeze({
  'fake-news':['🗞️','Fake News',tr('¿Te crees este titular?'),tr('Inventa una respuesta falsa y encuentra la noticia verdadera.')],
  motitas:['✸','Motitas',tr('¡Ven a recoger motitas!'),tr('Roba cartas y guárdalas antes de que salga un número repetido.')],
  'totem-relampago':['⚡','Tótem Relámpago',tr('¡Te reto al tótem!'),tr('Busca el símbolo gemelo y gana el duelo.')],
- 'bite-escape':['🔐','Bite Escape',tr('¿Escapamos juntos?'),tr('Nueve cerraduras, tres escenarios y quince minutos para salir.')],
+ 'bite-escape':['🔐','Bite Escape',tr('¿Escapamos juntos?'),tr('Seis salas y pistas distintas en cada pantalla. Hay que hablar para salir.')],
  ultima:['◒','Última',tr('¿Quién se queda antes sin cartas?'),tr('Corta turnos, cambia el color y canta «¡Última!» a tiempo.')],
  'alter-ego':['🤔','Alter Ego',tr('¿Adivinas quién eres?'),tr('Todos ven tu personaje menos tú. Pregunta y descúbrelo antes que nadie.')],
  ahorcado:['🤖','El Ahorcado',tr('¿Adivinas la palabra secreta?'),tr('Seis fallos y el robot estará completo.')],

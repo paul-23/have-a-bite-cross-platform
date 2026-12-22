@@ -1,14 +1,9 @@
 import { tr } from '../mobile-utils.js';
 import { cheer } from '../party/cheer.js';
+import { make, region } from '../party/dom.js';
 import { categories, categoryIds, maxHints, playModes, roundOptions } from './categories.js';
 import { closeButton, openDialog, openWiki } from './wiki.js';
 
-const make = (tag, cls, ...children) => {
-  const item = document.createElement(tag);
-  if (cls) item.className = cls;
-  item.append(...children.filter(child => child || child === 0));
-  return item;
-};
 const answerLabels = { yes: tr('Sí'), no: tr('No'), maybe: tr('A veces') };
 const answerMarks = { yes: '✓', no: '✕', maybe: '≈' };
 const modeInfo = {
@@ -53,16 +48,6 @@ function questionMark() {
     <g fill="none" stroke="url(#${id})" stroke-width="19" stroke-linecap="round" stroke-linejoin="round">
     <path d="M22 40C22 21 34 12 50 12s28 10 28 26c0 22-28 23-28 46"/><path d="M50 114h.01"/></g></svg>`;
   return box;
-}
-
-// Cada zona de la mesa se rehace solo si cambia lo que muestra: así ni las animaciones ni lo que se escribe se cortan.
-const painted = new WeakMap();
-function region(node, key, build) {
-  const next = JSON.stringify(key);
-  if (painted.get(node) === next) return false;
-  painted.set(node, next);
-  node.replaceChildren(...[build()].flat().filter(Boolean));
-  return true;
 }
 
 export function createAlterEgo({ send, showScene, person, toast }) {

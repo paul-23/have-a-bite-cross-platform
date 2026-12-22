@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { noticeIcon } from '../src/notice-icons.js';
+import { gameIconIds, gameIconSvg } from '../src/game-icons.js';
+import { gameIds } from '../platform/games.js';
+import { noticeIcon, noticeLink } from '../src/notice-icons.js';
 import { once } from 'node:events';
 import sharp from 'sharp';
 import { maskFields, maskText, offensive, offensiveCode, requireCleanName } from '../platform/moderation.js';
@@ -177,11 +179,12 @@ test('el panel de administración ordena y oculta juegos, publica avisos y gesti
   const refused = await action(host, 'create', { name: 'Pepa' }, false);
   assert.match(refused.error, /desactivado/);
 
-  await f.api('/admin/notice', 'PUT', { text: '  Mantenimiento   a las 22:00 ', tone: 'warning', icon: 'game:stop', hours: 2 }, admin.token);
+  await f.api('/admin/notice', 'PUT', { text: '  Mantenimiento   a las 22:00 ', tone: 'warning', icon: 'game:stop', link: 'bite-escape', hours: 2 }, admin.token);
   const { notice } = await f.api('/config');
   assert.equal(notice.text, 'Mantenimiento a las 22:00');
   assert.equal(notice.tone, 'warning');
   assert.equal(notice.icon, 'game:stop');
+  assert.equal(notice.link, 'bite-escape');
   assert.ok(notice.until > Date.now());
   await f.restartWith({ adminProfiles: admin.id });
   assert.equal((await f.api('/config')).notice.text, 'Mantenimiento a las 22:00', 'se conserva al reiniciar');
@@ -225,4 +228,16 @@ test('los avisos llevan un icono general o el de un juego; uno desconocido se qu
   const games = ['stop', 'clue'];
   for (const [icon, tone, expected] of [['gift', 'info', 'gift'], ['game:stop', 'party', 'game:stop'], ['game:nada', 'warning', 'alert'],
     [undefined, 'party', 'sparkles'], ['constructor', 'info', 'info'], [7, 'otro', 'info']]) assert.equal(noticeIcon(icon, tone, games), expected);
+});
+
+test('un aviso solo enlaza con un juego que existe', () => {
+  const games = ['stop', 'clue'];
+  for (const [link, expected] of [['clue', 'clue'], ['nada', null], ['', null], [undefined, null], ['https://example.com', null]]) assert.equal(noticeLink(link, games), expected);
+});
+
+test('todos los juegos tienen su propio icono ilustrado', () => {
+  assert.deepEqual([...gameIconIds].sort(), [...gameIds].sort());
+  const drawings = gameIconIds.map(id => gameIconSvg(id));
+  assert.equal(new Set(drawings.map(svg => svg.replace(/game-icon-\d+/g, ''))).size, gameIds.length);
+  assert.ok(drawings.every(svg => svg.startsWith('<svg') && svg.endsWith('</svg>')));
 });

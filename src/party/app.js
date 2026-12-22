@@ -108,6 +108,7 @@ function enter(result) {
 
 function reset() {
   pending = false;
+  escapeBoard?.stop();
   state = session = sceneKey = roundKey = null;
   draft = '';
   mobile.saveRoom(null);
@@ -422,7 +423,6 @@ function render(s) {
   }
   if (escapeBoard) {
     $('room').classList.toggle('escape-live', s.phase !== 'lobby');
-    $('room').classList.toggle('escape-solo', s.players.length === 1 && s.phase !== 'lobby');
     $('players').hidden = s.phase !== 'lobby';
   }
   if (alterBoard) $('players').hidden = s.phase !== 'lobby';
@@ -435,17 +435,19 @@ function render(s) {
     const min = hangman || escapeBoard ? 1 : ['clue', 'codicia', 'fake-news'].includes(game) ? 3 : 2;
     $('game-status').textContent = s.players.length < min ? tr('Hacen falta ') + min + tr(' jugadores.') : tr('La mesa está preparada.');
     if (alterBoard) alterBoard.lobby(s);
+    else if (escapeBoard) escapeBoard.lobby(s);
     else if (game === 'clue') clueSetup(s);
     else showScene('lobby', () => document.createDocumentFragment());
     const label = (hangman || escapeBoard) && s.players.length === 1 ? tr('Jugar en solitario') : tr('Empezar partida');
-    if (s.host === s.me) controls.push(action(label, 'start', escapeBoard ? { expedition:true } : undefined, true,
+    if (s.host === s.me) controls.push(action(label, 'start', undefined, true,
       s.players.length < min || s.players.some(player => !player.online)));
   } else if (s.matchClosed) {
+    escapeBoard?.stop();
     $('game-status').textContent = tr('Partida cerrada');
     showScene('closed', () => node('p', tr('Podéis volver a la sala para empezar otra partida.'), 'game-panel'));
   } else if (escapeBoard) {
-    sceneKey = null;
-    escapeBoard(s);
+    $('game-status').textContent = '';
+    escapeBoard.render(s);
   } else if (alterBoard) {
     controls = alterBoard.render(s);
   } else if (hangman) {
@@ -474,6 +476,6 @@ socket.on('state', render);
 window.returnToLobby = () => mobile.leaveToLobby(socket, session, 'leave', () => mobile.saveRoom(null));
 mobile.bindGame(socket, window.returnToLobby);
 
-const escapeBoard = game === 'bite-escape' ? createEscape({ socket, send, node, person, toast }) : null;
+const escapeBoard = game === 'bite-escape' ? createEscape({ socket, send, showScene, person, toast }) : null;
 const alterBoard = game === 'alter-ego' ? createAlterEgo({ send, showScene, person, toast }) : null;
 const hangman = game === 'ahorcado' ? createHangman({ socket, send, enter, showScene, person, action, toast }) : null;

@@ -70,14 +70,14 @@ export const partyCatalog = {
     ]
   },
   'bite-escape': {
-    title: 'Bite Escape', mark: '◇', players: '1–6 jugadores', genre: 'Escape · 10–20 min',
-    description: 'El farero ha desaparecido. Gira los prismas, descifra sus mensajes y devuelve la luz a la torre.',
+    title: 'Bite Escape', mark: '◇', players: '1–6 jugadores', genre: 'Escape room',
+    description: 'Seis salas, un solo reloj y pistas distintas en cada pantalla. Contadlo todo, poneos de acuerdo y escapad juntos.',
     rules: [
-      ['El secreto de los prismas', 'Desliza el dedo o usa las flechas para girar. Marca el símbolo de cada adivinanza en orden y abre el sello. Un fallo cuesta 10 segundos.'],
-      ['Una fuga en 15 minutos', 'Superad tres zonas con tres mecanismos cada una. El control cambia en cada prueba. En solitario tienes todas las pistas.'],
-      ['Hablad entre vosotros', 'Leed las pistas en voz alta o enviadlas al panel. Solo quien tiene el control puede probar la solución.'],
-      ['Mapa, señales y turbinas', 'Dibuja el camino sin repetir estrellas, toca las campanas en orden y desliza los diales para ajustarlos. Las reglas cambian en cada capítulo.'],
-      ['El tiempo es compartido', 'Un fallo cuesta 15 segundos. Una ayuda revela otro paso de la solución a cambio de 20 segundos.']
+      ['Cada pantalla, sus pistas', 'Todos veis el mismo cierre, pero cada persona recibe pistas que nadie más ve. Leedlas en voz alta o escribidlas en el chat: solo juntándolas hay una única solución.'],
+      ['El cierre es de todos', 'Cualquiera puede mover las piezas y los demás lo ven al momento. Ordenad la estantería, descifrad la caja fuerte, resolved el mural, colocad las palancas y encontrad el medallón auténtico.'],
+      ['Dos llaves para abrir', 'Cuando estéis de acuerdo, dos personas giran su llave. Si alguien cambia algo, las llaves se sueltan. Un error cuesta 20 segundos.'],
+      ['Suelo trampa y última puerta', 'En el suelo trampa cada persona mueve en unas direcciones y ve unas baldosas rotas. En la última puerta cada una tiene sus campanas y ve una parte de la melodía. Ahí un fallo cuesta 10 segundos.'],
+      ['Tiempo, ayudas y soledad', 'Elegid entre 25, 20 o 15 minutos. En cada sala hay tres ayudas y cada una resta 30 segundos. A solas tienes todas las pistas y una sola llave.']
     ]
   }
 };

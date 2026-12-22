@@ -397,7 +397,7 @@ function watchConnection(socket,valid){
  };
  // Una red que cambia puede dejar la conexión abierta pero muda. Si una jugada
  // se queda sin respuesta, se comprueba ya en lugar de esperar al latido.
- const unconfirmed=new Set(['hab:probe','page:visible','instrument']);
+ const unconfirmed=new Set(['hab:probe','page:visible']);
  let unanswered;
  const heard=()=>{clearTimeout(unanswered);unanswered=null;};
  socket.io?.on?.('packet',heard);
@@ -536,7 +536,6 @@ window.mobile={
   const url=validBase();
   const account=client?.get('profile');
   const auth=client?{profileToken:account?.token,language:window.habLocale?.locale,adult:adultConfirmed(),platform,page:pageInfo()}:undefined;
-  if(auth&&game==='bite-escape')auth.prism=true;
   return client&&host?.channel?host.channel('/'+game,auth,window):io(url||location.origin,{...options,auth});
  },
  async copy(text){

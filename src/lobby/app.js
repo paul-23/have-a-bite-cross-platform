@@ -5,6 +5,7 @@ import { canonicalOrigin } from '../origins.js';
 import { tr } from '../mobile-utils.js';
 import { usesSystemSwitch } from '../web-haptics.js';
 import { noticeText } from '../i18n/notice.js';
+import { gameIcon } from '../game-icons.js';
 import { noticeBody } from '../notice-icons.js';
 import { qrImage } from '../qr.js';
 import { createPanelMotion } from './panel-motion.js';
@@ -105,9 +106,9 @@ if (client) {
   const refreshSeason = seasonalLobby(client);
   const $ = id => document.getElementById(id);
   const games = {
-    frases: [classicTitles.frases, '♠'], organos: [classicTitles.organos, '✚'], simbolos: [classicTitles.simbolos, '✿'],
-    secuencia: [classicTitles.secuencia, '✧'], stop: ['Alto el Lápiz', '✎'],
-    ...Object.fromEntries(Object.entries(partyCatalog).map(([id, game]) => [id, [game.title, game.mark]]))
+    frases: [classicTitles.frases], organos: [classicTitles.organos], simbolos: [classicTitles.simbolos],
+    secuencia: [classicTitles.secuencia], stop: ['Alto el Lápiz'],
+    ...Object.fromEntries(Object.entries(partyCatalog).map(([id, game]) => [id, [game.title]]))
   };
   const dialog = $('platform-dialog'), content = $('platform-content');
   const scroller = dialog.querySelector('.account-scroll');
@@ -160,7 +161,11 @@ if (client) {
       client.set('noticeSeen', notice.id);
       box.remove();
     };
-    box.append(...noticeBody(notice, { games: Object.keys(games), marks: id => games[id][1], tr }), close);
+    // Un juego oculto no admite salas: su aviso se lee, pero no lleva a él.
+    const open = Object.keys(games).filter(id => !appConfig.lobby?.hidden?.includes(id));
+    box.append(...noticeBody({ ...notice, link: open.includes(notice.link) ? notice.link : null }, {
+      games: Object.keys(games), title: id => games[id][0], tr, open: href => mobile.navigate(href)
+    }), close);
     catalog.before(box);
   }
   arrangeCatalog(appConfig.lobby);
@@ -211,11 +216,6 @@ if (client) {
     control.title = label;
     control.append(icon(glyph));
     return control;
-  }
-  function gameMark(id) {
-    const mark = element('span', games[id][1], 'profile-game-mark ' + id);
-    mark.setAttribute('aria-hidden', 'true');
-    return mark;
   }
   const admin = createAdmin({ client, mobile, games, applyConfig, beforeOpen: () => closePanel() });
   const { open: openPanel, close: closePanel } = createPanelMotion(dialog, {
@@ -316,7 +316,7 @@ if (client) {
       play.setAttribute('aria-hidden', 'true');
       play.append(icon('play'));
       row.setAttribute('aria-label', tr('Reanudar ') + games[room.game][0] + ' · ' + label);
-      row.append(gameMark(room.game), detail, play);
+      row.append(gameIcon(room.game), detail, play);
       return row;
     };
     const expanded = list.querySelector('details')?.open;
@@ -666,7 +666,7 @@ if (client) {
       const game = stats.find(item => item.game === id);
       if (!game) continue;
       const row = element('li');
-      const mark = gameMark(id);
+      const mark = gameIcon(id);
       const detail = element('div');
       const counts = [game.played + tr(' jugadas'), game.losses + tr(' perdidas')];
       if (game.closed) counts.push(game.closed + tr(' cerradas'));
@@ -1166,8 +1166,8 @@ if (client) {
       const row = element('li', undefined, 'notice-row' + (notice.read ? '' : ' notice-unread'));
       const badge = isRequest
         ? element('span', undefined, 'notice-request-icon')
-        : games[notice.game] ? gameMark(notice.game) : element('span', undefined, 'notice-request-icon');
-      if (!badge.textContent) badge.append(icon(isRequest ? 'person' : 'bell'));
+        : games[notice.game] ? gameIcon(notice.game) : element('span', undefined, 'notice-request-icon');
+      if (!badge.firstChild) badge.append(icon(isRequest ? 'person' : 'bell'));
       const detail = element('div', undefined, 'notice-detail');
       if (!notice.read) {
         const dot = element('span', undefined, 'notice-unread-dot');

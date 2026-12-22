@@ -54,7 +54,7 @@ No importa si sois de cartas, reflejos, palabras o estrategia: elegid vuestra pr
 <td width="50%" valign="top"><a href="https://haveabiteplay.com/ahorcado/"><img src="docs/readme/ahorcado.svg" width="480" alt="El Ahorcado — 1–8 jugadores · Adivina palabras al azar o inventa las tuyas. Seis fallos completan el robot." /></a></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><a href="https://haveabiteplay.com/bite-escape/"><img src="docs/readme/bite-escape.svg" width="480" alt="Bite Escape — 1–6 jugadores · Descifra las pistas de tres escenarios y abre nueve cerraduras en quince minutos." /></a></td>
+<td width="50%" valign="top"><a href="https://haveabiteplay.com/bite-escape/"><img src="docs/readme/bite-escape.svg" width="480" alt="Bite Escape — 1–6 jugadores · Seis salas contra el reloj con pistas distintas en cada pantalla: hay que hablar para escapar." /></a></td>
 <td width="50%" valign="top"><a href="https://haveabiteplay.com/alter-ego/"><img src="docs/readme/alter-ego.svg" width="480" alt="Alter Ego — 2–10 jugadores · Todos ven tu personaje menos tú. Pregunta a la mesa y adivina quién eres entre más de 200 famosos y personajes." /></a></td>
 </tr>
 </table>

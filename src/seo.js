@@ -50,7 +50,7 @@ const games = {
   'michi-club': ['Michi Club: puzle de lógica de gatos online | Have a Bite',
     'Un gato por fila, columna y color: resuelve el tablero con calma o compite con tus amigos. Puzle de lógica online y gratis.', 'Lógica', 1, 8],
   'bite-escape': ['Bite Escape: escape room online cooperativo | Have a Bite',
-    'El farero ha desaparecido: gira los prismas, descifra sus mensajes y vuelve a encender el faro. Escape room online para 1 a 6 personas.', 'Escape room', 1, 6]
+    'Seis salas, pistas distintas en cada pantalla y dos llaves para abrir: hablad, poneos de acuerdo y escapad a tiempo. Escape room online para 1 a 6 personas.', 'Escape room', 1, 6]
 };
 
 export const gameSeo = Object.freeze(Object.fromEntries(Object.entries(games).map(([id, [title, description, genre, min, max]]) =>

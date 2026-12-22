@@ -1,3 +1,5 @@
+import { gameIcon } from './game-icons.js';
+
 // Iconos de los avisos del lobby: los usan el panel que los publica, el servidor que los valida y el lobby.
 export const noticeIcons = {
   info: ['Información', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18m0 8.5v5m0-8.8h.01'],
@@ -29,16 +31,13 @@ export function noticeIcon(value, tone, games) {
   return toneIcons[tone] ?? 'info';
 }
 
-// marks: función que da el símbolo de cada juego, el mismo que sale en el perfil.
-export function noticeGlyph(icon, marks) {
+// Juego que se abre al pulsar el aviso, o null si no lleva a ninguna parte.
+export const noticeLink = (value, games) => games.includes(value) ? value : null;
+
+export function noticeGlyph(icon) {
+  if (icon.startsWith('game:')) return gameIcon(icon.slice(5), 'notice-glyph');
   const box = document.createElement('span');
   box.setAttribute('aria-hidden', 'true');
-  if (icon.startsWith('game:')) {
-    const id = icon.slice(5);
-    box.className = 'notice-glyph profile-game-mark ' + id;
-    box.textContent = marks(id);
-    return box;
-  }
   box.className = 'notice-glyph';
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   const path = document.createElementNS(svg.namespaceURI, 'path');
@@ -50,7 +49,8 @@ export function noticeGlyph(icon, marks) {
 }
 
 // Cuerpo del aviso, idéntico en el lobby y en la vista previa del panel.
-export function noticeBody(notice, { games, marks, tr }) {
+// open: qué hacer al pulsarlo si enlaza con un juego. Sin él (vista previa), el botón es solo un dibujo.
+export function noticeBody(notice, { games, title, tr, open }) {
   const tone = Object.hasOwn(toneLabels, notice.tone) ? notice.tone : 'info';
   const text = document.createElement('div');
   const label = document.createElement('small');
@@ -58,5 +58,29 @@ export function noticeBody(notice, { games, marks, tr }) {
   label.textContent = tr(toneLabels[tone]);
   message.textContent = notice.text;
   text.append(label, message);
-  return [noticeGlyph(noticeIcon(notice.icon, tone, games), marks), text];
+  const link = noticeLink(notice.link, games);
+  if (link) {
+    const go = document.createElement(open ? 'a' : 'span');
+    go.className = 'notice-go';
+    go.append(tr('Ir a') + ' ' + title(link), noticeArrow());
+    if (open) {
+      go.href = './' + link + '/index.html';
+      go.addEventListener('click', event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+        event.preventDefault();
+        open(go.href);
+      });
+    }
+    text.append(go);
+  }
+  return [noticeGlyph(noticeIcon(notice.icon, tone, games)), text];
+}
+function noticeArrow() {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const path = document.createElementNS(svg.namespaceURI, 'path');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  path.setAttribute('d', 'M5 12h14m-6-6 6 6-6 6');
+  svg.append(path);
+  return svg;
 }

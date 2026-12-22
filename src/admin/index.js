@@ -61,8 +61,7 @@ export function createAdmin({ client, mobile, games, applyConfig, beforeOpen }) 
   }
   const confirm = options => mobile.ask({ cancel: tr('Cancelar'), ...options });
   const title = id => id === 'lobby' ? tr('Lobby') : games[id]?.[0] ?? id;
-  const mark = id => games[id]?.[1] ?? '•';
-  const context = { api, client, mobile, title, mark, gameIds: Object.keys(games), toast, confirm, overview, applyConfig, go: (id, options) => show(id, options) };
+  const context = { api, client, mobile, title, gameIds: Object.keys(games), toast, confirm, overview, applyConfig, go: (id, options) => show(id, options) };
 
   function navButton(id, label, short, glyph, place) {
     const badge = h('span.adm-badge', { hidden: true });
