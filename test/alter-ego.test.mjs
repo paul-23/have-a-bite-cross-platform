@@ -19,10 +19,10 @@ function play(count = 3, settings = { categories: categoryIds, rounds: 2 }) {
   return { game, room, players, act, actor, card, view: p => game.state(room, p) };
 }
 
-test('Alter Ego tiene más de 200 personajes completos en tres idiomas, sin pistas que destapen el nombre', () => {
-  assert.ok(characters.length >= 200);
+test('Alter Ego tiene más de 750 personajes completos en tres idiomas, sin pistas que destapen el nombre', () => {
+  assert.ok(characters.length >= 750);
   assert.equal(new Set(characters.map(c => c.id)).size, characters.length);
-  for (const id of categoryIds) assert.ok(characters.filter(c => c.cat === id).length >= 15, id);
+  for (const id of categoryIds) assert.ok(characters.filter(c => c.cat === id).length >= 30, id);
   for (const c of characters) {
     assert.ok(categories[c.cat], c.id);
     for (const language of ['es', 'ca', 'en']) {
@@ -214,4 +214,31 @@ test('la sala de espera valida los tipos de personaje y las rondas', () => {
   assert.deepEqual(lobby.settings, { categories: ['urbano', 'pop'], rounds: 3, mode: 'online' });
   assert.throws(() => configure(host, { categories: ['pop'], rounds: 1, mode: 'telepatía' }), /en línea o en persona/);
   assert.ok(lobby.counts.pop >= 15);
+});
+
+test('en la misma sala no se repite nadie de una partida a otra hasta agotar los tipos elegidos', () => {
+  const { act, players, room } = play(3, { categories: ['internet', 'gaming'], rounds: 1, mode: 'live' });
+  const total = characters.filter(c => ['internet', 'gaming'].includes(c.cat)).length;
+  const seen = new Set();
+  for (let match = 0; match < Math.floor(total / 3); match++) {
+    for (const id of Object.values(room.cards)) {
+      assert.ok(!seen.has(id), id);
+      seen.add(id);
+    }
+    for (const p of players) act(p, 'giveUp');
+    assert.equal(room.phase, 'finished');
+    act(players[0], 'reset');
+    act(players[0], 'start');
+  }
+  assert.equal(new Set(Object.values(room.cards)).size, 3);
+});
+
+test('una mesa guardada con un personaje retirado vuelve a la sala de espera', () => {
+  const { game, players, room, view } = play(3);
+  game.restore(room);
+  assert.equal(room.phase, 'play');
+  room.cards[players[0].id] = 'chappell-roan';
+  game.restore(room);
+  assert.equal(room.phase, 'lobby');
+  assert.ok(players.every(p => view(p).settings));
 });

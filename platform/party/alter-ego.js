@@ -79,7 +79,9 @@ function deal(room) {
   const fresh = inPlay.filter(card => !room.used.includes(card.id));
   const enough = fresh.length >= room.players.length;
   const picks = shuffled(enough ? fresh : inPlay).slice(0, room.players.length);
-  room.used = [...(enough ? room.used : []), ...picks.map(card => card.id)];
+  // Si se agotan, vuelven a la baraja solo los tipos elegidos.
+  const kept = enough ? room.used : room.used.filter(id => !inPlay.some(card => card.id === id));
+  room.used = [...kept, ...picks.map(card => card.id)];
   Object.assign(room, {
     phase: 'play', round: room.round + 1, turn: 0, current: null, question: null,
     questionId: room.questionId || 0, turnId: (room.turnId || 0) + 1, voteId: room.voteId || 0,
@@ -159,15 +161,19 @@ export const alterEgo = {
   minPlayers: 2, maxPlayers: 10,
   start(room) {
     room.settings = settingsOf(room);
-    Object.assign(room, { deals: room.settings.rounds, round: 0, used: [] });
+    // Lo que ya ha salido se recuerda entre partidas: en la misma sala no se repite nadie hasta agotar la baraja.
+    Object.assign(room, { deals: room.settings.rounds, round: 0, used: room.used ?? [] });
     for (const p of room.players) p.score = 0;
     deal(room);
   },
   // Cada acción comprueba el turno y la votación por sí misma: así varias personas pueden responder a la vez.
   acceptsConcurrent: () => true,
-  // Las partidas empezadas con las reglas de Frentazo no tenían votaciones: su mesa vuelve a la sala de espera.
+  // Vuelve a la sala de espera la mesa que empezó con las reglas de Frentazo (sin votaciones) o que tiene en juego
+  // un personaje que ya no está en la baraja.
   restore(room) {
-    if (room.phase !== 'lobby' && !room.turnId) room.phase = 'lobby';
+    if (room.phase !== 'lobby' && (!room.turnId || Object.values(room.cards ?? {}).some(id => !byId.has(id)))) {
+      Object.assign(room, { phase: 'lobby', hintVote: null, deadline: null });
+    }
   },
   tick(room, now) {
     if (room.phase !== 'play' || !room.hintVote || !room.deadline || now < room.deadline) return false;

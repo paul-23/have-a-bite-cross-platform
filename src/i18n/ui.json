@@ -2534,8 +2534,6 @@
   "Bulo": ["Bulo", "Fake"],
   "Responde y elige cuántos crees que dirán que sí.": ["Respon i tria quants creus que diran que sí.", "Answer and choose how many you think will say yes."],
   "A veces": ["De vegades", "Sometimes"],
-  "Actores": ["Actors", "Actors"],
-  "Actores y actrices": ["Actors i actrius", "Actors and actresses"],
   "Adivina el personaje": ["Endevina el personatge", "Guess the character"],
   "Ahora no es tu turno.": ["Ara no és el teu torn.", "It’s not your turn."],
   "Clasificación final": ["Classificació final", "Final standings"],
@@ -2562,7 +2560,6 @@
   "Pelis y series": ["Pel·lícules i sèries", "Films and series"],
   "Personas reales": ["Persones reals", "Real people"],
   "Pop": ["Pop", "Pop"],
-  "Pop internacional": ["Pop internacional", "International pop"],
   "Pregunta": ["Pregunta", "Asking"],
   "Pregunta en voz alta": ["Pregunta en veu alta", "Asking out loud"],
   "Pregunta, arriesga y descubre quién eres.": ["Pregunta, arrisca i descobreix qui ets.", "Ask, take a chance and find out who you are."],
@@ -3063,5 +3060,14 @@
   "Ya has usado tu luna llena.": ["Ja has fet servir la lluna plena.", "You’ve already used your full moon."],
   "Aún faltan jugadas para poder seguir.": ["Encara falten jugades per poder continuar.", "Not enough plays yet to continue."],
   "84 cartas de sueños imposibles.": ["84 cartes de somnis impossibles.", "84 cards of impossible dreams."],
-  "Una pista y una mesa dividida.": ["Una pista i una taula dividida.", "One clue and a divided table."]
+  "Una pista y una mesa dividida.": ["Una pista i una taula dividida.", "One clue and a divided table."],
+  "Cantantes en español": ["Cantants en castellà", "Spanish-language singers"],
+  "Música": ["Música", "Music"],
+  "Música internacional": ["Música internacional", "International music"],
+  "Internacional": ["Internacional", "International"],
+  "Actores y directores": ["Actors i directors", "Actors and directors"],
+  "Cine": ["Cinema", "Film"],
+  "Tele y humor": ["Tele i humor", "TV and comedy"],
+  "Historia y arte": ["Història i art", "History and art"],
+  "Historia": ["Història", "History"]
 }
