@@ -42,3 +42,14 @@ test('la misma palabra con otros signos o tildes se reparte los puntos',()=>{
 test('una ronda empezada con la versión anterior conserva su marcador',()=>{
   const {g,r,p}=setup();p.answers=[r.letter+'na','',''];delete p.filled;assert.equal(g.state(r,p).players[0].filled,1);
 });
+test('¡alto! entrega todas las respuestas de golpe: lo que se ve es lo que se revisa',()=>{const {g,r,p}=setup(),l=r.letter;fill(g,r,p,[l+'na',l+'no','']);
+ // La última letra aún no había salido cuando se pulsa ¡alto!: viaja con la propia orden.
+ g.stop(r,p,{round:r.round,answers:[l+'na',l+'no',l+'necesito escribir esto entero']});assert.equal(r.phase,'review');
+ assert.deepEqual(r.entries.filter(e=>e.player===p.id).map(e=>e.text),[l+'na',l+'no',l+'necesito escribir esto entero']);
+ assert.throws(()=>g.answer(r,p,{round:r.round,answers:['a','b']}),/no válida/)});
+test('lo que otra persona escribía al cantar ¡alto! llega a la revisión si entra a tiempo',()=>{const {g,r,p}=setup(),l=r.letter,rival=r.players[1];
+ fill(g,r,p,[l+'na',l+'no',l+'ne']);g.answer(r,rival,{round:r.round,answers:[l+'ar','','']});g.stop(r,p,{round:r.round});const closed=r.closedAt;
+ g.answer(r,rival,{round:r.round,answers:[l+'arco',l+'oso','']},closed+400);
+ assert.deepEqual(r.entries.filter(e=>e.player===rival.id).map(e=>[e.text,e.valid]),[[l+'arco',true],[l+'oso',true],['',false]]);
+ assert.throws(()=>g.answer(r,rival,{round:r.round,answers:[l+'x','','']},closed+5000),/terminado/);
+ g.vote(r,p,{round:r.round,reject:[]});assert.throws(()=>g.answer(r,rival,{round:r.round,answers:[l+'y','','']},closed+100),/terminado/)});

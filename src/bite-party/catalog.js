@@ -1,8 +1,8 @@
 import { tr } from '../mobile-utils.js';
 export const modeGroups = [
   { title: tr('Rompe el hielo'), ids: ['likely', 'never', 'truth', 'would', 'ranking'] },
-  { title: tr('Ponte a prueba'), ids: ['seconds', 'quiz', 'price'] },
-  { title: tr('Lee la mesa'), ids: ['majority', 'minority', 'confessions', 'identity', 'lies', 'memes'] }
+  { title: tr('Ponte a prueba'), ids: ['seconds', 'quiz', 'emoji', 'fact', 'price'] },
+  { title: tr('Lee la mesa'), ids: ['majority', 'minority', 'count', 'confessions', 'identity', 'lies', 'memes'] }
 ];
 
 export const modes = {
@@ -20,6 +20,9 @@ export const modes = {
   price: { title: tr('¿Cuánto cuesta?'), icon: '€', color: 'orange', min: 2, description: tr('Ponle precio a objetos cotidianos. Gana quien más se acerque.') },
   identity: { title: tr('¿Quién soy?'), icon: '?', color: 'blue', min: 2, description: tr('La mesa ve tu personaje. Tú puedes hacer preguntas hasta descubrirlo.') },
   lies: { title: tr('Dos verdades y una mentira'), icon: '½', color: 'violet', min: 2, description: tr('Esconde una mentira entre dos verdades. El resto intentará detectarla.') },
+  emoji: { title: tr('Adivina el emoji'), icon: '☻', color: 'orange', min: 2, description: tr('Pelis, series, canciones y refranes contados con emojis. El primero en descifrarlos no se lo calla.') },
+  fact: { title: tr('¿Real o bulo?'), icon: '✓', color: 'blue', min: 2, description: tr('Curiosidades increíbles y mitos que todo el mundo se cree. ¿Sabrás distinguirlos?') },
+  count: { title: tr('¿Cuántos de la mesa…?'), icon: '#', color: 'lime', min: 3, spicy: true, description: tr('Responde en secreto y apuesta cuántos dirán que sí. Gana quien más se acerque.') },
   memes: { title: tr('Batalla de memes'), icon: '☺', color: 'pink', min: 3, description: tr('Escribe un pie para la imagen y vota el meme más divertido.') }
 };
 

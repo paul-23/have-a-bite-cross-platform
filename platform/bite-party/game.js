@@ -3,18 +3,22 @@ import { randomUUID } from 'node:crypto';
 import { check, normalize, phrase, shuffled } from '../party/rules.js';
 import { modes, modeIds, roundCounts, playerLimit, truthCategories, truthLevels } from '../../src/bite-party/catalog.js';
 import * as social from './social-cards.js';
-import { identity, lies, memes, price, quiz, seconds, truthCards } from './challenge-cards.js';
+import { count as countCards, emoji, fact, identity, lies, memes, price, quiz, seconds, truthCards } from './challenge-cards.js';
 
 const defaults = { mode: 'mix', rounds: 5, spicy: false, category: 'any', level: 'chill' };
 const casual = new Set(['likely', 'never', 'truth', 'would', 'ranking']);
 const takingTurns = new Set(['truth', 'seconds', 'identity', 'lies']);
 const binary = ['Sí', 'No'];
 const neverOptions = ['Sí, lo he hecho', 'Nunca'];
+const factOptions = ['Real', 'Bulo'];
 const fixedStages = {
   truth: 'choose', seconds: 'ready', price: 'estimate', ranking: 'rank', confessions: 'write-confessions',
-  memes: 'write-memes', lies: 'write-lies', identity: 'identify'
+  memes: 'write-memes', lies: 'write-lies', identity: 'identify', count: 'count'
 };
-const decks = { ...social, identity, lies, memes, price, quiz, seconds };
+// Minijuegos de respuesta correcta y contrarreloj: cuánto tiempo tiene la mesa para contestar.
+const timedAnswers = { quiz: 18_000, emoji: 18_000, fact: 15_000 };
+const readingMs = 3000, secondsMs = 5000;
+const decks = { ...social, count: countCards, emoji, fact, identity, lies, memes, price, quiz, seconds };
 
 function configure(room, player, { mode, rounds, spicy, category, level }) {
   check(room.phase === 'lobby' && room.host === player.id);
@@ -29,6 +33,20 @@ function draw(room, key, cards) {
   return stack.pop();
 }
 
+// Quien tiene el turno sale de una bolsa barajada por minijuego: todos lo tienen antes de que alguien repita,
+// y nadie lo tiene dos veces seguidas si hay alternativa.
+function nextActor(room, mode) {
+  const bags = room.actorBags ||= {};
+  const present = room.players.map(p => p.id);
+  let bag = (bags[mode] || []).filter(id => present.includes(id));
+  if (!bag.length) bag = shuffled(present);
+  if (bag.length > 1 && bag.at(-1) === room.lastActor) [bag[0], bag[bag.length - 1]] = [bag.at(-1), bag[0]];
+  const actor = bag.pop();
+  bags[mode] = bag;
+  room.lastActor = actor;
+  return actor;
+}
+
 function begin(room, now) {
   const { mode: selected, spicy } = room.settings;
   const eligible = modeIds.filter(id => modes[id].min <= room.players.length);
@@ -37,14 +55,17 @@ function begin(room, now) {
   const baseDeck = decks[mode];
   const drawn = baseDeck ? draw(room, mode, baseDeck[tone] || baseDeck) : null;
   const card = localCard(room, drawn);
-  const actor = takingTurns.has(mode) ? room.players[room.actorIndex++ % room.players.length].id : null;
+  const actor = takingTurns.has(mode) ? nextActor(room, mode) : null;
   const turn = { mode, tone, card, actor, votes: {}, written: {}, questions: [], attempts: [], options: [] };
   room.round++;
   room.active = turn;
   room.phase = fixedStages[mode] || 'vote';
-  room.deadline = mode === 'quiz' ? now + 18_000 : null;
-  if (mode === 'quiz') {
+  room.deadline = timedAnswers[mode] ? now + timedAnswers[mode] : null;
+  room.readUntil = null;
+  if (mode === 'quiz' || mode === 'emoji') {
     turn.options = shuffled(card.options);
+  } else if (mode === 'fact') {
+    turn.options = factOptions;
   } else if (['majority', 'minority', 'would'].includes(mode)) {
     turn.options = card.slice(1);
   } else if (mode === 'never') {
@@ -78,9 +99,13 @@ function votingResult(room) {
     label: mode === 'likely' ? room.players.find(p => p.id === option).name : option
   }));
   let leaders = [], heading = 'Así ha votado la mesa', note = null;
-  if (mode === 'quiz') {
+  if (mode === 'quiz' || mode === 'emoji') {
     leaders = [options.indexOf(card.options[0])];
     heading = 'La respuesta era ' + card.options[0];
+  } else if (mode === 'fact') {
+    leaders = [card.real ? 0 : 1];
+    heading = card.real ? '¡Es real!' : '¡Es un bulo!';
+    note = card.note;
   } else if (mode !== 'never' && mode !== 'would') {
     const positive = chart.filter(row => row.count > 0);
     leaders = mode === 'minority'
@@ -105,6 +130,16 @@ function priceResult(room) {
   })).sort((a, b) => a.gap - b.gap);
   const leaders = chart.filter(row => row.gap === chart[0].gap).map(row => row.id);
   reveal(room, { heading: 'Precio de referencia', cents: card.cents, chart, leaders }, leaders);
+}
+
+function countResult(room) {
+  const { votes } = room.active;
+  const total = Object.values(votes).filter(vote => vote.yes).length;
+  const chart = room.players.filter(p => Object.hasOwn(votes, p.id)).map(p => ({
+    id: p.id, label: p.name, count: votes[p.id].guess, gap: Math.abs(votes[p.id].guess - total)
+  })).sort((a, b) => a.gap - b.gap);
+  const leaders = chart.filter(row => row.gap === chart[0].gap).map(row => row.id);
+  reveal(room, { heading: 'Lo han hecho', total, size: chart.length, chart, leaders }, leaders);
 }
 
 function rankingResult(room) {
@@ -206,6 +241,12 @@ function submit(room, player, data) {
       response = Math.round(value * 100);
       resolve = priceResult;
       break;
+    case 'count':
+      check(value && typeof value === 'object' && typeof value.yes === 'boolean' && Number.isInteger(value.guess)
+        && value.guess >= 0 && value.guess <= room.players.length, 'Responde y elige cuántos crees que dirán que sí.');
+      response = { yes: value.yes, guess: value.guess };
+      resolve = countResult;
+      break;
     case 'rank':
       check(Array.isArray(value) && value.length === peers.length && peers.every(p => value.includes(p.id)), 'Ordena a toda la mesa una vez.');
       resolve = rankingResult;
@@ -287,11 +328,13 @@ function turnControl(room, player, { kind }) {
   const turn = room.active;
   check(turn && turn.actor === player.id, 'Es el turno de otra persona.');
   if (room.phase === 'ready' && kind === 'timer') {
+    // Unos segundos para leer la carta en voz alta antes de que empiece la cuenta atrás.
     room.phase = 'timed';
-    room.deadline = Date.now() + 5000;
+    room.readUntil = Date.now() + readingMs;
+    room.deadline = room.readUntil + secondsMs;
   } else if (room.phase === 'timed' && kind === 'jury') {
     room.phase = 'jury';
-    room.deadline = null;
+    room.deadline = room.readUntil = null;
   } else if (room.phase === 'perform' && ['done', 'pass'].includes(kind)) {
     reveal(room, { heading: kind === 'done' ? '¡Carta superada!' : 'Carta pasada' });
   } else if (room.phase === 'identify' && kind === 'pass') {
@@ -316,7 +359,8 @@ function activeState(room, player) {
   return {
     ...lobbyState(room), round: room.round, mode, tone, actor, prompt,
     options: room.phase === 'jury' ? binary : mode === 'lies' ? authorCards : options,
-    deadline: room.deadline, serverNow: Date.now(),
+    deadline: room.deadline, readUntil: room.phase === 'timed' ? room.readUntil : undefined, serverNow: Date.now(),
+    hint: card?.hint,
     submitted: Object.hasOwn(votes, player.id) || Object.hasOwn(written, player.id),
     responseCount: room.phase.startsWith('write') ? Object.keys(written).length : Object.keys(votes).length,
     entries: !settled ? entries?.map(({ id, text, author }) => ({ id, text, mine: author === player.id })) : undefined,
@@ -361,7 +405,7 @@ export function biteParty(simpleGame) {
         check(room.players.length >= min && room.players.every(p => p.online),
           'Hacen falta ' + min + ' jugadores como mínimo, todos conectados.');
         for (const p of room.players) p.score = 0;
-        Object.assign(room, { round: 0, actorIndex: 0, truthDraws: 0, scoredRounds: 0, stacks: {}, finalWinners: [] });
+        Object.assign(room, { round: 0, truthDraws: 0, scoredRounds: 0, stacks: {}, actorBags: {}, lastActor: null, finalWinners: [] });
         begin(room, Date.now());
       },
       reset(room, player) {
@@ -399,8 +443,8 @@ export function biteParty(simpleGame) {
     if (!room.deadline || Date.now() < room.deadline || !room.players.some(p => p.online)) return false;
     if (room.phase === 'timed') {
       room.phase = 'jury';
-      room.deadline = null;
-    } else if (room.phase === 'vote' && room.active.mode === 'quiz') {
+      room.deadline = room.readUntil = null;
+    } else if (room.phase === 'vote' && timedAnswers[room.active.mode]) {
       votingResult(room);
     } else return false;
     room.rev++;

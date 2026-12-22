@@ -32,6 +32,26 @@ export const likely = {
     ¿Quién acabaría en una boda ajena por confundir dos ubicaciones?
     ¿Quién tendría un plan B mejor que el plan A sin querer?
     ¿Quién fundaría un sindicato para sus plantas de interior?
+    ¿Quién respondería «ya voy» desde la ducha?
+    ¿Quién acabaría siendo el jefe de una secta de amantes del queso?
+    ¿Quién se haría viral por bailar en la cola del súper?
+    ¿Quién llamaría a su madre para preguntar cómo se hierve un huevo?
+    ¿Quién sobreviviría más días en una isla desierta con un cuchillo de plástico?
+    ¿Quién se dormiría en su propia boda?
+    ¿Quién le pondría nombre a todas las plantas de su casa?
+    ¿Quién ganaría un concurso de comer tortitas sin entrenar?
+    ¿Quién confundiría a un famoso con un camarero?
+    ¿Quién se compraría un dinosaurio inflable para ir a trabajar?
+    ¿Quién tardaría tres horas en elegir una peli y se dormiría al minuto diez?
+    ¿Quién lideraría la rebelión si las máquinas tomaran el control?
+    ¿Quién perdería el móvil mientras habla por el móvil?
+    ¿Quién acabaría en las noticias por rescatar a un gato de un árbol?
+    ¿Quién llevaría un táper a una boda por si acaso?
+    ¿Quién se aprendería la coreografía entera de un anuncio?
+    ¿Quién sería el primero en morir en una peli de miedo?
+    ¿Quién le contaría un secreto a un desconocido en el autobús?
+    ¿Quién iría al gimnasio solo para hacerse la foto?
+    ¿Quién montaría una fiesta para celebrar que ha terminado la lavadora?
   `),
   spicy: lines(`
     ¿Quién convertiría un «¿sigues despierto?» en una cita esa misma noche?
@@ -50,6 +70,14 @@ export const likely = {
     ¿Quién sobreviviría a una cita a ciegas con un clon de sí mismo?
     ¿Quién usaría el peor piropo y aun así le saldría bien?
     ¿Quién tendría la foto de perfil más engañosa por puro drama artístico?
+    ¿Quién tiene el historial de búsquedas más peligroso?
+    ¿Quién le escribiría a su ex a las tres de la mañana?
+    ¿Quién ligaría en un funeral sin darse cuenta?
+    ¿Quién tiene más capturas de pantalla comprometidas?
+    ¿Quién se enamoraría de alguien solo por su voz en un audio?
+    ¿Quién acabaría casándose en Las Vegas tras una noche loca?
+    ¿Quién tendría una cita doble con su ex y el ex de su ex?
+    ¿Quién ha ligado más usando una excusa ridícula?
   `)
 };
 
@@ -85,6 +113,26 @@ export const never = {
     Yo nunca he dicho «me apunto» esperando que se cancelara.
     Yo nunca he visto tres capítulos seguidos de una serie que digo que no me gusta.
     Yo nunca me he despedido y luego he caminado en la misma dirección.
+    Yo nunca he fingido que me sabía una canción en un concierto.
+    Yo nunca me he quedado dormido en el transporte público y me he pasado de parada.
+    Yo nunca he hablado solo por la calle y alguien me ha pillado.
+    Yo nunca he comido algo que se había caído al suelo.
+    Yo nunca he devuelto algo a la tienda después de usarlo.
+    Yo nunca he dicho «estoy de camino» sin haber salido de casa.
+    Yo nunca he llorado viendo una peli de dibujos.
+    Yo nunca he mandado un mensaje a la persona equivocada.
+    Yo nunca he olvidado el nombre de alguien justo después de que me lo dijera.
+    Yo nunca he cantado en la ducha como si estuviera en un estadio.
+    Yo nunca he usado la tarjeta de otra persona en Netflix.
+    Yo nunca he saludado a alguien que en realidad saludaba a otra persona.
+    Yo nunca he buscado mis síntomas en internet y me he asustado.
+    Yo nunca he empezado una serie solo porque todo el mundo hablaba de ella.
+    Yo nunca he fingido una llamada para salir de una conversación.
+    Yo nunca he comido cereales para cenar.
+    Yo nunca he perdido unas gafas que llevaba puestas.
+    Yo nunca he empujado una puerta que ponía «tirar».
+    Yo nunca he mentido sobre mi edad.
+    Yo nunca he hecho un examen sin haber abierto el libro.
   `),
   spicy: lines(`
     Yo nunca he borrado y reescrito un mensaje coqueto más de cinco veces.
@@ -103,6 +151,14 @@ export const never = {
     Yo nunca he mandado una captura al chat de la persona de la que hablaba.
     Yo nunca he dicho «ese no es mi tipo» y rectificado el mismo día.
     Yo nunca he creado una lista de canciones para alguien antes de la primera cita.
+    Yo nunca he stalkeado a la ex de mi pareja.
+    Yo nunca he dado un beso del que me haya arrepentido al día siguiente.
+    Yo nunca he tenido una cita y he fingido una emergencia para irme.
+    Yo nunca he ligado con alguien de esta mesa.
+    Yo nunca he mandado un mensaje subido de tono a quien no debía.
+    Yo nunca he tenido un crush con un profesor.
+    Yo nunca he usado una app de citas estando de vacaciones.
+    Yo nunca me he despertado sin recordar cómo llegué a casa.
   `)
 };
 
@@ -136,6 +192,20 @@ export const would = {
     ¿Qué prefieres? | Un mes con tus amigos en un faro | Una semana con tus amigos en un tren nocturno
     ¿Qué prefieres? | Que tus zapatos dejen huellas de estrella | Que tu abrigo emita confeti al quitarlo
     ¿Qué prefieres? | Conocer la historia de cualquier objeto perdido | Encontrar cualquier mando a distancia en tres segundos
+    ¿Qué prefieres? | Hablar con los animales | Hablar todos los idiomas
+    ¿Qué prefieres? | No volver a usar el móvil | No volver a ver una peli
+    ¿Qué prefieres? | Tener un botón de pausa para la vida | Tener un botón de rebobinar
+    ¿Qué prefieres? | Vivir en una casa en un árbol | Vivir en un barco
+    ¿Qué prefieres? | Saber cuándo te mienten | Poder mentir sin que te pillen nunca
+    ¿Qué prefieres? | Ser invisible un día | Volar un día
+    ¿Qué prefieres? | Comer solo pizza el resto de tu vida | No volver a probar el chocolate
+    ¿Qué prefieres? | Que tu vida tenga banda sonora | Que tenga narrador
+    ¿Qué prefieres? | Despertarte en la Edad Media | Despertarte en el año 3000
+    ¿Qué prefieres? | Tener un dragón de mascota | Ser un dragón
+    ¿Qué prefieres? | Estornudar confeti | Llorar purpurina
+    ¿Qué prefieres? | Saber tocar todos los instrumentos | Saber todos los bailes
+    ¿Qué prefieres? | Teletransportarte pero solo a sitios donde ya has estado | Viajar en el tiempo pero solo al pasado
+    ¿Qué prefieres? | Tener siempre wifi perfecto | Tener siempre aparcamiento
   `),
   spicy: pairs(`
     ¿Qué prefieres en una cita? | Confesar tu peor manía al llegar | Dejar que tu mejor amigo haga tu presentación
@@ -150,6 +220,12 @@ export const would = {
     ¿Qué prefieres? | Dar el primer paso con una nota escrita a mano | Darlo con un meme que solo entiende la otra persona
     ¿Qué prefieres? | Que detecten todas tus indirectas | Detectar tú todas las indirectas que te mandan
     ¿Qué prefieres? | Escuchar cómo describen tu cita en su chat de amigos | Leer cómo la contaste tú dentro de veinte años
+    ¿Qué prefieres? | Que tu ex lea tus mensajes | Que tu familia vea tu historial
+    ¿Qué prefieres? | Una cita con tu crush delante de tus padres | Una cita con tu ex delante de tu crush
+    ¿Qué prefieres? | Que tu primer beso salga en la tele | Que tu peor cita sea una serie
+    ¿Qué prefieres? | Casarte con alguien a quien conociste ayer | Esperar diez años a tu media naranja
+    ¿Qué prefieres? | Leer la mente de tu cita | Que tu cita lea la tuya
+    ¿Qué prefieres? | Que te pillen cantando una canción de amor a tu ex | Que te pillen ensayando una declaración al espejo
   `)
 };
 
@@ -179,6 +255,18 @@ export const ranking = {
     De quien pide el postre antes a quien se lo roba del plato vecino.
     ¿Quién se adaptaría mejor a pasar un día con el móvil de botones?
     ¿A quién dejarías elegir los nombres de los nuevos días de la semana?
+    ¿Quién sobreviviría más tiempo en un apocalipsis zombi?
+    ¿Quién llega siempre más tarde?
+    ¿Quién tiene el mejor gusto musical?
+    ¿Quién ganaría un concurso de talentos?
+    ¿Quién cocina mejor?
+    ¿Quién se perdería antes en una ciudad nueva?
+    ¿Quién sería mejor presidente del país?
+    ¿Quién tiene más paciencia?
+    ¿Quién gastaría antes un premio de la lotería?
+    ¿Quién es más competitivo jugando a juegos de mesa?
+    ¿Quién cuenta los peores chistes?
+    ¿Quién sería la mejor pareja de baile?
   `),
   spicy: lines(`
     De quien se delata antes con la mirada a quien podría ser espía romántico.
@@ -193,6 +281,11 @@ export const ranking = {
     De quien mejor disimula un crush a quien lo convierte en tema del día.
     ¿Quién saldría más airoso de una cita con silencios incómodos?
     ¿Quién recuperaría mejor un piropo que empezó fatal?
+    ¿Quién liga más?
+    ¿Quién tiene el pasado más oscuro?
+    ¿Quién es más celoso?
+    ¿Quién tendría más éxito en una app de citas?
+    ¿Quién guarda los secretos peor?
   `)
 };
 
@@ -222,6 +315,18 @@ export const confessions = {
     La anécdota más extraña que empezó con «salgo cinco minutos».
     Una tontería que te emocionó desproporcionadamente.
     Un alimento que te parece mejor al día siguiente.
+    Lo más raro que has comido por curiosidad.
+    Una manía que nadie sabe que tienes.
+    El peor regalo que has recibido y cómo fingiste que te gustaba.
+    Una canción que te encanta y te da vergüenza admitir.
+    La excusa más absurda que has puesto para no ir a algo.
+    Lo más ridículo que has hecho por una foto.
+    Un miedo tonto que todavía tienes.
+    El peor corte de pelo de tu vida.
+    Algo que rompiste y nunca confesaste.
+    Tu momento más vergonzoso en clase.
+    El personaje de ficción del que te enamoraste.
+    La mentira más larga que has mantenido.
   `),
   spicy: lines(`
     Una señal de que alguien te gusta que casi nadie percibe.
@@ -236,6 +341,11 @@ export const confessions = {
     La peor sugerencia romántica que te han dado.
     Un momento coqueto que arruinó tu sentido del humor.
     El sticker más raro que has usado para tirar una indirecta.
+    La peor primera cita que has tenido.
+    El mensaje que más te arrepientes de haber enviado.
+    El sitio más raro donde te has dado un beso.
+    La red flag que ignoraste por amor.
+    Tu técnica secreta para ligar.
   `)
 };
 
@@ -281,6 +391,22 @@ const consensus = {
     ¿Qué poder solo activarías en un súper? | Ver todas las ofertas reales | Elegir la cola rápida | Domesticar el carrito torcido
     ¿Qué tendría un hotel cinco estrellas para gatos? | Sol a la carta | Almohadas que maúllan | Servicio de tirar vasos
     ¿Qué clase darías en una universidad absurda? | Excel emocional | Geografía del sofá | Ciencia de la croqueta
+    ¿Cuál es el mejor superpoder? | Volar | Leer mentes | Teletransporte
+    ¿Qué es lo peor de un lunes? | El despertador | Los correos | Que falta mucho para el viernes
+    ¿Mejor plan de domingo? | Sofá y manta | Vermut con amigos | Excursión al monte
+    ¿Qué animal sería el peor compañero de piso? | Un mapache | Un loro | Una cabra
+    ¿Qué comida es la mejor a las tres de la mañana? | Pizza fría | Un bocadillo | Cereales
+    ¿Qué es más difícil? | Doblar una sábana bajera | Montar un mueble sueco | Abrir un envase de plástico
+    ¿Mejor época para viajar? | Verano | Primavera | Otoño
+    ¿Qué harías con un millón de euros? | Viajar por el mundo | Comprar una casa | Invertir y seguir igual
+    ¿Cuál es el peor sonido? | Tiza en la pizarra | Un mosquito de noche | Alguien masticando
+    ¿Qué saga es mejor? | Harry Potter | Star Wars | El Señor de los Anillos
+    ¿Qué preferís en una fiesta? | Bailar | Charlar en la cocina | Ser el DJ
+    ¿Cuál es la mejor forma de comer patatas fritas? | Con kétchup | Con mayonesa | Solas
+    ¿Qué mascota es mejor? | Perro | Gato | Ninguna, gracias
+    ¿A qué época viajarías? | Los dinosaurios | El antiguo Egipto | Los años ochenta
+    ¿Qué es más útil en una isla desierta? | Una navaja | Un mechero | Un amigo que sepa pescar
+    ¿Qué tortilla de patatas? | Con cebolla | Sin cebolla | Me da igual, mientras sea tortilla
   `),
   spicy: pairs(`
     ¿Qué da más química instantánea? | Una broma que nadie más entiende | Una mirada larga | Compartir el último trozo
@@ -299,6 +425,12 @@ const consensus = {
     ¿Qué etiqueta define tu estilo de ligar? | Chiste accidental | Periodo de prueba infinito | Videoensayo de tres horas
     ¿Qué mensaje pondría a bailar más al chat? | «¿Te vienes mañana?» | «Te guardé el último trozo» | «Lo vi y pensé en ti»
     ¿Qué superpoder sería más peligroso en una cita? | Leer la mente | Rebobinar un piropo | Elegir la canción exacta
+    ¿Qué es lo peor en una primera cita? | Hablar de su ex | Mirar el móvil | No pagar a medias
+    ¿Dónde es mejor conocer a alguien? | En una fiesta | En una app | Por amigos
+    ¿Qué delata que alguien te gusta? | Reírte de todo lo que dice | Mirar sus historias el primero | Ponerte nervioso
+    ¿Qué es más romántico? | Una carta escrita a mano | Una cena sorpresa | Una playlist dedicada
+    ¿Cuál es la peor excusa para cortar? | No eres tú, soy yo | Necesito tiempo | Me voy a vivir fuera
+    ¿Qué haríais con un mensaje de vuestro ex a las 3 a. m.? | Dejarlo en visto | Contestar al día siguiente | Llamar enseguida
   `)
 };
 export const majority = Object.fromEntries(Object.entries(consensus).map(([key, cards]) =>

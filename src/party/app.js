@@ -154,7 +154,7 @@ function person(s, id) { return s.players.find(player => player.id === id)?.name
 function clueBoard(s) {
   const mine = s.giver === s.me;
   const result = s.phase === 'result' || s.phase === 'finished';
-  $('game-status').textContent = tr('Ronda ') + s.round + '/5 · ' + s.points + '/' + s.goal + tr(' puntos');
+  $('game-status').textContent = tr('Ronda ') + s.round + '/' + (s.rounds ?? 5) + ' · ' + s.points + '/' + s.goal + tr(' puntos');
   showScene('clue:' + JSON.stringify([s.match, s.round, s.phase, s.card]), () => {
     const board = node('div', undefined, 'clue-board');
     const card = node('article', undefined, 'clue-card');
@@ -189,7 +189,7 @@ function orbitBoard(s) {
   const result = s.phase === 'result' || s.phase === 'finished';
   const guessing = s.phase === 'clue' || s.phase === 'guess';
   const interactive = guessing && !own && s.selection === undefined;
-  $('game-status').textContent = tr('Ronda ') + s.round + '/5 · ' + s.points + '/' + s.goal + tr(' puntos')
+  $('game-status').textContent = tr('Ronda ') + s.round + '/' + (s.rounds ?? 5) + ' · ' + s.points + '/' + s.goal + tr(' puntos')
     + (guessing ? ' · ' + s.committed.length + '/' + (s.players.length - 1) + tr(' posiciones fijadas') : '');
   showScene('orbit:' + JSON.stringify([s.match, s.round, result, s.selection, s.target]), () => {
     const board = node('div', undefined, 'game-panel');

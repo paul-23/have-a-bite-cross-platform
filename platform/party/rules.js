@@ -25,8 +25,9 @@ export function normalize(value) {
     .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 
-export function startCoop(room, deck, begin) {
-  Object.assign(room, { round: 0, points: 0, deck: shuffled(deck), turn: -1 });
+// rounds: cuántas cartas tiene la partida (Órbita juega cinco; Clave Cero, una por jugador).
+export function startCoop(room, deck, begin, rounds = 5) {
+  Object.assign(room, { round: 0, rounds, points: 0, deck: shuffled(deck), turn: -1 });
   nextCoop(room, begin);
 }
 
@@ -45,12 +46,12 @@ export function endCoop(room, points) {
   room.roundPoints = points;
   room.points += points;
   room.roundEndedRev = room.rev + 1;
-  room.phase = room.round >= 5 ? 'finished' : 'result';
+  room.phase = room.round >= (room.rounds ?? 5) ? 'finished' : 'result';
 }
 
 export function coopState(room) {
   return {
-    giver: room.players[room.turn]?.id, round: room.round,
+    giver: room.players[room.turn]?.id, round: room.round, rounds: room.rounds ?? 5,
     points: room.points, roundPoints: room.roundPoints, clues: room.clues
   };
 }

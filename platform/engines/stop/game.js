@@ -6,6 +6,8 @@ const clean=(v,n=60)=>typeof v==='string'?v.normalize('NFC').replace(/[\p{Cc}\p{
 const norm=v=>clean(v).toLowerCase().replace(/ñ/g,'\u0001').normalize('NFD').replace(/\p{M}/gu,'').replace(/\u0001/g,'ñ').replace(/\s+/g,' ');
 const fail=m=>{throw Error(m)};
 const GRACE_MS = 300;
+// Lo que alguien escribía justo cuando otra persona canta ¡alto! (o se acaba el tiempo) aún cuenta durante este margen.
+const LATE_MS = 900;
 class Game{
  constructor(){this.rooms=new Map()}
  create(name){let code;do{code=Array.from({length:6},()=> 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[randomInt(32)]).join('')}while(this.rooms.has(code));const r={code,players:[],phase:'lobby',round:0,settings:{categories:CATEGORIES.slice(0,7),rounds:5,seconds:60,timed:true,bonus:false},used:[],history:[],last:Date.now()};this.rooms.set(code,r);try{return this.join(code,name)}catch(e){this.rooms.delete(code);throw e}}
@@ -15,9 +17,15 @@ class Game{
  configure(r,p,d){this.host(r,p,'lobby');const cats=Array.isArray(d.categories)?[...new Map(d.categories.map(x=>clean(x,40)).filter(Boolean).map(x=>[norm(x),x])).values()]:r.settings.categories;if(cats.length<3||cats.length>12)fail('Selecciona de 3 a 12 categorías.');const integer=(v,min,max,old)=>Number.isInteger(v)&&v>=min&&v<=max?v:old;r.settings={categories:cats,rounds:integer(d.rounds,1,15,r.settings.rounds),seconds:integer(d.seconds,20,180,r.settings.seconds),timed:typeof d.timed==='boolean'?d.timed:r.settings.timed!==false,bonus:typeof d.bonus==='boolean'?d.bonus:r.settings.bonus}}
  start(r,p){this.host(r,p,'lobby');if(r.players.length<2||r.players.some(x=>!x.online))fail('Se necesitan al menos dos jugadores conectados.');r.round=0;r.used=[];r.history=[];r.players.forEach(p=>p.score=0);this.begin(r)}
  begin(r){const pool=LETTERS.filter(l=>!r.used.includes(l));r.letter=pool[randomInt(pool.length)];r.used.push(r.letter);r.round++;r.phase='write';r.deadline=r.settings.timed===false?null:Date.now()+r.settings.seconds*1000;r.stopper=null;r.players.forEach(p=>{p.answers=r.settings.categories.map(()=>'');p.filled=0});r.ballots={};r.results=[]}
- answer(r,p,d,receivedAt=Date.now()){if(r.phase!=='write'||(r.deadline&&receivedAt>=r.deadline+GRACE_MS))fail('La ronda ha terminado.');if(d.round!==r.round||!Number.isInteger(d.index)||d.index<0||d.index>=r.settings.categories.length)fail('Respuesta no válida.');p.answers[d.index]=clean(d.text,60);p.filled=p.answers.filter(a=>valid(a,r.letter)).length}
- stop(r,p,d,receivedAt=Date.now()){if(r.phase!=='write'||(r.deadline&&receivedAt>=r.deadline+GRACE_MS)||d.round!==r.round)fail('La ronda ha terminado.');if(!p.answers.every(a=>valid(a,r.letter)))fail('Completa todas las categorías con la letra indicada.');r.stopper=p.name;this.review(r)}
- review(r){if(r.phase!=='write')return;r.phase='review';r.deadline=null;r.reviewAfter=null;r.ballots={};r.entries=r.players.flatMap(p=>p.answers.map((text,index)=>({id:randomUUID(),player:p.id,index,text,valid:valid(text,r.letter)})))}
+ // Las respuestas llegan como copia completa (answers) o, desde versiones anteriores de la app, una a una.
+ write(r,p,d){const n=r.settings.categories.length;if(Array.isArray(d.answers)){if(d.answers.length!==n)fail('Respuesta no válida.');d.answers.forEach((text,i)=>{p.answers[i]=clean(text,60)})}else if(Number.isInteger(d.index)&&d.index>=0&&d.index<n)p.answers[d.index]=clean(d.text,60);else fail('Respuesta no válida.');p.filled=p.answers.filter(a=>valid(a,r.letter)).length}
+ answer(r,p,d,receivedAt=Date.now()){if(d.round!==r.round)fail('La ronda ha terminado.');
+  const late=r.phase==='review'&&receivedAt<r.closedAt+LATE_MS&&!Object.keys(r.ballots).length;
+  if(!late&&(r.phase!=='write'||(r.deadline&&receivedAt>=r.deadline+GRACE_MS)))fail('La ronda ha terminado.');
+  this.write(r,p,d);
+  if(late)for(const e of r.entries)if(e.player===p.id){e.text=p.answers[e.index];e.valid=valid(e.text,r.letter)}}
+ stop(r,p,d,receivedAt=Date.now()){if(r.phase!=='write'||(r.deadline&&receivedAt>=r.deadline+GRACE_MS)||d.round!==r.round)fail('La ronda ha terminado.');if(d.answers!==undefined)this.write(r,p,d);if(!p.answers.every(a=>valid(a,r.letter)))fail('Completa todas las categorías con la letra indicada.');r.stopper=p.name;this.review(r)}
+ review(r){if(r.phase!=='write')return;r.phase='review';r.closedAt=Date.now();r.deadline=null;r.reviewAfter=null;r.ballots={};r.entries=r.players.flatMap(p=>p.answers.map((text,index)=>({id:randomUUID(),player:p.id,index,text,valid:valid(text,r.letter)})))}
  vote(r,p,d){if(r.phase!=='review'||d.round!==r.round)fail('Revisión cerrada.');if(r.ballots[p.id])fail('Ya has confirmado.');if(!Array.isArray(d.reject))fail('Voto inválido.');r.reviewAfter??=Date.now()+90000;r.ballots[p.id]=[...new Set(d.reject.filter(id=>r.entries.some(e=>e.id===id&&e.player!==p.id&&e.valid)))];if(r.players.every(x=>r.ballots[x.id]))this.finish(r)}
  closeReview(r,p,d,receivedAt=Date.now()){
   if(r.phase!=='review'||d.round!==r.round||!r.ballots[p.id]||!r.reviewAfter||receivedAt<r.reviewAfter||

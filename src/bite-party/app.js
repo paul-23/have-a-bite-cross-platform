@@ -9,7 +9,7 @@ const socket = mobile.connect();
 const $ = id => document.getElementById(id);
 const euros = new Intl.NumberFormat(document.documentElement.lang, { style: 'currency', currency: 'EUR' });
 const letters = 'ABCDEFGHIJKL';
-const votingPhases = new Set(['vote', 'estimate', 'rank', 'vote-memes', 'guess-confessions', 'guess-lies', 'jury']);
+const votingPhases = new Set(['vote', 'estimate', 'count', 'rank', 'vote-memes', 'guess-confessions', 'guess-lies', 'jury']);
 let state, session = mobile.savedRoom(), pending = false, toastTimer, timer, sceneKey, identityKey, draft = {};
 
 function node(tag, text, classes) {
@@ -293,6 +293,39 @@ function estimateForm() {
   return form;
 }
 
+// ¿Cuántos de la mesa…?: un sí o no secreto y una apuesta de 0 a todos, en un solo envío.
+function countForm(s) {
+  const form = node('div', undefined, 'party-stack party-count');
+  const total = s.players.length;
+  const confirm = button(tr('Enviar'), () => submission({ yes: draft.yes, guess: draft.guess }), 'primary', true);
+  const refresh = () => {
+    for (const item of form.querySelectorAll('[data-yes]')) item.setAttribute('aria-pressed', String(String(draft.yes) === item.dataset.yes));
+    for (const item of form.querySelectorAll('[data-guess]')) item.setAttribute('aria-pressed', String(String(draft.guess) === item.dataset.guess));
+    confirm.disabled = !(typeof draft.yes === 'boolean' && Number.isInteger(draft.guess));
+  };
+  const pick = (label, value) => {
+    const item = button(label, () => { draft.yes = value; refresh(); }, 'party-toggle');
+    item.dataset.yes = String(value);
+    return item;
+  };
+  const answer = node('div', undefined, 'party-toggles');
+  answer.setAttribute('role', 'group');
+  answer.setAttribute('aria-label', tr('Tu respuesta secreta'));
+  answer.append(pick(tr('Sí'), true), pick(tr('No'), false));
+  const guesses = node('div', undefined, 'party-numbers');
+  guesses.setAttribute('role', 'group');
+  guesses.setAttribute('aria-label', tr('¿Cuántos dirán que sí?'));
+  for (let n = 0; n <= total; n++) {
+    const item = button(String(n), () => { draft.guess = n; refresh(); }, 'party-number');
+    item.dataset.guess = String(n);
+    guesses.append(item);
+  }
+  form.append(node('strong', tr('Tu respuesta secreta'), 'party-step'), answer,
+    node('strong', tr('¿Cuántos dirán que sí?'), 'party-step'), guesses, confirm);
+  refresh();
+  return form;
+}
+
 function ranking(s) {
   const order = draft.order ||= s.players.filter(p => p.id !== s.me).map(p => p.id);
   const box = node('div', undefined, 'party-stack');
@@ -443,6 +476,7 @@ function response(s) {
   switch (s.phase) {
     case 'vote': return [choiceOptions(s)];
     case 'estimate': return [estimateForm()];
+    case 'count': return [countForm(s)];
     case 'rank': return [ranking(s)];
     case 'choose': return mine ? [choiceList([
       { label: tr('Verdad'), handler: () => send('choose', { choice: 'truth' }) },
@@ -455,8 +489,8 @@ function response(s) {
     ] : [waiting(name(s, s.actor) + tr(' tiene la palabra.'))];
     case 'ready': return mine ? [action(tr('Activar mis 5 segundos'), 'turn', { kind: 'timer' }, true)]
       : [waiting(name(s, s.actor) + tr(' arrancará el cronómetro.'))];
-    case 'timed': return mine ? [action(tr('He dicho tres'), 'turn', { kind: 'jury' }, true)]
-      : [waiting(tr('Escucha las tres respuestas en voz alta.'))];
+    case 'timed': return mine ? [action(tr('He dicho tres'), 'turn', { kind: 'jury' }, true, reading(s))]
+      : [waiting(reading(s) ? name(s, s.actor) + tr(' está leyendo la carta.') : tr('Escucha las tres respuestas en voz alta.'))];
     case 'jury': return mine ? [waiting(tr('La mesa decide si las tres valen.'))] : [choiceOptions(s)];
     case 'write-memes':
     case 'write-confessions': {
@@ -479,6 +513,11 @@ function response(s) {
   }
 }
 
+// Antes de la cuenta atrás de 5 segundos hay un margen para leer la carta en voz alta.
+function reading(s) {
+  return !!s.readUntil && s.readUntil - s.serverNow > performance.now() - (s.receivedAt ?? performance.now());
+}
+
 function promptText(s) {
   if (s.phase === 'choose') return isMine(s) ? tr('¿Verdad o reto?') : name(s, s.actor) + tr(' elige');
   if (s.phase === 'ready') return tr('Tres respuestas. Cinco segundos.');
@@ -494,7 +533,11 @@ function promptHelp(s) {
     ? tr('Haz preguntas de sí o no por escrito o en voz alta. Tienes cuatro intentos para acertar.')
     : tr('Guárdate el nombre. Puedes responder en voz alta o con los botones.');
   if (s.mode === 'never') return tr('Respuestas privadas. Solo se publica el total.');
-  if (s.phase === 'ready') return tr('La carta se abre al arrancar. Responde en voz alta.');
+  if (s.phase === 'ready') return tr('Al arrancar tendrás 3 segundos para leer la carta y 5 para decir tres respuestas en voz alta.');
+  if (s.phase === 'timed') return tr('Primero léela en voz alta. Después, tres respuestas antes de que acabe el tiempo.');
+  if (s.mode === 'emoji') return tr('¿Qué se esconde detrás de los emojis? Acierta antes de que se acabe el tiempo.');
+  if (s.mode === 'fact') return tr('¿Es verdad o es un mito? Al revelar sabrás por qué.');
+  if (s.mode === 'count') return tr('Tu respuesta es secreta: solo se publica el total. Gana quien más se acerque.');
   if (s.phase === 'rank') return tr('Pon primero a quien mejor encaje. Usa las flechas para ordenar.');
   if (s.phase === 'guess-confessions') return tr('Elige un nombre para cada confesión. Puedes repetir nombres.');
   if (s.phase === 'vote-memes') return tr('Elige el pie que más te haga reír. Tu propio meme queda fuera de tus opciones.');
@@ -503,9 +546,10 @@ function promptHelp(s) {
 
 function resultDetails(s) {
   const details = node('div', undefined, 'party-result-card');
-  const { heading, note, cents, chart, leaders = [], entries, scorers } = s.result;
+  const { heading, note, cents, total, size, chart, leaders = [], entries, scorers } = s.result;
   details.append(node('h2', heading));
   if (typeof cents === 'number') details.append(node('p', euros.format(cents / 100), 'party-price-result'));
+  if (typeof total === 'number') details.append(node('p', total + tr(' de ') + size, 'party-price-result'));
   if (note) details.append(node('p', note, 'party-muted'));
   if (chart?.length) {
     const list = node('ul', undefined, 'party-chart');
@@ -515,7 +559,7 @@ function resultDetails(s) {
       if (leaders.includes(row.id)) item.classList.add('leader');
       const meta = node('div');
       meta.append(node('strong', row.label), node('span', typeof row.cents === 'number'
-        ? euros.format(row.cents / 100) : String(row.count)));
+        ? euros.format(row.cents / 100) : typeof row.gap === 'number' ? tr('Apuesta ') + row.count : String(row.count)));
       item.style.setProperty('--result-fill', ((row.count || 0) / scale * 100) + '%');
       item.append(meta);
       list.append(item);
@@ -566,6 +610,7 @@ function playScene(s) {
   const label = node('div', undefined, 'party-prompt-label');
   label.append(modeIcon(mode), node('span', mode.title));
   if (s.tone === 'spicy') label.append(node('span', tr('Picante'), 'party-badge'));
+  if (s.hint) label.append(node('span', s.hint, 'party-badge'));
   if (s.truthType) label.append(node('span', s.truthType === 'truth' ? tr('Verdad') : tr('Reto'), 'party-badge'));
   card.append(cloneShowcase(), label);
   if (s.deadline) {
@@ -576,7 +621,7 @@ function playScene(s) {
     card.append(clock);
   }
   const prompt = promptText(s);
-  if (prompt && !(s.mode === 'identity' && s.result)) card.append(node('h2', prompt));
+  if (prompt && !(s.mode === 'identity' && s.result)) card.append(node('h2', prompt, s.mode === 'emoji' ? 'party-emoji' : undefined));
   if (s.memo) card.append(meme(s));
   const help = promptHelp(s);
   if (!s.result && help) card.append(node('p', help));
@@ -596,10 +641,22 @@ function updateTimer(s) {
   clearInterval(timer);
   const display = $('party-clock');
   if (!display || !s.deadline) return;
-  const time = performance.now() + Math.max(0, s.deadline - s.serverNow);
-  const duration = s.mode === 'quiz' ? 18_000 : 5000;
+  const base = s.receivedAt ?? performance.now();
+  const time = base + Math.max(0, s.deadline - s.serverNow);
+  const readEnd = s.readUntil ? base + Math.max(0, s.readUntil - s.serverNow) : 0;
+  const duration = { quiz: 18_000, emoji: 18_000, fact: 15_000 }[s.mode] ?? 5000;
+  let wasReading = performance.now() < readEnd;
   const renderTime = () => {
-    const remaining = Math.max(0, time - performance.now());
+    const at = performance.now();
+    const isReading = at < readEnd;
+    if (isReading) {
+      display.textContent = tr('Lee… ') + Math.ceil((readEnd - at) / 1000);
+      display.style.setProperty('--time-left', '100%');
+      return;
+    }
+    // Al terminar la lectura se habilita «He dicho tres» y el resto pasa a escuchar.
+    if (wasReading) { wasReading = false; render(state); return; }
+    const remaining = Math.max(0, time - at);
     display.textContent = Math.ceil(remaining / 1000) + ' s';
     display.style.setProperty('--time-left', Math.min(1, remaining / duration) * 100 + '%');
     if (!remaining) clearInterval(timer);
@@ -643,7 +700,7 @@ function render(s) {
   }
   if ($('game-status').textContent !== heading) $('game-status').textContent = heading;
 
-  const key = JSON.stringify([identityKey, s.host, s.submitted,
+  const key = JSON.stringify([identityKey, s.host, s.submitted, reading(s),
     s.phase === 'lobby' ? [s.settings, s.players.map(p => [p.id, p.online])] : null,
     s.questions, s.attempts, s.matchClosed]);
   if (key !== sceneKey) {
@@ -668,6 +725,6 @@ function render(s) {
   updateTimer(s);
 }
 
-socket.on('state', render);
+socket.on('state', s => { s.receivedAt = performance.now(); render(s); });
 window.returnToLobby = () => mobile.leaveToLobby(socket, session, 'leave', () => mobile.saveRoom(null));
 mobile.bindGame(socket, window.returnToLobby);

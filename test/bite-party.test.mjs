@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGames } from '../platform/games.js';
 import { modeIds, modes } from '../src/bite-party/catalog.js';
+import { truthCards } from '../platform/bite-party/challenge-cards.js';
 import { parseDeepLink, sharePayload } from '../src/mobile-utils.js';
 
 function setup(mode, count = 3, patch = {}) {
@@ -16,11 +17,14 @@ function setup(mode, count = 3, patch = {}) {
   act(0, 'configure', { mode, rounds: 3, spicy: false, category: 'any', level: 'chill', ...patch });
   act(0, 'start');
   room.match = { id: 'testing' };
-  return { game, room, players, act, view };
+  // Quien tiene el turno sale al azar: los tests lo buscan en vez de suponer que es el anfitrión.
+  const actor = () => players.findIndex(p => p.id === room.active.actor);
+  const others = () => players.map((_, index) => index).filter(index => index !== actor());
+  return { game, room, players, act, view, actor, others };
 }
 
-test('Bite Party mezcla los 14 modos para mesas grandes y filtra los que necesitan más gente', () => {
-  assert.equal(modeIds.length, 14);
+test('Bite Party mezcla los 17 modos para mesas grandes y filtra los que necesitan más gente', () => {
+  assert.equal(modeIds.length, 17);
   for (const count of [2, 4]) {
     const { room, act } = setup('mix', count, { rounds: 12 });
     const eligible = modeIds.filter(id => modes[id].min <= count);
@@ -72,30 +76,38 @@ test('Mayoría premia incluso la unanimidad y Minoría ignora opciones vacías',
 });
 
 test('Verdad o reto respeta categoría, tono, intensidad y rotación', () => {
-  const { act, room, players } = setup('truth', 3, { category: 'improv', level: 'bold', spicy: true });
-  assert.throws(() => act(1, 'choose', { choice: 'truth' }));
-  act(0, 'choose', { choice: 'dare' });
-  assert.match(room.active.card.prompt, /pizza|ficus/);
+  const { act, room, actor, others } = setup('truth', 3, { category: 'improv', level: 'bold', spicy: true });
+  const first = actor();
+  assert.throws(() => act(others()[0], 'choose', { choice: 'truth' }));
+  act(first, 'choose', { choice: 'dare' });
+  assert.ok(truthCards.spicy.some(card => card.prompt === room.active.card.prompt && card.type === 'dare'));
   assert.deepEqual([room.active.card.group, room.active.card.level], ['improv', 'bold']);
-  act(0, 'turn', { kind: 'done' });
+  act(first, 'turn', { kind: 'done' });
   act(0, 'next');
-  assert.equal(room.active.actor, players[1].id);
-  act(1, 'choose', { choice: 'pass' });
+  assert.notEqual(actor(), first);
+  act(actor(), 'choose', { choice: 'pass' });
   assert.equal(room.phase, 'result');
 });
 
 test('5 segundos abre el jurado al vencer y Quiz Battle revela la respuesta sin filtrar el acierto', () => {
   const speed = setup('seconds');
-  assert.equal(speed.view(0).prompt, '');
-  speed.act(0, 'turn', { kind: 'timer' });
-  assert.ok(speed.view(1).prompt.startsWith('Tres'));
+  const [reader, ...jury] = [speed.actor(), ...speed.others()];
+  assert.equal(speed.view(reader).prompt, '');
+  assert.throws(() => speed.act(jury[0], 'turn', { kind: 'timer' }), /turno/);
+  const before = Date.now();
+  speed.act(reader, 'turn', { kind: 'timer' });
+  assert.ok(speed.view(jury[0]).prompt.startsWith('Tres'));
+  // Tres segundos para leer la carta y, después, los cinco de respuesta.
+  const { readUntil, deadline } = speed.view(jury[0]);
+  assert.ok(readUntil >= before + 3000 && readUntil <= Date.now() + 3000);
+  assert.equal(deadline - readUntil, 5000);
   speed.room.deadline = 1;
   assert.equal(speed.game.tick(speed.room), true);
   assert.equal(speed.room.phase, 'jury');
-  assert.throws(() => speed.act(0, 'submit', { value: 0 }));
-  speed.act(1, 'submit', { value: 0 });
-  speed.act(2, 'submit', { value: 0 });
-  assert.equal(speed.players[0].score, 1);
+  assert.equal(speed.view(jury[0]).readUntil, undefined);
+  assert.throws(() => speed.act(reader, 'submit', { value: 0 }));
+  jury.forEach(index => speed.act(index, 'submit', { value: 0 }));
+  assert.equal(speed.players[reader].score, 1);
 
   const quiz = setup('quiz', 2);
   const correct = quiz.room.active.card.options[0];
@@ -151,24 +163,83 @@ test('Confesiones y Batalla de memes protegen los autores hasta que termina la v
 
 test('¿Quién soy? y Dos verdades y una mentira mantienen el secreto y puntúan el acierto', () => {
   const id = setup('identity', 2);
-  const character = id.view(1).identity;
+  const [me, table] = [id.actor(), id.others()[0]];
+  const character = id.view(table).identity;
   assert.ok(character);
-  assert.equal(id.view(0).identity, undefined);
-  assert.throws(() => id.act(1, 'identity', { kind: 'guess', value: character }));
-  id.act(0, 'identity', { kind: 'ask', value: '¿Existo?' });
-  id.act(1, 'identity', { kind: 'answer', value: 'Depende' });
-  assert.deepEqual(id.view(0).questions, [{ text: '¿Existo?', answer: 'Depende' }]);
-  id.act(0, 'identity', { kind: 'guess', value: character.toLowerCase() });
-  assert.equal(id.players[0].score, 1);
+  assert.equal(id.view(me).identity, undefined);
+  assert.throws(() => id.act(table, 'identity', { kind: 'guess', value: character }));
+  id.act(me, 'identity', { kind: 'ask', value: '¿Existo?' });
+  id.act(table, 'identity', { kind: 'answer', value: 'Depende' });
+  assert.deepEqual(id.view(me).questions, [{ text: '¿Existo?', answer: 'Depende' }]);
+  id.act(me, 'identity', { kind: 'guess', value: character.toLowerCase() });
+  assert.equal(id.players[me].score, 1);
 
   const lies = setup('lies', 2);
-  assert.throws(() => lies.act(0, 'submit', { value: ['Frase', 'frase.', 'Otra'], lie: 0 }), /diferentes/);
-  lies.act(0, 'submit', { value: ['Una verdad', 'Otra verdad', 'Mentira'], lie: 2 });
-  const card = lies.view(1);
+  const [liar, detective] = [lies.actor(), lies.others()[0]];
+  assert.throws(() => lies.act(liar, 'submit', { value: ['Frase', 'frase.', 'Otra'], lie: 0 }), /diferentes/);
+  lies.act(liar, 'submit', { value: ['Una verdad', 'Otra verdad', 'Mentira'], lie: 2 });
+  const card = lies.view(detective);
   assert.equal(card.lie, undefined);
   assert.equal(card.result, undefined);
-  lies.act(1, 'submit', { value: card.options.indexOf('Mentira') });
-  assert.equal(lies.players[1].score, 1);
+  lies.act(detective, 'submit', { value: card.options.indexOf('Mentira') });
+  assert.equal(lies.players[detective].score, 1);
+});
+
+test('los turnos de ¿Quién soy? salen al azar, pasan por toda la mesa y no repiten seguido', () => {
+  const firsts = new Set();
+  for (let game = 0; game < 40; game++) {
+    const { room, act } = setup('identity', 4, { rounds: 12 });
+    const order = [];
+    for (let round = 0; round < 12; round++) {
+      order.push(room.active.actor);
+      act(0, 'skip');
+      if (room.phase === 'result') act(0, 'next');
+    }
+    firsts.add(order[0]);
+    for (let start = 0; start < 12; start += 4) assert.equal(new Set(order.slice(start, start + 4)).size, 4);
+    assert.ok(order.every((id, index) => id !== order[index - 1]));
+  }
+  assert.ok(firsts.size > 1, 'el primer turno no puede ser siempre el mismo');
+});
+
+test('Adivina el emoji y ¿Real o bulo? puntúan el acierto y explican el bulo', () => {
+  const emoji = setup('emoji', 2);
+  const { card } = emoji.room.active;
+  assert.ok(emoji.view(1).hint);
+  assert.ok(emoji.view(1).deadline);
+  const options = emoji.view(0).options;
+  assert.equal(options.length, 4);
+  emoji.act(0, 'submit', { value: options.indexOf(card.options[0]) });
+  emoji.act(1, 'submit', { value: (options.indexOf(card.options[0]) + 1) % 4 });
+  assert.deepEqual(emoji.players.map(p => p.score), [1, 0]);
+  assert.ok(emoji.view(1).result.heading.includes(card.options[0]));
+
+  const fact = setup('fact', 3);
+  const truth = fact.room.active.card.real ? 0 : 1;
+  assert.deepEqual(fact.view(0).options, ['Real', 'Bulo']);
+  fact.act(0, 'submit', { value: truth });
+  fact.room.deadline = 1;
+  assert.equal(fact.game.tick(fact.room), true);
+  assert.equal(fact.room.phase, 'result');
+  assert.deepEqual(fact.players.map(p => p.score), [1, 0, 0]);
+  assert.ok(fact.view(2).result.note);
+});
+
+test('¿Cuántos de la mesa…? guarda en secreto cada respuesta y premia la apuesta más cercana', () => {
+  assert.throws(() => setup('count', 2), /3 jugadores/);
+  const { act, view, players, room } = setup('count', 4);
+  assert.equal(room.phase, 'count');
+  assert.throws(() => act(0, 'submit', { value: { yes: true, guess: 5 } }), /cuántos/);
+  assert.throws(() => act(0, 'submit', { value: 2 }), /cuántos/);
+  [[true, 2], [true, 3], [false, 0], [true, 2]].forEach(([yes, guess], index) => {
+    act(index, 'submit', { value: { yes, guess } });
+    if (index < 3) assert.equal(view(0).result, undefined);
+  });
+  const { result } = view(1);
+  assert.equal(result.total, 3);
+  assert.equal(result.size, 4);
+  assert.ok(result.chart.every(row => !('yes' in row)));
+  assert.deepEqual(players.map(p => p.score), [0, 1, 0, 0]);
 });
 
 test('Bite Party tiene invitación propia y admite enlaces locales de prueba', () => {

@@ -2,7 +2,8 @@ import { localCard } from '../language.js';
 import { clues } from './decks.js';
 import { check, phrase, normalize, startCoop, nextCoop, endCoop, coopState, acceptsInFlightClue } from './rules.js';
 
-const goal = 8;
+// Cada persona da pistas una vez. La meta escala con las rondas: 8 puntos en una partida de cinco.
+const goalFor = rounds => Math.ceil(rounds * 1.6);
 function begin(room) {
   room.phase = 'clue';
   room.attempts = {};
@@ -14,7 +15,7 @@ function ready(room, player) {
 
 export const clue = {
   minPlayers: 3, maxPlayers: 8,
-  start: room => startCoop(room, localCard(room, clues), begin),
+  start: room => startCoop(room, localCard(room, clues), begin, room.players.length),
   actions: {
     clue(room, player, { text, rev }) {
       check(giver(room, player) && (room.phase === 'clue' || acceptsInFlightClue(room, rev)), 'La ronda de pistas ya terminó.');
@@ -57,10 +58,10 @@ export const clue = {
   view(room, player) {
     const exposed = ['finished', 'result'].includes(room.phase);
     return {
-      ...coopState(room), goal, resolution: exposed ? room.resolution : undefined,
+      ...coopState(room), goal: goalFor(room.rounds ?? 5), resolution: exposed ? room.resolution : undefined,
       card: exposed || giver(room, player) ? room.card : undefined,
       topic: room.card?.[1], attempts: room.attempts?.[player.id] || 0
     };
   },
-  winners: room => room.points >= goal ? room.players.map(player => player.id) : []
+  winners: room => room.points >= goalFor(room.rounds ?? 5) ? room.players.map(player => player.id) : []
 };

@@ -32,7 +32,9 @@ const decks = new Map();
 export function wordBank(language = 'es') {
   if (!decks.has(language)) {
     const words = (packs[language] || packs.es).flatMap(([hint, list]) => list.split('|').map(word => [word, [hint]]));
-    for (const [word, , hints] of localCard({ language }, clues)) {
+    for (const [card, , hints] of localCard({ language }, clues)) {
+      // El teclado solo muestra el apóstrofo recto: «alerta d’spoiler» se juega como «alerta d'spoiler».
+      const word = card.replaceAll('’', "'");
       const safeHints = hints.filter(hint => !keyFor(hint).includes(keyFor(word)));
       if (safeHints.length) words.push([word, safeHints]);
     }

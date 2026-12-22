@@ -13,7 +13,7 @@ export function localCard(room, value) {
     if (Array.isArray(item)) return item.map(visit);
     if (!item || typeof item !== 'object') return translate(item);
     const copy = { ...item };
-    for (const key of ['prompt', 'options', 'alt', 'headline', 'truth', 'decoys', 'fact', 'aliases']) {
+    for (const key of ['prompt', 'options', 'alt', 'headline', 'truth', 'decoys', 'fact', 'aliases', 'hint', 'note']) {
       if (Object.hasOwn(item, key)) copy[key] = visit(item[key]);
     }
     return copy;
@@ -51,7 +51,7 @@ export function localizeState(state, language) {
     const { heading, note } = state.result;
     state.result = { ...state.result, heading: systemText(heading, t), note: systemText(note, t) };
   }
-  if (state.mode === 'never' || state.phase === 'jury') {
+  if (state.mode === 'never' || state.mode === 'fact' || state.phase === 'jury') {
     if (Array.isArray(state.options)) state.options = state.options.map(t);
     if (state.result?.chart) state.result.chart = state.result.chart.map(row => ({ ...row, label: t(row.label) }));
   }
