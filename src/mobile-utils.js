@@ -96,7 +96,7 @@ const shareInfo=Object.freeze({
  orbit:['◉','Órbita',tr('¡Sintoniza con mi equipo!'),tr('Una pista y un dial para encontrar la órbita escondida.')],
  'bite-chaos':['⚡','Bite Chaos',tr('¡A ver cuánto aguantas en Bite Chaos!'),tr('Veinticuatro microjuegos de reflejos, memoria y supervivencia.')],
  codicia:['🪙','Codicia',tr('¡Tenemos un botín que repartir!'),tr('Elige cuánto pedir en secreto. Aquí la avaricia cuesta monedas.')],
- 'bite-party':['✦','Bite Party',tr('¡Tenemos sitio en la mesa!'),tr('Catorce minijuegos para reírse, improvisar y conocer mejor a tus amigos.')],
+ 'bite-party':['✦','Bite Party',tr('¡Tenemos sitio en la mesa!'),tr('Diecisiete minijuegos para reírse, improvisar y conocer mejor a tus amigos.')],
  'fake-news':['🗞️','Fake News',tr('¿Te crees este titular?'),tr('Inventa una respuesta falsa y encuentra la noticia verdadera.')],
  motitas:['✸','Motitas',tr('¡Ven a recoger motitas!'),tr('Roba cartas y guárdalas antes de que salga un número repetido.')],
  'totem-relampago':['⚡','Tótem Relámpago',tr('¡Te reto al tótem!'),tr('Busca el símbolo gemelo y gana el duelo.')],

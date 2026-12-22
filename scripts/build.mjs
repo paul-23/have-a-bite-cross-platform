@@ -54,7 +54,7 @@ function gameTitleMarkup(title) {
 }
 const previewWidth = 1200, previewHeight = 630;
 const lobbyShareTitle = 'Have a Bite';
-const lobbyShareDescription = 'Reúne a tus amigos y juega en línea, desde los clásicos hasta los 14 minijuegos de Bite Party.';
+const lobbyShareDescription = 'Reúne a tus amigos y juega en línea, desde los clásicos hasta los 17 minijuegos de Bite Party.';
 const previewVersions = Object.fromEntries(await Promise.all(['lobby', ...games, ...partyIds].map(async id => {
   const asset = await readFile(at('link-site', 'previews', `${id}.png`));
   return [id, createHash('sha256').update(asset).digest('hex').slice(0, 12)];

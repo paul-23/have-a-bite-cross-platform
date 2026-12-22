@@ -29,7 +29,7 @@ export const partyCatalog = {
     rules: 'Jugad seis rondas. Puedes pedir hasta la cuota segura sin coste. Al superarla pagas una moneda por cada dos de exceso, redondeando hacia arriba, y tres más por cada moneda por encima del doble de la cuota. Si la suma supera el botín, quienes se pasaron pierden el cobro y pagan una moneda adicional por cada moneda de exceso. La cuota segura siempre se respeta. Gana quien acabe con más monedas en positivo.'
   },
   'bite-party': {
-    title: 'Bite Party', mark: '✦', players: '2–12 jugadores', genre: '14 minijuegos',
+    title: 'Bite Party', mark: '✦', players: '2–12 jugadores', genre: '17 minijuegos',
     description: 'Una sala para leer la mesa, improvisar, reírse y descubrir quién conoce mejor al grupo.',
     rules: 'Crea una sala y comparte el código. Elegid un minijuego o Mezcla Party para ir cambiando entre rondas. Hay partidas desde dos personas y algunos juegos necesitan al menos tres. El contenido picante es opcional; puedes pasar cualquier verdad o reto.'
   },
