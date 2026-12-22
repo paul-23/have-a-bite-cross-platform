@@ -307,10 +307,12 @@ export function createDuermevela({ send, showScene, toast }) {
   }
   function paintActions() {
     const s = state, { phase } = s, mine = isDreamer(), done = s.done?.includes(s.me);
-    const missing = s.done && s.players.filter(player => player.id !== s.dreamer && !s.done.includes(player.id));
-    const canHurry = s.host === s.me && (mine || done) && missing?.length > 0 && s.done.length >= (phase === 'offer' ? 2 : 1);
-    region(ui.actions, [phase, s.round, mine, done, s.vote, canHurry, missing?.map(player => player.name), s.ready, me().moon, s.offers], () => {
-      const wait = missing?.length ? make('p', 'dv-note', tr('Faltan: ') + missing.map(player => player.id === s.me ? tr('tú') : player.name).join(', ')) : null;
+    // Solo se mira quién falta cuando ya has jugado: así el botón no se rehace bajo el dedo.
+    const missing = (mine || done) && s.done && s.players.filter(player => player.id !== s.dreamer && !s.done.includes(player.id));
+    const ready = !!s.ready?.includes(s.me);
+    const canHurry = s.host === s.me && missing && missing.length > 0 && s.done.length >= (phase === 'offer' ? 2 : 1);
+    region(ui.actions, [phase, s.round, mine, done, s.vote, canHurry, missing && missing.map(player => player.name), ready, me().moon, s.offers], () => {
+      const wait = missing && missing.length ? make('p', 'dv-note', tr('Faltan: ') + missing.map(player => player.id === s.me ? tr('tú') : player.name).join(', ')) : null;
       const hurry = canHurry && button(phase === 'offer' ? tr('Destapar sin esperar') : tr('Contar votos sin esperar'), () => send('hurry'), 'dv-quiet');
       if (phase === 'dream') return mine ? dreamForm() : null;
       if (phase === 'offer') {
@@ -333,7 +335,7 @@ export function createDuermevela({ send, showScene, toast }) {
         full && full.setAttribute('aria-pressed', String(moon));
         return [tip, make('div', 'dv-cast', full, button('', () => send('vote', { card: picked[0], moon }), 'primary dv-main')), done && wait, hurry];
       }
-      const ready = s.ready.includes(s.me), last = s.round === s.rounds;
+      const last = s.round === s.rounds;
       const bar = make('span', 'dv-timer');
       bar.style.setProperty('--from', s.left / s.wait);
       bar.style.setProperty('--left', s.left + 'ms');
