@@ -2,13 +2,13 @@ import { createEscape } from '../bite-escape/board.js';
 import { createHangman } from '../ahorcado/board.js';
 import { createAlterEgo } from '../alter-ego/board.js';
 import { createDuermevela } from '../duermevela/board.js';
+import { createOrbit } from '../orbit/board.js';
 import { tr } from '../mobile-utils.js';
 import { cloneShowcase, enableArtworkHover } from './art-motion.js';
 import { codiciaPayout } from './codicia-score.js';
 import { newsScene } from './news-board.js';
 import { clueRounds, clueRoundsFor } from './clue-rounds.js';
 import { cheer } from './cheer.js';
-import { createDial } from './dial.js';
 
 enableArtworkHover();
 
@@ -19,7 +19,7 @@ const $ = id => document.getElementById(id);
 const artPath = '../party/cards.svg#';
 const topicArt = { Tierra: 'earth', Ciudad: 'city', Objetos: 'supply', Cultura: 'signal' };
 let state, pending = false, session = mobile.savedRoom(), toastTimer;
-let sceneKey, hintsKey, responseKey, orbitValue = 50, roundKey, draft = '';
+let sceneKey, hintsKey, responseKey, roundKey, draft = '';
 
 function node(tag, text, className) {
   const item = document.createElement(tag);
@@ -233,28 +233,6 @@ function clueBoard(s) {
   return [command('guess', tr('Adivinar · ') + (5 - s.attempts), tr('Tu respuesta'), 60)];
 }
 
-function orbitBoard(s) {
-  const own = s.giver === s.me;
-  const result = s.phase === 'result' || s.phase === 'finished';
-  const guessing = s.phase === 'clue' || s.phase === 'guess';
-  const interactive = guessing && !own && s.selection === undefined;
-  $('game-status').textContent = tr('Ronda ') + s.round + '/' + (s.rounds ?? 5) + ' · ' + s.points + '/' + s.goal + tr(' puntos')
-    + (guessing ? ' · ' + s.committed.length + '/' + (s.players.length - 1) + tr(' posiciones fijadas') : '');
-  showScene('orbit:' + JSON.stringify([s.match, s.round, result, s.selection, s.target]), () => {
-    const board = node('div', undefined, 'game-panel');
-    board.append(createDial({
-      axes: s.axes, value: s.selection ?? (interactive ? orbitValue : undefined),
-      target: s.target, median: s.median, interactive, change: value => { orbitValue = value; }
-    }));
-    if (result) board.append(node('p', '+' + s.roundPoints + tr(' puntos'), 'dial-reading'));
-    return board;
-  });
-  if (result) return s.phase === 'result' ? nextButtons(s) : [];
-  if (s.phase === 'clue' && own) return [command('clue', tr('Enviar pista'), tr('Tu pista sin cifras'), 80)];
-  if (interactive) return [action(tr('Fijar mi posición'), 'lock', () => ({ value: orbitValue }), true)];
-  return [];
-}
-
 function coins(amount) { return amount + (amount === 1 ? tr(' moneda') : tr(' monedas')); }
 
 function codiciaSelector(loot, quota) {
@@ -386,18 +364,12 @@ function newsBoard(s) {
 
 function renderHints(s) {
   const hints = s.matchClosed ? [] : s.clues ?? [];
-  const prompt = game === 'orbit' && !hints.length && !s.matchClosed && s.phase === 'clue'
-    ? s.giver === s.me ? tr('Describe el punto dorado en voz alta o escribe una pista.') : tr('Cuando oigas la pista, gira el dial.')
-    : '';
-  const key = JSON.stringify([hints, prompt]);
+  const key = JSON.stringify(hints);
   if (key === hintsKey) return;
   hintsKey = key;
   const panel = $('round-hints');
-  panel.hidden = !hints.length && !prompt;
-  if (!hints.length) {
-    panel.textContent = prompt;
-    return;
-  }
+  panel.hidden = !hints.length;
+  if (!hints.length) return;
   const list = node('ul');
   list.append(...hints.map(hint => node('li', hint)));
   panel.replaceChildren(node('strong', hints.length === 1 ? tr('Pista escrita') : tr('Pistas escritas')), list);
@@ -412,7 +384,6 @@ function render(s) {
   if (nextRound !== roundKey) {
     roundKey = nextRound;
     draft = '';
-    if (s.phase === 'clue' || s.phase === 'lobby') orbitValue = 50;
   }
   state = s;
   $('home').hidden = true;
@@ -426,9 +397,8 @@ function render(s) {
     $('room').classList.toggle('escape-live', s.phase !== 'lobby');
     $('players').hidden = s.phase !== 'lobby';
   }
-  if (dreamBoard) $('room').classList.toggle('dv-live', s.phase !== 'lobby');
-  if (alterBoard || dreamBoard) $('players').hidden = s.phase !== 'lobby';
-  if ((!hangman && !escapeBoard && !alterBoard && !dreamBoard) || s.phase === 'lobby') renderRoster(s);
+  if (board) $('players').hidden = s.phase !== 'lobby';
+  if ((!hangman && !escapeBoard && !board) || s.phase === 'lobby') renderRoster(s);
   const oldInput = document.activeElement?.hasAttribute('data-draft');
   const selection = oldInput ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
   let controls = [];
@@ -436,8 +406,7 @@ function render(s) {
   if (s.phase === 'lobby') {
     const min = hangman || escapeBoard ? 1 : ['clue', 'codicia', 'fake-news', 'duermevela'].includes(game) ? 3 : 2;
     $('game-status').textContent = s.players.length < min ? tr('Hacen falta ') + min + tr(' jugadores.') : tr('La mesa está preparada.');
-    if (alterBoard) alterBoard.lobby(s);
-    else if (dreamBoard) dreamBoard.lobby(s);
+    if (board) board.lobby(s);
     else if (escapeBoard) escapeBoard.lobby(s);
     else if (game === 'clue') clueSetup(s);
     else showScene('lobby', () => document.createDocumentFragment());
@@ -451,12 +420,12 @@ function render(s) {
   } else if (escapeBoard) {
     $('game-status').textContent = '';
     escapeBoard.render(s);
-  } else if (alterBoard || dreamBoard) {
-    controls = (alterBoard ?? dreamBoard).render(s);
+  } else if (board) {
+    controls = board.render(s);
   } else if (hangman) {
     controls = hangman(s);
   } else {
-    controls = { clue: clueBoard, orbit: orbitBoard, codicia: codiciaBoard, 'fake-news': newsBoard }[game](s);
+    controls = { clue: clueBoard, codicia: codiciaBoard, 'fake-news': newsBoard }[game](s);
     if (s.phase === 'finished' && !['codicia', 'fake-news'].includes(game)) {
       $('game-status').textContent = (s.won ? tr('¡Objetivo cumplido!') : tr('Objetivo pendiente')) + ' · ' + s.points + '/' + s.goal + tr(' puntos');
     }
@@ -480,6 +449,5 @@ window.returnToLobby = () => mobile.leaveToLobby(socket, session, 'leave', () =>
 mobile.bindGame(socket, window.returnToLobby);
 
 const escapeBoard = game === 'bite-escape' ? createEscape({ socket, send, showScene, person, toast }) : null;
-const alterBoard = game === 'alter-ego' ? createAlterEgo({ send, showScene, person, toast }) : null;
-const dreamBoard = game === 'duermevela' ? createDuermevela({ send, showScene, toast }) : null;
+const board = { 'alter-ego': createAlterEgo, duermevela: createDuermevela, orbit: createOrbit }[game]?.({ send, showScene, person, toast });
 const hangman = game === 'ahorcado' ? createHangman({ socket, send, enter, showScene, person, action, toast }) : null;

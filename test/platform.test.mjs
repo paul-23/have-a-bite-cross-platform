@@ -521,9 +521,9 @@ test('Órbita completa una partida y guarda el resultado cooperativo tras reinic
     assert.equal(waiting.target, undefined);
     await action(guesser, 'lock', { match: waiting.match, round, value: secret.target });
     const revealed = await state(giver, s => s.round === round && ['result', 'finished'].includes(s.phase));
-    assert.equal(revealed.roundPoints, 3);
+    assert.equal(revealed.recap.points, 4);
     if (round < 5) await action(giver, 'next', { rev: revealed.rev });
-    else assert.equal(revealed.won, true);
+    else assert.equal(revealed.points, 20);
   }
   await f.restart();
   for (const account of [a, b]) {

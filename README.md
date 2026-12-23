@@ -39,7 +39,7 @@ No importa si sois de cartas, reflejos, palabras o estrategia: elegid vuestra pr
 </tr>
 <tr>
 <td width="50%" valign="top"><a href="https://haveabiteplay.com/clue/index.html"><img src="docs/readme/clave-cero.svg" width="480" alt="Clave Cero — 3–8 jugadores · Palabras · Original. Ayuda al equipo a descubrir la palabra secreta mediante pistas, evitando los términos prohibidos. Cinco rondas cooperativas. Jugar ahora" /></a></td>
-<td width="50%" valign="top"><a href="https://haveabiteplay.com/orbit/index.html"><img src="docs/readme/orbita.svg" width="480" alt="Órbita — 2–8 jugadores · Intuición · Original. Interpretad una pista, ajustad cada uno vuestro dial e intentad acercar la estimación del grupo al objetivo secreto durante cinco rondas. Jugar ahora" /></a></td>
+<td width="50%" valign="top"><a href="https://haveabiteplay.com/orbit/index.html"><img src="docs/readme/orbita.svg" width="480" alt="Órbita — 2–8 jugadores · Una pista, un dial y una zona secreta entre dos extremos. Cuanto más cerca, más puntos: en equipo o cada uno los suyos." /></a></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><a href="https://haveabiteplay.com/bite-chaos/"><img src="docs/readme/bite-chaos.svg" width="480" alt="Bite Chaos — 1–8 jugadores · 30 microjuegos de reflejos, ritmo, memoria y puntería. Partidas de 3 a 5 minutos. Jugar ahora" /></a></td>

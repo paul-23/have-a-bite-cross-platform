@@ -41,6 +41,8 @@ await cp(at('src','sw.js'),at('www','sw.js'));
 const partyDir = at('www', 'party');
 await mkdir(partyDir);
 const standalonePartyApps = ['ultima', 'spark', 'bite-party', 'bite-chaos', 'michi-club'];
+// Juegos de la aplicación común con su propia hoja de estilo.
+const styled = ['ahorcado', 'bite-escape', 'alter-ego', 'duermevela', 'orbit'];
 await Promise.all(['style.css','art.css','cards.svg'].map(file => cp(at('src','party',file), at('www','party',file))));
 const shell = await readFile(at('src', 'party', 'shell.html'), 'utf8');
 const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
@@ -171,12 +173,12 @@ for (const id of partyIds) {
     waitingArt: partyArt(id, '../party/', 'waiting'),
     appPath: table ? 'table' : standalone ? id : 'party',
     extraStyle: table ? '<link rel="stylesheet" href="../table/style.css">'
-      : standalone || ['ahorcado', 'bite-escape', 'alter-ego', 'duermevela'].includes(id) ? '<link rel="stylesheet" href="style.css">' : '',
+      : standalone || styled.includes(id) ? '<link rel="stylesheet" href="style.css">' : '',
     homeExtra: id === 'bite-party' ? '<section id="party-catalog" aria-labelledby="party-catalog-title"></section>' : ''
   };
   await writeFile(at('www', id, 'index.html'), shell.replace(/\{\{(\w+)\}\}/g, (_mark, name) => values[name]));
 }
-await Promise.all([...standalonePartyApps, 'ahorcado', 'bite-escape', 'alter-ego', 'duermevela'].map(id => cp(at('src', id, 'style.css'), at('www', id, 'style.css'))));
+await Promise.all([...standalonePartyApps, ...styled].map(id => cp(at('src', id, 'style.css'), at('www', id, 'style.css'))));
 // Las cartas de Duermevela llevan en su dirección la huella de la baraja: se guardan en caché para siempre.
 await cp(at('src', 'duermevela', 'cards'), at('www', 'duermevela'), { recursive: true });
 const deckHash = createHash('sha256');

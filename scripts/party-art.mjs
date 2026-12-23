@@ -14,25 +14,33 @@ function clueArt(base) {
   </div>`;
 }
 
+// Todo el dial se calcula desde un solo centro (110,104): aros, marcas, zona de acierto y aguja encajan siempre.
+// Los ángulos van en grados desde las doce; el recorrido es de −120 a 120.
 export function orbitArt() {
-  const ticks = Array.from({ length: 17 }, (_, i) => {
-    const y = i % 4 === 0 ? 49 : 45;
-    return `<path d="M110 40v${y - 40}" transform="rotate(${i * 15 - 120} 110 110)"/>`;
+  const cx = 110, cy = 104, reach = 120, track = 71, aim = 52;
+  const at = (angle, radius) => {
+    const radians = (angle - 90) * Math.PI / 180;
+    return [cx + radius * Math.cos(radians), cy + radius * Math.sin(radians)].map(n => +n.toFixed(2)).join(' ');
+  };
+  const arc = (from, to, color, width, cap = 'butt') =>
+    `<path d="M${at(from, track)}A${track} ${track} 0 ${to - from > 180 ? 1 : 0} 1 ${at(to, track)}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="${cap}"/>`;
+  const ticks = Array.from({ length: 25 }, (_, i) => {
+    const angle = i * 10 - reach;
+    return `M${at(angle, 60)}L${at(angle, i % 3 ? 57 : 53)}`;
   }).join('');
   return `<svg class="art-dial" viewBox="0 0 220 208" focusable="false">
-    <circle cx="110" cy="106" r="91" fill="#241746" stroke="#dac6fa" stroke-width="2"/>
-    <circle cx="110" cy="103" r="86" fill="#2f2155" stroke="#9375c4" stroke-width="2"/>
-    <circle cx="110" cy="103" r="78" fill="#251a49" stroke="#b48bdb" stroke-width="1" opacity=".8"/>
-    <path d="M44 145a76 76 0 1 1 132 0" fill="none" stroke="#644d92" stroke-width="8" stroke-linecap="round"/>
-    <g class="art-dial-ticks" stroke="#eddbff" stroke-width="1.5" opacity=".7">${ticks}</g>
-    <path d="M136 32q15 6 24 16" fill="none" stroke="#ffd398" stroke-width="8" stroke-linecap="round"/>
-    <g class="art-needle">
-      <path d="M103 110l7-59 7 59z" fill="#e1ffb7" stroke="#f4ffe4" stroke-width="1.5" stroke-linejoin="round"/>
-      <circle cx="110" cy="110" r="5" fill="#e1ffb7"/>
+    <circle cx="${cx}" cy="${cy + 4}" r="93" fill="#180f33"/>
+    <circle cx="${cx}" cy="${cy}" r="93" fill="#3a2a68" stroke="#dac6fa" stroke-width="2.5"/>
+    <circle cx="${cx}" cy="${cy}" r="84" fill="#251a49" stroke="#9375c4" stroke-width="1.5"/>
+    ${arc(-reach, reach, '#5d478b', 13, 'round')}
+    ${arc(aim - 25, aim + 25, '#ff8f9c', 13)}${arc(aim - 15, aim + 15, '#ffb27a', 13)}${arc(aim - 6, aim + 6, '#ffe9a8', 13)}
+    <path d="${ticks}" stroke="#eddbff" stroke-width="1.6" stroke-linecap="round" opacity=".75"/>
+    <g class="art-needle" transform="rotate(-37 ${cx} ${cy})">
+      <path d="M${cx - 7} ${cy}L${cx} ${cy - 63}L${cx + 7} ${cy}z" fill="#e1ffb7" stroke="#f7ffeb" stroke-width="1.5" stroke-linejoin="round"/>
     </g>
-    <circle cx="110" cy="110" r="13" fill="#463365" stroke="#e6cffa" stroke-width="2"/>
-    <circle cx="110" cy="110" r="5" fill="#e8d8ff"/>
-    <path d="M74 163h15m42 0h15M103 168h14" fill="none" stroke="#a285c6" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="${cx}" cy="${cy}" r="15" fill="#463365" stroke="#e6cffa" stroke-width="2.5"/>
+    <circle cx="${cx}" cy="${cy}" r="5.5" fill="#e8d8ff"/>
+    <path d="M${at(-152, track)}A${track} ${track} 0 0 0 ${at(-168, track)}M${at(168, track)}A${track} ${track} 0 0 0 ${at(152, track)}" fill="none" stroke="#a285c6" stroke-width="2.5" stroke-linecap="round"/>
   </svg>`;
 }
 

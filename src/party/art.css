@@ -99,7 +99,7 @@
   transition: transform .36s var(--art-curve);
 }
 .art-needle {
-  transform-origin: 110px 110px;
+  transform-origin: 110px 104px;
   transform: rotate(-37deg);
   transition: transform .52s var(--art-curve);
 }
@@ -116,11 +116,20 @@
 @media (prefers-reduced-motion: no-preference) {
   :is(.party-preview:is(:hover, :focus-within), .game-hero:is(.has-mouse-hover, :focus-within)) .art-card { transform: var(--card-open); }
   :is(.party-preview:is(:hover, :focus-within), .game-hero:is(.has-mouse-hover, :focus-within)) .art-dial { transform: translate(-50%, -52%) rotate(4deg); }
-  :is(.party-preview:is(:hover, :focus-within), .game-hero:is(.has-mouse-hover, :focus-within)) .art-needle { transform: rotate(65deg); }
+  :is(.party-preview:is(:hover, :focus-within), .game-hero:is(.has-mouse-hover, :focus-within)) .art-needle { transform: rotate(52deg); }
   :is(.party-preview:is(:hover, :focus-within), .game-hero:is(.has-mouse-hover, :focus-within)) .art-spark { transform: translateY(-6px) rotate(16deg) scale(1.13); }
+  /* La aguja busca la zona de acierto y vuelve a escuchar. */
+  .game-hero:not([hidden]) .art-needle { animation: art-tune 7s cubic-bezier(.5,0,.2,1) 1s infinite; }
   .game-hero:not([hidden]) .party-art {
     animation: art-arrive .45s var(--art-curve) both;
   }
+}
+@keyframes art-tune {
+  12% { transform: rotate(-64deg); }
+  30% { transform: rotate(66deg); }
+  38% { transform: rotate(47deg); }
+  44%, 70% { transform: rotate(52deg); }
+  90%, 100% { transform: rotate(-37deg); }
 }
 @keyframes art-arrive {
   from { opacity: 0; transform: translateY(9px) scale(.96); }
