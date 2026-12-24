@@ -250,7 +250,7 @@ body[data-screen=ahorcado] {
   .is-hit::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; box-shadow: inset 0 0 60px #ff5d78b3; pointer-events: none; animation: ah-fade .55s ease-out .16s both; }
 
   /* Victoria: el robot despega, da la vuelta al taller y se queda flotando. */
-  .ah-success .ah-stage::before { content: ''; position: absolute; z-index: -1; inset: -60%; background: repeating-conic-gradient(#73f3e126 0 10deg, transparent 10deg 26deg); -webkit-mask: radial-gradient(circle, #000, transparent 52%); mask: radial-gradient(circle, #000, transparent 52%); animation: ah-spin 16s linear infinite, ah-in .6s both; }
+  .ah-success .ah-stage::before { content: ''; position: absolute; z-index: -1; inset: 50% auto auto 50%; width: 130%; aspect-ratio: 1; margin: -65% 0 0 -65%; background: repeating-conic-gradient(#73f3e126 0 10deg, transparent 10deg 26deg); -webkit-mask: radial-gradient(closest-side, #000, transparent); mask: radial-gradient(closest-side, #000, transparent); animation: ah-spin 16s linear infinite, ah-in .6s both; }
   .ah-success .showcase-spark { animation: ah-glitter 1.3s ease-in-out infinite alternate; }
   .ah-success .ah-rail { opacity: .15; transition: opacity .3s; }
   .ah-success .ah-bot { transform-origin: 198px 130px; animation: ah-launch 1.7s cubic-bezier(.5,0,.4,1) both, ah-fly 3.2s ease-in-out 1.7s infinite; }
