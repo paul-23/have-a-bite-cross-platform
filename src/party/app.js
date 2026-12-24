@@ -389,28 +389,25 @@ function render(s) {
   $('home').hidden = true;
   $('room').hidden = false;
   document.querySelector('[data-room-code]').textContent = s.code;
-  if (hangman) {
-    $('room').classList.toggle('ah-live', s.phase !== 'lobby');
-    $('room').classList.toggle('ah-solo', s.players.length === 1 && s.phase !== 'lobby');
-  }
   if (escapeBoard) {
     $('room').classList.toggle('escape-live', s.phase !== 'lobby');
     $('players').hidden = s.phase !== 'lobby';
   }
   if (board) $('players').hidden = s.phase !== 'lobby';
-  if ((!hangman && !escapeBoard && !board) || s.phase === 'lobby') renderRoster(s);
+  if ((!escapeBoard && !board) || s.phase === 'lobby') renderRoster(s);
   const oldInput = document.activeElement?.hasAttribute('data-draft');
   const selection = oldInput ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
   let controls = [];
   $('room-intro').hidden = s.phase !== 'lobby';
   if (s.phase === 'lobby') {
-    const min = hangman || escapeBoard ? 1 : ['clue', 'codicia', 'fake-news', 'duermevela'].includes(game) ? 3 : 2;
+    const solo = game === 'ahorcado' || !!escapeBoard;
+    const min = solo ? 1 : ['clue', 'codicia', 'fake-news', 'duermevela'].includes(game) ? 3 : 2;
     $('game-status').textContent = s.players.length < min ? tr('Hacen falta ') + min + tr(' jugadores.') : tr('La mesa está preparada.');
     if (board) board.lobby(s);
     else if (escapeBoard) escapeBoard.lobby(s);
     else if (game === 'clue') clueSetup(s);
     else showScene('lobby', () => document.createDocumentFragment());
-    const label = (hangman || escapeBoard) && s.players.length === 1 ? tr('Jugar en solitario') : tr('Empezar partida');
+    const label = solo && s.players.length === 1 ? tr('Jugar en solitario') : tr('Empezar partida');
     if (s.host === s.me) controls.push(action(label, 'start', undefined, true,
       s.players.length < min || s.players.some(player => !player.online)));
   } else if (s.matchClosed) {
@@ -422,8 +419,6 @@ function render(s) {
     escapeBoard.render(s);
   } else if (board) {
     controls = board.render(s);
-  } else if (hangman) {
-    controls = hangman(s);
   } else {
     controls = { clue: clueBoard, codicia: codiciaBoard, 'fake-news': newsBoard }[game](s);
     if (s.phase === 'finished' && !['codicia', 'fake-news'].includes(game)) {
@@ -449,5 +444,5 @@ window.returnToLobby = () => mobile.leaveToLobby(socket, session, 'leave', () =>
 mobile.bindGame(socket, window.returnToLobby);
 
 const escapeBoard = game === 'bite-escape' ? createEscape({ socket, send, showScene, person, toast }) : null;
-const board = { 'alter-ego': createAlterEgo, duermevela: createDuermevela, orbit: createOrbit }[game]?.({ send, showScene, person, toast });
-const hangman = game === 'ahorcado' ? createHangman({ socket, send, enter, showScene, person, action, toast }) : null;
+const board = { 'alter-ego': createAlterEgo, duermevela: createDuermevela, orbit: createOrbit, ahorcado: createHangman }[game]
+  ?.({ socket, send, enter, showScene, person, action, toast });

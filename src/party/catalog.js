@@ -81,9 +81,10 @@ export const partyCatalog = {
     title: 'El Ahorcado', mark: 'A', players: '1–8 jugadores', genre: 'Palabras',
     description: 'Esconde una palabra o deja que la elija el azar. ¿Podréis descubrirla antes de que se monte el robot?',
     rules: [
-      ['Una palabra secreta', 'En solitario juegas cinco rondas al azar. Con amigos, os turnáis para escribir una palabra o frase con una pista opcional. Si eliges al azar, tú también puedes adivinar.'],
+      ['Una palabra secreta', 'En solitario juegas cinco rondas al azar. Con amigos, os turnáis: escribe una palabra o frase con una pista opcional, o deja que la elija el azar.'],
+      ['Carrera con palabra al azar', 'Si en tu turno eliges al azar, los demás juegan la misma palabra cada uno en su pantalla y gana quien la descubra antes. Tú miras cómo va la carrera. En la sala podéis cambiarlo a «Todos juntos» para compartir el tablero.'],
       ['Seis piezas, seis fallos', 'Toca una letra para descubrir todas sus apariciones. Cada fallo añade una pieza al robot. Si se completa, se acaba la ronda. Las vocales valen con o sin tilde. Ñ y Ç tienen su propia tecla.'],
-      ['Una misión en equipo', 'Todos compartís teclado y fallos. Quien escribe la palabra observa la ronda. Para ganar hay que resolver al menos la mitad de las palabras.']
+      ['Puntos', 'Ganar una carrera vale un punto. Si la palabra la escribe alguien, los demás compartís teclado y fallos: si acertáis, un punto para cada uno; si no, el punto es de quien la escribió. En «Todos juntos» jugáis en equipo y hay que resolver al menos la mitad de las palabras.']
     ]
   },
   'bite-escape': {

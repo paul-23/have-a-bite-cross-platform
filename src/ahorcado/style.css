@@ -13,7 +13,8 @@ body[data-screen=ahorcado] {
 #game-status { text-align: center; }
 #controls { justify-content: center; }
 #controls button { min-width: min(250px,100%); min-height: 48px; }
-.ah-live .game-roster, .ah-solo .room-heading > :first-child { display: none; }
+.ah-solo .room-heading > :first-child { display: none; }
+[data-screen=ahorcado] [hidden] { display: none !important; }
 .ah-solo .room-heading { justify-content: end; }
 .ah-live #game-status:has(span) {
   display: flex;
@@ -28,17 +29,60 @@ body[data-screen=ahorcado] {
   grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
   gap: clamp(16px,3vw,34px);
 }
-.ah-choose { max-width: 760px; margin: auto; overflow-wrap: anywhere; }
+/* Sala de espera. */
+.ah-setup { display: grid; gap: 12px; max-width: 600px; margin: 0 auto 14px; }
+.ah-setup h3 { margin: 0; font-size: 1.15rem; letter-spacing: -.02em; }
+.ah-setup > p { margin: 0; color: var(--muted); font-size: .86rem; line-height: 1.4; text-wrap: pretty; }
+.ah-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.ah-mode {
+  position: relative; display: grid; align-content: start; gap: 3px; padding: 13px; border-radius: 16px; text-align: left; background: #ffffff08;
+  transition: transform .2s var(--bounce), border-color .2s, background .2s;
+}
+.ah-mode > span { font-size: 1.55rem; line-height: 1.1; }
+.ah-mode strong { padding-right: 20px; font-size: 1.02rem; line-height: 1.2; }
+.ah-mode small { color: var(--muted); font-size: .8rem; font-weight: 560; line-height: 1.35; }
+.ah-mode[aria-pressed=true] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.ah-mode::after {
+  content: '✓'; position: absolute; top: 11px; right: 11px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--accent); color: #10233a; font: 900 .75rem/1 system-ui; transform: scale(0); transition: transform .25s var(--bounce);
+}
+.ah-mode[aria-pressed=true]::after { transform: none; }
+.ah-setup button:disabled:not([aria-pressed=true]) { opacity: .5; }
+.ah-setup button:disabled[aria-pressed=true] { opacity: 1; }
+
+/* Marcador entre rivales. */
+.ah-turn { display: grid; gap: 14px; }
+.ah-people { grid-column: 1 / -1; display: flex; justify-content: safe center; gap: 6px; margin: 0; padding: 2px; list-style: none; overflow-x: auto; scrollbar-width: none; }
+.ah-people::-webkit-scrollbar { display: none; }
+.ah-people li {
+  flex: 0 1 92px; min-width: 64px; display: grid; justify-items: center; gap: 1px; padding: 7px 5px 6px; border: 1px solid transparent; border-radius: 14px; background: #ffffff0b;
+  transition: background .25s, border-color .25s, opacity .25s;
+}
+.ah-people .is-giver { border-color: #73f3e16b; background: #73f3e118; }
+.ah-people .is-winner { border-color: var(--gold); background: #ffd38326; }
+.ah-people :is(.is-out, .is-away) { opacity: .55; }
+.ah-pic { position: relative; display: grid; place-items: center; width: 42px; height: 42px; }
+.ah-pic svg { position: absolute; inset: 0; transform: rotate(-90deg); fill: none; stroke: #ffffff1c; stroke-width: 3.5; }
+.ah-ring { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: var(--found, 0) 101; opacity: min(1, var(--found, 0)); transition: stroke-dasharray .5s cubic-bezier(.2,.8,.3,1); }
+.ah-pic .hab-avatar { width: 32px; height: 32px; font-size: .78rem; }
+.ah-mark { position: absolute; right: -9px; bottom: -4px; font-size: .95rem; line-height: 1; }
+.ah-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .76rem; font-weight: 650; }
+.ah-score { color: var(--gold); font-size: .95rem; font-weight: 850; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.ah-fuse { width: 42px; height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--coral) calc(var(--misses, 0) / 6 * 100%), #ffffff24 0); visibility: hidden; }
+.is-racing .ah-fuse, .ah-lanes .ah-fuse { visibility: visible; }
+
+.ah-choose { width: 100%; max-width: 760px; margin: auto; overflow-wrap: anywhere; }
 .ah-choose form { display: grid; gap: 12px; }
 .ah-choose .ah-random { width: 100%; margin-top: 10px; color: var(--accent); }
 .ah-choose small { display: block; margin-top: 9px; color: var(--muted); text-align: center; }
-.ah-board { min-height: min(51svh, 470px); }
+.ah-board { position: relative; min-height: min(51svh, 470px); }
 .ah-stage {
   display: grid;
   justify-items: center;
   padding-bottom: 14px;
   position: relative;
   isolation: isolate;
+  overflow: hidden;
   border-radius: 26px;
   background: radial-gradient(ellipse at 50% 46%, #246579, transparent 74%),
     radial-gradient(#ffffff22 1px, transparent 1.2px) center / 19px 19px, #141f39;
@@ -47,6 +91,10 @@ body[data-screen=ahorcado] {
 .ah-stage .showcase-art { width: auto; height: auto; max-width: 100%; max-height: 270px; }
 .ah-stage .ah-part { opacity: .14; }
 .ah-stage .ah-part.fitted { opacity: 1; }
+.ah-stage :is(.ah-flames, .ah-joy) { opacity: 0; }
+.ah-success .ah-joy, .ah-success .ah-stage .ah-part { opacity: 1; }
+.ah-success .ah-eyes { opacity: 0; }
+.ah-lost .ah-eyes { fill: #ff5d78; }
 .ah-meter { display: flex; gap: 6px; width: min(68%, 196px); }
 .ah-meter i {
   flex: 1;
@@ -90,6 +138,7 @@ body[data-screen=ahorcado] {
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px 16px;
+  --across: var(--wide);
   --size: min(50px,calc((100cqw - 4px * (var(--across) - 1)) / var(--across)));
 }
 .ah-word { display: flex; justify-content: center; gap: 6px 4px; flex-wrap: wrap; max-width: 100%; }
@@ -115,6 +164,37 @@ body[data-screen=ahorcado] {
 .ah-success .ah-info, .ah-lost .ah-info { font-weight: 750; color: var(--accent); font-size: 1.1rem; margin-bottom: 0; }
 .ah-lost .ah-info { color: var(--coral); }
 .ah-secret { padding: 10px 15px; border-radius: 12px; background: #142031; font-weight: 650; color: var(--accent); overflow-wrap: anywhere; }
+/* Carrera: lo que ve quien mira, cuenta atrás y podio. */
+.ah-watch { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+.ah-lanes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 9px; width: 100%; margin: 4px 0 0; padding: 0; list-style: none; }
+.ah-lanes li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 11px; padding: 10px 12px; border: 1px solid #ffffff14; border-radius: 16px; background: #192639cc; text-align: left; transition: border-color .25s, opacity .25s; }
+.ah-lanes .is-out { opacity: .5; }
+.ah-lanes .is-winner { border-color: var(--gold); background: #ffd38320; }
+.ah-lanes .hab-avatar { width: 34px; height: 34px; }
+.ah-lanes strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .86rem; }
+.ah-lanes > li > div { container-type: inline-size; }
+.ah-answer.ah-mini { justify-content: start; gap: 4px 9px; margin: 5px 0 0; --size: 20px; }
+.ah-mini .ah-word { gap: 3px; }
+.ah-mini .ah-word > span { border-radius: 5px; }
+.ah-watch .ah-info { margin: 10px 0; }
+.is-waiting .ah-keys { opacity: .4; }
+.ah-count { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; pointer-events: none; }
+.ah-count b { color: #fff; font-size: clamp(6rem, 34vw, 11rem); font-weight: 900; line-height: 1; letter-spacing: -.06em; text-shadow: 0 0 40px #73f3e1cc, 0 8px 0 #0e7e8d; }
+.ah-count .ah-go { color: var(--gold); font-size: clamp(4.5rem, 24vw, 8rem); text-shadow: 0 0 44px #ffb24a, 0 7px 0 #9b5a17; }
+.ah-clock { font-variant-numeric: tabular-nums; }
+.ah-podium { display: grid; gap: 6px; width: min(100%, 360px); margin: 12px auto 0; padding: 0; list-style: none; color: var(--ink); font-size: .95rem; text-align: left; }
+.ah-podium li { display: grid; grid-template-columns: 26px auto minmax(0, 1fr) auto; align-items: center; gap: 9px; padding: 7px 12px; border: 1px solid transparent; border-radius: 13px; background: #ffffff0d; }
+.ah-podium .is-best { border-color: #ffd38370; background: #ffd3831f; }
+.ah-podium .hab-avatar { width: 30px; height: 30px; }
+.ah-podium .ah-name { font-size: .95rem; }
+.ah-podium b { color: var(--gold); }
+
+/* Chispas y letras voladoras. */
+.ah-fx { position: fixed; inset: 0; z-index: 55; overflow: hidden; pointer-events: none; }
+.ah-fx i { position: absolute; top: 0; left: 0; font-style: normal; }
+.ah-spark { width: 8px; height: 8px; margin: -4px; border-radius: 50%; }
+.ah-flying { color: var(--accent); font-weight: 900; line-height: 1; text-shadow: 0 0 16px #73f3e1; }
+
 .ah-keys { width: 100%; --gap: clamp(3px, 1cqw, 6px); display: grid; gap: 8px; }
 .ah-keys > div { display: flex; justify-content: center; gap: var(--gap); }
 .ah-keys button {
@@ -137,6 +217,7 @@ body[data-screen=ahorcado] {
   .ah-keys button:not(:disabled):hover { background: #395470; }
 }
 @media (max-width: 740px) and (orientation: portrait), (max-width: 575px) {
+  .ah-versus .ah-board:has(.ah-keys) .showcase-art { height: clamp(96px, 19svh, 170px); }
   .ah-choose, .ah-board { grid-template-columns: minmax(0, 1fr); gap: 15px; min-height: 0; }
   .ah-choose .showcase-art { max-width: 160px; margin: auto; }
   .ah-stage .showcase-art { height: clamp(116px, 24svh, 209px); }
@@ -157,28 +238,64 @@ body[data-screen=ahorcado] {
 }
 @media (prefers-reduced-motion: no-preference) {
   .ah-eyes { transform-box: fill-box; transform-origin: center; animation: ah-blink 4.5s ease infinite; }
-  .ah-board, .ah-choose { animation: ah-enter .3s ease-out; }
+  .ah-board, .ah-choose, .ah-people { animation: ah-enter .3s ease-out; }
   .ah-stage .fitted { transform-box: fill-box; transform-origin: center; animation: ah-attach .46s var(--bounce); }
   .ah-keys button:active:not(:disabled) { transform: scale(.91); }
+  .ah-keys .correct { animation: ah-key .34s var(--bounce); }
+  .ah-keys .wrong { animation: ah-jolt .3s ease; }
   .ah-hit, .ah-reveal { animation: ah-flip .39s var(--bounce) backwards; }
-  .ah-success .ah-stage { background-color: #154655; }
-  .ah-success .showcase-spark { animation: ah-glitter 1.3s ease-in-out infinite alternate; }
-  .ah-stage:has(.fitted[data-part="5"]) .ah-meter i:not(.off) { animation: ah-glitter .65s ease-in-out infinite alternate; }
-  .ah-success .ah-part { opacity: 1; }
-  .ah-success .ah-bot { transform-origin: 198px 120px; animation: ah-fly 2.2s ease-in-out infinite; }
-  .ah-success .ah-rail { opacity: .15; transition: opacity .3s; }
-  .ah-lost .ah-bot { animation: ah-jolt .34s ease .25s; }
   .ah-meter i { transition: background .2s; }
+  .ah-stage:has(.fitted[data-part="5"]) .ah-meter i:not(.off) { animation: ah-glitter .65s ease-in-out infinite alternate; }
+  .is-hit .showcase-art { animation: ah-jolt .34s ease .16s; }
+  .is-hit::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; box-shadow: inset 0 0 60px #ff5d78b3; pointer-events: none; animation: ah-fade .55s ease-out .16s both; }
+
+  /* Victoria: el robot despega, da la vuelta al taller y se queda flotando. */
+  .ah-success .ah-stage::before { content: ''; position: absolute; z-index: -1; inset: -60%; background: repeating-conic-gradient(#73f3e126 0 10deg, transparent 10deg 26deg); -webkit-mask: radial-gradient(circle, #000, transparent 52%); mask: radial-gradient(circle, #000, transparent 52%); animation: ah-spin 16s linear infinite, ah-in .6s both; }
+  .ah-success .showcase-spark { animation: ah-glitter 1.3s ease-in-out infinite alternate; }
+  .ah-success .ah-rail { opacity: .15; transition: opacity .3s; }
+  .ah-success .ah-bot { transform-origin: 198px 130px; animation: ah-launch 1.7s cubic-bezier(.5,0,.4,1) both, ah-fly 3.2s ease-in-out 1.7s infinite; }
+  .ah-success .ah-flames { opacity: 1; }
+  .ah-success .ah-flames path { transform-box: fill-box; transform-origin: top; animation: ah-flame .13s ease-in-out infinite alternate; }
+  .ah-success .ah-stage + .ah-play .ah-word > span { animation: ah-wave .62s cubic-bezier(.3,0,.3,1) calc(.12s + var(--i, 0) * 55ms) both; }
+  .ah-success .ah-hit { background-image: linear-gradient(100deg, transparent 35%, #fffc 50%, transparent 65%); background-size: 280% 100%; background-position: 130% 0; }
+
+  /* Derrota: ojos rojos, alarma y zancada. */
+  .ah-lost .ah-stage::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; box-shadow: inset 0 0 70px #ff3f62; pointer-events: none; animation: ah-alarm .7s ease-in-out .3s 4 alternate both; }
+  .ah-lost .ah-bot { transform-origin: 198px 210px; animation: ah-stomp .46s ease-in .35s 3 both; }
+
+  .ah-over .ah-info > *, .ah-podium li { animation: ah-enter .4s ease-out both; }
+  .ah-podium li { animation-delay: calc(.35s + var(--i) * 90ms); }
+  .ah-count b { animation: ah-count 1s cubic-bezier(.2,.8,.3,1) both; }
+  .ah-people .is-winner .ah-pic { animation: ah-key .5s var(--bounce) 2; }
 }
 @keyframes ah-glitter { to { opacity: .46; transform: scale(.9); } }
 @keyframes ah-enter { from { opacity: 0; transform: translateY(10px); } }
-@keyframes ah-attach { from { opacity: 0; transform: translateY(-19px) scale(1.33) rotate(-12deg); } }
+@keyframes ah-in { from { opacity: 0; } }
+@keyframes ah-spin { to { transform: rotate(1turn); } }
+@keyframes ah-attach { from { opacity: 0; transform: translateY(-60px) scale(1.2) rotate(-12deg); } 62% { opacity: 1; transform: translateY(4px) scale(1.04,.94); } }
 @keyframes ah-blink { 0%, 45%, 51%, 100% { transform: scaleY(1); } 48% { transform: scaleY(.1); } }
 @keyframes ah-flip { from { transform: perspective(350px) rotateX(-90deg); opacity: .35; } }
+@keyframes ah-key { 45% { transform: scale(1.16); } }
 @keyframes ah-jolt { 25%,75% { transform: translateX(5px); } 50% { transform: translateX(-5px); } }
-@keyframes ah-fly { 25% { transform: translate(-24px,-20px) rotate(-11deg); } 70% { transform: translate(-7px,-24px) rotate(10deg); } }
+@keyframes ah-fade { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes ah-alarm { from { opacity: 0; } to { opacity: .85; } }
+@keyframes ah-stomp { 0%, 100% { transform: none; } 40% { transform: translateY(-13px) rotate(-4deg); } 72% { transform: translateY(3px) scale(1.05,.95); } }
+@keyframes ah-flame { from { transform: scaleY(.7); } to { transform: scale(1.06,1.2); } }
+@keyframes ah-launch {
+  0% { transform: none; } 14% { transform: translateY(7px) scale(1.05,.93); }
+  46% { transform: translateY(-270px) scale(.96,1.06); animation-timing-function: steps(1); }
+  47% { transform: translate(-30px, 270px) rotate(8deg); animation-timing-function: cubic-bezier(.1,.7,.3,1); }
+  100% { transform: translate(-12px,-17px); }
+}
+@keyframes ah-fly { 0%, 100% { transform: translate(-12px,-17px); } 30% { transform: translate(-28px,-26px) rotate(-9deg); } 70% { transform: translate(6px,-24px) rotate(9deg); } }
+@keyframes ah-wave { 0% { background-position: 130% 0; } 38% { transform: translateY(-34%) scale(1.09) rotate(-4deg); } 70% { transform: translateY(5%); } 100% { background-position: -60% 0; } }
+@keyframes ah-count { 0% { opacity: 0; transform: scale(2.3); } 22%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(.6); } }
+@media (max-height: 900px) and (orientation: portrait) { .ah-versus .ah-answer { --across: var(--tight); } }
 @media (max-height: 735px) and (orientation: portrait) {
+  .ah-answer { --across: var(--tight); }
   .ah-stage .showcase-art { height: clamp(87px, calc(40svh - 134px), 156px); }
+  .ah-versus .ah-board:has(.ah-keys) .showcase-art { height: clamp(62px, calc(40svh - 200px), 110px); }
+  .ah-people li { padding-block: 4px; }
   .ah-board { gap: 8px; }
   .ah-meter i { height: 5px; }
   .ah-stage { padding-bottom: 8px; }
@@ -191,4 +308,18 @@ body[data-screen=ahorcado] {
   .ah-live #game-status:has(span) { margin: 2px 0 6px; }
   .ah-stage .showcase-art { max-height: 131px; }
   .ah-info { font-size: .8rem; }
+}
+/* Pantallas muy bajas: el marcador se queda en lo esencial para que quepa el teclado. */
+@media (max-height: 640px) {
+  .ah-people li { flex: 0 0 auto; max-width: 116px; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 7px; padding: 3px 7px; }
+  .ah-pic { grid-row: 1 / 3; width: 32px; height: 32px; }
+  .ah-pic .hab-avatar { width: 24px; height: 24px; font-size: .62rem; }
+  .ah-mark { right: -6px; font-size: .78rem; }
+  .ah-people :is(.ah-name, .ah-score) { justify-self: start; line-height: 1.1; }
+  .ah-people .ah-fuse { display: none; }
+}
+@media (max-height: 640px) and (orientation: portrait) {
+  .ah-versus .ah-board { gap: 6px; }
+  .ah-versus .ah-board:has(.ah-keys) .showcase-art { height: clamp(46px, calc(40svh - 178px), 78px); }
+  .ah-versus .ah-info { margin-bottom: 3px; }
 }
