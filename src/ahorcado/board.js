@@ -3,7 +3,7 @@ import { cloneShowcase } from '../party/art-motion.js';
 import { cheer } from '../party/cheer.js';
 import { filled, make, region } from '../party/dom.js';
 import { burstAt, calm, fireworks, fly } from './fx.js';
-import { alphabet, idleLimit, keyFor, maxMisses, randomModes } from './letters.js';
+import { alphabet, idleLimit, keyFor, maxMisses, newLetters, randomModes } from './letters.js';
 
 const modeInfo = {
   race: ['🏁', tr('Carrera'), tr('Cada uno en su pantalla con la misma palabra. Gana quien la descubra antes.')],
@@ -67,26 +67,28 @@ function puzzle(mask, cls = 'ah-answer') {
   return line;
 }
 
-// Descubre las letras nuevas. En directo, cada una salta desde su tecla y el hueco se gira al recibirla.
+// Descubre las letras nuevas y devuelve cuánto tarda en llegar la última.
+// En directo, cada una salta desde su tecla y el hueco se gira al recibirla.
+const filledSlots = new WeakMap();
 function fill(line, mask, answer, live) {
-  const shown = mask.replaceAll(' ', ''), full = answer?.replaceAll(' ', '');
-  let order = 0, last = 0;
-  line.querySelectorAll('.ah-word > span').forEach((slot, i) => {
-    const char = shown[i] === '_' ? full?.[i] : shown[i];
-    if (!char || slot.dataset.done || slot.classList.contains('ah-punct')) return;
-    slot.dataset.done = '';
-    const missed = shown[i] === '_', key = live && !missed && live.querySelector(`[data-letter="${keyFor(char)}"]`);
+  if (!filledSlots.has(line)) filledSlots.set(line, new Set());
+  const slots = line.querySelectorAll('.ah-word > span');
+  let last = 0;
+  newLetters(mask, answer, filledSlots.get(line)).forEach(({ index, char, missed }, order) => {
+    const slot = slots[index], key = live && !missed && live.querySelector(`[data-letter="${keyFor(char)}"]`);
     const place = () => {
       slot.textContent = char;
       slot.classList.add(missed ? 'ah-reveal' : 'ah-hit');
-      if (key) burstAt(slot, { count: 7, reach: 28, fall: 14 });
     };
-    const wait = key ? fly(char, key, slot, order) : live && !calm() ? order * 70 : 0;
-    order++;
-    last = Math.max(last, wait);
-    if (wait) setTimeout(place, wait); else place();
+    if (!live || calm() || document.hidden) return place();
+    last = key ? fly(char, key, slot, order, () => {
+      slot.classList.add('ah-land');
+      place();
+      if (slot.isConnected) burstAt(slot, { count: 7, reach: 28, fall: 14 });
+    }) : order * 70;
+    if (!key) setTimeout(place, last);
   });
-  line.setAttribute('aria-label', full && answer ? answer : [...mask].map(c => c === '_' ? tr('hueco') : c).join(' '));
+  line.setAttribute('aria-label', answer || [...mask].map(c => c === '_' ? tr('hueco') : c).join(' '));
   return last;
 }
 

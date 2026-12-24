@@ -244,6 +244,7 @@ body[data-screen=ahorcado] {
   .ah-keys .correct { animation: ah-key .34s var(--bounce); }
   .ah-keys .wrong { animation: ah-jolt .3s ease; }
   .ah-hit, .ah-reveal { animation: ah-flip .39s var(--bounce) backwards; }
+  .ah-land { animation: ah-land .3s var(--bounce); }
   .ah-meter i { transition: background .2s; }
   .ah-stage:has(.fitted[data-part="5"]) .ah-meter i:not(.off) { animation: ah-glitter .65s ease-in-out infinite alternate; }
   .is-hit .showcase-art { animation: ah-jolt .34s ease .16s; }
@@ -275,6 +276,7 @@ body[data-screen=ahorcado] {
 @keyframes ah-attach { from { opacity: 0; transform: translateY(-60px) scale(1.2) rotate(-12deg); } 62% { opacity: 1; transform: translateY(4px) scale(1.04,.94); } }
 @keyframes ah-blink { 0%, 45%, 51%, 100% { transform: scaleY(1); } 48% { transform: scaleY(.1); } }
 @keyframes ah-flip { from { transform: perspective(350px) rotateX(-90deg); opacity: .35; } }
+@keyframes ah-land { from { transform: scale(.78); } 45% { transform: scale(1.1); } }
 @keyframes ah-key { 45% { transform: scale(1.16); } }
 @keyframes ah-jolt { 25%,75% { transform: translateX(5px); } 50% { transform: translateX(-5px); } }
 @keyframes ah-fade { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGames, gameIds } from '../platform/games.js';
 import { wordBank } from '../platform/party/ahorcado.js';
-import { alphabet, keyFor } from '../src/ahorcado/letters.js';
+import { alphabet, keyFor, newLetters } from '../src/ahorcado/letters.js';
 import { parseDeepLink, sharePayload } from '../src/mobile-utils.js';
 import { action, fixture, state } from './support/platform-fixture.mjs';
 
@@ -61,6 +61,17 @@ test('Solo propone cinco palabras diferentes, puntúa aciertos y permite volver 
   act('reset', p);
   assert.equal(view(p).phase, 'lobby');
   assert.equal(view(p).answer, undefined);
+});
+
+test('Cada letra se descubre una sola vez: ni un fallo ni la jugada de un rival repiten las que ya estaban', () => {
+  const filled = new Set(), found = (mask, answer) => newLetters(mask, answer, filled).map(({ index, char, missed }) => [index, char, missed]);
+  assert.deepEqual(found('___ ____\'_'), []);
+  assert.deepEqual(found('A__ _A__\'_'), [[0, 'A', false], [4, 'A', false]]);
+  assert.deepEqual(found('A__ _A__\'_'), []);
+  assert.deepEqual(found('A_Ó _A__\'_'), [[2, 'Ó', false]]);
+  // Al acabar solo se añaden las que faltaban.
+  assert.deepEqual(found('A_Ó _A__\'_', 'AVÓ CASA\'S').map(([index,, missed]) => [index, missed]), [[1, true], [3, true], [5, true], [6, true], [8, true]]);
+  assert.deepEqual(found('A_Ó _A__\'_', 'AVÓ CASA\'S'), []);
 });
 
 test('Autor privado, validación, letras repetidas, acentos, Ñ y Ç y rechazo de intentos antiguos', () => {

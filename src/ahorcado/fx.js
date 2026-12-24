@@ -43,18 +43,21 @@ export function burstAt(node, options) {
   burst(x, y, options);
 }
 
-// La letra salta de su tecla al hueco. Devuelve cuánto tarda en llegar.
-export function fly(letter, from, to, order) {
-  if (calm() || document.hidden) return 0;
-  const a = middle(from), b = middle(to), duration = 330, delay = order * 55;
+// La letra salta de su tecla al hueco y, justo al llegar, deja paso a la ficha. Devuelve cuánto tarda.
+export function fly(letter, from, to, order, land) {
+  const a = middle(from), b = middle(to), duration = 320, delay = order * 55, wait = delay + duration;
   const card = piece('ah-flying', letter);
   card.style.fontSize = b.width * .68 + 'px';
   card.animate([
-    { transform: at(a.x, a.y, 'translate(-50%,-50%) scale(.7)'), opacity: .4 },
-    { transform: at((a.x + b.x) / 2, Math.min(a.y, b.y) - 34, 'translate(-50%,-50%) scale(1.25) rotate(-9deg)'), opacity: 1, offset: .55 },
+    { transform: at(a.x, a.y, 'translate(-50%,-50%) scale(.7)'), opacity: 0 },
+    { transform: at((a.x + b.x) / 2, Math.min(a.y, b.y) - 34, 'translate(-50%,-50%) scale(1.25) rotate(-9deg)'), opacity: 1, offset: .5 },
     { transform: at(b.x, b.y, 'translate(-50%,-50%) scale(1)'), opacity: 1 }
-  ], { duration, delay, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'backwards' }).onfinish = () => card.remove();
-  return delay + duration - 30;
+  ], { duration, delay, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'both' });
+  setTimeout(() => {
+    card.remove();
+    land();
+  }, wait);
+  return wait;
 }
 
 // Fuegos artificiales sobre una zona mientras siga en pantalla.
