@@ -93,7 +93,7 @@ const shareInfo=Object.freeze({
  stop:['✏️','Alto el Lápiz!',tr('¡Ponte a prueba en Alto el Lápiz!'),tr('Piensa rápido y completa las categorías antes que nadie.')],
  spark:['⚡','Tripulación Chispa',tr('¡Embarca en mi expedición!'),tr('Roba sin sacar una sobrecarga y quédate a bordo.')],
  clue:['◈','Clave Cero',tr('¡Ayúdame a encontrar la clave!'),tr('Encuentra la palabra a partir de las pistas del equipo.')],
- orbit:['◉','Órbita',tr('¡Sintoniza con mi equipo!'),tr('Una pista y un dial para encontrar la órbita escondida.')],
+ orbit:['◉','Órbita',tr('¡Sintoniza conmigo!'),tr('Una pista y un dial para encontrar la órbita escondida.')],
  'bite-chaos':['⚡','Bite Chaos',tr('¡A ver cuánto aguantas en Bite Chaos!'),tr('Veinticuatro microjuegos de reflejos, memoria y supervivencia.')],
  codicia:['🪙','Codicia',tr('¡Tenemos un botín que repartir!'),tr('Elige cuánto pedir en secreto. Aquí la avaricia cuesta monedas.')],
  'bite-party':['✦','Bite Party',tr('¡Tenemos sitio en la mesa!'),tr('Diecisiete minijuegos para reírse, improvisar y conocer mejor a tus amigos.')],

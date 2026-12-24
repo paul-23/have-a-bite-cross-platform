@@ -2,11 +2,16 @@ import { tr } from '../mobile-utils.js';
 import { cheer } from '../party/cheer.js';
 import { filled, make, region } from '../party/dom.js';
 import { createDial } from './dial.js';
-import { bands, clueLimit, goalFor, maxPoints, modeFor, orbitModes, roundOptions, roundsFor } from './rules.js';
+import { bands, clueLimit, goalFor, maxPoints, modeFor, roundOptions, roundsFor } from './rules.js';
 
 const modeInfo = {
   team: ['🛰️', tr('En equipo'), tr('Los puntos de quienes adivinan hacen media y suman para toda la mesa.')],
   solo: ['🏆', tr('Cada uno lo suyo'), tr('Cada persona suma sus propios puntos. Quien da la pista gana la media.')]
+};
+// Entre dos no hay mesa ni equipo: es un duelo o una pareja.
+const pairInfo = {
+  solo: ['⚔️', tr('Duelo'), tr('Uno contra uno. Os turnáis para dar la pista y suma puntos quien adivina.')],
+  team: ['🤝', tr('En pareja'), tr('Jugáis juntos: sumad puntos hasta llegar a la meta.')]
 };
 const verdicts = [tr('Perdidos en el espacio'), tr('Por los pelos'), tr('Buena señal'), tr('¡Casi en el centro!'), tr('¡Diana!')];
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -28,34 +33,36 @@ export function createOrbit({ send, showScene }) {
   const isGiver = () => state.giver === state.me;
   const ended = () => state.phase === 'result' || state.phase === 'finished';
   const solo = () => state.mode === 'solo';
+  const pair = () => state.players.length === 2;
   const find = id => state.players.find(player => player.id === id);
   const nameOf = id => find(id)?.name ?? tr('Alguien que se ha ido');
   const face = (id, name) => { const player = find(id); return mobile.avatar(player?.profile || player || { name }); };
   const strong = text => make('strong', '', text);
   // Mientras dura el revelado, el marcador sigue enseñando los puntos de antes.
-  const gainOf = id => !stage?.held ? 0 : id === state.giver ? state.recap.points : state.recap.guesses.find(guess => guess.id === id)?.points ?? 0;
+  const gainOf = id => !stage?.held ? 0 : id === state.giver ? state.recap.gain ?? state.recap.points : state.recap.guesses.find(guess => guess.id === id)?.points ?? 0;
   const scoreOf = player => solo() ? player.score - gainOf(player.id) : player.score;
   const pips = points => make('span', 'ob-pips', ...Array.from({ length: maxPoints }, (_, i) => make('i', i < points ? 'is-on' : '')));
 
   /* Sala de espera */
-  function buildSetup(host) {
+  function buildSetup(host, two) {
     const apply = patch => send('configure', { ...state.settings, ...patch });
     const option = (content, choice, patch, cls = '') => {
       const item = button(content, () => apply(patch), cls, !host);
       item.dataset.value = choice;
       return item;
     };
-    const modes = make('div', 'ob-modes', ...orbitModes.map(id => {
-      const [emoji, title, note] = modeInfo[id];
+    const info = two ? pairInfo : modeInfo;
+    const modes = make('div', 'ob-modes', ...Object.keys(info).map(id => {
+      const [emoji, title, note] = info[id];
       return option([make('span', 'ob-mode-icon', emoji), strong(title), make('small', '', note)], id, { mode: id }, 'ob-mode');
     }));
     const rounds = make('div', 'game-segments', ...roundOptions.map(count => option(String(count), String(count), { rounds: count })));
     const scale = make('div', 'ob-scale', ...[...bands].reverse().concat(bands.slice(1)).map(({ points }) => make('span', 'ob-scale-' + points, String(points))));
     scale.setAttribute('aria-hidden', 'true');
-    setup = { modes, rounds, scoring: make('div', 'ob-block', make('h3', '', tr('¿Cómo puntuáis?')), modes), pair: make('p', 'ob-note', tr('Con dos personas jugáis en equipo. A partir de tres podréis elegir cómo se puntúa.')), total: make('span', 'ob-total') };
+    setup = { modes, rounds, total: make('span', 'ob-total'), scoring: make('div', 'ob-block', make('h3', '', two ? tr('¿Cómo jugáis?') : tr('¿Cómo puntuáis?')), modes) };
     return make('section', 'ob-setup game-panel',
       !host && make('p', 'ob-note', tr('Quien ha creado la sala elige cómo se juega.')),
-      setup.scoring, setup.pair,
+      setup.scoring,
       make('div', 'ob-block', make('div', 'ob-block-head', make('h3', '', tr('Rondas')), setup.total), rounds),
       make('div', 'ob-block', make('div', 'ob-block-head', make('h3', '', tr('Cuanto más cerca, más puntos'))), scale));
   }
@@ -63,15 +70,17 @@ export function createOrbit({ send, showScene }) {
     state = s;
     ui = stage = null;
     stopTimers();
-    showScene('orbit-lobby:' + (s.host === s.me), () => buildSetup(s.host === s.me));
-    const { mode, rounds } = s.settings, count = s.players.length;
+    const { rounds } = s.settings, count = s.players.length, mode = modeFor(s.settings.mode, count), host = s.host === s.me;
+    showScene(['orbit-lobby', host, count === 2].join(':'), () => buildSetup(host, count === 2));
     const press = (box, choice) => { for (const item of box.children) item.setAttribute('aria-pressed', String(item.dataset.value === String(choice))); };
     press(setup.modes, mode);
     press(setup.rounds, rounds);
-    setup.scoring.hidden = count < 3;
-    setup.pair.hidden = count > 2;
+    // A solas en la sala todavía no hay nada que elegir: depende de cuántos vengáis.
+    setup.scoring.hidden = count < 2;
     const played = roundsFor(mode, rounds, count);
-    setup.total.textContent = modeFor(mode, count) === 'team' ? tr('Meta: ') + pointsText(goalFor(played)) : filled(tr('{n} rondas, todos dais pista las mismas veces'), { n: String(played) }).join('');
+    setup.total.hidden = count < 2;
+    setup.total.textContent = mode === 'team' ? tr('Meta: ') + pointsText(goalFor(played))
+      : filled(count === 2 ? tr('{n} rondas, {each} pistas cada uno') : tr('{n} rondas, todos dais pista las mismas veces'), { n: String(played), each: String(played / count) }).join('');
   }
 
   /* Partida */
@@ -112,7 +121,7 @@ export function createOrbit({ send, showScene }) {
       const step = make('span', 'ob-round', tr('Ronda ') + s.round + tr(' de ') + s.rounds);
       const clue = s.clue && make('p', 'ob-clue', '«' + s.clue + '»');
       if (ended()) return [step, clue];
-      const lead = giver ? s.clue ? tr('Señal enviada. La mesa está sintonizando…') : tr('Solo tú ves la zona. Da una pista que lleve hasta ahí.')
+      const lead = giver ? s.clue ? pair() ? filled(tr('Señal enviada. {name} está sintonizando…'), { name: strong(nameOf(s.players.find(player => player.id !== s.me).id)) }) : tr('Señal enviada. La mesa está sintonizando…') : tr('Solo tú ves la zona. Da una pista que lleve hasta ahí.')
         : locked ? tr('Posición fijada. Esperando al resto…')
           : s.clue ? filled(tr('¿Dónde lo pondría {name}? Gira el dial.'), { name }) : filled(tr('Escucha a {name} y gira el dial.'), { name });
       return [step, clue, make('p', 'ob-lead', ...[lead].flat())];
@@ -165,7 +174,7 @@ export function createOrbit({ send, showScene }) {
     region(ui.actions, [s.round, s.phase, giver, host, locked, s.canSwap, !!s.clue, missing.map(player => player.name), lost, force], () => {
       if (s.phase === 'finished') return button(tr('Ver resultado final'), () => showFinale(s), 'primary ob-main');
       if (s.phase === 'result') return giver || host ? button(tr('Siguiente ronda'), () => send('next'), 'primary ob-main') : make('p', 'ob-note', filled(tr('{name} abre la siguiente ronda.'), { name: nameOf(s.giver) }).join(''));
-      const wait = missing.length > 0 && make('p', 'ob-note', tr('Faltan: ') + missing.map(player => player.name).join(', '));
+      const wait = missing.length > 0 && !pair() && make('p', 'ob-note', tr('Faltan: ') + missing.map(player => player.name).join(', '));
       const hurry = force && button(tr('Revelar sin esperar'), () => send('reveal'), 'ob-quiet');
       if (giver) return [!s.clue && clueForm(), !s.clue && make('p', 'ob-note', tr('También puedes decirla en voz alta.')),
         s.canSwap && button(['🔀 ', tr('Cambiar de tema')], () => send('swap'), 'ob-quiet'), wait, hurry];
@@ -188,15 +197,17 @@ export function createOrbit({ send, showScene }) {
     ui.recap.hidden = !ended();
     region(ui.recap, [s.round, ended()], () => {
       if (!ended()) return null;
-      const { guesses, mean, points } = s.recap;
+      const { guesses, mean, points, gain = points } = s.recap;
       const rows = guesses.map((guess, i) => {
         const row = make('li', guess.id === s.me ? 'is-me' : '', face(guess.id, guess.name), strong(guess.id === s.me ? tr('Tú') : guess.name),
           make('small', '', guess.distance ? filled(tr('a {n} del centro'), { n: String(guess.distance) }).join('') : tr('en el centro exacto')), pips(guess.points), make('b', '', '+' + guess.points));
         row.style.setProperty('--i', i);
         return row;
       });
-      const total = solo() ? filled(isGiver() ? tr('Ganas {points} por tu pista: la media de la mesa.') : tr('{name} gana {points} por la pista: la media de la mesa.'), { name: nameOf(s.giver), points: pointsText(points) }).join('')
-        : guesses.length > 1 ? filled(tr('Media de la mesa: {mean} → {points}'), { mean: decimal(mean), points: pointsText(points) }).join('') : tr('El equipo suma ') + pointsText(points);
+      const total = solo() && guesses.length < 2 && pair() ? !gain ? tr('La pista no suma: hacía falta un 3 o un 4.')
+        : isGiver() ? tr('Tu pista era buena: ganas 1 punto.') : filled(tr('La pista era buena: {name} gana 1 punto.'), { name: nameOf(s.giver) }).join('')
+        : solo() ? filled(isGiver() ? tr('Ganas {points} por tu pista: la media de la mesa.') : tr('{name} gana {points} por la pista: la media de la mesa.'), { name: nameOf(s.giver), points: pointsText(points) }).join('')
+        : guesses.length > 1 ? filled(tr('Media de la mesa: {mean} → {points}'), { mean: decimal(mean), points: pointsText(points) }).join('') : (pair() ? tr('Sumáis ') : tr('El equipo suma ')) + pointsText(points);
       return [make('h2', 'ob-verdict', headline(s)), make('ul', 'ob-tally', ...rows), make('p', 'ob-sum', total)];
     });
   }
@@ -212,8 +223,10 @@ export function createOrbit({ send, showScene }) {
       paintPeople(state);
       paintTrip(state);
     });
-    const perfect = solo() && !isGiver() ? mine?.points === maxPoints : points === maxPoints;
-    if (perfect) later(2000 + guesses.length * 260, () => cheer({ emoji: '🎯', title: tr('¡Diana!'), name: solo() && mine ? mine.name : tr('Todos en la misma órbita'), detail: '+' + pointsText(maxPoints), color: '#ffe08a', second: '#b69cff' }));
+    // Compitiendo, la diana lleva el nombre de quien la ha hecho; en equipo es de todos, o de los dos.
+    const star = solo() ? mine ?? (pair() ? guesses[0] : undefined) : undefined;
+    const perfect = star ? star.points === maxPoints : points === maxPoints;
+    if (perfect) later(2000 + guesses.length * 260, () => cheer({ emoji: '🎯', title: tr('¡Diana!'), name: star ? star.name : solo() ? tr('Pista perfecta') : pair() ? tr('Los dos en la misma órbita') : tr('Todos en la misma órbita'), detail: '+' + pointsText(maxPoints), color: '#ffe08a', second: '#b69cff' }));
   }
 
   /* Final */
@@ -222,9 +235,9 @@ export function createOrbit({ send, showScene }) {
     const champions = best > 0 ? ranking.filter(player => player.score === best) : [];
     const won = s.points >= s.goal, share = s.points / (s.rounds * maxPoints);
     const title = !solo() ? !won ? tr('Señal perdida') : share >= .85 ? tr('Telepatía total') : share >= .7 ? tr('Mentes en órbita') : tr('¡Órbita alcanzada!')
-      : !champions.length ? tr('Fin de la partida') : champions.length === 1 && champions[0].id === s.me ? tr('¡Has ganado!') : champions.map(player => player.name).join(' · ');
+      : !champions.length ? tr('Fin de la partida') : champions.length === 1 && champions[0].id === s.me ? tr('¡Has ganado!') : pair() && champions.length > 1 ? tr('¡Empate!') : champions.map(player => player.name).join(' · ');
     const note = !solo() ? won ? tr('Meta superada con ') + pointsText(s.points) : filled(tr('Os habéis quedado a {points} de la meta.'), { points: pointsText(s.goal - s.points) }).join('')
-      : champions.length > 1 ? tr('comparten la victoria') : champions.length && champions[0].id !== s.me ? tr('gana la partida') : '';
+      : champions.length > 1 ? pair() ? tr('Los dos con ') + pointsText(best) : tr('comparten la victoria') : champions.length && champions[0].id !== s.me ? tr('gana la partida') : '';
     const aims = new Map();
     for (const { target, guesses } of s.history) for (const { name, value: guess } of guesses) aims.set(name, [...aims.get(name) ?? [], Math.abs(guess - target)]);
     const mean = list => list.reduce((sum, item) => sum + item, 0) / list.length;
@@ -245,7 +258,7 @@ export function createOrbit({ send, showScene }) {
         return dot;
       }), make('span', 'ob-log-target'));
       line.style.setProperty('--at', round.target + '%');
-      const item = make('li', '', make('p', 'ob-log-clue', strong(round.clue ? '«' + round.clue + '»' : tr('Pista en voz alta')), make('b', '', '+' + round.points)),
+      const item = make('li', '', make('p', 'ob-log-clue', strong(round.clue ? '«' + round.clue + '»' : tr('Pista en voz alta')), make('b', '', (solo() && pair() ? round.guesses[0].name + ' ' : '') + '+' + round.points)),
         line, make('p', 'ob-log-poles', make('span', '', round.axes[0]), make('small', '', round.by), make('span', '', round.axes[1])));
       item.style.setProperty('--i', i);
       return item;

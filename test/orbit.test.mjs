@@ -59,8 +59,30 @@ test('Órbita en individual: cada uno suma lo suyo y todos dan pista las mismas 
   assert.deepEqual(g.game.winners(g.room), g.players.filter(p => p.score === best).map(p => p.id));
 });
 
-test('Órbita: con dos personas siempre se juega en equipo, y la meta depende de las rondas', () => {
-  const g = play(2, { mode: 'solo', rounds: 5 });
+test('Órbita entre dos es un duelo: puntúa quien adivina y una buena pista vale un punto', () => {
+  const g = play(2, { rounds: 5 }), [one, two] = g.players;
+  assert.deepEqual([g.room.mode, g.room.rounds], ['solo', 6]);
+  const scores = [];
+  for (const [i, distance] of [0, 5, 9, 30, 13, 1].entries()) {
+    g.guess(distance);
+    scores.push([one.score, two.score]);
+    if (i < 5) g.act(g.host, 'next');
+  }
+  // Rondas impares: pista de la primera persona; pares, de la segunda.
+  assert.deepEqual(scores, [[1, 4], [4, 5], [4, 7], [4, 7], [4, 8], [8, 9]]);
+  assert.equal(g.room.phase, 'finished');
+  assert.deepEqual(g.game.winners(g.room), [two.id]);
+});
+
+test('Órbita: sin elegir nada, dos juegan un duelo y tres o más en equipo; lo elegido manda siempre', () => {
+  for (const [count, mode, expected] of [[2, undefined, 'solo'], [3, undefined, 'team'], [8, undefined, 'team'], [2, 'team', 'team'], [3, 'solo', 'solo']]) {
+    assert.equal(play(count, { mode, rounds: 5 }).room.mode, expected);
+  }
+  assert.throws(() => play(2, { mode: 'otro', rounds: 5 }), /puntuar/);
+});
+
+test('Órbita en pareja: suman juntos y la meta depende de las rondas', () => {
+  const g = play(2, { mode: 'team', rounds: 5 });
   assert.deepEqual([g.room.mode, g.room.rounds], ['team', 5]);
   assert.deepEqual([5, 8, 12].map(goalFor), [9, 15, 22]);
   assert.deepEqual([[5, 3], [8, 5], [12, 8]].map(([rounds, count]) => roundsFor('solo', rounds, count)), [6, 10, 16]);

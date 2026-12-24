@@ -3,9 +3,9 @@ import { randomInt } from 'node:crypto';
 import { localCard } from '../language.js';
 import { axes } from './decks.js';
 import { acceptsInFlightClue, check, phrase, shuffled } from './rules.js';
-import { clueLimit, goalFor, modeFor, orbitModes, pointsFor, roundOptions, roundsFor } from '../../src/orbit/rules.js';
+import { clueGain, clueLimit, goalFor, modeFor, orbitModes, pointsFor, roundOptions, roundsFor } from '../../src/orbit/rules.js';
 
-const settingsOf = room => ({ mode: 'team', rounds: roundOptions[0], ...room.settings });
+const settingsOf = room => ({ rounds: roundOptions[0], ...room.settings });
 const ended = room => room.phase === 'result' || room.phase === 'finished';
 const giverOf = room => room.players[room.turn];
 const locked = (room, player) => Object.hasOwn(room.guesses, player.id);
@@ -28,11 +28,12 @@ function reveal(room) {
     return { id, name, value, distance, points: pointsFor(distance) };
   }).sort((a, b) => a.distance - b.distance);
   const mean = average(guesses.map(guess => guess.points)), points = Math.round(mean);
-  // Quien da la pista gana la media de la mesa: le conviene que todos la entiendan.
+  // A quien da la pista siempre le conviene que se entienda.
+  const gain = clueGain(points, room.players.length - 1);
   if (room.mode === 'solo') {
-    for (const player of room.players) player.score += player === giver ? points : guesses.find(guess => guess.id === player.id)?.points ?? 0;
+    for (const player of room.players) player.score += player === giver ? gain : guesses.find(guess => guess.id === player.id)?.points ?? 0;
   } else room.points += points;
-  room.recap = { guesses, mean, points };
+  room.recap = { guesses, mean, points, gain };
   room.history.push({ axis: room.axis, target: room.target, clue: room.clues[0] ?? '', by: giver.name, points, guesses: guesses.map(({ name, value }) => ({ name, value })) });
   room.roundEndedRev = room.rev + 1;
   room.phase = room.round >= room.rounds ? 'finished' : 'result';
@@ -91,7 +92,7 @@ export const orbit = {
   actions: {
     configure(room, player, { mode, rounds }) {
       check(room.phase === 'lobby' && room.host === player.id, 'Solo quien ha creado la sala elige cómo se juega.');
-      check(orbitModes.includes(mode), 'Elige cómo queréis puntuar.');
+      check(mode === undefined || orbitModes.includes(mode), 'Elige cómo queréis puntuar.');
       check(roundOptions.includes(rounds), 'Elige cuántas rondas queréis jugar.');
       room.settings = { mode, rounds };
     },

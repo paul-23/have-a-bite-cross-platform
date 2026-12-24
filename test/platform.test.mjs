@@ -511,7 +511,8 @@ test('Órbita completa una partida y guarda el resultado cooperativo tras reinic
   const first = await f.peer('orbit', a), second = await f.peer('orbit', b);
   const room = await action(first, 'create', { name: a.name });
   await action(second, 'join', { code: room.code, name: b.name });
-  await action(first, 'start', { rev: 0 });
+  await action(first, 'configure', { rev: 0, mode: 'team', rounds: 5 });
+  await action(first, 'start', { rev: 1 });
   for (let round = 1; round <= 5; round++) {
     const giver = round % 2 ? first : second;
     const guesser = round % 2 ? second : first;
