@@ -15,7 +15,7 @@
   pointer-events: none;
 }
 .party-art--clue { --art-glow: #ff8c7449; }
-.party-art--orbit { --art-glow: #c493ff58; }
+.party-art--orbit { --art-glow: #c493ff58; --drift-main: -4px; --drift-left: -6px; --drift-right: 6px; --preview-main: translateY(-6px) rotate(6deg); }
 .party-art--bite-chaos { --art-glow: #ffbaaa69; }
 .party-art--codicia { --art-glow: #ffce7768; }
 .party-art--bite-party { --art-glow: #d3fd6659; }
@@ -88,18 +88,8 @@
   line-height: 1.15;
 }
 .art-card-stamp { color: #944754; font-size: clamp(14px, 3vw, 23px); font-weight: 850; line-height: .72; }
-.art-dial {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 67%;
-  max-height: 100%;
-  transform: translate(-50%, -50%) rotate(-7deg);
-  filter: drop-shadow(0 9px 16px #1007228c);
-  transition: transform .36s var(--art-curve);
-}
 .art-needle {
-  transform-origin: 110px 104px;
+  transform-origin: 0 0;
   transform: rotate(-37deg);
   transition: transform .52s var(--art-curve);
 }
@@ -115,8 +105,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   :is(.party-preview:is(:hover, :focus-within), .game-hero:is(.has-mouse-hover, :focus-within)) .art-card { transform: var(--card-open); }
-  :is(.party-preview:is(:hover, :focus-within), .game-hero:is(.has-mouse-hover, :focus-within)) .art-dial { transform: translate(-50%, -52%) rotate(4deg); }
-  :is(.party-preview:is(:hover, :focus-within), .game-hero:is(.has-mouse-hover, :focus-within)) .art-needle { transform: rotate(52deg); }
+  .game:is(:hover, :focus-within) .art-needle { transform: rotate(52deg); }
   :is(.party-preview:is(:hover, :focus-within), .game-hero:is(.has-mouse-hover, :focus-within)) .art-spark { transform: translateY(-6px) rotate(16deg) scale(1.13); }
   /* La aguja busca la zona de acierto y vuelve a escuchar. */
   .game-hero:not([hidden]) .art-needle { animation: art-tune 7s cubic-bezier(.5,0,.2,1) 1s infinite; }

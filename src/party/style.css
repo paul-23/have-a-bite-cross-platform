@@ -35,7 +35,7 @@ main { width: min(100%, 1120px); margin: 0 auto; padding: 18px clamp(14px, 4vw, 
 }
 .game-hero-art { width: min(100%, 290px); margin-bottom: 8px; }
 .game-hero h1, .game-hero h2 {
-  margin: 4px 0 12px;
+  margin: .16em 0 12px;
   max-width: 16ch;
   font-size: clamp(40px, 8.5vw, 87px);
   font-weight: 900;

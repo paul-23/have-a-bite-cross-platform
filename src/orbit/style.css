@@ -62,7 +62,7 @@ body[data-screen=orbit] {
 .ob-scale-1 { background: var(--p1); }
 
 /* Marcador. */
-.ob-board { display: grid; gap: 12px; scroll-margin-top: 72px; }
+.ob-board { display: grid; gap: 12px; scroll-margin-top: -8px; }
 .ob-board > * { min-width: 0; }
 .ob-people { display: flex; justify-content: safe center; gap: 6px; margin: 10px 0 0; padding: 4px 2px; list-style: none; overflow-x: auto; scrollbar-width: none; }
 .ob-people::-webkit-scrollbar { display: none; }
@@ -103,9 +103,10 @@ body[data-screen=orbit] {
 .ob-lead strong { color: var(--gold); }
 
 /* Dial. */
+/* El dial cede altura para que los dos extremos y el botón quepan a la vez en pantalla. */
 .ob-stage { width: min(100%, 470px); margin-inline: auto; }
-.ob-dial { position: relative; }
-.ob-dial > svg { display: block; width: 100%; height: auto; overflow: visible; }
+.ob-dial { --rest: 415px; position: relative; width: clamp(220px, (100svh - var(--rest)) * 1.37, 100%); margin-inline: auto; }
+.ob-dial > svg { display: block; width: 100%; height: auto; -webkit-mask-image: linear-gradient(#000 93%, transparent); mask-image: linear-gradient(#000 93%, transparent); }
 .ob-dial.is-live > svg { touch-action: none; cursor: grab; }
 .ob-dial.is-turning > svg { cursor: grabbing; }
 .ob-slider { position: absolute; inset: auto 40% 18%; width: 20%; opacity: 0; pointer-events: none; }
@@ -115,7 +116,7 @@ body[data-screen=orbit] {
 .ob-stars { fill: #fff; opacity: .55; }
 .ob-track { fill: none; stroke: url(#ob-spectrum); stroke-width: 24; stroke-linecap: round; opacity: .82; transition: opacity .3s; }
 .ob-ticks { stroke: #fff; stroke-width: 1.5; stroke-linecap: round; opacity: .5; }
-.ob-numbers { fill: #d5cbff; font: 700 12px system-ui, sans-serif; text-anchor: middle; opacity: .8; }
+.ob-numbers { fill: #e6deff; font: 700 12px system-ui, sans-serif; text-anchor: middle; paint-order: stroke; stroke: #231d4c; stroke-width: 3px; stroke-linejoin: round; opacity: .85; }
 .ob-needle { transform-origin: 200px 188px; }
 .ob-knob { fill: var(--signal); stroke: #1f1a42; stroke-width: 4; }
 .ob-knob-core { fill: #3c5a1d; }
@@ -130,7 +131,7 @@ body[data-screen=orbit] {
 
 /* Zona de puntos. */
 .ob-band path { fill: none; stroke-width: 30; }
-.ob-band text { fill: #2b1838; font: 900 14px system-ui, sans-serif; text-anchor: middle; }
+.ob-band text { fill: #2b1838; font: 900 13px system-ui, sans-serif; text-anchor: middle; }
 .ob-band--4 path { stroke: var(--p4); }
 .ob-band--3 path { stroke: var(--p3); }
 .ob-band--2 path { stroke: var(--p2); }
@@ -198,7 +199,7 @@ body[data-screen=orbit] {
 .ob-sum { margin: 0; color: var(--gold); font-weight: 750; text-align: center; text-wrap: balance; animation: ob-fade .4s 2.4s both; }
 
 /* Final. */
-.ob-finale { display: grid; justify-items: center; gap: 14px; scroll-margin-top: 72px; }
+.ob-finale { display: grid; justify-items: center; gap: 14px; scroll-margin-top: 6px; }
 .ob-finale > .ob-note { margin-top: -8px; font-size: 1.02rem; }
 .ob-hero { position: relative; display: grid; place-items: center; width: 176px; height: 158px; margin-top: 8px; }
 .ob-hero > * { grid-area: 1 / 1; }
@@ -234,8 +235,18 @@ body[data-screen=orbit] {
 .ob-log-poles span:last-child { text-align: right; }
 
 /* En pantallas anchas, el dial respira más; con el móvil tumbado, se encoge para caber. */
-@media (min-width: 720px) { .ob-stage { width: min(100%, 540px); } }
-@media (max-height: 520px) { .ob-stage { width: min(100%, 350px); } }
+@media (min-width: 720px) { .ob-stage { width: 540px; } .ob-dial { --rest: 455px; } }
+@media (max-height: 700px) {
+  .ob-board { gap: 9px; }
+  .ob-people { margin-top: 0; }
+  .ob-person { padding-block: 5px 4px; }
+  .ob-person .hab-avatar { width: 28px; height: 28px; }
+  .ob-pole { min-height: 50px; padding-block: 6px; }
+}
+/* Al revelar ya no hay botón fijo: el dial recupera su sitio para que quepan los avatares. */
+@media (max-width: 719px) { .ob-dial.is-reveal { width: 100%; } }
+@media (max-height: 700px) and (max-width: 719px) { .ob-actions:has(.ob-tune) { background: linear-gradient(transparent, #1d1846 14px); } }
+@media (max-height: 520px) { .ob-stage { width: min(100%, 350px); } .ob-dial { width: 100%; } }
 @media (hover: hover) { .ob-mode:not(:disabled):hover { transform: translateY(-2px); } }
 
 @keyframes ob-drift { to { transform: translateY(var(--step)); } }

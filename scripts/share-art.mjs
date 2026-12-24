@@ -1,5 +1,4 @@
 import { readFile } from 'node:fs/promises';
-import { orbitArt } from './party-art.mjs';
 import { card, centered, label, place, showcases, spark, text } from './showcase-art.mjs';
 import { partyCatalog } from '../src/party/catalog.js';
 import { classicTitles } from '../src/game-titles.js';
@@ -14,7 +13,6 @@ const ink = '#29243b', paper = '#fff9ed', gold = '#ffdb87';
 const pair = (a,b) => place(48,60,-15,a) + place(188,24,14,b);
 const fan = (a,b,c) => place(33,71,-20,a) + place(224,34,19,c) + place(119,37,-4,b);
 const framed = (fill, body, stroke = paper) => card(112,154,fill,stroke,ink,body);
-const orbit = () => group(59,4,1.1,inner(orbitArt()));
 
 function frases() {
   const block = (bg,color,first,second) => framed(bg,
@@ -100,8 +98,7 @@ const base = {
   simbolos: [simbolos,classicTitles.simbolos + '.','2–8 jugadores','Velocidad','#ffcb63','#9461d6','#402269','Dos cartas, un símbolo en común.','¿Quién lo encuentra primero?'],
   secuencia: [secuencia,classicTitles.secuencia + '.','2–4 jugadores','Cooperativo','#ffcf80','#495997','#152443','Sin hablar y sin turnos. Ordenad','las cartas leyendo a vuestro equipo.'],
   stop: [stop,'Alto el Lápiz!','2–12 jugadores','Palabras','#ffcd72','#8469bf','#342756','Una letra para todas las categorías.','Rellena la lista y grita ¡alto!'],
-  clue: [clue,'Clave Cero',null,null,'#ffb896','#a75b6d','#472135','Da pistas para que acierten la clave','sin decir las palabras prohibidas.'],
-  orbit: [orbit,'Órbita',null,null,'#cdadff','#8667af','#302552','Interpreta la pista y mueve el dial.','¿Pensáis en lo mismo?']
+  clue: [clue,'Clave Cero',null,null,'#ffb896','#a75b6d','#472135','Da pistas para que acierten la clave','sin decir las palabras prohibidas.']
 };
 
 export function cover(id) {

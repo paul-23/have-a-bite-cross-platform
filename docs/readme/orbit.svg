@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="420" viewBox="0 0 480 420">
+  <title>Órbita</title>
+  <rect x="1" y="1" width="478" height="418" rx="22" fill="#17191d" stroke="#42464c" stroke-width="2"/>
+  <defs>
+    <radialGradient id="wash" cx="48%" cy="37%" r="73%"><stop stop-color="#8d68bf"/><stop offset="1" stop-color="#493478"/></radialGradient>
+    <pattern id="stripes" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v20" stroke="white" opacity=".1"/></pattern>
+  </defs>
+  <rect x="10" y="10" width="460" height="209" rx="16" fill="url(#wash)"/>
+  <rect x="10" y="10" width="460" height="209" rx="16" fill="url(#stripes)"/>
+  <g transform="translate(65 -2.1666666666666714) scale(0.9722222222222222)">
+    <g class="showcase-main"><g transform="translate(180 116) rotate(-7) scale(1.1)">
+      <circle cy="4" r="93" fill="#180f33"/>
+      <circle r="93" fill="#3a2a68" stroke="#dac6fa" stroke-width="2.5"/>
+      <circle r="84" fill="#251a49" stroke="#9375c4" stroke-width="1.5"/>
+      <path d="M-61.49 35.5A71 71 0 1 1 61.49 35.5" fill="none" stroke="#5d478b" stroke-width="13" stroke-linecap="round"/>
+      <path d="M34.42 -62.1A71 71 0 0 1 68.58 -18.38" fill="none" stroke="#ff8f9c" stroke-width="13" stroke-linecap="butt"/><path d="M43.71 -55.95A71 71 0 0 1 64.86 -28.88" fill="none" stroke="#ffb27a" stroke-width="13" stroke-linecap="butt"/><path d="M51.5 -48.87A71 71 0 0 1 59.88 -38.15" fill="none" stroke="#ffe9a8" stroke-width="13" stroke-linecap="butt"/>
+      <path d="M-51.96 30L-45.9 26.5M-56.38 20.52L-53.56 19.5M-59.09 10.42L-56.13 9.9M-60 0L-53 0M-59.09 -10.42L-56.13 -9.9M-56.38 -20.52L-53.56 -19.5M-51.96 -30L-45.9 -26.5M-45.96 -38.57L-43.66 -36.64M-38.57 -45.96L-36.64 -43.66M-30 -51.96L-26.5 -45.9M-20.52 -56.38L-19.5 -53.56M-10.42 -59.09L-9.9 -56.13M0 -60L0 -53M10.42 -59.09L9.9 -56.13M20.52 -56.38L19.5 -53.56M30 -51.96L26.5 -45.9M38.57 -45.96L36.64 -43.66M45.96 -38.57L43.66 -36.64M51.96 -30L45.9 -26.5M56.38 -20.52L53.56 -19.5M59.09 -10.42L56.13 -9.9M60 0L53 0M59.09 10.42L56.13 9.9M56.38 20.52L53.56 19.5M51.96 30L45.9 26.5" stroke="#eddbff" stroke-width="1.6" stroke-linecap="round" opacity=".75"/>
+      <g class="art-needle" transform="rotate(-37)"><path d="M-7 0L0-63L7 0z" fill="#e1ffb7" stroke="#f7ffeb" stroke-width="1.5" stroke-linejoin="round"/></g>
+      <circle r="15" fill="#463365" stroke="#e6cffa" stroke-width="2.5"/><circle r="5.5" fill="#e8d8ff"/>
+      <path d="M-33.33 62.69A71 71 0 0 0 -14.76 69.45M14.76 69.45A71 71 0 0 0 33.33 62.69" fill="none" stroke="#a285c6" stroke-width="2.5" stroke-linecap="round"/>
+    </g></g>
+    <g class="showcase-right"><path d="m316 34 4.5 13.5 13.5 4.5-13.5 4.5-4.5 13.5-4.5-13.5-13.5-4.5 13.5-4.500Z" fill="#e6d8ff"/></g>
+    <g class="showcase-left"><path d="m44 178 3 9 9 3-9 3-3 9-3-9-9-3 9-3Z" fill="#cdadff"/></g>
+    <g class="showcase-spark"><circle cx="300" cy="30" r="3" fill="#ffe9a8"/><circle cx="58" cy="60" r="2.5" fill="#e1ffb7"/><circle cx="318" cy="186" r="2.5" fill="#ff8f9c"/></g>
+  </g>
+  <g font-family="Arial,sans-serif">
+    <text x="25" y="246" font-size="12" font-weight="700" fill="#cdadff">2–8 jugadores · Intuición</text>
+    <text x="24" y="285" font-size="34" font-weight="800" fill="#fbf8fa">Órbita</text>
+    <text x="25" y="315" font-size="16" fill="#d2ccd6"><tspan>Una pista, un dial y una zona secreta.</tspan><tspan x="25" dy="23">¿Pensáis en la misma órbita?</tspan></text>
+    <rect x="24" y="360" width="142" height="40" rx="13" fill="#cdadff"/>
+    <text x="39" y="385" font-size="14" font-weight="700" fill="#22202a">Jugar ahora</text>
+    <path d="m138 385 8-8m-7 0h7v7" fill="none" stroke="#22202a" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+</svg>

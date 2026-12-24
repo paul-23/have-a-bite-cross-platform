@@ -24,13 +24,13 @@ function play(count = 4, settings = { mode: 'team', rounds: 5 }, language = 'es'
 }
 
 test('Órbita: cuanto más cerca, más puntos', () => {
-  const expected = [[0, 4], [1, 4], [2, 4], [3, 3], [7, 3], [8, 2], [13, 2], [14, 1], [20, 1], [21, 0], [90, 0]];
+  const expected = [[0, 4], [1, 4], [2, 4], [3, 3], [5, 3], [6, 2], [9, 2], [10, 1], [13, 1], [14, 0], [90, 0]];
   for (const [distance, points] of expected) assert.equal(pointsFor(distance), points, String(distance));
 });
 
 test('Órbita en equipo: los puntos de quienes adivinan hacen media y suman para todos', () => {
   const g = play(4);
-  g.guess(1, -5, 10);
+  g.guess(1, -5, 9);
   assert.deepEqual(g.room.recap.guesses.map(item => item.points), [4, 3, 2]);
   assert.deepEqual([g.room.recap.mean, g.room.recap.points, g.room.points], [3, 3, 3]);
   g.act(g.host, 'next');
@@ -47,7 +47,7 @@ test('Órbita en individual: cada uno suma lo suyo y todos dan pista las mismas 
     const giver = g.giver(), before = giver.score;
     given.set(giver.id, (given.get(giver.id) ?? 0) + 1);
     const [first] = g.guessers(), had = first.score;
-    g.guess(2, 7, 30);
+    g.guess(2, 5, 30);
     assert.equal(first.score - had, 4);
     assert.equal(giver.score - before, 2);
     if (round < 8) g.act(giver, 'next');
@@ -62,7 +62,7 @@ test('Órbita en individual: cada uno suma lo suyo y todos dan pista las mismas 
 test('Órbita: con dos personas siempre se juega en equipo, y la meta depende de las rondas', () => {
   const g = play(2, { mode: 'solo', rounds: 5 });
   assert.deepEqual([g.room.mode, g.room.rounds], ['team', 5]);
-  assert.deepEqual([5, 8, 12].map(goalFor), [11, 18, 27]);
+  assert.deepEqual([5, 8, 12].map(goalFor), [9, 15, 22]);
   assert.deepEqual([[5, 3], [8, 5], [12, 8]].map(([rounds, count]) => roundsFor('solo', rounds, count)), [6, 10, 16]);
   for (let round = 1; round <= 5; round++) {
     g.guess(round < 4 ? 0 : 40);

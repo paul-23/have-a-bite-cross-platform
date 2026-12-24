@@ -273,8 +273,6 @@ export function createOrbit({ send, showScene }) {
     if (stage.fresh) {
       stopTimers();
       draft = '';
-      const { top } = ui.root.getBoundingClientRect();
-      if (top < 40 || top > innerHeight / 2) ui.root.scrollIntoView({ block: 'start', behavior: still() ? 'instant' : 'smooth' });
     }
     ui.root.dataset.phase = s.phase;
     paintPeople(s);
@@ -286,6 +284,12 @@ export function createOrbit({ send, showScene }) {
       paintRecap(s);
     }
     paintActions(s);
+    // En cada ronda nueva, la mesa se coloca entera a la vista, con sitio para la pista que está por llegar.
+    if (stage.fresh) requestAnimationFrame(() => {
+      if (!ui) return;
+      const { top, bottom } = ui.root.getBoundingClientRect();
+      if (top < 40 || bottom + 80 > innerHeight) ui.root.scrollIntoView({ block: 'start', behavior: still() ? 'instant' : 'smooth' });
+    });
     if (revealing) celebrate(s);
     // Tras la última ronda se ve primero el revelado; al volver a una partida acabada, directamente el final.
     if (s.phase === 'finished' && (before !== key || !s.recap)) showFinale(s);

@@ -34,7 +34,7 @@ const face = `<defs>
   <circle cx="${center.x}" cy="${center.y}" r="115" fill="url(#ob-space)"/>
   <g class="ob-stars">${stars}</g>
   <path d="${arc(-reach, reach)}" class="ob-track"/>
-  <path d="${ticks}" class="ob-ticks"/><g class="ob-numbers">${numbers}</g>`;
+  <path d="${ticks}" class="ob-ticks"/>`;
 const needle = `<g class="ob-needle"><path d="M${center.x - 13} ${center.y}L${center.x - 2} ${center.y - 116}h4L${center.x + 13} ${center.y}z" fill="url(#ob-beam)"/>
   <circle class="ob-knob-halo" cx="${center.x}" cy="${center.y - track}" r="21"/><circle class="ob-knob" cx="${center.x}" cy="${center.y - track}" r="13"/><circle class="ob-knob-core" cx="${center.x}" cy="${center.y - track}" r="4.5"/></g>`;
 const planet = `<g class="ob-planet"><circle cx="${center.x}" cy="${center.y}" r="37" fill="url(#ob-planet)"/>
@@ -77,8 +77,12 @@ export function createDial({ value, target, guesses, interactive, label, change 
   const root = make('div', 'ob-dial'), known = target !== undefined;
   const order = guesses ? [...guesses].sort((a, b) => a.value - b.value) : [];
   const slots = spread(order.map(guess => angleOf(guess.value)));
-  const pins = order.map((guess, i) => `<g class="ob-pin" style="--i:${i}"><path d="M${at(angleOf(guess.value), 118)}L${at(angleOf(guess.value), 150)}L${at(slots[i], 164)}"/><circle cx="${point(angleOf(guess.value), 118)[0].toFixed(1)}" cy="${point(angleOf(guess.value), 118)[1].toFixed(1)}" r="4"/></g>`).join('');
-  root.innerHTML = `<svg viewBox="0 0 400 292" aria-hidden="true">${face}${known ? zone(target) : ''}${pins}${needle}${planet}</svg>`;
+  // La marca queda en el borde de fuera: así no tapa los puntos de cada franja.
+  const pins = order.map((guess, i) => {
+    const angle = angleOf(guess.value), [x, y] = point(angle, 147);
+    return `<g class="ob-pin" style="--i:${i}"><path d="M${at(angle, 147)}L${at(slots[i], 166)}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5"/></g>`;
+  }).join('');
+  root.innerHTML = `<svg viewBox="0 0 400 292" aria-hidden="true">${face}${known ? zone(target) : ''}${pins}${needle}<g class="ob-numbers">${numbers}</g>${planet}</svg>`;
   const svg = root.firstElementChild, hand = svg.querySelector('.ob-needle'), text = svg.querySelector('.ob-value');
   root.append(...order.map((guess, i) => {
     const [x, y] = point(slots[i], 177), pin = make('span', 'ob-face', guess.avatar, make('b', '', '+' + guess.points));

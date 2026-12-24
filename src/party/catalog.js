@@ -19,7 +19,7 @@ export const partyCatalog = {
     rules: [
       ['Una señal', 'Cada ronda, una persona ve dónde está la zona secreta entre dos extremos, como «Frío» y «Caliente». Da una pista sin cifras que lleve hasta ese punto, escrita o en voz alta. Si el tema no le convence, puede cambiarlo una vez.'],
       ['Gira el dial', 'Los demás mueven la aguja hasta donde creen que está y la fijan. Con los botones − y + se afina de uno en uno, y se puede cambiar de idea hasta que hayan elegido todos.'],
-      ['Puntos', 'Cuanto más cerca del centro, más puntos: 4 si te quedas a dos o menos, 3 hasta siete, 2 hasta trece y 1 hasta veinte.'],
+      ['Puntos', 'Cuanto más cerca del centro, más puntos: 4 si te quedas a dos o menos, 3 hasta cinco, 2 hasta nueve y 1 hasta trece.'],
       ['En equipo o cada uno lo suyo', 'Si sois tres o más, quien crea la sala elige. En equipo, los puntos de quienes adivinan hacen media y suman para llegar juntos a la meta. En individual, cada persona suma los suyos y quien da la pista gana la media de la mesa.'],
       ['Rondas', 'Jugad cinco, ocho o doce rondas. En individual se añaden las necesarias para que todos deis pista las mismas veces.']
     ]

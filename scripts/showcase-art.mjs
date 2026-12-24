@@ -3,6 +3,7 @@ import { face as sparkFace } from '../src/spark/art.js';
 import { vault } from './escape-art.mjs';
 import { foreheads } from './alter-ego-art.mjs';
 import { dreams } from './duermevela-art.mjs';
+import { orbitDial } from './orbit-art.mjs';
 import { robotWorkshop } from './ahorcado-art.mjs';
 import { cats, portrait } from '../src/michi-club/cats.js';
 import { creatureColors, motitaShape, prismColors, prismShape, runeShape, totemShape } from '../src/table/figures.js';
@@ -206,6 +207,8 @@ export const showcases = {
     lines: ['Todos ven tu personaje menos tú.', 'Pregunta, arriesga y descubre quién eres.'] },
   duermevela: { draw: dreams, ink: '#ffdc8c', light: '#5a4bb8', shade: '#1b1746',
     lines: ['84 cartas de sueños imposibles.', 'Una pista y una mesa dividida.'] },
+  orbit: { draw: orbitDial, ink: '#cdadff', light: '#8d68bf', shade: '#493478',
+    lines: ['Una pista, un dial y una zona secreta.', '¿Pensáis en la misma órbita?'] },
   'bite-escape': { draw: vault, ink: '#70f5da', light: '#248e96', shade: '#182545',
     lines: ['Cada pantalla tiene pistas distintas.', 'Hablad y abrid las seis salas.'] },
   ahorcado: { draw: robotWorkshop, ink: '#73f3e1', light: '#397c92', shade: '#24244c',
