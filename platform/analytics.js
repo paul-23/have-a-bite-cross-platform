@@ -7,6 +7,8 @@ const calendar = new Intl.DateTimeFormat('sv-SE', {
 const sources = new Set(['internal','invite','app','direct','search','instagram','facebook','whatsapp','tiktok','youtube','x','other','campaign']);
 const devices = new Set(['android','ios','mobile','desktop']);
 const oneDay = 86400000;
+// Tramos de duración de una partida: hasta cuántos segundos llega cada uno.
+const lengths = [[120,'0-2'],[300,'2-5'],[600,'5-10'],[1200,'10-20'],[2400,'20-40'],[Infinity,'40+']];
 export function localTime(time) {
   const values = Object.fromEntries(calendar.formatToParts(time).map(({type,value}) => [type,value]));
   return { day: values.year+'-'+values.month+'-'+values.day, hour: values.hour };
@@ -32,11 +34,11 @@ function edgeCountry(headers, trustEdge) {
 export function createAnalytics(store, { now = Date.now, trustEdge = process.env.HAB_TRUST_PROXY === '1' } = {}) {
   const pending = new Map(), screens = new Map(), seen = new Map();
   const matches = new WeakMap();
-  let batch, writing, stopped = false;
+  let batch, writing, stopped = false, sampledAt = now(), spare = 0;
   function count(game, dimension, label, amount = 1, day = localTime(now()).day) {
     const key = [day,game,dimension,label].join('|');
     const row = pending.get(key);
-    if (row) row.total += amount;
+    if (row) row.total = dimension.startsWith('peak-') ? Math.max(row.total, amount) : row.total + amount;
     else pending.set(key, {day,game,dimension,label,total:amount});
   }
 
@@ -89,52 +91,95 @@ export function createAnalytics(store, { now = Date.now, trustEdge = process.env
     if (!restored) {
       if (!last && !deleted) count(game,'event','created');
       if (!deleted && id && id !== last?.id) {
+        const { players } = room;
         count(game,'event','started');
-        count(game,'event','seats',room.players.length);
+        count(game,'event','seats',players.length);
+        count(game,'start-hour',localTime(now()).hour);
+        count(game,'size',String(players.length));
+        const members = players.filter(player => player.profile).length;
+        if (members) count(game,'player','member',members);
+        if (members < players.length) count(game,'player','guest',players.length - members);
       }
       if (id && last?.id === id && !last.outcome && (outcome || deleted)) {
         count(game,'event',outcome === 'completed' ? 'finished' : 'closed');
+        // Una sala puede quedarse guardada dos días: solo se mide lo que dura una partida jugada de seguido.
+        const seconds = Math.round((now() - last.at) / 1000);
+        if (outcome === 'completed' && seconds > 0 && seconds < 3 * 3600) {
+          count(game,'event','timed');
+          count(game,'event','lasted',seconds);
+          count(game,'length',lengths.find(([limit]) => seconds < limit)[1]);
+        }
       }
     }
     if (deleted) matches.delete(room);
-    else if (!last || last.id !== id || last.outcome !== outcome) matches.set(room,{id,outcome});
+    else if (!last || last.id !== id || last.outcome !== outcome) matches.set(room,{id,outcome,at:last?.id === id ? last?.at : restored ? room.match?.at : now()});
+  }
+
+  // Cada pantalla visible con lo que está haciendo. The native lobby and its embedded
+  // game share an Engine.IO connection, so the lobby behind a game doesn't count.
+  function activeScreens() {
+    const active = [...screens.values()].filter(screen => screen.visible && screen.socket.connected);
+    const gaming = new Set(active.filter(screen => screen.game !== 'lobby').map(screen => screen.socket.conn));
+    return active.filter(screen => screen.game !== 'lobby' || !gaming.has(screen.socket.conn)).map(screen => {
+      const { room, player } = screen.socket.data;
+      const doing = !room || !player?.online ? 'menu' : room.phase === 'lobby' ? 'wait'
+        : room.match && !room.match.outcome ? 'play' : 'end';
+      return { ...screen, room, doing };
+    });
   }
 
   function live() {
-    // The native lobby and its embedded game share an Engine.IO connection.
-    const active = [], gaming = new Set();
-    for (const screen of screens.values()) {
-      if (!screen.visible || !screen.socket.connected) continue;
-      if (screen.game !== 'lobby') gaming.add(screen.socket.conn);
-      active.push(screen);
-    }
-    const groups = {}, present = new Set();
+    const groups = {}, tables = new Map();
     const breakdown = {countries:{},devices:{},sources:{}};
     const playingBy = {countries:{},devices:{},sources:{}};
-    function increment(group, country, source, device) {
+    function increment(group, { country, source, device }) {
       for (const [counts,key] of [[group.countries,country],[group.sources,source],[group.devices,device]]) {
         counts[key] = (counts[key] || 0) + 1;
       }
     }
     let playing = 0, waiting = 0, online = 0;
-    for (const {socket,game,country,source,device} of active) {
-      if (game === 'lobby' && gaming.has(socket.conn)) continue;
+    for (const screen of activeScreens()) {
+      const { game, room, doing } = screen;
       online++;
-      increment(breakdown,country,source,device);
+      increment(breakdown,screen);
       const row = groups[game] ??= {game, online:0, playing:0, rooms:0, waiting:0};
       row.online++;
-      const {room,player} = socket.data;
-      if (!room || !player?.online) continue;
-      if (room.phase === 'lobby') { waiting++; row.waiting++; }
-      else if (room.match && !room.match.outcome) {
+      if (doing === 'wait') { waiting++; row.waiting++; }
+      else if (doing === 'play') {
         playing++;
-        increment(playingBy,country,source,device);
+        increment(playingBy,screen);
         row.playing++;
-        if (!present.has(room)) { present.add(room); row.rooms++; }
+        if (!tables.has(room)) {
+          row.rooms++;
+          const at = matches.get(room)?.at;
+          tables.set(room, { game, players: 0, seconds: at ? Math.round((now() - at) / 1000) : null });
+        }
+        tables.get(room).players++;
       }
     }
-    return { today:localTime(now()).day, online, playing, rooms:present.size, waiting,
-      games:Object.values(groups), ...breakdown, playingBy };
+    return { today:localTime(now()).day, online, playing, rooms:tables.size, waiting,
+      games:Object.values(groups), tables:[...tables.values()], ...breakdown, playingBy };
+  }
+
+  // El tiempo se mide sumando, cada pocos segundos, las pantallas visibles de cada juego. Así un móvil
+  // guardado en el bolsillo o una pestaña de fondo no cuentan como tiempo jugado.
+  function sample() {
+    const time = now(), elapsed = Math.min(30_000, Math.max(0, time - sampledAt)) + spare;
+    const seconds = Math.floor(elapsed / 1000);
+    sampledAt = time;
+    spare = elapsed - seconds * 1000;
+    if (!seconds || stopped) return;
+    const { day, hour } = localTime(time);
+    let online = 0, playing = 0;
+    for (const { game, doing } of activeScreens()) {
+      online++;
+      count(game, 'stay', doing, seconds, day);
+      if (doing !== 'play') continue;
+      playing++;
+      count(game, 'play-hour', hour, seconds, day);
+    }
+    if (online) count('app', 'peak-online', hour, online, day);
+    if (playing) count('app', 'peak-play', hour, playing, day);
   }
 
   // Keep the original batch ID on a lost response. New counts go to a
@@ -154,18 +199,32 @@ export function createAnalytics(store, { now = Date.now, trustEdge = process.env
     for (const [key,until] of seen) if (until <= time) seen.delete(key);
     void flush().catch(() => console.warn('Se aplaza el guardado de estadísticas.'));
   }, 30000).unref();
+  const sampler = setInterval(sample, 10_000).unref();
   async function history(from, to, game) {
     const today = localTime(now()).day;
     if (!validPeriod(from,to,today) || (game && game !== 'lobby' && !gameIds.includes(game))) return null;
     await flush();
     if (pending.size) await flush();
-    return {from, to, game, ...await store.readTraffic(from,to,game)};
+    const start = asDate(from), length = asDate(to) - start + oneDay;
+    const date = time => new Date(time).toISOString().slice(0, 10);
+    const [data, created] = await Promise.all([
+      store.readTraffic({ from, to, game, before: { from: date(start - length), to: date(start - oneDay) }, detailed: length <= 7 * oneDay }),
+      game ? [] : store.signups(start - oneDay, start + length + oneDay)
+    ]);
+    const signups = {};
+    for (const time of created) {
+      const { day } = localTime(time);
+      if (day >= from && day <= to) signups[day] = (signups[day] || 0) + 1;
+    }
+    return { from, to, game, ...data, signups };
   }
   async function close() {
+    sample();
     stopped = true;
     clearInterval(timer);
+    clearInterval(sampler);
     try { await flush(); await flush(); }
     catch { console.warn('No se pudo completar el guardado de estadísticas.'); }
   }
-  return {watch,committed,live,history,close};
+  return {watch,committed,live,sample,history,close};
 }

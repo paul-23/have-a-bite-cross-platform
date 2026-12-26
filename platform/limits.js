@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import ipaddr from 'ipaddr.js';
 // Límites de peticiones en memoria (AUDITORIA.md S-10, S-11, M-01).
 // Bastan con una sola instancia del servidor (ver M-04): se reinician con cada despliegue.
@@ -69,6 +70,13 @@ export function clientNetwork(headers, address, env = process.env) {
 
 export function socketAddress(socket, env = process.env) {
   return clientNetwork(socket.handshake.headers, socket.handshake.address, env);
+}
+
+// Quien juega sin cuenta solo se distingue por un identificador al azar que guarda su navegador o su app.
+// Aquí se usa un resumen: sirve para reconocer el dispositivo, pero no revela el identificador.
+export function deviceKey(id) {
+  return typeof id === 'string' && /^[\da-f-]{36}$/.test(id)
+    ? createHash('sha256').update('hab-device:' + id).digest('hex').slice(0, 16).toUpperCase() : null;
 }
 
 // Contraseñas demasiado comunes aunque tengan 10 caracteres o más.

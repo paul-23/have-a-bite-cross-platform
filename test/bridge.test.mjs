@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import {createMobileUpdates} from '../src/mobile-update.js';
 import {canonicalOrigin,sameService} from '../src/origins.js';
 import {classicTitles} from '../src/game-titles.js';
+import {reviewSocket} from '../src/review.js';
 const src=new URL('../src/',import.meta.url);
 const source=readFileSync(new URL('mobile-utils.js',src),'utf8').replace(/^import .*?;\n/gm,'').replace(/export function/g,'function')+'\n'+readFileSync(new URL('bridge.js',src),'utf8').replace(/^import .*?;\n/gm,'');
 const games={frases:'https://have-a-bite.onrender.com/frases/',organos:'https://have-a-bite.onrender.com/organos/',simbolos:'https://have-a-bite.onrender.com/simbolos/',secuencia:'https://have-a-bite.onrender.com/secuencia/',stop:'https://have-a-bite.onrender.com/stop/'};
@@ -15,7 +16,7 @@ function emitter(){const handlers=new Map();return {on(name,fn){if(!handlers.has
 function element(tag='div'){
  const events=emitter(),classes=new Set(),el={tagName:tag.toUpperCase(),children:[],dataset:{},style:{setProperty(key,value){this[key]=value}},clientWidth:390,isConnected:true,hidden:false,textContent:'',open:false,className:'',classList:{add(x){classes.add(x)},remove(x){classes.delete(x)},contains(x){return classes.has(x)}},append(...nodes){for(const n of nodes){n.parentElement=el;el.children.push(n);}},prepend(n){n.parentElement=el;el.children.unshift(n)},setAttribute(key,value){if(key==='open')el.open=true;el[key]=value},addEventListener:events.on,setPointerCapture(){},focus(){},matches(){return false},remove(){el.isConnected=false;if(el.parentElement)el.parentElement.children=el.parentElement.children.filter(x=>x!==el)},showModal(){el.open=true},close(value){el.returnValue=value;el.open=false;events.fire('close')},fire:events.fire};return el;
 }
-function setup(game,{rejectShare=false,ack=true,started=false,platform='android',reducedMotion=true,parentHost=null,legacyFrame=false,safeTop=0,ota}={}){
+function setup(game,{rejectShare=false,ack=true,started=false,platform='android',reducedMotion=true,parentHost=null,legacyFrame=false,safeTop=0,ota,review=null}={}){
  const body=element('body'),html=element('html'),status=element('span'),docEvents=emitter(),winEvents=emitter(),storage=new Map(),session=new Map(),browserUrls=[],shares=[],emits=[],paths=[],appEvents={},barStyles=[];
  if(started)session.set('hab-started','1');if(legacyFrame)session.set(platform==='ios'?'hab-ios-no-frame':'hab-android-no-frame','1');
  const active=()=>body.children.find(e=>e.tagName==='DIALOG'&&e.open);
@@ -27,7 +28,7 @@ function setup(game,{rejectShare=false,ack=true,started=false,platform='android'
  window.parent=parentHost?{habIOSHost:parentHost}:window;
  const localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};const sessionStorage={getItem:k=>session.get(k)||null,setItem:(k,v)=>session.set(k,v)};
  const socketEvents=emitter(),manager=emitter();const socket={connected:false,io:manager,on:socketEvents.on,connect(){socket.connected=true;socketEvents.fire('connect');return socket},disconnect(){socket.connected=false;socketEvents.fire('disconnect');return socket},timeout(){return socket},emit(name,data,done){emits.push(name);done(null,{ok:ack});return socket}};
- const context={canonicalOrigin,sameService,classicTitles,window,document,location,navigator,localStorage,sessionStorage,URL,Event,innerWidth:390,matchMedia:()=>({matches:reducedMotion}),getComputedStyle:()=>({getPropertyValue:key=>key==='padding-top'?`${safeTop}px`:'0px'}),performance,setTimeout,clearTimeout,requestAnimationFrame:fn=>setTimeout(fn,0),cancelAnimationFrame:clearTimeout,Capacitor:{isNativePlatform:()=>true,getPlatform:()=>platform},SystemBars:{setStyle:async value=>{barStyles.push(value.style)}},SystemBarsStyle:{Light:'LIGHT',Dark:'DARK'},SystemBarType:{StatusBar:'StatusBar'},App:{addListener:(name,fn)=>{appEvents[name]=fn;return Promise.resolve()},getLaunchUrl:()=>Promise.resolve(null),exitApp(){}},Browser:{open:async({url})=>{browserUrls.push(url)}},Share:{share:async data=>{shares.push(data);if(rejectShare)throw Error('Share canceled')}},SplashScreen:{hide:async()=>{}},qrImage:url=>'data:image/svg+xml,'+encodeURIComponent(url),Clipboard:{write:async()=>{}},io:()=>socket};
+ const context={reviewData:()=>review,prepareReview(){},reviewSocket,canonicalOrigin,sameService,classicTitles,window,document,location,navigator,localStorage,sessionStorage,URL,Event,innerWidth:390,matchMedia:()=>({matches:reducedMotion}),getComputedStyle:()=>({getPropertyValue:key=>key==='padding-top'?`${safeTop}px`:'0px'}),performance,setTimeout,clearTimeout,requestAnimationFrame:fn=>setTimeout(fn,0),cancelAnimationFrame:clearTimeout,Capacitor:{isNativePlatform:()=>true,getPlatform:()=>platform},SystemBars:{setStyle:async value=>{barStyles.push(value.style)}},SystemBarsStyle:{Light:'LIGHT',Dark:'DARK'},SystemBarType:{StatusBar:'StatusBar'},App:{addListener:(name,fn)=>{appEvents[name]=fn;return Promise.resolve()},getLaunchUrl:()=>Promise.resolve(null),exitApp(){}},Browser:{open:async({url})=>{browserUrls.push(url)}},Share:{share:async data=>{shares.push(data);if(rejectShare)throw Error('Share canceled')}},SplashScreen:{hide:async()=>{}},qrImage:url=>'data:image/svg+xml,'+encodeURIComponent(url),Clipboard:{write:async()=>{}},io:()=>socket};
  if(ota){
   window.HAB_SERVER_ORIGIN='https://have-a-bite.onrender.com';
   window.HAB_MOBILE_BUILD={enabled:true,bundleId:'a'.repeat(64)};
@@ -277,4 +278,18 @@ test('la OTA de Android usa el servidor canónico sin abrir el navegador ni nave
  assert.deepEqual(requests,[['https://haveabiteplay.com/mobile-updates/v1/manifest.json','error']]);
  assert.deepEqual(lobby.paths,[]);
  assert.deepEqual(lobby.browserUrls,[]);
+});
+
+test('la revisión de un reporte pinta la mesa guardada sin conectarse ni guardar nada',async()=>{
+ const state={code:'ABC234',players:[{id:'a',name:'Lola'}]},f=setup('stop',{review:{state,at:1}}),seen=[];
+ const socket=f.mobile.connect();
+ socket.on('state',value=>seen.push(value));
+ f.mobile.bindGame(socket,()=>{});
+ assert.equal(seen.length,0,'el juego termina de cargar antes de recibir la mesa');
+ await new Promise(resolve=>setTimeout(resolve,5));
+ assert.deepEqual(seen,[state]);
+ f.mobile.saveRoom?.({code:'ABC234',token:'x'});
+ assert.equal(f.storage.size,0);
+ assert.deepEqual(f.emits,[]);
+ assert.equal(f.socket.connected,false);
 });

@@ -78,7 +78,7 @@ test('El panel exige administrador. Inicio, reanudación, cierre y reinicio cons
   await state(returning,s=>s.phase==='write');
   await action(returning,'leave');
   const history=await get(query);
-  assert.deepEqual(history.games[0],{game:'stop',views:3,created:1,started:1,seats:2,finished:0,closed:1});
+  assert.deepEqual(history.games[0],{game:'stop',views:3,seconds:history.games[0].seconds,created:1,started:1,seats:2,finished:0,closed:1,timed:0,lasted:0});
   assert.ok(!JSON.stringify(history).includes(user.id));
 });
 
@@ -100,7 +100,60 @@ test('El lote identifica un reintento sin duplicar visitas y una revancha cuenta
   await store.saveTraffic(batch);
   await store.saveTraffic(batch);
   const result=await stats.history('2026-04-03','2026-04-03','');
-  assert.deepEqual(result.games[0],{game:'orbit',created:1,started:2,seats:4,finished:2,closed:0,views:7});
+  assert.deepEqual(result.games[0],{game:'orbit',views:7,seconds:0,created:1,started:2,seats:4,finished:2,closed:0,timed:0,lasted:0});
+});
+
+test('Se mide el tiempo jugado por hora, el tamaño y la duración, sin contar pestañas ocultas ni salas paradas',async t=>{
+  const store=await openStore(':memory:');
+  let time=Date.parse('2026-04-03T10:59:30Z');
+  const stats=createAnalytics(store,{now:()=>time});
+  t.after(async()=>{await stats.close();store.close();});
+  const open=(game,room,visible=true)=>{
+    const socket=Object.assign(new EventEmitter(),{conn:{},connected:true,data:{room,player:{online:true}},handshake:{auth:{page:{visible}},headers:{}}});
+    stats.watch(socket,game);
+    return socket;
+  };
+  const room={phase:'lobby',players:[{profile:'A'},{},{}]};
+  const first=open('orbit',room);
+  open('orbit',room);
+  open('orbit',room,false);
+  open('lobby');
+  stats.committed('orbit',room);
+  time+=10_000; stats.sample();
+  Object.assign(room,{phase:'clue',match:{id:'one'}});
+  stats.committed('orbit',room);
+  // Veinte segundos antes de las 13:00 de Madrid y diez después.
+  for (let i=0;i<3;i++) { time+=10_000; stats.sample(); }
+  assert.deepEqual(stats.live().tables,[{game:'orbit',players:2,seconds:30}]);
+  first.emit('page:visible',false);
+  time+=10_500; stats.sample();
+  time+=9_500; stats.sample();
+  room.match.outcome='completed';
+  stats.committed('orbit',room);
+  time+=10_000; stats.sample();
+  // Un parón del servidor no se cuenta entero.
+  time+=3_600_000; stats.sample();
+  const day='2026-04-03', history=await stats.history(day,day,'');
+  const [game]=history.games.filter(row=>row.game==='orbit');
+  assert.deepEqual([game.started,game.seats,game.seconds,game.timed,game.lasted],[1,3,80,1,50]);
+  const hours=(dimension,list=history.hours)=>Object.fromEntries(list.filter(row=>row.dimension===dimension).map(row=>[row.hour,row.total]));
+  assert.deepEqual(hours('play-hour'),{12:20,13:60});
+  assert.deepEqual(hours('start-hour'),{12:1});
+  assert.deepEqual(hours('play-hour',history.week.filter(row=>row.weekday===5)),{12:20,13:60});
+  assert.deepEqual(hours('play-hour',history.perGame.filter(row=>row.game==='orbit')),{12:20,13:60});
+  const part=dimension=>Object.fromEntries(history.breakdown.filter(row=>row.dimension===dimension).map(row=>[row.label,row.total]));
+  assert.deepEqual(part('size'),{3:1});
+  assert.deepEqual(part('player'),{member:1,guest:2});
+  assert.deepEqual(part('length'),{'0-2':1});
+  assert.equal(part('stay').play,80);
+  assert.equal(part('stay').wait,20);
+  assert.ok(!history.breakdown.some(row=>row.dimension.startsWith('peak')));
+  assert.deepEqual([history.peaks.playing.total,history.peaks.online.total],[2,3]);
+  assert.equal(history.timedSince,day);
+  assert.equal((await stats.history('2026-04-01','2026-04-03','orbit')).peaks,null);
+  // El día siguiente se compara con este.
+  time+=86_400_000;
+  assert.equal((await stats.history('2026-04-04','2026-04-04','')).previous.seconds,80);
 });
 
 test('Se clasifica la procedencia localmente y nunca se envían campañas arbitrarias',()=>{

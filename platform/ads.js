@@ -38,8 +38,8 @@ export function adPages(www) {
 
   return (req, res, next) => {
     const html = pages.get(req.path)?.[pageLanguage(req.query.lang) ?? ''];
-    // Los dominios anteriores y el relé no están dados de alta en AdSense.
-    if (!html || !['GET', 'HEAD'].includes(req.method) || req.headers['x-hab-relay']
+    // Los dominios anteriores y el relé no están dados de alta en AdSense. La revisión de un reporte no lleva anuncios.
+    if (!html || 'review' in req.query || !['GET', 'HEAD'].includes(req.method) || req.headers['x-hab-relay']
       || req.headers.host?.toLowerCase().replace(/:\d+$/, '') !== host) return next();
     const nonce = randomBytes(16).toString('base64');
     // Rocket Loader de Cloudflare aplaza los scripts con uno suyo sin nonce, que la

@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gameIconIds, gameIconSvg } from '../src/game-icons.js';
-import { gameIds } from '../platform/games.js';
+import { createGames, gameIds } from '../platform/games.js';
 import { noticeIcon, noticeLink } from '../src/notice-icons.js';
 import { once } from 'node:events';
+import { randomUUID } from 'node:crypto';
+import { createTrail } from '../platform/trail.js';
 import sharp from 'sharp';
 import { maskFields, maskText, offensive, offensiveCode, requireCleanName } from '../platform/moderation.js';
 import { acceptFriend, action, fixture, profile, state } from './support/platform-fixture.mjs';
@@ -131,7 +133,7 @@ test('los reportes llegan a moderación y permiten actuar sobre la cuenta', asyn
   const fromRoom = open.find(report => report.kind === 'player');
   assert.equal(fromRoom.target, offender.id);
   assert.equal(fromRoom.details, 'Insulta en cada ronda');
-  assert.match(fromRoom.content, /Molesto/);
+  assert.match((await f.api('/admin/reports/' + fromRoom.id, 'GET', undefined, admin.token)).content, /Molesto/);
   const photoReport = open.find(report => report.kind === 'photo');
   assert.ok(photoReport.targetPhoto);
 
@@ -240,4 +242,93 @@ test('todos los juegos tienen su propio icono ilustrado', () => {
   const drawings = gameIconIds.map(id => gameIconSvg(id));
   assert.equal(new Set(drawings.map(svg => svg.replace(/game-icon-\d+/g, ''))).size, gameIds.length);
   assert.ok(drawings.every(svg => svg.startsWith('<svg') && svg.endsWith('</svg>')));
+});
+
+const device = () => randomUUID();
+test('quien juega sin cuenta se puede sacar, renombrar y bloquear por su dispositivo', async t => {
+  const f = await fixture(t, { adminProfiles: 'PENDIENTE' });
+  const admin = await profile(f, 'Moderación');
+  await f.restartWith({ adminProfiles: admin.id });
+  const phone = device(), host = await f.peer('ahorcado'), guest = await f.peer('ahorcado', undefined, undefined, 'es', { device: phone });
+  const { code } = await action(host, 'create', { name: 'Ana' });
+  await action(guest, 'join', { code, name: 'Molesto' });
+  const lobby = await state(host, s => s.players.length === 2);
+  const target = lobby.players.find(player => player.name === 'Molesto');
+  await action(host, 'start', { rev: lobby.rev });
+  const choosing = await state(host, s => s.phase === 'choose');
+  await action(host, 'choose', { rev: choosing.rev, text: 'cascada' });
+  await state(host, s => s.phase === 'play');
+  await action(guest, 'guess', { match: guest.state.match, round: 1, letter: 'C' });
+  await state(host, s => s.used === 'C');
+  await action(host, 'reportPlayer', { player: target.id, reason: 'harassment' });
+
+  const [report] = await f.api('/admin/reports', 'GET', undefined, admin.token);
+  assert.equal(report.target, null);
+  assert.equal(report.targetName, 'Molesto');
+  assert.equal(report.reporterName, 'Ana');
+  assert.match(report.device, /^[0-9A-F]{16}$/);
+  assert.deepEqual(report.doing.map(({ event, data }) => [event, data]), [['join', {}], ['guess', { letter: 'C' }]]);
+  assert.ok(!('content' in report) && !('head' in report));
+  // El detalle trae las dos pantallas completas y todo lo que pasó en la mesa.
+  const detail = await f.api('/admin/reports/' + report.id, 'GET', undefined, admin.token);
+  const { view, targetView } = JSON.parse(detail.content);
+  assert.equal(view.answer, 'CASCADA');
+  assert.equal(targetView.answer, undefined);
+  assert.equal(targetView.me, target.id);
+  assert.deepEqual(detail.trail.map(item => item.who + ':' + item.event), ['Ana:create', 'Molesto:join', 'Ana:start', 'Ana:choose', 'Molesto:guess']);
+  assert.equal(detail.trail[3].data.text, 'cascada');
+  // Ni el identificador ni su resumen llegan a nadie de la sala.
+  for (const secret of [phone, report.device]) assert.ok(!JSON.stringify([host.state, guest.state, detail.content]).includes(secret));
+
+  const decide = (body, status = 204) => f.api('/admin/reports/' + report.id, 'POST', body, admin.token, status);
+  await decide({ action: 'suspend' }, 400);
+  await decide({ action: 'rename' });
+  await state(host, s => s.players.some(player => player.name === 'Jugador 1'));
+  const out = once(guest, 'closed');
+  await decide({ action: 'kick' });
+  assert.match(String((await out)[0]), /moderación/);
+  await decide({ action: 'kick' }, 409);
+  assert.match((await action(guest, 'join', { code, name: 'Molesto' }, false)).error, /expulsado/);
+  assert.equal((await f.api('/admin/reports', 'GET', undefined, admin.token)).length, 1);
+
+  // El bloqueo lo saca de cualquier juego, sobrevive a un reinicio y también vale si vuelve con una cuenta.
+  const elsewhere = await f.peer('orbit', undefined, undefined, 'es', { device: phone });
+  await action(elsewhere, 'create', { name: 'Molesto' });
+  const closed = once(elsewhere, 'closed');
+  await decide({ action: 'block-device', hours: 5 }, 400);
+  await decide({ action: 'block-device', hours: 24 });
+  assert.match(String((await closed)[0]), /dispositivo/);
+  await f.restartWith({ adminProfiles: admin.id });
+  const account = await profile(f, 'Otra Vez');
+  const again = await f.peer('stop', account, undefined, 'es', { device: phone });
+  assert.match((await action(again, 'create', { name: 'Otra' }, false)).error, /dispositivo/);
+  await action(await f.peer('stop', undefined, undefined, 'es', { device: device() }), 'create', { name: 'Libre' });
+  const [bar] = await f.api('/admin/devices', 'GET', undefined, admin.token);
+  assert.deepEqual([bar.device, bar.name, bar.reason], [report.device, 'Molesto', 'harassment']);
+  assert.ok(bar.until > Date.now() + 23 * 3_600_000);
+  await f.api('/admin/devices/' + bar.device, 'DELETE', undefined, account.token, 403);
+  await f.api('/admin/devices/' + bar.device, 'DELETE', undefined, admin.token, 204);
+  await action(again, 'create', { name: 'Otra' });
+});
+
+test('el rastro de una sala agrupa lo que se teclea, traduce identificadores y no crece sin límite', () => {
+  const trail = createTrail(), ana = { id: 'a', name: 'Ana', hand: [{ id: 'c1', text: 'Un unicornio' }] }, leo = { id: 'b', name: 'Leo' };
+  const room = { players: [ana, leo] };
+  assert.deepEqual(trail.read(room, ana, { card: 'c1', player: 'b', token: 'secreto', rev: 4, deep: { ids: ['c1', 3] } }), { card: 'Un unicornio', player: 'Leo', deep: { ids: ['Un unicornio', 3] } });
+  for (const value of ['P', 'Pe', 'Pera']) trail.add(room, leo, 'answer', { index: 0, value }, 1);
+  trail.add(room, leo, 'answer', { index: 1, value: 'Perro' }, 2);
+  assert.deepEqual(trail.of(room), [
+    { at: 1, id: 'b', who: 'Leo', event: 'answer', data: { index: 0, value: 'Pera' }, times: 3 },
+    { at: 2, id: 'b', who: 'Leo', event: 'answer', data: { index: 1, value: 'Perro' } }]);
+  for (let i = 0; i < 200; i++) trail.add(room, i % 2 ? ana : leo, 'play', {});
+  assert.equal(trail.of(room).length, 80);
+});
+
+test('ningún juego enseña a la sala los datos con los que se modera', () => {
+  for (const [id, game] of Object.entries(createGames())) {
+    const { r: room, p: host } = game.newRoom({ name: 'Ana' });
+    const { p: guest } = game.joinRoom(room, { name: 'Leo' });
+    host.device = guest.device = 'DISPOSITIVO';
+    assert.ok(!JSON.stringify(game.state(room, host)).includes('DISPOSITIVO'), id);
+  }
 });

@@ -1,5 +1,6 @@
 // Moderación: reportes y perfiles. Toda sanción pide confirmación y deja constancia en el servidor.
 import { h, icon, tr, fill, count, stamp, ago, skeleton, empty, failure, action, segmented } from './kit.js';
+import { openEvidence, steps } from './evidence.js';
 
 export const reasons = {
   harassment: 'Acoso o insultos', hate: 'Odio o discriminación', sexual: 'Contenido sexual', cheating: 'Trampas',
@@ -9,8 +10,14 @@ const sanctions = {
   'remove-photo': ['Quitar foto', '¿Quitar la foto de perfil?', 'La foto desaparece al momento en todas las salas.'],
   'reset-name': ['Reiniciar nombre', '¿Reiniciar el nombre y el usuario?', 'Tendrá que elegir un nombre nuevo.'],
   suspend: ['Suspender', '¿Suspender esta cuenta?', 'Sale de sus salas, se cierra su sesión y no podrá entrar hasta que la reactives.'],
-  unsuspend: ['Reactivar', '¿Reactivar esta cuenta?', 'Podrá volver a iniciar sesión.']
+  unsuspend: ['Reactivar', '¿Reactivar esta cuenta?', 'Podrá volver a iniciar sesión.'],
+  kick: ['Sacar de la sala', '¿Sacar a esta persona de la sala?', 'Sale al momento y no podrá volver a esa sala. El reporte sigue abierto.'],
+  rename: ['Cambiar apodo', '¿Cambiar su apodo en la sala?', 'Pasará a llamarse «Jugador 1» o similar. El reporte sigue abierto.'],
+  'block-device': ['Bloquear dispositivo', '¿Bloquear este dispositivo?', 'Sale de sus salas y no podrá crear ni entrar en ninguna desde ese navegador o app, con cuenta o sin ella.'],
+  'unblock-device': ['Desbloquear dispositivo', '¿Desbloquear este dispositivo?', 'Podrá volver a jugar.']
 };
+const strong = new Set(['suspend', 'kick', 'block-device']);
+const barTimes = [['24', '24 horas'], ['168', '7 días'], ['720', '30 días'], ['0', 'Para siempre']];
 
 // Retira una tarjeta con una transición corta en lugar de un salto.
 function collapse(card) {
@@ -21,10 +28,11 @@ function collapse(card) {
   setTimeout(() => card.remove(), 260);
 }
 
-function person(mobile, { id, name, username, photo, suspended, admin }) {
-  return h('div.adm-person', mobile.avatar({ id, name, photo }),
-    h('span', h('strong', name || tr('(cuenta eliminada)')),
-      h('small', [username && '@' + username, admin && tr('Admin'), suspended && tr('Suspendida')].filter(Boolean).join(' · '))));
+function person(mobile, { id, name, username, photo, suspended, admin, guest, barred, others }) {
+  return h('div.adm-person', mobile.avatar({ id, name: name || '?', photo }),
+    h('span', h('strong', name || (guest ? tr('Jugador sin cuenta') : tr('(cuenta eliminada)'))),
+      h('small', [username && '@' + username, admin && tr('Admin'), guest && tr('Sin cuenta'), suspended && tr('Suspendida'), barred && tr('Dispositivo bloqueado'),
+        others && (others === 1 ? tr('1 reporte más') : fill('{n} reportes más', { n: count(others) }))].filter(Boolean).join(' · '))));
 }
 
 export function reportsPage({ api, mobile, title, toast, confirm, overview }) {
@@ -49,42 +57,61 @@ export function reportsPage({ api, mobile, title, toast, confirm, overview }) {
     }
   }
 
+  // El texto original tal como se guardó. Se pide al abrirlo porque puede ser largo.
+  function rawEvidence(report) {
+    const pre = h('pre', tr('Cargando…'));
+    const details = h('details.adm-evidence', h('summary', icon('eye'), tr('Lo que veía quien reportó')), pre);
+    details.addEventListener('toggle', async () => {
+      try {
+        const { content } = await api('/reports/' + report.id);
+        try { pre.textContent = JSON.stringify(JSON.parse(content), null, 2); } catch { pre.textContent = content; }
+      } catch (error) { pre.textContent = error.message; }
+    }, { once: true });
+    return details;
+  }
+
   function card(report) {
-    const open = state === 'open';
+    const open = state === 'open', guest = !report.target;
     const item = h('li.adm-card.adm-report');
-    const target = { id: report.target, name: report.targetName, username: report.targetUsername, photo: report.targetPhoto, suspended: report.targetSuspended };
+    const target = { id: report.target, name: report.targetName, username: report.targetUsername, photo: report.targetPhoto, suspended: report.targetSuspended,
+      guest, barred: !!report.barred, others: report.others };
     item.append(
       h('div.adm-card-head', h('span.adm-chip.is-' + (report.reason in reasons ? report.reason : 'other'), tr(reasons[report.reason] || reasons.other)),
         h('time.adm-muted', { title: stamp(report.created), dateTime: new Date(report.created).toISOString() }, ago(report.created))),
-      report.target ? person(mobile, target) : h('div.adm-person', mobile.avatar({ name: '?' }), h('span', h('strong', tr('Jugador sin cuenta')))),
+      person(mobile, target),
       h('p.adm-meta', [report.game && title(report.game), report.room && fill('Sala {code}', { code: report.room }),
         fill('Reporta: {name}', { name: report.reporterName || tr('jugador sin cuenta') })].filter(Boolean).join(' · ')));
     if (report.details) item.append(h('blockquote', report.details));
-    if (report.content) {
-      let pretty = report.content;
-      try { pretty = JSON.stringify(JSON.parse(report.content), null, 2); } catch { /* Texto sin formato. */ }
-      item.append(h('details.adm-evidence', h('summary', icon('eye'), tr('Lo que veía quien reportó')), h('pre', pretty)));
+    if (report.doing.length) item.append(h('div.adm-doing', h('span.adm-eyebrow', tr('Lo último que hizo')), steps(report.doing)));
+    if (report.hasContent) {
+      item.append(h('div.adm-actions', report.game && action(tr('Ver la partida'), () => openEvidence({ api, mobile, title }, report), { glyph: 'play' })), rawEvidence(report));
     }
     if (report.note) item.append(h('p.adm-meta', fill('Resolución: {note}', { note: report.note })));
     if (!open) return item;
     const note = h('input.adm-input', { type: 'text', maxLength: 500, placeholder: tr('Nota interna (opcional)'), 'aria-label': tr('Nota interna (opcional)') });
-    const decide = (choice, label, kind = '') => action(label, async () => {
+    const time = h('select.adm-select', { 'aria-label': tr('Cuánto dura el bloqueo') }, barTimes.map(([value, text]) => new Option(tr(text), value, value === '168', value === '168')));
+    const decide = (choice, label, kind = strong.has(choice) ? 'is-danger' : '') => action(label, async () => {
       const sanction = sanctions[choice];
-      if (sanction && !await confirm({ title: tr(sanction[1]), message: tr(sanction[2]), accept: tr(sanction[0]), danger: choice === 'suspend' })) return;
+      if (sanction && !await confirm({ title: tr(sanction[1]), message: tr(sanction[2]), accept: tr(sanction[0]), danger: strong.has(choice) })) return;
       try {
-        await api('/reports/' + report.id, 'POST', { action: choice, note: note.value.trim() });
+        await api('/reports/' + report.id, 'POST', { action: choice, note: note.value.trim(), hours: Number(time.value) });
       } catch (error) {
         return toast(error.message, 'error');
       }
+      if (choice === 'kick' || choice === 'rename') return toast(tr('Hecho. El reporte sigue abierto.'));
       collapse(item);
       toast(tr('Reporte cerrado.'));
       void overview(true).catch(() => {});
       if (list.querySelectorAll('.adm-report:not(.is-leaving)').length === 0) setTimeout(() => load(true), 280);
     }, { kind });
-    const sanctionsRow = report.target ? h('div.adm-actions.adm-sanctions', h('span.adm-eyebrow', tr('Sancionar')),
-      report.targetPhoto && decide('remove-photo', tr('Quitar foto')), decide('reset-name', tr('Reiniciar nombre')),
-      report.targetSuspended ? decide('unsuspend', tr('Reactivar')) : decide('suspend', tr('Suspender'), 'is-danger')) : null;
-    item.append(note, h('div.adm-actions', decide('resolve', tr('Resuelto sin acción'), 'is-primary'), decide('dismiss', tr('Descartar'))), sanctionsRow);
+    const measure = choice => decide(choice, tr(sanctions[choice][0]));
+    item.append(note, h('div.adm-actions', decide('resolve', tr('Resuelto sin acción'), 'is-primary'), decide('dismiss', tr('Descartar'))));
+    if (!guest) item.append(h('div.adm-actions.adm-sanctions', h('span.adm-eyebrow', tr('Sobre su cuenta')),
+      report.targetPhoto && measure('remove-photo'), measure('reset-name'), measure(report.targetSuspended ? 'unsuspend' : 'suspend')));
+    if (report.player) item.append(h('div.adm-actions.adm-sanctions', h('span.adm-eyebrow', tr('En la sala, si sigue abierta')), guest && measure('rename'), measure('kick')));
+    if (report.device) item.append(h('div.adm-actions.adm-sanctions', h('span.adm-eyebrow', tr('Sobre su dispositivo')),
+      report.barred ? measure('unblock-device') : [time, measure('block-device')]));
+    else if (guest) item.append(h('p.adm-meta', tr('Este reporte no guarda el dispositivo: es antiguo o llegó de una versión sin actualizar. Los nuevos sí permiten bloquearlo.')));
     return item;
   }
 
@@ -95,7 +122,7 @@ export function peoplePage({ api, client, mobile, toast, confirm, overview }) {
   let view = 'recent', request = 0, timer;
   const input = h('input.adm-input', { type: 'search', maxLength: 40, placeholder: tr('Nombre, @usuario o ID'), enterKeyHint: 'search',
     'aria-label': tr('Buscar perfiles'), autocomplete: 'off', spellcheck: false });
-  const filters = segmented(tr('Mostrar'), [['recent', tr('Actividad reciente')], ['suspended', tr('Suspendidos')]], view, next => {
+  const filters = segmented(tr('Mostrar'), [['recent', tr('Recientes')], ['suspended', tr('Suspendidos')], ['devices', tr('Dispositivos')]], view, next => {
     view = next;
     input.value = '';
     void load();
@@ -114,14 +141,32 @@ export function peoplePage({ api, client, mobile, toast, confirm, overview }) {
     filters.node.hidden = !!text;
     if (text.length === 1) return list.replaceChildren(h('li', empty(tr('Escribe al menos dos letras.'), 'search')));
     if (!quiet) list.replaceChildren(h('li', skeleton(2)), h('li', skeleton(2)), h('li', skeleton(2)));
+    const devices = !text && view === 'devices';
     try {
-      const found = await api('/profiles?' + new URLSearchParams({ q: text, view }));
+      const found = await api(devices ? '/devices' : '/profiles?' + new URLSearchParams({ q: text, view }));
       if (seq !== request) return;
-      list.replaceChildren(...found.map(card));
-      if (!found.length) list.append(h('li', empty(text ? tr('No hay perfiles que coincidan.') : view === 'suspended' ? tr('No hay cuentas suspendidas.') : tr('Aún no hay perfiles.'), 'people')));
+      list.replaceChildren(...found.map(devices ? deviceCard : card));
+      if (!found.length) list.append(h('li', empty(devices ? tr('No hay dispositivos bloqueados.') : text ? tr('No hay perfiles que coincidan.') : view === 'suspended' ? tr('No hay cuentas suspendidas.') : tr('Aún no hay perfiles.'), 'people')));
     } catch (error) {
       if (seq === request) list.replaceChildren(h('li', failure(error, () => load())));
     }
+  }
+
+  function deviceCard({ device, name, reason, created, until }) {
+    return h('li.adm-card.adm-profile.is-suspended',
+      h('div.adm-card-head', person(mobile, { name, guest: true }), h('span.adm-id', h('code', device.slice(0, 8)))),
+      h('dl.adm-facts',
+        h('div', h('dt', tr('Motivo')), h('dd', tr(reasons[reason] || reasons.other))),
+        h('div', h('dt', tr('Bloqueado')), h('dd', ago(created))),
+        h('div', h('dt', tr('Hasta')), h('dd', until ? stamp(until) : tr('Para siempre')))),
+      h('div.adm-actions', action(tr('Desbloquear dispositivo'), async () => {
+        const [label, question, detail] = sanctions['unblock-device'];
+        if (!await confirm({ title: tr(question), message: tr(detail), accept: tr(label) })) return;
+        try { await api('/devices/' + device, 'DELETE'); } catch (error) { return toast(error.message, 'error'); }
+        toast(tr('Dispositivo desbloqueado.'));
+        void overview(true).catch(() => {});
+        await load(true);
+      })));
   }
 
   function card(profile) {

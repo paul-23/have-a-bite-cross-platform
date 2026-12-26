@@ -7,7 +7,9 @@ const actions = {
   'remove-photo': 'Quitó una foto', 'reset-name': 'Reinició un nombre', suspend: 'Suspendió una cuenta', unsuspend: 'Reactivó una cuenta',
   'report-dismiss': 'Descartó un reporte', 'report-resolve': 'Resolvió un reporte', 'report-remove-photo': 'Quitó una foto por un reporte',
   'report-reset-name': 'Reinició un nombre por un reporte', 'report-suspend': 'Suspendió una cuenta por un reporte',
-  'report-unsuspend': 'Reactivó una cuenta desde un reporte'
+  'report-unsuspend': 'Reactivó una cuenta desde un reporte', 'report-kick': 'Sacó a alguien de una sala', 'report-rename': 'Cambió un apodo en una sala',
+  'report-block-device': 'Bloqueó un dispositivo por un reporte', 'report-unblock-device': 'Desbloqueó un dispositivo desde un reporte',
+  'unblock-device': 'Desbloqueó un dispositivo'
 };
 const channels = [
   ['web', 'Web y iPhone (pantalla de inicio)', 'Faltan las claves VAPID en el servidor.'],

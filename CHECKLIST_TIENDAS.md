@@ -184,6 +184,7 @@ Con anuncios hay ingresos, así que es una actividad económica. Puntos para hab
 | Actividad en la app → Interacciones con la app (historial de partidas) | Sí | Sí | Funcionalidad de la app |
 | Actividad en la app → Otro contenido generado por el usuario (textos de partida, reportes) | Sí | Sí | Funcionalidad, prevención de fraude/seguridad |
 | ID de dispositivo u otros → token de notificaciones | Sí | No | Funcionalidad (notificaciones) |
+| ID de dispositivo u otros → identificador aleatorio de la app | Sí | Sí | Prevención de fraude, seguridad y cumplimiento (bloqueos de moderación) |
 
 ### 9.2 Apple: etiquetas de privacidad
 

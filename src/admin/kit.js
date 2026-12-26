@@ -42,6 +42,8 @@ const paths = {
   check: 'm5 12 4 4L19 6',
   eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6',
   arrow: 'm9 6 6 6-6 6',
+  play: 'M8 5.5v13l10.5-6.5Z',
+  block: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M5.6 5.6l12.8 12.8',
   alert: 'M12 8v5m0 3.5h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0'
 };
 export function icon(name) {
@@ -77,6 +79,14 @@ export const count = value => new Intl.NumberFormat(lang()).format(value ?? 0);
 export const compact = value => new Intl.NumberFormat(lang(), { notation: 'compact' }).format(value ?? 0);
 export const share = (value, total) => total
   ? new Intl.NumberFormat(lang(), { style: 'percent', maximumFractionDigits: 1 }).format(value / total) : '—';
+// Tiempo en una sola mirada: «45 s», «12 min», «3 h 20 min».
+export function duration(seconds) {
+  const minutes = Math.round((seconds || 0) / 60);
+  if (minutes < 1) return Math.round(seconds || 0) + ' s';
+  if (minutes < 60) return minutes + ' min';
+  const hours = Math.floor(minutes / 60);
+  return hours >= 100 || !(minutes % 60) ? count(hours) + ' h' : hours + ' h ' + minutes % 60 + ' min';
+}
 export const stamp = time => new Intl.DateTimeFormat(lang(), { dateStyle: 'medium', timeStyle: 'short' }).format(time);
 export function ago(time) {
   const seconds = Math.round((time - Date.now()) / 1000);

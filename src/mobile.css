@@ -505,3 +505,6 @@ body:not([data-screen=lobby]) button[aria-busy=true] { cursor: progress; opacity
  .hab-invitation {animation:hab-invitation-in .22s cubic-bezier(.2,.8,.2,1) both}
  @keyframes hab-invitation-in {from{opacity:0;transform:translateY(-14px)}}
 }
+/* Revisión de un reporte dentro del panel: solo la mesa, sin la barra ni los botones de la sala. */
+.hab-review :is([data-hab-connection], #share, #leave, #share-room, #leave-room) { display: none !important; }
+.hab-review * { cursor: default !important; }

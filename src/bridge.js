@@ -18,11 +18,14 @@ import { createFeedback } from './feedback.js';
 import { avatarNode } from './profile-avatar.js';
 import { enablePush, testPush, refreshPush, listenForPush, disablePush, dismissInvitationNotice, dismissResolvedInvitations } from './notifications.js';
 import { qrImage } from './qr.js';
+import { prepareReview, reviewData, reviewSocket } from './review.js';
 import { trafficSource, tr, invitationUrl, roomCodeFromUrl, parseDeepLink, parseAppLink, appInvitationUrl, sharePayload, shouldCommitSwipe, connectionLabel } from './mobile-utils.js';
 
+const review=reviewData();
+if(review)prepareReview(review);
 let host=null;
-try{if(window.parent&&window.parent!==window)host=window.parent.habIOSHost||null;}catch{}
-const native=!!host||Capacitor.isNativePlatform();
+try{if(!review&&window.parent&&window.parent!==window)host=window.parent.habIOSHost||null;}catch{}
+const native=!review&&(!!host||Capacitor.isNativePlatform());
 const platform=host?.platform||Capacitor.getPlatform();
 const ios=native&&platform==='ios';
 const android=native&&platform==='android';
@@ -36,7 +39,7 @@ const legacy=params.get('legacy')==='1';
 const centralOrigin=window.HAB_SERVER_ORIGIN ? (native ? canonicalOrigin(window.HAB_SERVER_ORIGIN) : location.origin) : null;
 const central=legacy ? null : centralOrigin;
 const inviteOrigin=canonicalOrigin(central||window.HAB_INVITE_ORIGIN);
-const client=central ? platformClient(central, native) : null;
+const client=central&&!review ? platformClient(central, native) : null;
 const icons = client && !host && document.head ? installAppIcons(client,
   native && !game && Capacitor.isPluginAvailable('LauncherIcon') ? registerPlugin('LauncherIcon') : null
 ) : null;
@@ -133,13 +136,20 @@ function releaseChannels(owner){
 const titles={...classicTitles,stop:'Alto el Lápiz',spark:'Tripulación Chispa',clue:'Clave Cero',orbit:'Órbita','bite-chaos':'Bite Chaos',codicia:'Codicia','bite-party':'Bite Party','fake-news':'Fake News',motitas:'Motitas','totem-relampago':'Tótem Relámpago','espectro-7':'Espectro 7','michi-club':'Michi Club',ultima:'Última',ahorcado:'El Ahorcado','alter-ego':'Alter Ego',duermevela:'Duermevela','bite-escape':'Bite Escape'};
 const wordmark=()=>{const el=document.createElement('div');el.className='hab-wordmark';el.setAttribute('aria-label','Have a Bite');el.innerHTML='<span class="hab-mark" aria-hidden="true">△</span><span class="hab-name">have a bite</span><span class="hab-dot" aria-hidden="true">.</span>';return el;};
 let shell=null,screen=document.body,edge=null,underlay=null,navigating=false,leaving=false,sharing=false,dialogPromise=null,offset=0,animation=null,gesture=null,frame=0,queuedX=0;
+// Identificador al azar de este navegador o app. Solo sirve para que la moderación pueda frenar a quien juega sin cuenta.
+function deviceId(){
+ let id=client.get('device');
+ if(!id&&window.crypto?.randomUUID){id=window.crypto.randomUUID();try{client.set('device',id);}catch{}}
+ return id;
+}
 const readSession=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const invitedCode=params.get('room')?.toUpperCase();
-let storedRoom=client&&game ? client.session(game,invitedCode) : readSession(keys[game]);
+let storedRoom=review ? {code:review.state.code,token:'review'} : client&&game ? client.session(game,invitedCode) : readSession(keys[game]);
 if(invitedCode&&storedRoom?.code!==invitedCode)storedRoom=null;
 let resumeProfile=!!(client?.get('profile')&&game&&invitedCode&&params.get('resume')==='1');
 let transferred;
 function saveRoom(room){
+ if(review)return;
  resumeProfile=false;
  const oldCode=storedRoom?.code;
  storedRoom=room;
@@ -166,7 +176,7 @@ async function animateTo(x,duration){
  writePosition(x);animation=null;active.cancel();
 }
 async function settle(){await animateTo(0,170);if(!navigating)clearMotion();}
-if(!native&&document.querySelector('meta[name=hab-build]')?.content){
+if(!native&&!review&&document.querySelector('meta[name=hab-build]')?.content){
  watchWebVersion(game,()=>navigating||leaving||sharing||dialogPromise||!!window.mobile?.savedRoom?.());
 }
 // Los esquemas locales de Capacitor en iOS pueden tener un origen opaco.
@@ -440,7 +450,7 @@ window.mobile={
  enterRoom,
  invitation:code=>client ? new URL('/invite-'+game+'.html?room='+encodeURIComponent(code),inviteOrigin).href
   : window.HAB_NATIVE_INVITES?appInvitationUrl(inviteOrigin,game,code,games):invitationUrl(base,code),
- icons,platform:client,isNative:native,feedback:(type)=>feedback?.play(type),avatar:(profile,mode)=>avatarNode(profile,central,mode),
+ icons,platform:review?{get:(_key,fallback=null)=>fallback,set(){}}:client,isNative:native,feedback:(type)=>feedback?.play(type),avatar:(profile,mode)=>avatarNode(profile,central,mode),
  warmConnection:()=>{if(client&&!game)warmConnection();},
  readyLobby:()=>{
   lobbyReady=true;
@@ -533,9 +543,10 @@ window.mobile={
  embedded:!!host,routeInvitation,handleBack,hasSession:()=>!!window.mobile.savedRoom(),gestureBlocked:()=>navigating||leaving||!!dialogPromise||!!document.querySelector('dialog[open]')||!!document.activeElement?.matches('input,textarea,[contenteditable=true]'),navigate,lobby:()=>navigate('../index.html',true),confirmExit,ask,
  parseInvite:value=>{const parsed=parseDeepLink(value,inviteOrigin,games);return parsed?.game===game?parsed.code:roomCodeFromUrl(value,base);},
  connect(){
+  if(review)return reviewSocket(review);
   const url=validBase();
   const account=client?.get('profile');
-  const auth=client?{profileToken:account?.token,language:window.habLocale?.locale,adult:adultConfirmed(),platform,page:pageInfo()}:undefined;
+  const auth=client?{profileToken:account?.token,device:deviceId(),language:window.habLocale?.locale,adult:adultConfirmed(),platform,page:pageInfo()}:undefined;
   return client&&host?.channel?host.channel('/'+game,auth,window):io(url||location.origin,{...options,auth});
  },
  async copy(text){
@@ -580,6 +591,7 @@ window.mobile={
  disposeGame(){leaving=true;roomEntry?.cancel();stopListening?.();gameSocket?.disconnect();gameInbox?.disconnect();},
  bindGame(socket,back){
   gameSocket=socket;bindRoomCode();
+  if(review){setStatus('online');return socket.start();}
   document.querySelectorAll('[data-portal-back]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();back();}));
   const valid=!!validBase();monitor(socket,valid);
   if(client){

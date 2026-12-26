@@ -115,6 +115,9 @@ const schema = `
     );
     CREATE INDEX IF NOT EXISTS reports_by_author ON reports(reporter, created);
     CREATE INDEX IF NOT EXISTS reports_status ON reports(status, created);
+    CREATE TABLE IF NOT EXISTS device_bans (
+      device TEXT PRIMARY KEY NOT NULL, name TEXT, reason TEXT, created INTEGER NOT NULL, until INTEGER
+    );
     CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS admin_log (
       id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, admin TEXT NOT NULL, action TEXT NOT NULL, target TEXT, detail TEXT
@@ -231,7 +234,8 @@ export async function openStore(filename, options) {
     for (const [table, column, type] of [
       ['google_accounts', 'email', 'TEXT'], ['google_flows', 'email', 'TEXT'],
       ['profiles', 'created', 'INTEGER'], ['profiles', 'last_seen', 'INTEGER'], ['profiles', 'suspended', 'INTEGER'],
-      ['profiles', 'adult_confirmed', 'INTEGER'], ['profiles', 'frame', 'TEXT'], ['profiles', 'backdrop', 'TEXT']
+      ['profiles', 'adult_confirmed', 'INTEGER'], ['profiles', 'frame', 'TEXT'], ['profiles', 'backdrop', 'TEXT'],
+      ['reports', 'player', 'TEXT'], ['reports', 'device', 'TEXT'], ['reports', 'trail', 'TEXT']
     ]) {
       const hasColumn = async () => (await all('PRAGMA table_info(' + table + ')')).some(item => item.name === column);
       if (!await hasColumn()) {
@@ -663,30 +667,43 @@ export async function openStore(filename, options) {
           SELECT json_extract(value,'$.day'),json_extract(value,'$.game'),json_extract(value,'$.dimension'),
             json_extract(value,'$.label'),json_extract(value,'$.total') FROM json_each(?)
           WHERE NOT EXISTS (SELECT 1 FROM traffic_batches WHERE id = ?)
-          ON CONFLICT(day,game,dimension,label) DO UPDATE SET total=traffic_daily.total+excluded.total`,
+          ON CONFLICT(day,game,dimension,label) DO UPDATE SET total=CASE WHEN excluded.dimension LIKE 'peak-%'
+            THEN max(traffic_daily.total,excluded.total) ELSE traffic_daily.total+excluded.total END`,
           JSON.stringify(rows), id),
         sql('INSERT OR IGNORE INTO traffic_batches VALUES (?,?)', id, time),
         sql('DELETE FROM traffic_batches WHERE created < ?', time - 86400000)
       ]);
     },
-    async readTraffic(from,to,game) {
-      const where = 'day BETWEEN ? AND ?' + (game ? ' AND game = ?' : '');
-      const args = game ? [from,to,game] : [from,to];
+    async readTraffic({ from, to, before, game, detailed }) {
+      const only = game ? ' AND game = ?' : '';
+      const where = 'day BETWEEN ? AND ?' + only, args = game ? [from, to, game] : [from, to];
+      const event = name => `sum(CASE WHEN dimension='event' AND label='${name}' THEN total ELSE 0 END) AS ${name}`;
       const totals = `sum(CASE WHEN dimension='hour' THEN total ELSE 0 END) AS views,
-        sum(CASE WHEN dimension='event' AND label='created' THEN total ELSE 0 END) AS created,
-        sum(CASE WHEN dimension='event' AND label='started' THEN total ELSE 0 END) AS started,
-        sum(CASE WHEN dimension='event' AND label='seats' THEN total ELSE 0 END) AS seats,
-        sum(CASE WHEN dimension='event' AND label='finished' THEN total ELSE 0 END) AS finished,
-        sum(CASE WHEN dimension='event' AND label='closed' THEN total ELSE 0 END) AS closed`;
-      const [first,days,games,breakdown] = await databaseRequest(() => client.batch([
-        sql('SELECT min(day) AS since FROM traffic_daily'),
-        sql(`SELECT day,${totals} FROM traffic_daily WHERE ${where} AND dimension IN ('event','hour') GROUP BY day ORDER BY day`,...args),
-        sql(`SELECT game,${totals} FROM traffic_daily WHERE ${where} AND dimension IN ('event','hour') GROUP BY game ORDER BY views DESC`,...args),
-        sql(`SELECT dimension,label,sum(total) AS total FROM traffic_daily WHERE ${where} AND dimension!='event'
-          GROUP BY dimension,label ORDER BY total DESC,label`,...args)
-      ],'read'));
-      return {since:first.rows[0].since, days:days.rows, games:games.rows, breakdown:breakdown.rows};
+        sum(CASE WHEN dimension='play-hour' THEN total ELSE 0 END) AS seconds,
+        ${['created', 'started', 'seats', 'finished', 'closed', 'timed', 'lasted'].map(event).join(', ')}`;
+      const main = "dimension IN ('event','hour','play-hour')", hourly = "dimension IN ('hour','start-hour','play-hour')";
+      const peak = dimension => sql(`SELECT dimension, day, label, total FROM traffic_daily
+        WHERE day BETWEEN ? AND ? AND game = 'app' AND dimension = ? ORDER BY total DESC, day DESC LIMIT 1`, from, to, dimension);
+      const results = await databaseRequest(() => client.batch([
+        sql("SELECT min(day) AS since, min(CASE WHEN dimension='stay' THEN day END) AS timed FROM traffic_daily"),
+        sql(`SELECT day,${totals} FROM traffic_daily WHERE ${where} AND ${main} GROUP BY day ORDER BY day`, ...args),
+        sql(`SELECT game,${totals} FROM traffic_daily WHERE ${where} AND ${main} GROUP BY game ORDER BY views DESC`, ...args),
+        sql(`SELECT dimension,label,sum(total) AS total FROM traffic_daily WHERE ${where} AND dimension != 'event' AND dimension NOT LIKE 'peak-%'
+          GROUP BY dimension,label ORDER BY total DESC,label`, ...args),
+        sql(`SELECT ${totals} FROM traffic_daily WHERE ${where} AND ${main}`, before.from, before.to, ...game ? [game] : []),
+        sql(`SELECT dimension, CAST(strftime('%w',day) AS INTEGER) AS weekday, label AS hour, sum(total) AS total FROM traffic_daily
+          WHERE ${where} AND ${hourly} GROUP BY dimension, weekday, label`, ...args),
+        sql(`SELECT dimension, game, label AS hour, sum(total) AS total FROM traffic_daily WHERE ${where} AND ${hourly} AND game != 'lobby'
+          GROUP BY dimension, game, label`, ...args),
+        peak('peak-play'), peak('peak-online'),
+        ...detailed ? [sql(`SELECT dimension, day, label AS hour, sum(total) AS total FROM traffic_daily WHERE ${where} AND ${hourly} GROUP BY dimension, day, label`, ...args)] : []
+      ], 'read'));
+      const [first, days, games, breakdown, previous, week, perGame, playing, online, hours] = results.map(result => result.rows);
+      return { since: first[0].since, timedSince: first[0].timed, days, games, breakdown, previous: previous[0], week, perGame,
+        peaks: game ? null : { playing: playing[0] ?? null, online: online[0] ?? null }, hours: hours ?? null };
     },
+    // Fechas de alta de las cuentas: ya están guardadas, así que valen también para días anteriores a las estadísticas.
+    signups: async (from, to) => (await all('SELECT created FROM profiles WHERE created >= ? AND created < ?', from, to)).map(row => Number(row.created)),
     stats, festival,
     async accountOverview(id) {
       // Una sola lectura consistente en Turso, también al reanudar en otro móvil.
@@ -851,7 +868,8 @@ export async function openStore(filename, options) {
       // Las solicitudes de amistad sin respuesta caducan a los 90 días.
       sql('DELETE FROM friend_requests WHERE created < ?', now - 90 * day),
       // Los reportes resueltos se conservan un año para poder revisar casos repetidos.
-      sql("DELETE FROM reports WHERE status <> 'open' AND resolved < ?", now - 365 * day)
+      sql("DELETE FROM reports WHERE status <> 'open' AND resolved < ?", now - 365 * day),
+      sql('DELETE FROM device_bans WHERE until < ?', now)
     ]),
 
     confirmAdult: id => exec('UPDATE profiles SET adult_confirmed = ? WHERE id = ?', Date.now(), id),
@@ -935,22 +953,31 @@ export async function openStore(filename, options) {
       return !!await get(`SELECT 1 FROM blocks WHERE (profile = ? AND blocked IN (${marks}))
         OR (blocked = ? AND profile IN (${marks})) LIMIT 1`, id, ...ids, id, ...ids);
     },
-    async createReport({ reporter = null, target = null, game = null, room = null, kind, reason, details = null, content = null }) {
+    async createReport({ reporter = null, target = null, game = null, room = null, kind, reason, details = null, content = null, player = null, device = null, trail = null }) {
       const report = { id: randomUUID(), reporter, target, game, room, kind, reason, details, content, created: Date.now(), status: 'open' };
-      const result = await exec(`INSERT INTO reports (id, reporter, target, game, room, kind, reason, details, content, created)
-        SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+      const result = await exec(`INSERT INTO reports (id, reporter, target, game, room, kind, reason, details, content, created, player, device, trail)
+        SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
         WHERE ? IS NULL OR (SELECT count(*) FROM reports WHERE reporter = ? AND created > ?) < 20`,
-        report.id, reporter, target, game, room, kind, reason, details, content, report.created,
+        report.id, reporter, target, game, room, kind, reason, details, content, report.created, player, device, trail,
         reporter, reporter, report.created - 3_600_000);
       if (!result.rowsAffected) return null;
       return report;
     },
-    reports: status => all(`SELECT r.*, t.name AS targetName, h.username AS targetUsername, f.version AS targetPhoto,
-        t.suspended AS targetSuspended, rp.name AS reporterName
+    // La lista no trae las pantallas guardadas: pesan mucho y solo hacen falta al abrir un reporte.
+    reports: status => all(`SELECT r.id, r.reporter, r.target, r.game, r.room, r.kind, r.reason, r.details, r.created, r.status, r.note, r.resolved,
+        r.player, r.device, r.trail, substr(r.content, 1, 400) AS head, t.name AS targetName, h.username AS targetUsername, f.version AS targetPhoto,
+        t.suspended AS targetSuspended, rp.name AS reporterName,
+        (SELECT count(*) FROM reports o WHERE o.id <> r.id AND (o.target = r.target OR o.device = r.device)) AS others,
+        EXISTS (SELECT 1 FROM device_bans b WHERE b.device = r.device) AS barred
       FROM reports r LEFT JOIN profiles t ON t.id = r.target LEFT JOIN profile_handles h ON h.profile = r.target
       LEFT JOIN profile_photos f ON f.profile = r.target LEFT JOIN profiles rp ON rp.id = r.reporter
-      WHERE r.status = ? ORDER BY r.created DESC LIMIT 200`, status),
+      WHERE r.status = ? ORDER BY r.created DESC LIMIT 100`, status),
     report: id => get('SELECT * FROM reports WHERE id = ?', id),
+    bans: () => all('SELECT device, name, reason, created, until FROM device_bans ORDER BY created DESC'),
+    barDevice: (device, { name = null, reason = null, until = null }) => exec(`INSERT INTO device_bans (device, name, reason, created, until) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(device) DO UPDATE SET name = excluded.name, reason = excluded.reason, created = excluded.created, until = excluded.until`,
+      device, name, reason, Date.now(), until),
+    unbarDevice: device => exec('DELETE FROM device_bans WHERE device = ?', device),
     // Ajustes globales que decide la administración (orden del lobby, avisos…), guardados como JSON.
     async setting(key) {
       const row = await get('SELECT value FROM app_settings WHERE key = ?', key);
@@ -963,7 +990,7 @@ export async function openStore(filename, options) {
       const row = await get(`SELECT (SELECT count(*) FROM profiles) AS profiles,
         (SELECT count(*) FROM profiles WHERE created > ?) AS newProfiles,
         (SELECT count(*) FROM profiles WHERE last_seen > ?) AS activeProfiles,
-        (SELECT count(*) FROM profiles WHERE suspended IS NOT NULL) AS suspended,
+        (SELECT count(*) FROM profiles WHERE suspended IS NOT NULL) + (SELECT count(*) FROM device_bans) AS suspended,
         (SELECT count(*) FROM reports WHERE status = 'open') AS openReports`, day, day);
       return Object.fromEntries(Object.entries(row).map(([key, value]) => [key, Number(value) || 0]));
     },
