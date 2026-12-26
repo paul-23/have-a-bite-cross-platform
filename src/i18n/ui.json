@@ -3160,8 +3160,6 @@
   "Jugad cinco, ocho o doce rondas. En duelo y en individual se añaden las necesarias para que todos deis pista las mismas veces.": ["Jugueu cinc, vuit o dotze rondes. En duel i en individual s’afegeixen les que calgui perquè tots doneu pista les mateixes vegades.", "Play five, eight or twelve rounds. In duels and individual mode, extra rounds are added so everyone gives the same number of clues."],
   "Pista perfecta": ["Pista perfecta", "Perfect clue"],
   "Posible insulto": ["Possible insult", "Possible insult"],
-  "quien reporta": ["qui informa", "reporter"],
-  "Este reporte es antiguo y no guarda la pantalla completa. Tienes lo que se conserva en «Lo que veía quien reportó».": ["Aquest informe és antic i no guarda la pantalla completa. Tens el que es conserva a «El que veia qui va informar».", "This is an older report without the full screen. What was kept is under “What the reporter saw”."],
   "Pantalla de {name}": ["Pantalla de {name}", "{name}’s screen"],
   "No se pudo pintar la partida.": ["No s’ha pogut mostrar la partida.", "The game could not be displayed."],
   "Qué pasó": ["Què va passar", "What happened"],
@@ -3305,5 +3303,10 @@
   "Esa persona ya no está en la sala.": ["Aquesta persona ja no és a la sala.", "That person is no longer in the room."],
   "Este reporte no guarda el dispositivo.": ["Aquest informe no guarda el dispositiu.", "This report has no device saved."],
   "Elige cuánto dura el bloqueo.": ["Tria quant dura el bloqueig.", "Choose how long the block lasts."],
-  "No se puede bloquear a otra persona administradora.": ["No es pot bloquejar una altra persona administradora.", "You can’t block another administrator."]
+  "No se puede bloquear a otra persona administradora.": ["No es pot bloquejar una altra persona administradora.", "You can’t block another administrator."],
+  "Este reporte es antiguo y su mesa ya no se puede volver a pintar. Aquí tienes lo que se guardó.": ["Aquest informe és antic i la seva taula ja no es pot tornar a mostrar. Aquí tens el que es va desar.", "This report is old and its table can no longer be drawn. Here is what was saved."],
+  "Lo que había escrito": ["El que hi havia escrit", "What had been written"],
+  "Quien reporta": ["Qui informa", "Reporter"],
+  "Persona reportada": ["Persona denunciada", "Reported person"],
+  "Este reporte no guarda la pantalla.": ["Aquest informe no guarda la pantalla.", "This report has no saved screen."]
 }

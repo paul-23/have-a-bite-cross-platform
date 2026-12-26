@@ -104,8 +104,11 @@ export function skeleton(rows = 3) {
 export function empty(text, glyph = 'check') {
   return h('div.adm-empty', icon(glyph), h('p', text));
 }
+// Los mensajes del servidor son para leer; los del propio código («undefined is not an object…») van a la consola.
 export function failure(error, retry) {
-  return h('div.adm-empty.is-error', { role: 'alert' }, icon('alert'), h('p', error?.message || tr('No se pudo conectar con Have a Bite.')),
+  const readable = error?.name === 'Error' && error.message;
+  if (!readable) console.error(error);
+  return h('div.adm-empty.is-error', { role: 'alert' }, icon('alert'), h('p', readable || tr('No se pudo completar la acción.')),
     retry && action(tr('Reintentar'), retry, { glyph: 'refresh' }));
 }
 export function segmented(label, options, value, change) {
@@ -123,7 +126,7 @@ export function segmented(label, options, value, change) {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
     if (!step) return;
     event.preventDefault();
-    const items = [...group.children];
+    const items = [...group.children].filter(item => item.offsetWidth);
     const next = items[(items.indexOf(document.activeElement) + step + items.length) % items.length];
     next.focus();
     next.click();

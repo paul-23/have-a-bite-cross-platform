@@ -14,13 +14,16 @@ body {
   background: var(--bg);
   color: var(--text);
   font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  padding: max(24px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  padding: 0 max(18px, env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
 }
 main { max-width: 46rem; margin: 0 auto; }
-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
+header {
+  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin-bottom: 16px; padding: calc(12px + env(safe-area-inset-top)) 0 12px; background: var(--bg); border-bottom: 1px solid var(--line);
+}
 .brand { color: var(--text); text-decoration: none; font-weight: 700; }
 .brand span { color: var(--accent); }
-.back { color: var(--accent); }
+.back { padding: 10px 0 10px 16px; color: var(--accent); }
 h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 6px; }
 h2 { font-size: 1.25rem; margin: 32px 0 8px; }
 p, li { color: var(--text); }
@@ -34,4 +37,18 @@ th { color: var(--muted); font-weight: 600; }
 .box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin: 16px 0; }
 @media (prefers-color-scheme: light) {
   :root { color-scheme: light; --bg: #faf9fc; --panel: #ffffff; --text: #17151f; --muted: #575266; --accent: #3d6b00; --line: #e1dfe8; }
+}
+@media (max-width: 600px) {
+  thead { display: none; }
+  table, tbody, tr, td { display: block; }
+  tr { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  td { padding: 2px 0; border: 0; }
+  td:first-child { font-weight: 600; }
+  td:last-child { color: var(--muted); }
+  td:last-child::before { content: "◷ "; }
+}
+/* La app de iOS desactiva el desplazamiento de la página entera: en el móvil se desplaza el contenido. */
+@media (pointer: coarse) {
+  html { height: 100%; overflow: hidden; }
+  body { height: 100%; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 }

@@ -287,7 +287,7 @@ test('la revisión de un reporte pinta la mesa guardada sin conectarse ni guarda
  f.mobile.bindGame(socket,()=>{});
  assert.equal(seen.length,0,'el juego termina de cargar antes de recibir la mesa');
  await new Promise(resolve=>setTimeout(resolve,5));
- assert.deepEqual(seen,[state]);
+ assert.deepEqual(seen,[{match:'review',...state}]);
  f.mobile.saveRoom?.({code:'ABC234',token:'x'});
  assert.equal(f.storage.size,0);
  assert.deepEqual(f.emits,[]);

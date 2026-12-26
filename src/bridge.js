@@ -36,7 +36,7 @@ const game=location.pathname.match(/\/(frases|organos|simbolos|secuencia|stop|sp
 const games=window.GAME_URLS||{},base=games[game];
 const params=new URL(location.href).searchParams;
 const legacy=params.get('legacy')==='1';
-const centralOrigin=window.HAB_SERVER_ORIGIN ? (native ? canonicalOrigin(window.HAB_SERVER_ORIGIN) : location.origin) : null;
+const centralOrigin=window.HAB_SERVER_ORIGIN ? (native ? canonicalOrigin(window.HAB_SERVER_ORIGIN) : review?.origin ?? location.origin) : null;
 const central=legacy ? null : centralOrigin;
 const inviteOrigin=canonicalOrigin(central||window.HAB_INVITE_ORIGIN);
 const client=central&&!review ? platformClient(central, native) : null;

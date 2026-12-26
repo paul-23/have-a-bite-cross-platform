@@ -14,8 +14,12 @@ export function prepareReview({ at }) {
   // El reloj se queda en el momento del reporte: las cuentas atrás marcan lo que marcaban.
   Date.now = () => at;
   for (const type of ['click', 'dblclick', 'submit', 'keydown', 'contextmenu', 'dragstart']) window.addEventListener(type, block, true);
+  // Una mesa guardada con otra versión del juego puede no tener lo que este espera.
+  window.addEventListener('error', ({ error }) => { if (error) tell('hab-review-failed'); });
   for (const type of ['pointerdown', 'mousedown', 'touchstart']) window.addEventListener(type, event => event.stopImmediatePropagation(), { capture: true, passive: true });
 }
+
+const tell = type => globalThis.frameElement?.dispatchEvent(new Event(type));
 
 // Lo justo de un socket de Socket.IO para que el juego recupere la sala y reciba una única mesa.
 export function reviewSocket({ state }) {
@@ -36,8 +40,9 @@ export function reviewSocket({ state }) {
     start() {
       setTimeout(() => {
         dispatch('connect');
-        dispatch('state', structuredClone(state));
-        globalThis.frameElement?.dispatchEvent(new Event('hab-review-ready'));
+        // Los primeros reportes no guardaban el identificador de la partida, y varios juegos lo usan para montar la mesa.
+        dispatch('state', { match: 'review', ...structuredClone(state) });
+        tell('hab-review-ready');
       });
     }
   };

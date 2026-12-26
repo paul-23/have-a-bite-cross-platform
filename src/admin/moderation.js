@@ -35,7 +35,7 @@ function person(mobile, { id, name, username, photo, suspended, admin, guest, ba
         others && (others === 1 ? tr('1 reporte más') : fill('{n} reportes más', { n: count(others) }))].filter(Boolean).join(' · '))));
 }
 
-export function reportsPage({ api, mobile, title, toast, confirm, overview }) {
+export function reportsPage({ api, client, mobile, title, toast, confirm, overview }) {
   let state = 'open', request = 0;
   const list = h('ol.adm-list');
   const tabs = segmented(tr('Estado'), [['open', tr('Pendientes')], ['resolved', tr('Resueltos')], ['dismissed', tr('Descartados')]], state, next => {
@@ -50,7 +50,10 @@ export function reportsPage({ api, mobile, title, toast, confirm, overview }) {
     try {
       const found = await api('/reports?status=' + state);
       if (seq !== request) return;
-      list.replaceChildren(...found.map(card));
+      list.replaceChildren(...found.map(report => {
+        // Un reporte que no se pueda mostrar no debe tapar a los demás.
+        try { return card(report); } catch (error) { return h('li.adm-card', failure(error)); }
+      }));
       if (!found.length) list.append(h('li', empty(state === 'open' ? tr('No hay reportes pendientes. Todo al día.') : tr('No hay reportes en esta lista.'))));
     } catch (error) {
       if (seq === request) list.replaceChildren(h('li', failure(error, () => load())));
@@ -82,9 +85,9 @@ export function reportsPage({ api, mobile, title, toast, confirm, overview }) {
       h('p.adm-meta', [report.game && title(report.game), report.room && fill('Sala {code}', { code: report.room }),
         fill('Reporta: {name}', { name: report.reporterName || tr('jugador sin cuenta') })].filter(Boolean).join(' · ')));
     if (report.details) item.append(h('blockquote', report.details));
-    if (report.doing.length) item.append(h('div.adm-doing', h('span.adm-eyebrow', tr('Lo último que hizo')), steps(report.doing)));
+    if (report.doing?.length) item.append(h('div.adm-doing', h('span.adm-eyebrow', tr('Lo último que hizo')), steps(report.doing)));
     if (report.hasContent) {
-      item.append(h('div.adm-actions', report.game && action(tr('Ver la partida'), () => openEvidence({ api, mobile, title }, report), { glyph: 'play' })), rawEvidence(report));
+      item.append(h('div.adm-actions', report.game && action(tr('Ver la partida'), () => openEvidence({ api, client, mobile, title }, report), { glyph: 'play' })), rawEvidence(report));
     }
     if (report.note) item.append(h('p.adm-meta', fill('Resolución: {note}', { note: report.note })));
     if (!open) return item;
