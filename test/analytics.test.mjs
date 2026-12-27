@@ -4,6 +4,7 @@ import {EventEmitter} from 'node:events';
 import {randomUUID} from 'node:crypto';
 import {openStore} from '../platform/store.js';
 import {createAnalytics,localTime,validPeriod} from '../platform/analytics.js';
+import {legacyGameIds,legacyTitles,titles} from '../platform/games.js';
 import {trafficSource} from '../src/mobile-utils.js';
 import {action,fixture,profile,state} from './support/platform-fixture.mjs';
 
@@ -37,7 +38,7 @@ test('País y tráfico sin URL, fecha de Madrid, primer plano y una sola vista t
   again.emit('page:visible',true);
   other.data={room:{phase:'play',match:{id:'match'}},player:{online:true}};
   assert.equal(stats.live().online,2);
-  assert.deepEqual(stats.live().playingBy.countries,{ES:1});
+  assert.equal(stats.live().playing,1);
   const h=await stats.history('2026-07-05','2026-07-06','');
   assert.deepEqual(h.days.map(row=>row.views),[2,1]);
   assert.equal(h.breakdown.find(row=>row.label==='ES').total,3);
@@ -78,7 +79,7 @@ test('El panel exige administrador. Inicio, reanudación, cierre y reinicio cons
   await state(returning,s=>s.phase==='write');
   await action(returning,'leave');
   const history=await get(query);
-  assert.deepEqual(history.games[0],{game:'stop',views:3,seconds:history.games[0].seconds,created:1,started:1,seats:2,finished:0,closed:1,timed:0,lasted:0});
+  assert.deepEqual(history.games[0],{game:'stop',views:3,seconds:history.games[0].seconds,starts:1,created:1,started:1,seats:2,finished:0,closed:1,timed:0,lasted:0});
   assert.ok(!JSON.stringify(history).includes(user.id));
 });
 
@@ -100,7 +101,7 @@ test('El lote identifica un reintento sin duplicar visitas y una revancha cuenta
   await store.saveTraffic(batch);
   await store.saveTraffic(batch);
   const result=await stats.history('2026-04-03','2026-04-03','');
-  assert.deepEqual(result.games[0],{game:'orbit',views:7,seconds:0,created:1,started:2,seats:4,finished:2,closed:0,timed:0,lasted:0});
+  assert.deepEqual(result.games[0],{game:'orbit',views:7,seconds:0,starts:2,created:1,started:2,seats:4,finished:2,closed:0,timed:0,lasted:0});
 });
 
 test('Se mide el tiempo jugado por hora, el tamaño y la duración, sin contar pestañas ocultas ni salas paradas',async t=>{
@@ -153,7 +154,32 @@ test('Se mide el tiempo jugado por hora, el tamaño y la duración, sin contar p
   assert.equal((await stats.history('2026-04-01','2026-04-03','orbit')).peaks,null);
   // El día siguiente se compara con este.
   time+=86_400_000;
-  assert.equal((await stats.history('2026-04-04','2026-04-04','')).previous.seconds,80);
+  assert.equal((await stats.history('2026-04-04','2026-04-04','')).earlier.find(row=>row.game==='orbit').seconds,80);
+});
+
+test('Los registros anteriores se completan: nombres antiguos unidos y tiempo estimado aparte del medido',async t=>{
+  const store=await openStore(':memory:');
+  const stats=createAnalytics(store,{now:()=>Date.parse('2026-04-10T10:00:00Z')});
+  t.after(async()=>{await stats.close();store.close();});
+  const row=(day,game,dimension,label,total)=>({day:'2026-04-'+day,game,dimension,label,total});
+  await store.saveTraffic({id:randomUUID(),rows:[
+    // Antes de medir el tiempo: solo visitas y partidas, algunas con el nombre anterior.
+    row('08','frentazo','hour','21',4),row('08','alter-ego','hour','21',2),row('08','frentazo','event','started',3),
+    row('08','pulso','hour','20',5),row('08','stop','event','started',2),
+    // Un día medido a medias y otro entero.
+    row('09','alter-ego','event','started',9),row('09','alter-ego','start-hour','20',5),row('09','alter-ego','play-hour','20',3000),
+    row('10','stop','event','started',1),row('10','stop','start-hour','10',1),row('10','stop','play-hour','10',60),row('10','stop','stay','play',60)
+  ]});
+  await store.createReport({reporter:null,target:null,game:'frentazo',room:'ABC234',kind:'player',reason:'name'});
+  for (let i=0;i<2;i++) await store.claimRoomWriter(legacyGameIds,legacyTitles,titles);
+  assert.equal((await store.reports('open'))[0].game,'alter-ego');
+  const history=await stats.history('2026-04-08','2026-04-10','');
+  assert.deepEqual(history.games.map(item=>[item.game,item.views]).sort(),[['alter-ego',6],['stop',0],['ultima',5]]);
+  assert.equal(history.games.find(item=>item.game==='alter-ego').seconds,3000);
+  // Alter Ego dura 600 s; Alto el Lápiz aún tiene pocas partidas medidas y usa la media de todos.
+  assert.deepEqual(history.estimated.map(item=>[item.day.slice(-2),item.game,item.seconds]).sort(),
+    [['08','alter-ego',1800],['08','stop',1020],['09','alter-ego',2400]]);
+  assert.deepEqual((await stats.history('2026-04-10','2026-04-10','')).estimated.filter(item=>item.day==='2026-04-10'),[]);
 });
 
 test('Se clasifica la procedencia localmente y nunca se envían campañas arbitrarias',()=>{

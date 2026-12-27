@@ -43,6 +43,11 @@ const paths = {
   eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6',
   arrow: 'm9 6 6 6-6 6',
   play: 'M8 5.5v13l10.5-6.5Z',
+  clock: 'M12 7v5l3.5 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18',
+  trend: 'm3 17 6-6 4 4 8-8m-6 0h6v6',
+  hourglass: 'M6 3h12M6 21h12M7 3v3.5c0 3 5 4 5 5.5s-5 2.5-5 5.5V21M17 3v3.5c0 3-5 4-5 5.5s5 2.5 5 5.5V21',
+  person: 'M12 11.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4.5 20.5c.8-4 3.8-5.5 7.5-5.5s6.7 1.5 7.5 5.5',
+  flame: 'M12 21c4 0 6.5-2.7 6.5-6.3 0-4.7-4-6.2-4.5-11.2-3 1.5-4 4.5-3.5 7.5-1.2-.5-2-1.5-2-3-2 1.7-3 4-3 6.7C5.5 18.3 8 21 12 21',
   block: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M5.6 5.6l12.8 12.8',
   alert: 'M12 8v5m0 3.5h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0'
 };
@@ -78,7 +83,7 @@ export const lang = () => document.documentElement.lang || 'es';
 export const count = value => new Intl.NumberFormat(lang()).format(value ?? 0);
 export const compact = value => new Intl.NumberFormat(lang(), { notation: 'compact' }).format(value ?? 0);
 export const share = (value, total) => total
-  ? new Intl.NumberFormat(lang(), { style: 'percent', maximumFractionDigits: 1 }).format(value / total) : '—';
+  ? new Intl.NumberFormat(lang(), { style: 'percent', maximumFractionDigits: value / total < .1 ? 1 : 0 }).format(value / total) : '—';
 // Tiempo en una sola mirada: «45 s», «12 min», «3 h 20 min».
 export function duration(seconds) {
   const minutes = Math.round((seconds || 0) / 60);

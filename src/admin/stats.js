@@ -1,167 +1,139 @@
-// Estadísticas: directo cada 5 s y histórico con filtros, gráfico, desgloses y exportación CSV.
-import { h, icon, svg, tr, fill, count, compact, share, duration, lang, skeleton, failure, empty, action, segmented } from './kit.js';
-import { gameIconSvg } from '../game-icons.js';
+// Estadísticas: el directo cada 5 s y, debajo, un periodo. La métrica elegida arriba manda en toda la página:
+// el gráfico, el mapa de horas y la clasificación de juegos hablan siempre de lo mismo.
+import { h, icon, tr, fill, count, compact, share, duration, lang, skeleton, failure, empty, action, segmented } from './kit.js';
+import { barChart, countTo, heatmap, sparkline } from './charts.js';
+import { gameIcon } from '../game-icons.js';
 
 const dayMs = 86_400_000;
-const metrics = { seconds: 'Tiempo jugado', started: 'Partidas iniciadas', finished: 'Terminadas', views: 'Vistas', created: 'Salas creadas', signups: 'Cuentas nuevas' };
-const fields = { views: 'Vistas', seconds: 'Tiempo jugado', average: 'Duración media', created: 'Salas creadas', started: 'Partidas iniciadas', finished: 'Terminadas',
-  closed: 'Interrumpidas', seats: 'Participaciones' };
-const sums = ['views', 'seconds', 'created', 'started', 'finished', 'closed', 'seats', 'timed', 'lasted'];
-// Lo que también se mide hora a hora, con el nombre que lleva en los datos.
-const hourly = { seconds: 'play-hour', started: 'start-hour', views: 'hour' };
-const lengths = ['0-2', '2-5', '5-10', '10-20', '20-40', '40+'];
-const measured = (key, value) => key === 'seconds' || key === 'average' ? value ? duration(value) : '—' : count(value);
-const average = row => row.timed ? row.lasted / row.timed : 0;
-const sources = {
-  internal: 'Interno', invite: 'Invitaciones', app: 'Apertura de la app', direct: 'Directo o sin referencia', search: 'Buscadores',
-  instagram: 'Instagram', facebook: 'Facebook', whatsapp: 'WhatsApp', tiktok: 'TikTok', youtube: 'YouTube', x: 'X',
-  other: 'Otras webs', campaign: 'Otras campañas'
+// «hour» es el nombre que lleva en los datos lo que se cuenta hora a hora.
+const metrics = {
+  seconds: { name: 'Tiempo jugado', hour: 'play-hour', when: 'Cuándo se juega', games: 'A qué se juega más rato' },
+  started: { name: 'Partidas', hour: 'start-hour', when: 'Cuándo empiezan las partidas', games: 'Los juegos con más partidas' },
+  views: { name: 'Visitas', hour: 'hour', when: 'Cuándo entra la gente', games: 'Los juegos más visitados' },
+  signups: { name: 'Cuentas nuevas', when: 'Cuándo se crean las cuentas', games: 'A qué se juega más rato' }
 };
-const devices = { android: 'App Android', ios: 'App iOS', desktop: 'Web de escritorio', mobile: 'Web móvil' };
+const columns = { views: 'Visitas', seconds: 'Tiempo jugado', estimated: 'Tiempo estimado', average: 'Duración media', created: 'Salas creadas',
+  started: 'Partidas', finished: 'Terminadas', closed: 'Interrumpidas', seats: 'Participaciones' };
+const inTime = new Set(['seconds', 'estimated', 'average']);
+const sums = ['views', 'seconds', 'starts', 'created', 'started', 'seats', 'finished', 'closed', 'timed', 'lasted'];
+const lengths = ['0-2', '2-5', '5-10', '10-20', '20-40', '40+'];
+const names = {
+  source: { internal: 'Interno', invite: 'Invitaciones', app: 'Apertura de la app', direct: 'Directo o sin referencia', search: 'Buscadores',
+    instagram: 'Instagram', facebook: 'Facebook', whatsapp: 'WhatsApp', tiktok: 'TikTok', youtube: 'YouTube', x: 'X', other: 'Otras webs', campaign: 'Otras campañas' },
+  device: { mobile: 'Web móvil', ios: 'App iOS', android: 'App Android', desktop: 'Web de escritorio' },
+  player: { member: 'Con cuenta', guest: 'Sin cuenta' },
+  result: { finished: 'Terminadas', closed: 'Interrumpidas', other: 'Sin acabar todavía' }
+};
+const splits = { play: [['result', 'Final'], ['size', 'Jugadores'], ['length', 'Duración'], ['player', 'Cuenta']],
+  arrive: [['source', 'Origen'], ['device', 'Dispositivo'], ['country', 'País']] };
 const dateKey = time => new Date(time).toISOString().slice(0, 10);
+const shift = (day, days) => dateKey(Date.parse(day) + days * dayMs);
+const madridHour = () => Number(new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Madrid', hour: '2-digit' }));
 const dayFormat = options => new Intl.DateTimeFormat(lang(), { timeZone: 'UTC', ...options });
+const total = (rows, key = 'total') => rows.reduce((sum, row) => sum + (Number(row[key]) || 0), 0);
+const totals = rows => Object.fromEntries(sums.map(key => [key, total(rows, key)]));
+const average = row => row.timed ? row.lasted / row.timed : 0;
+const two = hour => String(hour).padStart(2, '0');
 
-export function statsPage({ api, title, overview, go, mobile }) {
-  const regions = new Intl.DisplayNames([lang()], { type: 'region' });
-  const short = dayFormat({ day: 'numeric', month: 'short' }), full = dayFormat({ dateStyle: 'medium' });
+export function statsPage({ api, title, overview, mobile }) {
+  const regions = new Intl.DisplayNames([lang()], { type: 'region', fallback: 'code' });
+  const short = dayFormat({ day: 'numeric', month: 'short' }), full = dayFormat({ dateStyle: 'medium' }), long = dayFormat({ weekday: 'long', day: 'numeric', month: 'long' });
+  const monthName = dayFormat({ month: 'short', year: '2-digit' });
+  // Lunes primero. El 5 de enero de 2026 fue lunes.
+  const weekdays = Array.from({ length: 7 }, (_, i) => {
+    const date = Date.UTC(2026, 0, 5 + i);
+    return { index: (i + 1) % 7, long: dayFormat({ weekday: 'long' }).format(date), short: dayFormat({ weekday: 'short' }).format(date) };
+  });
+  const date = day => full.format(Date.parse(day));
+  const amount = (metric, value) => metric === 'seconds' ? duration(value) : count(value);
+  const phrase = (metric, value) => metric === 'seconds' ? value ? duration(value) + ' ' + tr('de juego') : tr('Sin partidas')
+    : fill({ started: '{n} partidas', views: '{n} visitas', signups: '{n} cuentas' }[metric], { n: count(value) });
   const label = (dimension, key) => {
-    if (key === 'unknown') return tr('Sin determinar');
-    if (dimension === 'country') return regions.of(key) || key;
-    if (dimension === 'hour') return key + ' h';
     if (dimension === 'length') return key === '40+' ? tr('Más de 40 min') : key.replace('-', '–') + ' min';
     if (dimension === 'size') return key === '1' ? tr('En solitario') : fill('{n} jugadores', { n: key });
-    if (dimension === 'player') return key === 'member' ? tr('Con cuenta') : tr('Sin cuenta');
-    return tr((dimension === 'source' ? sources : devices)[key] || 'Sin determinar');
+    if (dimension === 'country' && /^[A-Z]{2}$/.test(key)) return regions.of(key);
+    return tr(names[dimension]?.[key] || 'Sin determinar');
   };
 
-  let live = null, history = null, selected = 'seconds', unit = 'day', rhythm = 'seconds', active = false;
-  let liveTimer, latest = 0, refreshed = 0, polling = false;
+  let live = null, history = null, received = '', period = null;
+  let selected = 'seconds', unit = 'day', rows = 'week', everyGame = false;
+  const shown = { play: 'result', arrive: 'source' };
+  let liveTimer, latest = 0, refreshed = 0, polling = false, accounts = null;
 
   // Directo
-  const kpi = (key, caption, hint) => {
+  const kpi = (key, caption) => {
     const value = h('strong', '—');
-    const box = h('div.adm-kpi.is-' + key, h('span.adm-eyebrow', tr(caption)), value, h('small', tr(hint)));
-    return { box, value };
+    return { value, box: h('div.adm-kpi.is-' + key, value, h('span', tr(caption))) };
   };
-  const kpis = { online: kpi('online', 'En línea', 'Pantallas activas'), playing: kpi('playing', 'Jugando', 'En plena partida'),
-    waiting: kpi('waiting', 'En espera', 'Antes de empezar'), rooms: kpi('rooms', 'Partidas', 'Con alguien activo') };
-  const breakdown = h('select.adm-select.adm-quiet', { 'aria-label': tr('Desglose en directo'), onchange: paintLive },
-    new Option(tr('Ahora por juego'), 'games'), new Option(tr('Partidas en curso'), 'tables'), new Option(tr('Ahora por país'), 'countries'),
-    new Option(tr('Por dispositivo'), 'devices'), new Option(tr('Por origen'), 'sources'));
-  const now = h('div.adm-pills');
+  const kpis = { online: kpi('online', 'En línea'), playing: kpi('playing', 'Jugando'), waiting: kpi('waiting', 'En espera'), rooms: kpi('rooms', 'Partidas en curso') };
   const sync = h('span.adm-sync', h('i'), h('span', tr('Conectando…')));
-  const liveCard = h('section.adm-card.adm-livecard',
-    h('div.adm-card-head', h('h2', tr('En directo')), sync),
-    h('div.adm-kpis', Object.values(kpis).map(item => item.box)),
-    h('div.adm-strip', breakdown, now));
+  const tables = h('div.adm-tables'), today = h('div.adm-today', { hidden: true });
+  const liveCard = h('section.adm-card.adm-livecard', h('div.adm-card-head', h('h2', tr('Ahora mismo')), sync),
+    h('div.adm-kpis', Object.values(kpis).map(item => item.box)), tables, today);
 
-  // Comunidad
-  const tile = (caption, target) => {
-    const value = h('strong', '—'), hint = h('small');
-    const box = h(target ? 'button.adm-tile' : 'div.adm-tile', target ? { type: 'button', onclick: target } : {},
-      h('span', tr(caption)), value, hint, target && icon('arrow'));
-    return { box, value, hint };
-  };
-  const community = {
-    profiles: tile('Perfiles'), active: tile('Activos'),
-    reports: tile('Reportes pendientes', () => go('reports')), suspended: tile('Suspendidos', () => go('people', { view: 'suspended' }))
-  };
-  const communityRow = h('section.adm-tiles', { 'aria-label': tr('Comunidad') }, Object.values(community).map(item => item.box));
-
-  // Histórico
+  // Periodo y filtros
   const gameSelect = h('select.adm-select', { 'aria-label': tr('Juego'), onchange: () => void loadHistory() }, new Option(tr('Toda la app'), ''));
-  const range = h('select.adm-select', { 'aria-label': tr('Periodo'), onchange: () => { preset(); if (dates.hidden) void loadHistory(); } },
-    [['1', 'Hoy'], ['7', 'Últimos 7 días'], ['30', 'Últimos 30 días'], ['90', 'Últimos 90 días'], ['365', 'Último año'], ['custom', 'Personalizado']]
-      .map(([value, text]) => new Option(tr(text), value, value === '30', value === '30')));
-  const exportButton = action(tr('CSV'), exportCsv, { glyph: 'download', title: tr('Exportar CSV') });
+  let span = '7';
+  const range = segmented(tr('Periodo'), [['1', tr('Hoy')], ['7', fill('{n} días', { n: 7 })], ['30', fill('{n} días', { n: 30 })], ['90', fill('{n} días', { n: 90 })], ['365', tr('Año')], ['custom', tr('Fechas')]], '7', value => {
+    span = value;
+    dates.hidden = value !== 'custom';
+    if (preset()) void loadHistory();
+  });
+  const exportButton = action('', exportCsv, { glyph: 'download', title: tr('Exportar CSV') });
   exportButton.disabled = true;
   const from = h('input.adm-input', { type: 'date', required: true }), to = h('input.adm-input', { type: 'date', required: true });
   const dates = h('form.adm-dates', { hidden: true, onsubmit: event => { event.preventDefault(); void loadHistory(); } },
     h('label', tr('Desde'), from), h('label', tr('Hasta'), to), h('button.adm-button', { type: 'submit' }, tr('Aplicar')));
-  const period = h('p.adm-period'), historyError = h('div', { hidden: true });
-  const metricRow = h('div.adm-metric-tabs', { role: 'tablist', 'aria-label': tr('Métrica') });
-  const measure = h('h3');
-  const units = h('div.adm-tabs', [['hour', 'Horas'], ['day', 'Días'], ['week', 'Semanas'], ['month', 'Meses']].map(([value, text]) =>
-    h('button', { type: 'button', value, onclick: () => {
-      unit = value;
-      chart();
-    } }, tr(text))));
-  const chartBox = h('div.adm-chart'), readout = h('p.adm-readout', { 'aria-live': 'polite' });
-  const table = h('tbody');
-  const distributions = Object.fromEntries(['source', 'device', 'country', 'size', 'length', 'player'].map(key => [key, h('div.adm-dist')]));
-  const hoursBox = h('div.adm-hours'), hourReadout = h('p.adm-readout');
-  const glance = h('div.adm-glance'), ranking = h('ol.adm-ranking'), funnel = h('div.adm-funnel');
-  const weekHeat = h('div.adm-heat'), weekReadout = h('p.adm-readout'), gameHeat = h('div.adm-heat.is-games'), gameReadout = h('p.adm-readout');
-  const rhythmTabs = segmented(tr('Métrica'), [['seconds', tr('Tiempo jugado')], ['started', tr('Partidas')], ['views', tr('Vistas')]], rhythm, next => {
-    rhythm = next;
-    paintRhythm();
+  const caption = h('p.adm-period'), problem = h('div', { hidden: true });
+
+  // Métrica y gráfico
+  const tabs = Object.fromEntries(Object.entries(metrics).map(([key, { name }]) => {
+    const value = h('strong'), delta = h('small');
+    const node = h('button', { type: 'button', role: 'tab', 'data-key': key, onclick: () => {
+      selected = key;
+      paint();
+    } }, h('span', tr(name)), value, delta);
+    return [key, { node, value, delta }];
+  }));
+  const units = segmented(tr('Agrupar por'), [['hour', tr('Horas')], ['day', tr('Días')], ['week', tr('Semanas')], ['month', tr('Meses')]], unit, value => {
+    unit = value;
+    chart();
   });
-  const timedNote = h('p.adm-period');
-  const ideas = h('div.adm-ideas');
-  const data = h('div.adm-stack', { hidden: true },
-    h('section.adm-card', metricRow, h('div.adm-card-head', measure, units), chartBox, readout),
-    glance,
-    h('section.adm-card', h('div.adm-card-head', h('h3', tr('Cuándo se juega')), rhythmTabs.node), hoursBox, hourReadout, weekHeat, weekReadout,
-      h('small.adm-hint', tr('Hora de Madrid. Cuanto más claro, más actividad.'))),
-    h('section.adm-card', h('h3', tr('A qué hora se juega a cada juego')), gameHeat, gameReadout),
-    h('section.adm-card', h('div.adm-card-head', h('h3', tr('Tiempo jugado por juego')), h('small.adm-hint', tr('Suma del tiempo de todas las personas'))), ranking, timedNote),
-    h('section.adm-card', h('h3', tr('De la sala al final')), funnel),
-    h('div.adm-columns',
-      h('section.adm-card', h('h3', tr('Cuántos juegan juntos')), distributions.size),
-      h('section.adm-card', h('h3', tr('Cuánto dura una partida')), distributions.length),
-      h('section.adm-card', h('h3', tr('Con cuenta o sin ella')), distributions.player)),
-    h('section.adm-card',
-      h('div.adm-card-head', h('h3', tr('Pantallas y partidas')), h('small.adm-hint', tr('Pulsa un juego para filtrarlo'))),
-      h('div.adm-table-wrap', h('table.adm-table',
-        h('thead', h('tr', [tr('Pantalla'), ...Object.values(fields).map(tr)].map(text => h('th', { scope: 'col' }, text)))), table))),
-    h('div.adm-columns',
-      h('section.adm-card', h('h3', tr('Origen del tráfico')), distributions.source),
-      h('section.adm-card', h('h3', tr('Dispositivos')), distributions.device),
-      h('section.adm-card', h('h3', tr('Países')), distributions.country)),
-    h('section.adm-card.adm-advice', h('span.adm-eyebrow', tr('Planificación publicitaria')), h('h3', tr('Dónde probar anuncios')), ideas,
-      h('small.adm-hint', tr('Orientación a partir del tráfico observado. Las vistas y las partidas no equivalen a impresiones publicitarias.'))),
-    h('details.adm-card.adm-about', h('summary', tr('Cómo se cuentan los datos')),
-      ['En directo se cuentan pantallas visibles conectadas, incluidas las de invitados. Una persona con varias pestañas visibles puede aparecer varias veces. Las salas vacías y las partidas guardadas no cuentan como activas.',
-        'Una vista es la apertura visible del lobby o de un juego. Las reconexiones de la misma página se deduplican temporalmente. No se miden usuarios únicos. «Interno» indica navegación dentro de la app. Las invitaciones se clasifican por el enlace y no revelan quién lo compartió.',
-        'El país es aproximado y depende de la información del proveedor de red. Las estadísticas se guardan como recuentos agregados sin IP, nombres, URL de origen ni códigos de sala.',
-        'Se cuenta cada partida al empezar y al terminar, en la fecha del evento. Una misma sala puede jugar varias partidas. Las participaciones son las plazas ocupadas al empezar. Las partidas interrumpidas se cuentan al cerrarse sin resultado.',
-        'El tiempo jugado suma, cada diez segundos, las pantallas visibles con una partida en marcha: si cuatro personas juegan diez minutos, son cuarenta. El móvil bloqueado o una pestaña de fondo no cuentan. La duración media se calcula solo con partidas terminadas de menos de tres horas.',
-        'Los días corresponden a Madrid. La semana empieza el lunes. Los extremos del intervalo pueden incluir semanas o meses parciales. El directo se actualiza cada 5 segundos y el histórico cada minuto.'
-      ].map(text => h('p', tr(text)))));
-  const placeholder = h('div.adm-stack', skeleton(4), skeleton(3));
-  const gate = h('div', { hidden: true });
-  const body = h('div.adm-stack', { hidden: true }, liveCard, communityRow,
-    h('div.adm-section-head', h('h2', tr('Histórico')), h('div.adm-filters', gameSelect, range, exportButton)),
-    dates, period, historyError, data);
+  const chartBox = h('div.adm-chart', { tabIndex: 0, role: 'group', 'aria-label': tr('Gráfico. Usa las flechas para consultar cada intervalo.') });
+  const legend = h('p.adm-legend'), note = h('p.adm-hint');
+  const mainCard = h('section.adm-card', h('div.adm-metric-tabs', { role: 'tablist', 'aria-label': tr('Métrica') }, Object.values(tabs).map(tab => tab.node)),
+    h('div.adm-card-head', legend, units.node), chartBox, note);
+  const glance = h('section.adm-glance', { 'aria-label': tr('Lo más destacado') });
+  const whenCard = h('section.adm-card'), gamesCard = h('section.adm-card'), playCard = h('section.adm-card'), arriveCard = h('section.adm-card');
+  const about = h('details.adm-card.adm-about', h('summary', tr('Cómo se cuentan los datos')),
+    ['«Ahora mismo» cuenta pantallas visibles conectadas, con cuenta o sin ella: quien tenga dos pestañas abiertas puede salir dos veces. Una visita es abrir el lobby o un juego; volver a conectarse no suma otra.',
+      'El tiempo jugado suma, cada diez segundos, las pantallas visibles con una partida en marcha: si cuatro personas juegan diez minutos, son cuarenta. El móvil bloqueado o una pestaña de fondo no cuentan. La duración media se calcula solo con partidas terminadas de menos de tres horas.',
+      'Las partidas de antes de medir el tiempo se rellenan con una estimación: lo que dura de media cada juego desde que se mide. Se dibuja rayada, lleva el signo ≈ y en el CSV va en su propia columna.',
+      'Cada partida se cuenta al empezar y al terminar. Las interrumpidas son las que se cierran sin resultado. Las participaciones son las plazas ocupadas al empezar.',
+      'Días y horas de Madrid; la semana empieza el lunes. El país es aproximado. Todo se guarda como recuentos, sin IP, nombres ni códigos de sala. El directo se actualiza cada 5 segundos y el resto cada minuto.'
+    ].map(text => h('p', tr(text))));
+  const data = h('div.adm-stack', { hidden: true }, mainCard, glance, whenCard, gamesCard, h('div.adm-columns', playCard, arriveCard), about);
+  const placeholder = h('div.adm-stack', skeleton(4), skeleton(3)), gate = h('div', { hidden: true });
+  const body = h('div.adm-stack', { hidden: true }, liveCard, h('div.adm-filters', range.node, gameSelect, exportButton), dates, caption, problem, data);
   const node = h('div.adm-page', placeholder, gate, body);
   new ResizeObserver(() => chart()).observe(chartBox);
 
   function paintLive() {
-    if (!live) return;
-    for (const [key, item] of Object.entries(kpis)) item.value.textContent = count(live[key]);
-    const filter = breakdown.value;
-    const dimension = { sources: 'source', devices: 'device', countries: 'country' }[filter];
-    const playing = n => n ? ' · ' + fill('{n} jugando', { n: count(n) }) : '';
-    const rows = filter === 'tables'
-      ? live.tables.sort((a, b) => b.seconds - a.seconds).map(table => [title(table.game), table.players, (table.players === 1 ? tr(' jugador') : tr(' jugadores')) + (table.seconds ? ' · ' + duration(table.seconds) : ''), true])
-      : filter === 'games'
-      ? [...live.games].sort((a, b) => b.playing - a.playing || b.online - a.online)
-        .map(row => [title(row.game), row.online, playing(row.playing), row.playing > 0])
-      : Object.entries(live[filter]).sort((a, b) => b[1] - a[1])
-        .map(([key, n]) => [label(dimension, key), n, playing(live.playingBy[filter][key]), live.playingBy[filter][key] > 0]);
-    now.replaceChildren(...rows.map(([name, n, extra, hot]) => h('span.adm-pill' + (hot ? '.is-hot' : ''), h('b', name), ' ' + count(n) + extra)));
-    if (!rows.length) now.append(h('span.adm-muted', filter === 'tables' ? tr('No hay partidas en curso.') : tr('Sin pantallas activas en este momento.')));
+    for (const [key, item] of Object.entries(kpis)) countTo(item.value, live[key], count);
+    const playing = [...live.tables].sort((a, b) => b.players - a.players || b.seconds - a.seconds);
+    const others = live.games.map(row => [row.game, row.online - row.playing]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+    tables.replaceChildren(...playing.map(table => h('div.adm-live-table', gameIcon(table.game), h('div', h('strong', title(table.game)),
+      h('small', [table.players === 1 ? tr('1 jugando') : fill('{n} jugando', { n: count(table.players) }), table.seconds !== null && duration(table.seconds)].filter(Boolean).join(' · '))))));
+    if (!playing.length) tables.append(h('p.adm-muted', tr('No hay partidas en curso.')));
+    if (others.length) tables.append(h('p.adm-hint', tr('Sin jugar:') + ' ' + others.map(([game, n]) => title(game) + ' ' + count(n)).join(' · ')));
   }
-  function paintCommunity({ counts }) {
-    community.profiles.value.textContent = count(counts.profiles);
-    community.profiles.hint.textContent = fill('+{n} en 24 h', { n: count(counts.newProfiles) });
-    community.active.value.textContent = count(counts.activeProfiles);
-    community.active.hint.textContent = tr('Últimas 24 h');
-    community.reports.value.textContent = count(counts.openReports);
-    community.reports.hint.textContent = counts.openReports ? tr('Revisar ahora') : tr('Todo al día');
-    community.reports.box.classList.toggle('is-alert', counts.openReports > 0);
-    community.suspended.value.textContent = count(counts.suspended);
-    community.suspended.hint.textContent = tr('Cuentas y dispositivos');
+  function paintToday() {
+    const list = day => Array.from({ length: 24 }, (_, hour) => total(history.online.filter(row => row.day === day && Number(row.hour) === hour)));
+    const now = list(live.today).slice(0, madridHour() + 1), peak = Math.max(...now);
+    today.hidden = !peak;
+    if (!peak) return;
+    today.replaceChildren(h('p', h('span', tr('Gente a la vez, hoy')), h('b', fill('Máximo {n}, a las {hour} h', { n: count(peak), hour: now.indexOf(peak) }))),
+      sparkline(now, list(shift(live.today, -1))), h('small', h('span', '0 h'), h('span', tr('La línea gris es ayer')), h('span', '23 h')));
   }
 
   async function refreshLive(force = false) {
@@ -175,13 +147,11 @@ export function statsPage({ api, title, overview, go, mobile }) {
       body.hidden = false;
       sync.classList.remove('is-paused');
       sync.lastChild.textContent = fill('Actualizado {time}', { time: new Date().toLocaleTimeString(lang(), { hour12: false }) });
-      if (first) {
-        for (const [key, name] of Object.entries(live.titles)) if (key !== 'lobby') gameSelect.add(new Option(tr(name), key));
-      }
+      if (first) for (const [key, name] of Object.entries(live.titles)) if (key !== 'lobby') gameSelect.add(new Option(tr(name), key));
       paintLive();
       if (newDay) {
         from.max = to.max = live.today;
-        if (range.value !== 'custom') preset();
+        preset();
       }
       if (first || force || newDay || Date.now() - refreshed >= 60_000) void loadHistory();
     } catch (error) {
@@ -198,371 +168,346 @@ export function statsPage({ api, title, overview, go, mobile }) {
     }
   }
 
+  // Fechas del periodo elegido. Las personalizadas esperan a «Aplicar».
   function preset() {
-    const value = range.value;
-    dates.hidden = value !== 'custom';
-    if (value === 'custom' || !live) return;
+    if (span === 'custom' || !live) return false;
     to.value = live.today;
-    from.value = dateKey(Date.parse(live.today) - (Number(value) - 1) * dayMs);
-    unit = value === '1' ? 'hour' : unit === 'hour' ? 'day' : unit;
+    from.value = shift(live.today, 1 - Number(span));
+    return true;
   }
 
   async function loadHistory() {
     if (!live) return;
-    const seq = ++latest;
-    const game = gameSelect.value, start = from.value, end = to.value;
+    const seq = ++latest, game = gameSelect.value, start = from.value, end = to.value;
     const same = history && start === history.from && end === history.to && game === history.game;
-    historyError.hidden = true;
+    problem.hidden = true;
     if (!same) {
       data.classList.add('is-loading');
       exportButton.disabled = true;
-      period.textContent = tr('Consultando el histórico…');
     }
     refreshed = Date.now();
     try {
       if (!start || !end || start > end || end > live.today || Date.parse(end) - Date.parse(start) >= 366 * dayMs) {
         throw Error(tr('Elige un periodo de 1 a 366 días que termine hoy o antes.'));
       }
-      const result = await api('/estadisticas?' + new URLSearchParams({ from: start, to: end, game }));
+      const [result, counts] = await Promise.all([api('/estadisticas?' + new URLSearchParams({ from: start, to: end, game })), overview().then(({ counts }) => counts, () => accounts)]);
       if (seq !== latest) return;
-      history = result;
-      period.textContent = full.format(Date.parse(start)) + ' — ' + full.format(Date.parse(end)) + ' · ' + (result.since
-        ? fill('Medición desde el {date}', { date: full.format(Date.parse(result.since)) }) : tr('Aún no se han registrado vistas'));
-      data.hidden = exportButton.disabled = false;
+      const text = JSON.stringify([result, counts]);
       data.classList.remove('is-loading');
-      paintHistory();
+      exportButton.disabled = false;
+      // Sin datos nuevos no se repinta: así no se pierde lo que se esté consultando.
+      if (text === received) return;
+      received = text;
+      history = result;
+      accounts = counts;
+      if (!same) {
+        const days = (Date.parse(end) - Date.parse(start)) / dayMs + 1;
+        unit = days === 1 ? 'hour' : days <= 62 ? 'day' : days <= 190 ? 'week' : 'month';
+      }
+      data.hidden = false;
+      prepare();
+      paint(!same);
     } catch (error) {
       if (seq !== latest) return;
       data.classList.remove('is-loading');
-      historyError.replaceChildren(failure(error, () => loadHistory()));
-      historyError.hidden = false;
-      if (!same) period.textContent = '';
+      problem.replaceChildren(failure(error, () => loadHistory()));
+      problem.hidden = false;
     }
   }
 
-  const totals = rows => Object.fromEntries(sums.map(key => [key, rows.reduce((sum, row) => sum + (Number(row[key]) || 0), 0)]));
-  const byHour = (dimension, day) => {
-    const list = Array(24).fill(0);
-    for (const row of history.hours) if (row.dimension === dimension && row.day === day) list[Number(row.hour)] = row.total;
-    return list;
-  };
-  function buckets() {
-    const { days, from: start, to: end, since } = history;
-    if (!since) return [];
-    if (unit === 'hour' && history.hours && hourly[selected]) {
-      const points = [], nowHour = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Madrid', hour: '2-digit' });
-      for (let time = Date.parse(start < since ? since : start); time <= Date.parse(end); time += dayMs) {
-        const day = dateKey(time);
-        byHour(hourly[selected], day).forEach((total, hour) => {
-          if (day < live.today || hour <= Number(nowHour)) points.push({ from: day, to: day, hour, [selected]: total });
-        });
+  // Suma cada cosa por día y por juego una sola vez. Los registros de antes de una medida simplemente no la traen: valen cero.
+  function prepare() {
+    const { from: start, to: end, before, since } = history;
+    const inside = row => row.day >= start, earlier = row => row.day < start;
+    const days = new Map(history.days.map(row => [row.day, row])), guesses = group(history.estimated, 'day'), accountsOn = group(history.signups, 'day');
+    const now = totals(history.days.filter(inside)), then = totals(history.days.filter(earlier));
+    const fold = (sum, rows) => Object.assign(sum, { estimated: total(history.estimated.filter(rows), 'seconds'), signups: total(history.signups.filter(rows)) });
+    period = {
+      now: fold(now, inside), then: fold(then, earlier),
+      // Solo se compara con un periodo que ya se medía entero.
+      compared: !!since && before.from >= since,
+      single: start === end,
+      day: (metric, day) => metric === 'signups' ? { value: total(accountsOn.get(day) || []), estimated: 0 }
+        : { value: Number(days.get(day)?.[metric]) || 0, estimated: metric === 'seconds' ? total(guesses.get(day) || [], 'seconds') : 0 },
+      game: id => total(history.estimated.filter(row => row.game === id && inside(row)), 'seconds'),
+      gameBefore: id => total(history.estimated.filter(row => row.game === id && earlier(row)), 'seconds')
+    };
+  }
+  function group(list, key) {
+    const map = new Map();
+    for (const row of list) map.set(row[key], [...map.get(row[key]) || [], row]);
+    return map;
+  }
+  const hourly = metric => metric === 'signups' ? history.signups : (history.hours || []).filter(row => row.dimension === metrics[metric].hour);
+  // Horas de la semana («weekday») o de cada juego («game»). Lo que se jugó sin medir la hora se reparte según a qué hora
+  // hubo visitas esos mismos días o en ese mismo juego: es orientativo y se marca con «≈».
+  function spread(metric, key) {
+    const found = (key === 'game' ? history.perGame : history.week), measured = found.filter(row => row.dimension === metrics[metric].hour);
+    const missing = new Map(), add = (id, value) => value > 0 && missing.set(id, (missing.get(id) || 0) + value);
+    if (metric === 'seconds') for (const row of history.estimated) row.day >= history.from && add(key === 'game' ? row.game : weekdayOf(row.day), row.seconds);
+    if (metric === 'started') for (const row of key === 'game' ? history.games : history.days) (key === 'game' || row.day >= history.from) && add(key === 'game' ? row.game : weekdayOf(row.day), row.started - row.starts);
+    const visits = group(found.filter(row => row.dimension === 'hour'), key);
+    const guessed = [...missing].flatMap(([id, value]) => {
+      const pattern = visits.get(id) || [], whole = total(pattern);
+      return pattern.map(row => ({ ...row, total: Math.round(value * row.total / whole), guess: true }));
+    });
+    return [...measured, ...guessed];
+  }
+  const weekdayOf = day => new Date(day).getUTCDay();
+  const weekly = metric => metric === 'signups' ? history.signups.filter(row => row.day >= history.from).map(row => ({ ...row, weekday: weekdayOf(row.day) })) : spread(metric, 'weekday');
+  // Desde qué día hay datos de cada métrica, y desde cuál los hay por horas.
+  const startOf = (metric, byHour) => metric === 'signups' ? history.before.from : metric === 'views' || !byHour ? history.since : history.timedSince;
+
+  function change(metric) {
+    let now = period.now[metric], then = period.then[metric];
+    if (period.single && history.to === live.today) {
+      // El día en curso se compara con ayer hasta esta misma hora.
+      const hour = madridHour(), begun = startOf(metric, true);
+      if (!begun || history.before.from <= begun && metric !== 'signups') return null;
+      then = total(hourly(metric).filter(row => row.day === history.before.from && Number(row.hour) <= hour));
+    } else if (!period.compared) return null;
+    else if (metric === 'seconds') [now, then] = [now + period.now.estimated, then + period.then.estimated];
+    return delta(now, then);
+  }
+  const delta = (now, then) => then ? h('span.adm-delta' + (now >= then ? '.is-up' : ''), (now >= then ? '▲ ' : '▼ ') + share(Math.abs(now - then) / then, 1)) : null;
+
+  // Cada bloque se pinta por separado: si uno falla, los demás siguen.
+  function paint(fresh = true) {
+    data.classList.toggle('is-fresh', fresh);
+    caption.textContent = (period.single ? long.format(Date.parse(history.from)) : date(history.from) + ' — ' + date(history.to))
+      + (!history.since ? ' · ' + tr('Aún no se han registrado visitas') : history.since > history.from ? ' · ' + fill('Medición desde el {date}', { date: date(history.since) }) : '');
+    if (history.game && selected === 'signups') selected = 'seconds';
+    for (const [key, tab] of Object.entries(tabs)) {
+      const guess = key === 'seconds' ? period.now.estimated : 0;
+      tab.node.hidden = key === 'signups' && !!history.game;
+      tab.node.setAttribute('aria-selected', String(key === selected));
+      countTo(tab.value, period.now[key] + guess, value => (guess ? '≈ ' : '') + amount(key, value));
+      tab.delta.replaceChildren(change(key) || (key === 'signups' && accounts ? fill('{n} en total', { n: count(accounts.profiles) }) : ''));
+      tab.delta.title = tr('Frente al periodo anterior');
+    }
+    if (!history.game) paintToday();
+    chart();
+    for (const [section, draw] of [[glance, highlights], [whenCard, when], [gamesCard, games], [playCard, () => split('play', 'Cómo se juega')], [arriveCard, () => split('arrive', 'De dónde vienen')]]) {
+      try {
+        const content = draw();
+        section.hidden = !content?.length;
+        section.replaceChildren(...(content || []).filter(Boolean));
+      } catch (error) {
+        section.hidden = false;
+        section.replaceChildren(failure(error));
+      }
+    }
+  }
+
+  function buckets(by) {
+    const { from: start, to: end, before } = history, first = startOf(selected, by === 'hour');
+    if (!first) return [];
+    const begin = selected === 'signups' || first < start ? start : first, back = (Date.parse(before.from) - Date.parse(start)) / dayMs;
+    if (by === 'hour') {
+      const slots = new Map(hourly(selected).map(row => [row.day + Number(row.hour), row.total])), points = [];
+      for (let day = begin; day <= end; day = shift(day, 1)) for (let hour = 0; hour < 24; hour++) {
+        if (day === live.today && hour > madridHour() && !period.single) break;
+        const previous = shift(day, back);
+        points.push({ from: day, to: day, hour, value: slots.get(day + hour) || 0, estimated: 0, before: previous > first || selected === 'signups' ? slots.get(previous + hour) || 0 : null });
       }
       return points;
     }
-    const index = new Map(days.map(day => [day.day, day]));
     const groups = new Map();
-    for (let time = Date.parse(start < since ? since : start); time <= Date.parse(end); time += dayMs) {
-      const day = dateKey(time);
-      const key = unit === 'day' ? day : unit === 'month' ? day.slice(0, 7) : dateKey(time - ((new Date(time).getUTCDay() + 6) % 7) * dayMs);
-      if (!groups.has(key)) groups.set(key, { from: day, rows: [], signups: 0 });
-      const group = groups.get(key);
-      group.to = day;
-      group.signups += history.signups[day] || 0;
-      if (index.has(day)) group.rows.push(index.get(day));
+    for (let day = begin; day <= end; day = shift(day, 1)) {
+      const key = by === 'day' ? day : by === 'month' ? day.slice(0, 7) : shift(day, -((new Date(day).getUTCDay() + 6) % 7));
+      if (!groups.has(key)) groups.set(key, { from: day, value: 0, estimated: 0, before: null });
+      const point = groups.get(key), { value, estimated } = period.day(selected, day);
+      point.to = day;
+      point.value += value;
+      point.estimated += estimated;
+      if (by === 'day' && period.compared) {
+        const old = period.day(selected, shift(day, back));
+        point.before = old.value + old.estimated;
+      }
     }
-    return [...groups.values()].map(({ from: first, to: last, rows, signups }) => ({ from: first, to: last, ...totals(rows), signups }));
+    return [...groups.values()];
   }
 
   function chart() {
     if (!history || !chartBox.clientWidth) return;
-    const canHour = !!history.hours && !!hourly[selected], shownUnit = unit === 'hour' && !canHour ? 'day' : unit;
-    for (const item of units.children) {
-      item.setAttribute('aria-pressed', String(item.value === shownUnit));
-      if (item.value === 'hour') item.hidden = !canHour;
-    }
-    const series = buckets(), width = chartBox.clientWidth, height = chartBox.clientHeight;
-    measure.textContent = tr(metrics[selected]);
-    readout.textContent = '';
-    if (!series.length) return chartBox.replaceChildren(empty(tr('Sin mediciones en este periodo.'), 'stats'));
-    const { from: start, to: end } = history;
-    const root = svg('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': tr(metrics[selected]) });
-    const left = 42, right = width - 8, top = 12, bottom = height - 26;
-    const step = (right - left) / series.length;
-    const peak = Math.max(...series.map(point => point[selected]));
-    const timed = selected === 'seconds';
-    const tick = timed ? [15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600].find(step => step * 4 >= peak) ?? Math.ceil(peak / 4 / 36000) * 36000 : Math.max(1, Math.ceil(peak / 4));
-    const text = (x, y, value, anchor = 'end') => {
-      const node = svg('text', { x, y, 'text-anchor': anchor });
-      node.textContent = value;
-      root.append(node);
-    };
-    const defs = svg('defs'), gradient = svg('linearGradient', { id: 'adm-bar', x1: 0, x2: 0, y1: 0, y2: 1 });
-    gradient.append(svg('stop', { offset: 0, 'stop-color': 'var(--adm-accent)' }), svg('stop', { offset: 1, 'stop-color': 'var(--adm-accent)', 'stop-opacity': .35 }));
-    defs.append(gradient);
-    root.append(defs);
-    for (let i = 0; i <= 4; i++) {
-      const y = bottom - i * (bottom - top) / 4;
-      root.append(svg('line', { x1: left, x2: right, y1: y, y2: y, class: i ? 'grid' : 'base' }));
-      text(left - 8, y + 4, !timed ? compact(i * tick) : !i ? '0' : i * tick >= 3600 ? compact(i * tick / 3600) + ' h' : i * tick >= 60 ? Math.round(i * tick / 6) / 10 + ' m' : i * tick + ' s');
-    }
-    const stride = Math.ceil(series.length / Math.max(1, Math.floor((right - left) / 78)));
-    const bars = series.map((point, i) => {
-      const x = left + (i + .5) * step, size = Math.max(point[selected] ? 2 : 0, (bottom - top) * point[selected] / (4 * tick));
-      const barWidth = Math.max(2, Math.min(56, step * .72));
-      const bar = svg('rect', { x: x - barWidth / 2, y: bottom - size, width: barWidth, height: size, rx: Math.min(6, barWidth / 3), class: 'bar' });
-      root.append(bar);
-      if (i % stride === 0) text(Math.min(right - 22, Math.max(left + 14, x)), height - 6, point.hour === undefined || !point.hour && end !== start ? short.format(Date.parse(point.from)) : point.hour + ' h', 'middle');
-      return bar;
+    const days = (Date.parse(history.to) - Date.parse(history.from)) / dayMs + 1;
+    const begun = startOf(selected, true), can = { hour: days <= 7 && !!begun && begun <= history.to, day: days > 1, week: days > 13, month: days > 59 };
+    const by = can[unit] ? unit : can.day ? 'day' : 'hour';
+    units.set(by);
+    for (const item of units.node.children) item.hidden = !can[item.dataset.value];
+    units.node.hidden = Object.values(can).filter(Boolean).length < 2;
+    const points = by === 'hour' && !can.hour ? [] : buckets(by), timed = selected === 'seconds';
+    const guessed = points.some(point => point.estimated), compared = points.some(point => point.before !== null);
+    legend.replaceChildren(...[['is-now', metrics[selected].name], guessed && ['is-guess', 'Estimado'], compared && ['is-before', 'Periodo anterior']].filter(Boolean)
+      .map(([kind, text]) => h('span.' + kind, h('i'), tr(text))));
+    const clipped = by === 'hour' && ['seconds', 'started'].includes(selected) && begun > history.from;
+    note.hidden = !guessed && !clipped;
+    note.textContent = clipped ? fill('Las horas se miden desde el {date}.', { date: date(history.timedSince) })
+      : guessed ? fill('El tiempo se mide desde el {date}. Lo rayado es una estimación con las partidas de esos días y lo que dura cada juego.', { date: date(history.timedSince) }) : '';
+    const peak = Math.max(0, ...points.map(point => Math.max(point.value + point.estimated, point.before || 0)));
+    if (!peak) return chartBox.replaceChildren(empty(tr('Sin datos en este periodo.'), 'stats'));
+    const nice = [1, 2, 5].flatMap(n => Array.from({ length: 8 }, (_, power) => n * 10 ** power)).sort((a, b) => a - b);
+    const step = (timed ? [15, 30, 60, 120, 300, 600, 900, 1800, ...nice.map(n => n * 3600)] : nice).find(value => value * 4 >= peak);
+    const when = point => (point.from === point.to ? long.format(Date.parse(point.from)) : short.format(Date.parse(point.from)) + ' – ' + short.format(Date.parse(point.to)))
+      + (point.hour === undefined ? '' : ', ' + two(point.hour) + ':00');
+    barChart(chartBox, {
+      step, name: tr(metrics[selected].name),
+      format: value => !timed || !value ? compact(value) : value >= 3600 ? compact(value / 3600) + ' h' : value >= 60 ? value / 60 + ' m' : value + ' s',
+      points: points.map(point => ({
+        ...point,
+        label: point.hour !== undefined && (period.single || point.hour) ? point.hour + ' h' : by === 'month' ? monthName.format(Date.parse(point.from)) : short.format(Date.parse(point.from)),
+        tip: () => [h('small', when(point)), h('strong', (point.estimated ? '≈ ' : '') + phrase(selected, point.value + point.estimated)),
+          point.before !== null && h('small', tr('Antes:') + ' ' + amount(selected, point.before))].filter(Boolean)
+      }))
     });
-    let current = -1;
-    const pick = i => {
-      if (i === current || !series[i]) return;
-      bars[current]?.classList.remove('is-on');
-      current = i;
-      bars[i].classList.add('is-on');
-      const point = series[i];
-      readout.textContent = full.format(Date.parse(point.from)) + (point.to === point.from ? '' : ' – ' + full.format(Date.parse(point.to)))
-        + (point.hour === undefined ? '' : ', ' + hourRange(point.hour)) + ' · ' + (timed ? duration(point.seconds) + ' ' + tr('de juego') : count(point[selected]) + ' ' + tr(metrics[selected]).toLowerCase());
-    };
-    chartBox.replaceChildren(root);
-    chartBox.tabIndex = 0;
-    chartBox.setAttribute('aria-label', tr('Gráfico. Usa las flechas para consultar cada intervalo.'));
-    chartBox.onkeydown = event => {
-      if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
-      event.preventDefault();
-      pick(current + (event.key === 'ArrowRight' ? 1 : -1));
-    };
-    root.onpointermove = root.onpointerdown = event => {
-      const i = Math.floor((event.clientX - root.getBoundingClientRect().left - left) / step);
-      pick(Math.max(0, Math.min(series.length - 1, i)));
-    };
-    pick(series.length - 1);
   }
 
-  function distribution(box, dimension, rows, total) {
-    box.replaceChildren(...rows.map(row => h('div.adm-dist-row', { style: { '--share': row.total / total } },
-      h('div', h('span', label(dimension, row.label)), h('b', count(row.total), h('small', ' · ' + share(row.total, total)))),
-      h('i'))));
-    if (!rows.length) box.append(h('p.adm-muted', tr('Sin datos en este periodo.')));
-  }
+  // Lo medido y lo aproximado de una misma hora, juntos.
+  const merge = list => list.reduce((map, row) => map.set(row.weekday + row.hour, { ...row, total: row.total + (map.get(row.weekday + row.hour)?.total || 0) }), new Map());
 
-  const hourRange = hour => String(hour).padStart(2, '0') + ':00–' + String(hour).padStart(2, '0') + ':59';
-  const amount = value => rhythm === 'seconds' ? value ? duration(value) + ' ' + tr('de juego') : tr('Sin partidas')
-    : fill(rhythm === 'views' ? '{n} vistas' : '{n} partidas', { n: count(value) });
-
-  function hours(list) {
-    const peak = Math.max(...list);
-    hourReadout.textContent = '';
-    hoursBox.hidden = !peak;
-    if (!peak) return;
-    hoursBox.replaceChildren(...list.map((total, hour) => {
-      const text = hourRange(hour) + ' · ' + amount(total);
-      const select = () => {
-        for (const item of hoursBox.children) item.setAttribute('aria-pressed', String(item === bar));
-        hourReadout.textContent = text;
-      };
-      const bar = h('button', { type: 'button', 'aria-label': text, style: { '--share': total / peak }, onclick: select, onfocus: select, onpointerenter: select },
-        h('i'), h('span', String(hour).padStart(2, '0')));
-      return bar;
-    }));
-    hoursBox.children[list.indexOf(peak)].click();
-  }
-
-  // Mapa de calor de 24 horas por fila. Se recorre con el dedo, el ratón o las flechas.
-  function heat(box, output, rows) {
-    const peak = Math.max(0, ...rows.flatMap(row => row.values));
-    output.textContent = '';
-    if (!peak) return box.replaceChildren(h('p.adm-muted', tr('Sin datos en este periodo.')));
-    const cells = [];
-    box.replaceChildren(...rows.flatMap((row, y) => [h('span.adm-heat-label', { title: row.name }, row.label), ...row.values.map((value, x) => {
-      const cell = h('i', { style: { '--v': value ? (.16 + .84 * Math.sqrt(value / peak)).toFixed(3) : 0 } });
-      cells.push(Object.assign(cell, { at: [y, x] }));
-      return cell;
-    })]), h('span'), ...Array.from({ length: 24 }, (_, hour) => h('small', hour % 3 ? '' : String(hour))));
-    let current;
-    const pick = cell => {
-      if (!cell || cell === current) return;
-      current?.classList.remove('is-on');
-      current = cell;
-      cell.classList.add('is-on');
-      const [y, x] = cell.at;
-      output.textContent = rows[y].name + ', ' + hourRange(x) + ' · ' + amount(rows[y].values[x]);
-    };
-    box.tabIndex = 0;
-    box.setAttribute('role', 'group');
-    box.setAttribute('aria-label', tr('Mapa por horas. Usa las flechas para consultar cada una.'));
-    box.onkeydown = event => {
-      const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -24, ArrowDown: 24 }[event.key];
-      if (!step) return;
-      event.preventDefault();
-      pick(cells[cells.indexOf(current) + step]);
-    };
-    box.onpointermove = box.onpointerdown = event => {
-      const cell = document.elementFromPoint(event.clientX, event.clientY);
-      if (cell?.at && box.contains(cell)) pick(cell);
-    };
-    pick(cells.reduce((best, cell) => rows[cell.at[0]].values[cell.at[1]] > rows[best.at[0]].values[best.at[1]] ? cell : best));
-  }
-
-  const gameMark = id => {
-    const mark = h('span.profile-game-mark', { 'aria-hidden': 'true' });
-    mark.innerHTML = gameIconSvg(id);
-    return mark;
-  };
-  // Lunes primero. El 5 de enero de 2026 fue lunes.
-  const weekdays = Array.from({ length: 7 }, (_, i) => ({ index: (i + 1) % 7, long: dayFormat({ weekday: 'long' }).format(Date.UTC(2026, 0, 5 + i)), short: dayFormat({ weekday: 'short' }).format(Date.UTC(2026, 0, 5 + i)) }));
-  function matrix(rows, match) {
-    const list = Array(24).fill(0);
-    for (const row of rows) if (row.dimension === hourly[rhythm] && match(row)) list[Number(row.hour)] += row.total;
-    return list;
-  }
-  function paintRhythm() {
-    hours(matrix(history.week, () => true));
-    heat(weekHeat, weekReadout, weekdays.map(day => ({ name: day.long, label: day.short, values: matrix(history.week, row => row.weekday === day.index) })));
-    const games = [...new Set(history.perGame.map(row => row.game))].map(id => ({ id, name: title(id), label: [gameMark(id), h('span', title(id))], values: matrix(history.perGame, row => row.game === id) }))
-      .map(row => ({ ...row, total: row.values.reduce((sum, value) => sum + value, 0) })).filter(row => row.total).sort((a, b) => b.total - a.total);
-    heat(gameHeat, gameReadout, games);
-  }
-
-  function paintRanking(games) {
-    const played = games.filter(row => row.seconds).sort((a, b) => b.seconds - a.seconds);
-    ranking.replaceChildren(...played.map(row => h('li', { style: { '--share': row.seconds / played[0].seconds } }, gameMark(row.game),
-      h('div', h('p', h('strong', title(row.game)), h('b', duration(row.seconds))), h('i'),
-        h('small', [row.started && (row.started === 1 ? tr('1 partida') : fill('{n} partidas', { n: count(row.started) })), row.timed && fill('{time} de media', { time: duration(average(row)) }),
-          row.seats && row.started && fill('{n} jugadores por partida', { n: (row.seats / row.started).toLocaleString(lang(), { maximumFractionDigits: 1 }) })].filter(Boolean).join(' · '))))));
-    if (!played.length) ranking.append(h('li.adm-muted', tr('Todavía no hay tiempo de juego registrado en este periodo.')));
-    timedNote.textContent = history.timedSince ? fill('El tiempo, las horas de juego y la duración se miden desde el {date}.', { date: full.format(Date.parse(history.timedSince)) }) : tr('El tiempo de juego empieza a medirse con la primera partida.');
-  }
-
-  function paintFunnel(total) {
-    const steps = [['Salas creadas', total.created], ['Partidas iniciadas', total.started], ['Terminadas', total.finished]];
-    const top = Math.max(1, ...steps.map(([, value]) => value));
-    funnel.replaceChildren(...steps.map(([name, value], i) => h('div', { style: { '--share': value / top } }, h('p', h('span', tr(name)), h('b', count(value),
-      i === 2 && total.started ? h('small', ' · ' + fill('{p} de las iniciadas', { p: share(value, total.started) })) : null)), h('i'))),
-    h('small.adm-hint', tr('Una misma sala puede jugar varias partidas, así que puede haber más partidas que salas.')));
-  }
-
-  // Lo que se saca en claro del periodo, en frases cortas.
-  function paintGlance(games, total) {
-    const facts = [];
-    const add = (emoji, value, text) => facts.push(h('article', h('span', { 'aria-hidden': 'true' }, emoji), h('strong', value), h('small', text)));
-    const play = history.week.filter(row => row.dimension === (total.seconds ? 'play-hour' : 'hour')).sort((a, b) => b.total - a.total)[0];
-    if (play) add('🕘', weekdays.find(day => day.index === play.weekday).long + ', ' + Number(play.hour) + ' h', total.seconds ? tr('El rato con más juego') : tr('La hora con más vistas'));
-    const top = [...games].sort((a, b) => b.seconds - a.seconds)[0];
-    if (top?.seconds) add('🏆', title(top.game), fill('{p} del tiempo jugado', { p: share(top.seconds, total.seconds) }));
-    if (total.timed) add('⏱️', duration(average(total)), tr('Duración media de una partida'));
-    if (total.seconds && total.seats) add('🙋', duration(total.seconds / total.seats), tr('Juega cada persona por partida'));
-    const { peaks } = history;
-    if (peaks?.playing) add('🔥', count(peaks.playing.total), fill('Récord jugando a la vez, {date} a las {hour} h', { date: short.format(Date.parse(peaks.playing.day)), hour: Number(peaks.playing.label) }));
-    if (peaks?.online) add('👥', count(peaks.online.total), fill('Récord en línea, {date} a las {hour} h', { date: short.format(Date.parse(peaks.online.day)), hour: Number(peaks.online.label) }));
-    const waits = history.breakdown.filter(row => row.dimension === 'stay'), stay = key => waits.find(row => row.label === key)?.total || 0;
-    if (stay('wait') && total.started) add('⏳', duration(stay('wait') / Math.max(1, total.seats)), tr('Espera cada persona en la sala antes de empezar'));
-    glance.hidden = !facts.length;
-    glance.replaceChildren(...facts);
-  }
-
-  function advice(total) {
-    const { games, breakdown: rows } = history;
-    const value = key => rows.find(row => row.dimension === 'device' && row.label === key)?.total || 0;
-    const phone = value('mobile'), desktop = value('desktop'), apps = value('android') + value('ios');
-    const lobby = games.find(row => row.game === 'lobby')?.views;
-    const best = games.filter(row => row.finished).sort((a, b) => b.finished - a.finished)[0];
-    const list = [];
-    if (lobby) list.push([tr('Lobby'), fill('{n} vistas. Prueba un bloque pequeño bajo la lista de juegos, lejos de los botones para entrar.', { n: count(lobby) })]);
-    if (best) list.push([title(best.game), fill('{n} partidas terminadas. Valora un espacio opcional en los resultados, sin retrasar la revancha.', { n: count(best.finished) })]);
-    if (apps > phone + desktop) list.push([tr('Apps móviles'), fill('{p} de las vistas llegan de la app. Evalúa un formato nativo en el menú, fuera de la partida.', { p: share(apps, total.views) })]);
-    else if (phone > desktop) list.push([tr('Web móvil'), fill('{p} de las vistas. Prueba un banner adaptable que no tape las cartas ni los controles.', { p: share(phone, total.views) })]);
-    else if (desktop) list.push([tr('Web de escritorio'), fill('{p} de las vistas. Prueba un lateral solo donde haya espacio libre.', { p: share(desktop, total.views) })]);
-    if (total.views < 30) return ideas.replaceChildren(h('p.adm-muted', tr('Muestra pequeña. Espera a reunir al menos 30 vistas para explorar ubicaciones.')));
-    ideas.replaceChildren(...list.map(([name, copy]) => h('article', h('strong', name), h('p', copy))));
-    if (!list.length) ideas.append(h('p.adm-muted', tr('Aún faltan datos sobre dispositivos y partidas.')));
-  }
-
-  // Comparación con el periodo anterior de la misma longitud, solo si entonces ya se medía.
-  function change(key, value) {
-    const since = key === 'seconds' ? history.timedSince : history.since;
-    const length = Date.parse(history.to) - Date.parse(history.from) + dayMs, before = Number(history.previous[key]) || 0;
-    if (!since || Date.parse(since) > Date.parse(history.from) - length || !before) return null;
-    const delta = (value - before) / before;
-    return h('small.adm-delta' + (delta >= 0 ? '.is-up' : ''), { title: tr('Frente al periodo anterior') }, (delta >= 0 ? '▲ ' : '▼ ') + share(Math.abs(delta), 1));
-  }
-
-  function paintHistory() {
-    const { games, breakdown: rows } = history;
-    const total = totals(games);
-    total.signups = Object.values(history.signups).reduce((sum, value) => sum + value, 0);
-    if (history.game && selected === 'signups') selected = 'seconds';
-    metricRow.replaceChildren(...Object.entries(metrics).filter(([key]) => key !== 'signups' || !history.game).map(([key, name]) => h('button', {
-      type: 'button', role: 'tab', 'aria-selected': String(key === selected), onclick: () => {
-        selected = key;
-        for (const item of metricRow.children) item.setAttribute('aria-selected', String(item.dataset.key === key));
-        chart();
-      }, 'data-key': key
-    }, h('span', tr(name)), h('strong', measured(key, total[key])), key !== 'signups' && change(key, total[key]))));
-    chart();
-    table.replaceChildren(...games.map(row => h('tr',
-      h('th', { scope: 'row' }, h('button', { type: 'button', 'aria-pressed': String(history.game === row.game), onclick: () => {
-        gameSelect.value = history.game === row.game ? '' : row.game;
-        void loadHistory();
-      } }, title(row.game))),
-      Object.keys(fields).map(key => h('td', row.game === 'lobby' && key !== 'views' ? '—' : measured(key, key === 'average' ? average(row) : row[key]))))));
-    if (!games.length) table.append(h('tr', h('td.adm-muted', { colSpan: Object.keys(fields).length + 1 }, tr('No hay actividad registrada para este filtro.'))));
-    for (const [key, box] of Object.entries(distributions)) {
-      const list = rows.filter(row => row.dimension === key);
-      if (key === 'size') list.sort((a, b) => a.label - b.label);
-      if (key === 'length') list.sort((a, b) => lengths.indexOf(a.label) - lengths.indexOf(b.label));
-      distribution(box, key, list, list.reduce((sum, row) => sum + row.total, 0));
+  // Lo que se saca en claro del periodo, de un vistazo.
+  function highlights() {
+    const { now } = period, facts = [], tile = (glyph, value, text) => facts.push(h('article', typeof glyph === 'string' ? icon(glyph) : glyph, h('strong', value), h('small', text)));
+    const metric = weekly('seconds').length ? 'seconds' : 'views', best = [...merge(weekly(metric)).values()].sort((a, b) => b.total - a.total)[0];
+    if (best) tile('clock', (period.single ? '' : weekdays.find(day => day.index === best.weekday).long + ', ') + Number(best.hour) + ' h', metric === 'seconds' ? tr('El mejor momento para jugar') : tr('La hora con más visitas'));
+    if (!history.game) {
+      const list = ranked('seconds');
+      if (list[0]) tile(gameIcon(list[0].game), title(list[0].game), fill('{p} del tiempo jugado', { p: share(list[0].value, total(list, 'value')) }));
+      const rising = period.compared && list.filter(row => row.before > 0 && row.value > row.before && row.started > 2).sort((a, b) => b.value / b.before - a.value / a.before)[0];
+      if (rising && rising.game !== list[0].game) tile('trend', title(rising.game), fill('El que más sube: {p} más de juego', { p: share(rising.value - rising.before, rising.before) }));
     }
-    paintGlance(games, total);
-    paintRhythm();
-    paintRanking(games);
-    paintFunnel(total);
-    advice(total);
+    const seats = now.started ? now.seats / now.started : 0;
+    if (now.timed) tile('hourglass', duration(average(now)), tr('Duración media de una partida'));
+    if (now.starts && now.seconds) tile('play', duration(now.seconds / now.starts / seats), tr('Juega cada persona por partida'));
+    const waited = history.breakdown.find(row => row.dimension === 'stay' && row.label === 'wait')?.total;
+    if (waited && now.starts) tile('people', duration(waited / now.starts / seats), tr('Espera cada persona en la sala antes de empezar'));
+    if (now.started) tile('check', share(Math.min(now.finished, now.started), now.started), tr('de las partidas se terminan'));
+    const { playing } = history.peaks || {};
+    if (playing) tile('flame', count(playing.total), fill('Récord jugando a la vez, {date} a las {hour} h', { date: short.format(Date.parse(playing.day)), hour: Number(playing.hour) }));
+    if (!history.game && accounts?.activeProfiles) tile('person', count(accounts.activeProfiles), tr('Cuentas que han entrado en 24 h'));
+    return facts.slice(0, 8);
+  }
+
+  function when() {
+    // Sin horas medidas para esta métrica, las visitas dan una buena idea de cuándo hay gente.
+    const metric = weekly(selected).length ? selected : 'views', list = weekly(metric);
+    if (!list.length) return null;
+    const perGame = metrics[metric].hour && !history.game ? spread(metric, 'game') : [];
+    const mode = perGame.length && (period.single || rows === 'games') ? 'games' : 'week';
+    if (period.single && mode === 'week') return null;
+    const matrix = found => found.reduce((sum, row) => {
+      sum[Number(row.hour)] += Number(row.total);
+      return sum;
+    }, Array(24).fill(0));
+    const lines = mode === 'week' ? weekdays.map(day => ({ name: day.long, label: day.short, values: matrix(list.filter(row => row.weekday === day.index)) }))
+      : [...group(perGame, 'game')].map(([id, found]) => ({ name: title(id), label: [gameIcon(id), h('span', title(id))], values: matrix(found), total: total(found) }))
+        .sort((a, b) => b.total - a.total);
+    const guessed = (mode === 'week' ? list : perGame).some(row => row.guess);
+    const choice = perGame.length && !period.single && segmented(tr('Ver por'), [['week', tr('Días')], ['games', tr('Juegos')]], mode, value => {
+      rows = value;
+      whenCard.replaceChildren(...when().filter(Boolean));
+    }).node;
+    return [h('div.adm-card-head', h('h3', tr(metrics[metric].when)), choice),
+      ...heatmap({ rows: lines, games: mode === 'games', all: tr('En total'), label: tr('Mapa por horas. Usa las flechas para consultar cada una.'),
+        describe: (name, hour, value) => name + ', ' + two(hour) + ':00–' + two(hour) + ':59 · ' + (guessed && value ? '≈ ' : '') + phrase(metric, value) }),
+      h('p.adm-hint', metric !== selected ? tr('En estos días aún no se medían las horas de juego: se muestran las visitas.') : guessed
+        ? fill('Las horas de juego se miden desde el {date}. Las anteriores son aproximadas: siguen el ritmo de las visitas.', { date: date(history.timedSince) })
+        : tr('Hora de Madrid. Cuanto más claro, más actividad.'))];
+  }
+
+  function ranked(metric) {
+    const before = new Map(history.earlier.map(row => [row.game, row])), timed = metric === 'seconds';
+    return history.games.filter(row => row.game !== 'lobby').map(row => {
+      const guess = timed ? period.game(row.game) : 0;
+      return { ...row, measured: row[metric], value: row[metric] + guess, guess, before: (before.get(row.game)?.[metric] || 0) + (timed ? period.gameBefore(row.game) : 0) };
+    }).filter(row => row.value).sort((a, b) => b.value - a.value);
+  }
+
+  const filterBy = id => {
+    gameSelect.value = id;
+    void loadHistory();
+  };
+  function games() {
+    const metric = selected === 'signups' ? 'seconds' : selected, list = history.game ? [] : ranked(metric);
+    const heads = Object.entries(columns).filter(([key]) => key !== 'estimated' || period.now.estimated);
+    const cell = (row, key) => {
+      const value = key === 'average' ? average(row) : key === 'estimated' ? period.game(row.game) : row[key];
+      return row.game === 'lobby' && key !== 'views' || inTime.has(key) && !value ? '—' : inTime.has(key) ? duration(value) : count(value);
+    };
+    const table = h('details.adm-details', h('summary', tr('Todos los datos en una tabla')), h('div.adm-table-wrap', h('table.adm-table',
+      h('thead', h('tr', [tr('Pantalla'), ...heads.map(([, name]) => tr(name))].map(text => h('th', { scope: 'col' }, text)))),
+      h('tbody', [...history.games].sort((a, b) => b.views - a.views).map(row => h('tr', h('th', { scope: 'row' }, title(row.game)), heads.map(([key]) => h('td', cell(row, key)))))))));
+    if (history.game) return [h('div.adm-card-head', h('div.adm-game-title', gameIcon(history.game), h('h3', title(history.game))),
+      action(tr('Ver toda la app'), () => filterBy(''), { glyph: 'close' })), table];
+    if (!history.games.length) return null;
+    const line = row => h('li', h('button.adm-rank', { type: 'button', title: fill('Ver solo {name}', { name: title(row.game) }), onclick: () => filterBy(row.game) }, gameIcon(row.game),
+      h('span.adm-rank-body', h('span', h('strong', title(row.game)), h('b', (row.guess ? '≈ ' : '') + amount(metric, row.value)), period.compared && delta(row.value, row.before)),
+        h('i', { style: { '--a': row.measured / list[0].value, '--b': row.guess / list[0].value } }),
+        h('small', [metric !== 'started' && row.started > 0 && (row.started === 1 ? tr('1 partida') : fill('{n} partidas', { n: count(row.started) })),
+          row.timed > 0 && fill('{time} de media', { time: duration(average(row)) }),
+          row.started > 0 && fill('{p} terminadas', { p: share(Math.min(1, row.finished / row.started), 1) })].filter(Boolean).join(' · '))), icon('arrow')));
+    const visible = everyGame ? list : list.slice(0, 6);
+    return [h('div.adm-card-head', h('h3', tr(metrics[metric].games)), h('small.adm-hint', tr('Pulsa un juego para ver solo el suyo'))),
+      list.length ? h('ol.adm-ranking', visible.map(line)) : h('p.adm-muted', tr('Sin partidas en este periodo.')),
+      list.length > 6 && action(everyGame ? tr('Ver menos') : fill('Ver los {n} juegos', { n: list.length }), () => {
+        everyGame = !everyGame;
+        gamesCard.replaceChildren(...games().filter(Boolean));
+      }, { glyph: everyGame ? 'up' : 'down' }), table];
+  }
+
+  // Reparto de una sola cosa a la vez. Con pocas partes, una barra con todas juntas; con muchas, una por línea.
+  function split(id, heading) {
+    const card = id === 'play' ? playCard : arriveCard, dimension = shown[id], { now } = period;
+    const list = dimension === 'result'
+      ? [['finished', now.finished], ['closed', now.closed], ['other', now.started - now.finished - now.closed]].filter(([, n]) => n > 0).map(([key, n]) => ({ label: key, total: n }))
+      : history.breakdown.filter(row => row.dimension === dimension);
+    if (dimension === 'size') list.sort((a, b) => a.label - b.label);
+    if (dimension === 'length') list.sort((a, b) => lengths.indexOf(a.label) - lengths.indexOf(b.label));
+    const whole = total(list), parts = ['result', 'player', 'device'].includes(dimension) && Object.keys(names[dimension]);
+    const tone = key => key === 'other' || !parts.includes(key) ? 'rest' : parts.indexOf(key) + 1;
+    const line = row => h('div.adm-dist-row', { style: { '--share': row.total / (parts ? whole : Math.max(...list.map(item => item.total))) } },
+      h('p', parts && h('i.is-' + tone(row.label)), h('span', label(dimension, row.label)), h('b', count(row.total), h('small', share(row.total, whole)))), !parts && h('i')
+    );
+    const pieces = parts && whole > 0 && h('div.adm-stackbar', { 'aria-hidden': 'true' }, list.map(row => h('i.is-' + tone(row.label), { style: { 'flex-grow': row.total } })));
+    const late = ['size', 'length', 'player'].includes(dimension) && history.timedSince;
+    return [h('h3', tr(heading)), segmented(tr(heading), splits[id].map(([key, name]) => [key, tr(name)]), dimension, value => {
+      shown[id] = value;
+      card.replaceChildren(...split(id, heading).filter(Boolean));
+    }).node, pieces, h('div.adm-dist', list.map(line)),
+    !whole && h('p.adm-muted', tr('Sin datos en este periodo.')),
+    late && late > history.from && h('p.adm-hint', fill('Se mide desde el {date}.', { date: date(late) }))];
   }
 
   async function exportCsv() {
     if (!history) return;
-    const { from: start, to: end, games, breakdown: rows } = history;
-    const kinds = { device: tr('Dispositivo'), country: tr('País'), source: tr('Origen'), size: tr('Cuántos juegan juntos'), length: tr('Cuánto dura una partida'), player: tr('Con cuenta o sin ella') };
-    // En la hoja, los tiempos van en minutos para poder sumarlos.
-    const cells = row => Object.keys(fields).map(key => key === 'average' ? Math.round(average(row) / 6) / 10 : key === 'seconds' ? Math.round((row.seconds || 0) / 6) / 10 : row[key] ?? '');
-    const lines = [[tr('Desde'), tr('Hasta'), tr('Grupo'), tr('Detalle'), ...Object.entries(fields).map(([key, name]) => tr(name) + (key === 'seconds' || key === 'average' ? ' (min)' : ''))]];
-    const shown = unit;
-    if (unit === 'hour') unit = 'day';
-    for (const row of buckets()) lines.push([row.from, row.to, tr('Periodo'), history.game ? title(history.game) : tr('Toda la app'), ...cells(row)]);
-    unit = shown;
-    for (const row of games) lines.push([start, end, tr('Pantalla'), title(row.game), ...cells(row)]);
-    // Hora a hora, para cada juego: vistas, tiempo y partidas empezadas.
+    const { from: start, to: end } = history, keys = Object.keys(columns), minutes = seconds => Math.round((seconds || 0) / 6) / 10;
+    const cells = row => keys.map(key => key === 'average' ? minutes(average(row)) : inTime.has(key) ? minutes(row[key]) : row[key] ?? '');
+    const lines = [[tr('Desde'), tr('Hasta'), tr('Grupo'), tr('Detalle'), ...keys.map(key => tr(columns[key]) + (inTime.has(key) ? ' (min)' : ''))]];
+    const scope = history.game ? title(history.game) : tr('Toda la app');
+    for (const row of history.days) if (row.day >= start) lines.push([row.day, row.day, tr('Día'), scope, ...cells({ ...row, estimated: period.day('seconds', row.day).estimated })]);
+    for (const row of history.games) lines.push([start, end, tr('Pantalla'), title(row.game), ...cells({ ...row, estimated: period.game(row.game) })]);
+    // Hora a hora de cada juego: visitas, tiempo y partidas empezadas.
     const slots = new Map();
-    for (const { dimension, game, hour, total } of history.perGame) {
-      const key = game + '|' + hour;
-      slots.set(key, { ...slots.get(key), [Object.keys(hourly).find(name => hourly[name] === dimension)]: total });
+    for (const { dimension, game, hour, total: value } of history.perGame) {
+      const key = title(game) + ' · ' + hour + ' h', metric = Object.keys(metrics).find(name => metrics[name].hour === dimension);
+      slots.set(key, { ...slots.get(key), [metric]: value });
     }
     for (const [key, row] of [...slots].sort(([a], [b]) => a.localeCompare(b))) {
-      const [game, hour] = key.split('|');
-      lines.push([start, end, tr('Hora'), title(game) + ' · ' + hour + ' h', ...cells(row).map((value, i) => ['views', 'seconds', 'started'].includes(Object.keys(fields)[i]) ? value || 0 : '')]);
+      lines.push([start, end, tr('Hora'), key, ...keys.map(name => name === 'seconds' && row.seconds ? minutes(row.seconds) : ['views', 'started'].includes(name) ? row[name] ?? '' : '')]);
     }
-    for (const { dimension, label: key, total } of rows) if (kinds[dimension]) lines.push([start, end, kinds[dimension], label(dimension, key), total, ...Array(Object.keys(fields).length - 1).fill('')]);
-    const csv = '\ufeff' + lines.map(line => line.map(value => '"' + String(value).replaceAll('"', '""') + '"').join(';')).join('\r\n');
+    const kinds = Object.fromEntries(Object.values(splits).flat());
+    for (const row of history.breakdown) if (kinds[row.dimension]) lines.push([start, end, tr(kinds[row.dimension]), label(row.dimension, row.label), row.total, ...Array(keys.length - 1).fill('')]);
+    const csv = '\ufeff' + lines.map(line => line.map(value => '"' + (typeof value === 'number' ? value.toLocaleString(lang(), { useGrouping: false }) : String(value)).replaceAll('"', '""') + '"').join(';')).join('\r\n');
     await mobile.saveFile('have-a-bite-' + start + '-' + end + '.csv', csv, 'text/csv');
   }
 
-  function show() {
-    active = true;
-    clearInterval(liveTimer);
-    void refreshLive(true);
-    void overview().then(paintCommunity).catch(() => {});
-    let tick = 0;
-    liveTimer = setInterval(() => {
-      if (!active) return;
-      void refreshLive();
-      // Los recuentos de la comunidad cambian despacio: cada 30 s basta.
-      if (++tick % 6 === 0) void overview().then(paintCommunity).catch(() => {});
-    }, 5000);
-  }
   function hide() {
-    active = false;
     clearInterval(liveTimer);
   }
-  return { node, subtitle: tr('Actividad en directo e histórico de toda la app.'), show, hide, refresh: () => refreshLive(true) };
+  function show() {
+    hide();
+    void refreshLive(true);
+    liveTimer = setInterval(() => void refreshLive(), 5000);
+  }
+  return { node, subtitle: tr('Quién juega, a qué y cuándo.'), show, hide, refresh: () => refreshLive(true) };
 }

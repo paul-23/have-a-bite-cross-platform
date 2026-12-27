@@ -31,6 +31,17 @@ function edgeCountry(headers, trustEdge) {
     /^[A-Z]{2}$/.test(country) && country !== 'XX' ? country : 'unknown';
 }
 
+// Antes de medir el tiempo ya se contaban las partidas. Su duración se calcula con lo que se juega a ese mismo juego
+// desde que se mide o, si aún hay pocas partidas suyas, con la media de todos. Va siempre aparte de lo medido.
+function estimate(untimed, pace) {
+  const rate = rows => {
+    const [seconds, starts] = ['seconds', 'starts'].map(key => rows.reduce((sum, row) => sum + row[key], 0));
+    return starts >= 5 ? seconds / starts : 0;
+  };
+  const average = rate(pace), rates = new Map(pace.map(row => [row.game, rate([row])]));
+  return untimed.map(({ day, game, missing }) => ({ day, game, seconds: Math.round(missing * (rates.get(game) || average)) })).filter(row => row.seconds);
+}
+
 export function createAnalytics(store, { now = Date.now, trustEdge = process.env.HAB_TRUST_PROXY === '1' } = {}) {
   const pending = new Map(), screens = new Map(), seen = new Map();
   const matches = new WeakMap();
@@ -130,24 +141,14 @@ export function createAnalytics(store, { now = Date.now, trustEdge = process.env
 
   function live() {
     const groups = {}, tables = new Map();
-    const breakdown = {countries:{},devices:{},sources:{}};
-    const playingBy = {countries:{},devices:{},sources:{}};
-    function increment(group, { country, source, device }) {
-      for (const [counts,key] of [[group.countries,country],[group.sources,source],[group.devices,device]]) {
-        counts[key] = (counts[key] || 0) + 1;
-      }
-    }
     let playing = 0, waiting = 0, online = 0;
-    for (const screen of activeScreens()) {
-      const { game, room, doing } = screen;
+    for (const { game, room, doing } of activeScreens()) {
       online++;
-      increment(breakdown,screen);
       const row = groups[game] ??= {game, online:0, playing:0, rooms:0, waiting:0};
       row.online++;
       if (doing === 'wait') { waiting++; row.waiting++; }
       else if (doing === 'play') {
         playing++;
-        increment(playingBy,screen);
         row.playing++;
         if (!tables.has(room)) {
           row.rooms++;
@@ -158,7 +159,7 @@ export function createAnalytics(store, { now = Date.now, trustEdge = process.env
       }
     }
     return { today:localTime(now()).day, online, playing, rooms:tables.size, waiting,
-      games:Object.values(groups), tables:[...tables.values()], ...breakdown, playingBy };
+      games:Object.values(groups), tables:[...tables.values()] };
   }
 
   // El tiempo se mide sumando, cada pocos segundos, las pantallas visibles de cada juego. Así un móvil
@@ -207,16 +208,19 @@ export function createAnalytics(store, { now = Date.now, trustEdge = process.env
     if (pending.size) await flush();
     const start = asDate(from), length = asDate(to) - start + oneDay;
     const date = time => new Date(time).toISOString().slice(0, 10);
-    const [data, created] = await Promise.all([
-      store.readTraffic({ from, to, game, before: { from: date(start - length), to: date(start - oneDay) }, detailed: length <= 7 * oneDay }),
-      game ? [] : store.signups(start - oneDay, start + length + oneDay)
+    const before = { from: date(start - length), to: date(start - oneDay) };
+    const [{ untimed, pace, ...data }, created] = await Promise.all([
+      store.readTraffic({ from, to, before, game, today, detailed: length <= 7 * oneDay }),
+      game ? [] : store.signups(start - length - oneDay, start + length + oneDay)
     ]);
-    const signups = {};
+    const slots = new Map();
     for (const time of created) {
-      const { day } = localTime(time);
-      if (day >= from && day <= to) signups[day] = (signups[day] || 0) + 1;
+      const { day, hour } = localTime(time), key = day + hour;
+      if (day < before.from || day > to) continue;
+      if (!slots.has(key)) slots.set(key, { day, hour, total: 0 });
+      slots.get(key).total++;
     }
-    return { from, to, game, ...data, signups };
+    return { from, to, before, game, ...data, estimated: estimate(untimed, pace), signups: [...slots.values()] };
   }
   async function close() {
     sample();

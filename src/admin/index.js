@@ -139,6 +139,7 @@ export function createAdmin({ client, mobile, games, applyConfig, beforeOpen }) 
     }
     heading.textContent = tr(label);
     subtitle.textContent = current.subtitle ?? '';
+    dialog.dataset.section = id;
     for (const item of dialog.querySelectorAll('[data-page]')) item.setAttribute('aria-current', item.dataset.page === id ? 'page' : 'false');
     try { sessionStorage.setItem(lastPage, id); } catch { /* Sin almacenamiento. */ }
     current.show(options);

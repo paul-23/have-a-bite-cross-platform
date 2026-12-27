@@ -348,6 +348,11 @@ export async function openStore(filename, options) {
           sql('UPDATE rooms SET game = ? WHERE game = ?', id, old),
           sql('UPDATE matches SET game = ? WHERE game = ?', id, old),
           sql('UPDATE notifications SET game = ? WHERE game = ?', id, old),
+          sql('UPDATE reports SET game = ? WHERE game = ?', id, old),
+          // Las visitas y partidas del nombre anterior se suman a las del actual.
+          sql(`INSERT INTO traffic_daily SELECT day, ?, dimension, label, total FROM traffic_daily WHERE game = ?
+            ON CONFLICT(day,game,dimension,label) DO UPDATE SET total = traffic_daily.total + excluded.total`, id, old),
+          sql('DELETE FROM traffic_daily WHERE game = ?', old),
           sql(`UPDATE OR IGNORE notifications SET key = 'invite:' || ? || substr(key, length(?) + 8)
             WHERE key LIKE 'invite:' || ? || ':%'`, id, old, old),
           sql('UPDATE notifications SET text = replace(text, ?, ?) WHERE game = ?', ' ' + oldTitles[old] + '.', ' ' + newTitles[id] + '.', id)
@@ -674,33 +679,38 @@ export async function openStore(filename, options) {
         sql('DELETE FROM traffic_batches WHERE created < ?', time - 86400000)
       ]);
     },
-    async readTraffic({ from, to, before, game, detailed }) {
+    // Todo lo que pinta la página de estadísticas, en una sola lectura. Los días y las horas incluyen el periodo anterior para comparar.
+    async readTraffic({ from, to, before, game, today, detailed }) {
       const only = game ? ' AND game = ?' : '';
-      const where = 'day BETWEEN ? AND ?' + only, args = game ? [from, to, game] : [from, to];
-      const event = name => `sum(CASE WHEN dimension='event' AND label='${name}' THEN total ELSE 0 END) AS ${name}`;
-      const totals = `sum(CASE WHEN dimension='hour' THEN total ELSE 0 END) AS views,
-        sum(CASE WHEN dimension='play-hour' THEN total ELSE 0 END) AS seconds,
-        ${['created', 'started', 'seats', 'finished', 'closed', 'timed', 'lasted'].map(event).join(', ')}`;
-      const main = "dimension IN ('event','hour','play-hour')", hourly = "dimension IN ('hour','start-hour','play-hour')";
-      const peak = dimension => sql(`SELECT dimension, day, label, total FROM traffic_daily
+      const read = (columns, dimensions, start, end, rest) => sql(`SELECT ${columns} FROM traffic_daily
+        WHERE day BETWEEN ? AND ?${only} AND dimension IN (${dimensions}) ${rest}`, start, end, ...game ? [game] : []);
+      const sum = (name, condition) => `sum(CASE WHEN ${condition} THEN total ELSE 0 END) AS ${name}`;
+      const totals = [sum('views', "dimension='hour'"), sum('seconds', "dimension='play-hour'"), sum('starts', "dimension='start-hour'"),
+        ...['created', 'started', 'seats', 'finished', 'closed', 'timed', 'lasted'].map(name => sum(name, `dimension='event' AND label='${name}'`))].join(', ');
+      const hourly = "'hour','start-hour','play-hour'", main = "'event'," + hourly;
+      const peak = dimension => sql(`SELECT day, label AS hour, total FROM traffic_daily
         WHERE day BETWEEN ? AND ? AND game = 'app' AND dimension = ? ORDER BY total DESC, day DESC LIMIT 1`, from, to, dimension);
       const results = await databaseRequest(() => client.batch([
         sql("SELECT min(day) AS since, min(CASE WHEN dimension='stay' THEN day END) AS timed FROM traffic_daily"),
-        sql(`SELECT day,${totals} FROM traffic_daily WHERE ${where} AND ${main} GROUP BY day ORDER BY day`, ...args),
-        sql(`SELECT game,${totals} FROM traffic_daily WHERE ${where} AND ${main} GROUP BY game ORDER BY views DESC`, ...args),
-        sql(`SELECT dimension,label,sum(total) AS total FROM traffic_daily WHERE ${where} AND dimension != 'event' AND dimension NOT LIKE 'peak-%'
-          GROUP BY dimension,label ORDER BY total DESC,label`, ...args),
-        sql(`SELECT ${totals} FROM traffic_daily WHERE ${where} AND ${main}`, before.from, before.to, ...game ? [game] : []),
-        sql(`SELECT dimension, CAST(strftime('%w',day) AS INTEGER) AS weekday, label AS hour, sum(total) AS total FROM traffic_daily
-          WHERE ${where} AND ${hourly} GROUP BY dimension, weekday, label`, ...args),
-        sql(`SELECT dimension, game, label AS hour, sum(total) AS total FROM traffic_daily WHERE ${where} AND ${hourly} AND game != 'lobby'
-          GROUP BY dimension, game, label`, ...args),
+        read('day, ' + totals, main, before.from, to, 'GROUP BY day ORDER BY day'),
+        read('game, ' + totals, main, from, to, 'GROUP BY game'),
+        read('game, ' + totals, main, before.from, before.to, 'GROUP BY game'),
+        read('dimension, label, sum(total) AS total', "'source','device','country','size','length','player','stay'", from, to,
+          'GROUP BY dimension, label ORDER BY total DESC, label'),
+        read("dimension, CAST(strftime('%w',day) AS INTEGER) AS weekday, label AS hour, sum(total) AS total", hourly, from, to, 'GROUP BY dimension, weekday, label'),
+        read('dimension, game, label AS hour, sum(total) AS total', hourly, from, to, "AND game != 'lobby' GROUP BY dimension, game, label"),
+        // Partidas que empezaron cuando todavía no se medía el tiempo, y lo que dura cada juego desde que se mide.
+        read(`day, game, sum(CASE WHEN dimension='start-hour' THEN -total WHEN label='started' THEN total ELSE 0 END) AS missing`,
+          "'event','start-hour'", before.from, to, 'GROUP BY day, game HAVING missing > 0'),
+        sql(`SELECT game, ${sum('seconds', "dimension='play-hour'")}, ${sum('starts', "dimension='start-hour'")} FROM traffic_daily
+          WHERE dimension IN ('play-hour','start-hour') GROUP BY game`),
+        sql(`SELECT day, label AS hour, total FROM traffic_daily WHERE game = 'app' AND dimension = 'peak-online' AND day >= date(?, '-1 day')`, today),
         peak('peak-play'), peak('peak-online'),
-        ...detailed ? [sql(`SELECT dimension, day, label AS hour, sum(total) AS total FROM traffic_daily WHERE ${where} AND ${hourly} GROUP BY dimension, day, label`, ...args)] : []
+        ...detailed ? [read('dimension, day, label AS hour, sum(total) AS total', hourly, before.from, to, 'GROUP BY dimension, day, label')] : []
       ], 'read'));
-      const [first, days, games, breakdown, previous, week, perGame, playing, online, hours] = results.map(result => result.rows);
-      return { since: first[0].since, timedSince: first[0].timed, days, games, breakdown, previous: previous[0], week, perGame,
-        peaks: game ? null : { playing: playing[0] ?? null, online: online[0] ?? null }, hours: hours ?? null };
+      const [first, days, games, earlier, breakdown, week, perGame, untimed, pace, online, playing, record, hours] = results.map(result => result.rows);
+      return { since: first[0].since, timedSince: first[0].timed, days, games, earlier, breakdown, week, perGame, untimed, pace, online,
+        peaks: game ? null : { playing: playing[0] ?? null, online: record[0] ?? null }, hours: hours ?? null };
     },
     // Fechas de alta de las cuentas: ya están guardadas, así que valen también para días anteriores a las estadísticas.
     signups: async (from, to) => (await all('SELECT created FROM profiles WHERE created >= ? AND created < ?', from, to)).map(row => Number(row.created)),

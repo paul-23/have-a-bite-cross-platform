@@ -1,7 +1,7 @@
 // Revisión visual de un reporte: la pantalla de cada persona, pintada por el propio juego, y lo que fue pasando en la mesa.
 import { h, icon, tr, fill, count, stamp, skeleton, failure, empty, segmented, lang } from './kit.js';
 import { offensive } from '../../platform/moderation.js';
-import { gameIconSvg } from '../game-icons.js';
+import { gameIcon } from '../game-icons.js';
 
 // Qué significa cada jugada. Varias salas comparten el mismo nombre de acción.
 const moves = {
@@ -81,13 +81,11 @@ function summary(mobile, state) {
 }
 
 export async function openEvidence({ api, client, mobile, title }, report) {
-  const mark = h('span.profile-game-mark', { 'aria-hidden': 'true' });
-  mark.innerHTML = gameIconSvg(report.game);
   const close = h('button.adm-icon-button', { type: 'button', 'aria-label': tr('Cerrar'), onclick: () => dialog.close() }, icon('close'));
   const tabs = h('div.adm-viewer-tabs'), screen = h('div.adm-screen', skeleton(4)), events = h('div.adm-events', skeleton(4));
   const body = h('div.adm-viewer-body', tabs, screen, events);
   const dialog = h('dialog.adm-viewer', { 'aria-labelledby': 'adm-viewer-title' },
-    h('div.adm-viewer-bar', mark, h('div', h('h2', { id: 'adm-viewer-title', tabIndex: -1, autofocus: true }, title(report.game)), h('p.adm-muted', fill('Sala {code}', { code: report.room }) + ' · ' + stamp(report.created))), close),
+    h('div.adm-viewer-bar', gameIcon(report.game), h('div', h('h2', { id: 'adm-viewer-title', tabIndex: -1, autofocus: true }, title(report.game)), h('p.adm-muted', fill('Sala {code}', { code: report.room }) + ' · ' + stamp(report.created))), close),
     body);
   dialog.addEventListener('close', () => dialog.remove());
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
