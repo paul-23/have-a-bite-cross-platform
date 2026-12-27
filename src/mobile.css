@@ -1,5 +1,4 @@
 /* Al entrar en un juego, su carta del lobby se convierte en la portada. */
-@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
 ::view-transition-group(hab-game) { animation-duration: .42s; animation-timing-function: cubic-bezier(.3, 1.15, .4, 1); }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .24s; }
 [hidden]:not([hidden="until-found"]){display:none!important}

@@ -63,6 +63,8 @@ const previewVersions = Object.fromEntries(await Promise.all(['lobby', ...games,
   const asset = await readFile(at('link-site', 'previews', `${id}.png`));
   return [id, createHash('sha256').update(asset).digest('hex').slice(0, 12)];
 })));
+// Cambiar de página sin corte. Va dentro del HTML: desde una hoja aparte el navegador llega tarde a leerlo y lo descarta.
+const travel = '<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>';
 
 // Cada página existe en castellano, catalán e inglés con ?lang= (el servidor traduce la cabecera y el cliente el
 // resto). La dirección sin parámetro detecta el idioma del dispositivo: es la versión x-default.
@@ -195,7 +197,7 @@ await Promise.all([...games, ...partyIds].map(async id => {
   const html = await readFile(page, 'utf8');
   await Promise.all([
     writeFile(page, withSeoTitle(withShareMetadata(html, shareMetadata(id, title, description)), id)
-      .replace('</head>', '<link rel="stylesheet" href="../rooms.css"></head>').replace('<body ', `<body data-min="${gameSeo[id].min}" data-max="${gameSeo[id].max}" `)),
+      .replace('<link rel="stylesheet"', travel + '<link rel="stylesheet"').replace('</head>', '<link rel="stylesheet" href="../rooms.css"></head>').replace('<body ', `<body data-min="${gameSeo[id].min}" data-max="${gameSeo[id].max}" `)),
     writeFile(at('www', `invite-${id}.html`), invitePage(id, title, description))
   ]);
 }));
@@ -219,7 +221,7 @@ const lobbyCard = id => {
 };
 // Orden de partida. La administración puede cambiarlo desde su panel.
 const lobbyOrder = ['frases', 'organos', 'simbolos', 'secuencia', 'ultima', ...tableIds, 'stop', ...partyIds.filter(id => id !== 'ultima' && !tableIds.includes(id))];
-const lobbyHtml = await readFile(lobbyIndex, 'utf8');
+const lobbyHtml = (await readFile(lobbyIndex, 'utf8')).replace('<link rel="stylesheet"', travel + '<link rel="stylesheet"');
 await writeFile(lobbyIndex, withSeoTitle(withShareMetadata(lobbyHtml, shareMetadata('lobby', lobbyShareTitle, lobbyShareDescription)), 'lobby')
   .replace('<!-- seo-about -->', `<section class="lobby-about" aria-labelledby="about-title">
         <h2 id="about-title">Juegos de mesa online para jugar con amigos</h2>
