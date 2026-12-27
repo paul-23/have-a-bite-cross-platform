@@ -219,11 +219,12 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
   z-index: 1;
   margin: 0 0 13px;
   padding: 10px 12px;
-  border: 1px solid #e9c38434;
-  border-radius: 11px;
-  background: #29231f;
-  color: #ffddaa;
-  font-size: .86rem;
+  border: 0;
+  border-radius: 14px;
+  background: #ffe9b8;
+  color: #3d2703;
+  font-size: .92rem;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 /* Flota para no mover los botones al aparecer ni al irse. */
@@ -233,10 +234,11 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
   z-index: 3;
   width: fit-content;
   margin: 0 auto;
-  border-color: #d8fa6540;
-  background: #23261c;
-  color: #e6f7b0;
-  box-shadow: 0 10px 30px #0009;
+  padding: 12px 18px;
+  border-radius: 99px;
+  background: #fff;
+  color: #17171f;
+  box-shadow: 0 4px 0 #c9d6d0, 0 14px 34px #0009;
   text-align: center;
   pointer-events: none;
 }

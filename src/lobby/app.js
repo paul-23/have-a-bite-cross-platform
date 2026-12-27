@@ -702,7 +702,7 @@ if (client) {
       const counts = [game.played + tr(' jugadas'), game.losses + tr(' perdidas')];
       if (game.closed) counts.push(game.closed + tr(' cerradas'));
       detail.append(element('strong', name), element('small', counts.join(' · ')));
-      row.append(mark, detail, element('span', game.wins + tr(' ganadas'), 'profile-win'));
+      row.append(mark, detail, element('span', game.wins + ' ' + tr(game.wins === 1 ? 'ganada' : 'ganadas'), 'profile-win'));
       list.append(row);
     }
     parent.append(list);

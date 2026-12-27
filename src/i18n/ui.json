@@ -124,7 +124,6 @@
   "Entre 5 y 180 caracteres": ["Entre 5 i 180 caràcters", "5 to 180 characters"],
   "VISTA PREVIA": ["VISTA PRÈVIA", "PREVIEW"],
   "AÑADIR CARTA": ["AFEGEIX LA CARTA", "ADD CARD"],
-  "EMPEZAR PARTIDA": ["COMENÇA LA PARTIDA", "START GAME"],
   "Solo el creador de la sala puede iniciar la partida.": ["Només qui ha creat la sala pot començar la partida.", "Only the host can start the game."],
   "CARTA DE CONSIGNA": ["CARTA NEGRA", "PROMPT CARD"],
   "LEE. PIENSA. NO TE ARREPIENTAS.": ["LLEGEIX. PENSA. NO TE’N PENEDEIXIS.", "READ. THINK. NO REGRETS."],
@@ -3480,5 +3479,6 @@
   "No hay ninguna mesa con ese código. Compruébalo con quien la creó.": ["No hi ha cap taula amb aquest codi. Comprova-ho amb qui la va crear.", "There's no table with that code. Check it with whoever created it."],
   "Toca el código para copiarlo": ["Toca el codi per copiar-lo", "Tap the code to copy it"],
   "En la mesa": ["A la taula", "At the table"],
-  "Hecho.": ["Fet.", "Done."]
+  "Hecho.": ["Fet.", "Done."],
+  "ganada": ["guanyada", "won"]
 }
