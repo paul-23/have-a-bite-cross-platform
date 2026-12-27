@@ -48,6 +48,14 @@ const paths = {
   hourglass: 'M6 3h12M6 21h12M7 3v3.5c0 3 5 4 5 5.5s-5 2.5-5 5.5V21M17 3v3.5c0 3-5 4-5 5.5s5 2.5 5 5.5V21',
   person: 'M12 11.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4.5 20.5c.8-4 3.8-5.5 7.5-5.5s6.7 1.5 7.5 5.5',
   flame: 'M12 21c4 0 6.5-2.7 6.5-6.3 0-4.7-4-6.2-4.5-11.2-3 1.5-4 4.5-3.5 7.5-1.2-.5-2-1.5-2-3-2 1.7-3 4-3 6.7C5.5 18.3 8 21 12 21',
+  plus: 'M12 5v14M5 12h14',
+  trash: 'M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5',
+  mail: 'M4 6h16v12H4zm0 1 8 6 8-6',
+  logout: 'M10 4H5v16h5m4-4 4-4-4-4m4 4H9',
+  gift: 'M4 11h16v9H4zM3 7h18v4H3zm9 0v13M12 7c-5 0-5-4-2.5-4S12 7 12 7s0-4 2.5-4S17 7 12 7',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
+  image: 'M4 5h16v14H4zm0 11 5-5 4 4 3-3 4 4M15.5 9h.01',
+  calendar: 'M4 6h16v14H4zm0 4h16M8 3v4m8-4v4',
   block: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M5.6 5.6l12.8 12.8',
   alert: 'M12 8v5m0 3.5h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0'
 };
@@ -138,4 +146,23 @@ export function segmented(label, options, value, change) {
   });
   paint(value);
   return { node: group, set: paint };
+}
+// Etiqueta con su control debajo, para los formularios del panel.
+export const field = (label, control, hint) => h('label.adm-field', h('span.adm-label', label), control, hint && h('small.adm-hint', hint));
+export const toggle = (label, checked, change) => {
+  const input = h('input.adm-switch', { type: 'checkbox', role: 'switch', checked, onchange: () => change(input.checked) });
+  return h('label.adm-toggle', h('span', label), input);
+};
+
+// Ventana sobre el panel: a pantalla completa en el móvil y centrada en el ordenador.
+export function viewer(mark, title, detail, body) {
+  const dialog = h('dialog.adm-viewer', { 'aria-labelledby': 'adm-viewer-title' },
+    h('div.adm-viewer-bar', mark, h('div', h('h2', { id: 'adm-viewer-title', tabIndex: -1, autofocus: true }, title), h('p.adm-muted', detail)),
+      h('button.adm-icon-button', { type: 'button', 'aria-label': tr('Cerrar'), onclick: () => dialog.close() }, icon('close'))),
+    body);
+  dialog.addEventListener('close', () => dialog.remove());
+  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+  document.querySelector('dialog.adm[open]').append(dialog);
+  dialog.showModal();
+  return dialog;
 }

@@ -249,13 +249,15 @@ test('escapar de verdad, por la red, desbloquea el marco, que se guarda y no pue
 
 test('Los cierres no desbloquean logros y los eventos solo cuentan juegos diferentes', () => {
   assert.ok(milestones([{game:'orbit',played:4,wins:0,closed:4}]).every(m=>!m.earned));
-  const winter=season(new Date(2026,11,24));
+  const winter=season(null,new Date(2026,11,24));
   assert.equal(winter.id,'snow');
-  assert.equal(season(new Date(2027,0,6)).year,winter.year);
-  assert.equal(season(new Date(2026,6,1)).id,'sun');
-  assert.equal(season(new Date(2026,9,31)).id,'spooky');
-  assert.equal(season(new Date(2026,4,10)),null);
+  assert.equal(season(null,new Date(2027,0,6)).year,winter.year);
+  assert.equal(season(null,new Date(2026,6,1)).id,'sun');
+  assert.equal(season(null,new Date(2026,9,31)).id,'spooky');
+  assert.equal(season(null,new Date(2026,4,10)),null);
   const data = new Map(), client = {get:key=>data.get(key), set:(key,value)=>data.set(key,value)};
-  for(const game of ['orbit','orbit','codicia','spark']) trackFestival(client,game,winter);
-  assert.equal([...data.values()][0].games.length,3);
+  for(const game of ['orbit','orbit','codicia','spark']) trackFestival(client,game,winter,game==='orbit');
+  const {rows}=[...data.values()][0];
+  assert.equal(rows.length,3);
+  assert.deepEqual(rows.find(row=>row.game==='orbit'),{game:'orbit',played:2,won:2});
 });

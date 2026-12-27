@@ -1,11 +1,9 @@
-// Moderación: reportes y perfiles. Toda sanción pide confirmación y deja constancia en el servidor.
-import { h, icon, tr, fill, count, stamp, ago, skeleton, empty, failure, action, segmented } from './kit.js';
+// Moderación: los reportes. Toda sanción pide confirmación y deja constancia en el servidor.
+import { h, icon, tr, fill, stamp, ago, skeleton, empty, failure, action, segmented } from './kit.js';
+import { person, reasons } from './labels.js';
+import { openProfile } from './people.js';
 import { openEvidence, steps } from './evidence.js';
 
-export const reasons = {
-  harassment: 'Acoso o insultos', hate: 'Odio o discriminación', sexual: 'Contenido sexual', cheating: 'Trampas',
-  spam: 'Spam', name: 'Nombre inapropiado', photo: 'Foto inapropiada', other: 'Otro'
-};
 const sanctions = {
   'remove-photo': ['Quitar foto', '¿Quitar la foto de perfil?', 'La foto desaparece al momento en todas las salas.'],
   'reset-name': ['Reiniciar nombre', '¿Reiniciar el nombre y el usuario?', 'Tendrá que elegir un nombre nuevo.'],
@@ -28,14 +26,8 @@ function collapse(card) {
   setTimeout(() => card.remove(), 260);
 }
 
-function person(mobile, { id, name, username, photo, suspended, admin, guest, barred, others }) {
-  return h('div.adm-person', mobile.avatar({ id, name: name || '?', photo }),
-    h('span', h('strong', name || (guest ? tr('Jugador sin cuenta') : tr('(cuenta eliminada)'))),
-      h('small', [username && '@' + username, admin && tr('Admin'), guest && tr('Sin cuenta'), suspended && tr('Suspendida'), barred && tr('Dispositivo bloqueado'),
-        others && (others === 1 ? tr('1 reporte más') : fill('{n} reportes más', { n: count(others) }))].filter(Boolean).join(' · '))));
-}
-
-export function reportsPage({ api, client, mobile, title, toast, confirm, overview }) {
+export function reportsPage(context) {
+  const { api, client, mobile, title, toast, confirm, overview } = context;
   let state = 'open', request = 0;
   const list = h('ol.adm-list');
   const tabs = segmented(tr('Estado'), [['open', tr('Pendientes')], ['resolved', tr('Resueltos')], ['dismissed', tr('Descartados')]], state, next => {
@@ -110,6 +102,7 @@ export function reportsPage({ api, client, mobile, title, toast, confirm, overvi
     const measure = choice => decide(choice, tr(sanctions[choice][0]));
     item.append(note, h('div.adm-actions', decide('resolve', tr('Resuelto sin acción'), 'is-primary'), decide('dismiss', tr('Descartar'))));
     if (!guest) item.append(h('div.adm-actions.adm-sanctions', h('span.adm-eyebrow', tr('Sobre su cuenta')),
+      action(tr('Ver ficha'), () => openProfile(context, report.target), { glyph: 'person' }),
       report.targetPhoto && measure('remove-photo'), measure('reset-name'), measure(report.targetSuspended ? 'unsuspend' : 'suspend')));
     if (report.player) item.append(h('div.adm-actions.adm-sanctions', h('span.adm-eyebrow', tr('En la sala, si sigue abierta')), guest && measure('rename'), measure('kick')));
     if (report.device) item.append(h('div.adm-actions.adm-sanctions', h('span.adm-eyebrow', tr('Sobre su dispositivo')),
@@ -119,99 +112,4 @@ export function reportsPage({ api, client, mobile, title, toast, confirm, overvi
   }
 
   return { node, subtitle: tr('Lo que reporta la comunidad, listo para resolver.'), show: () => load(!!list.children.length), hide() {}, refresh: () => load() };
-}
-
-export function peoplePage({ api, client, mobile, toast, confirm, overview }) {
-  let view = 'recent', request = 0, timer;
-  const input = h('input.adm-input', { type: 'search', maxLength: 40, placeholder: tr('Nombre, @usuario o ID'), enterKeyHint: 'search',
-    'aria-label': tr('Buscar perfiles'), autocomplete: 'off', spellcheck: false });
-  const filters = segmented(tr('Mostrar'), [['recent', tr('Recientes')], ['suspended', tr('Suspendidos')], ['devices', tr('Dispositivos')]], view, next => {
-    view = next;
-    input.value = '';
-    void load();
-  });
-  const list = h('ol.adm-list');
-  const search = h('form.adm-search', { role: 'search', onsubmit: event => { event.preventDefault(); clearTimeout(timer); void load(); } }, icon('search'), input);
-  input.addEventListener('input', () => {
-    clearTimeout(timer);
-    timer = setTimeout(load, 320);
-  });
-  const node = h('div.adm-page', h('div.adm-toolbar', search, filters.node), list);
-
-  async function load(quiet = false) {
-    const seq = ++request;
-    const text = input.value.trim();
-    filters.node.hidden = !!text;
-    if (text.length === 1) return list.replaceChildren(h('li', empty(tr('Escribe al menos dos letras.'), 'search')));
-    if (!quiet) list.replaceChildren(h('li', skeleton(2)), h('li', skeleton(2)), h('li', skeleton(2)));
-    const devices = !text && view === 'devices';
-    try {
-      const found = await api(devices ? '/devices' : '/profiles?' + new URLSearchParams({ q: text, view }));
-      if (seq !== request) return;
-      list.replaceChildren(...found.map(devices ? deviceCard : card));
-      if (!found.length) list.append(h('li', empty(devices ? tr('No hay dispositivos bloqueados.') : text ? tr('No hay perfiles que coincidan.') : view === 'suspended' ? tr('No hay cuentas suspendidas.') : tr('Aún no hay perfiles.'), 'people')));
-    } catch (error) {
-      if (seq === request) list.replaceChildren(h('li', failure(error, () => load())));
-    }
-  }
-
-  function deviceCard({ device, name, reason, created, until }) {
-    return h('li.adm-card.adm-profile.is-suspended',
-      h('div.adm-card-head', person(mobile, { name, guest: true }), h('span.adm-id', h('code', device.slice(0, 8)))),
-      h('dl.adm-facts',
-        h('div', h('dt', tr('Motivo')), h('dd', tr(reasons[reason] || reasons.other))),
-        h('div', h('dt', tr('Bloqueado')), h('dd', ago(created))),
-        h('div', h('dt', tr('Hasta')), h('dd', until ? stamp(until) : tr('Para siempre')))),
-      h('div.adm-actions', action(tr('Desbloquear dispositivo'), async () => {
-        const [label, question, detail] = sanctions['unblock-device'];
-        if (!await confirm({ title: tr(question), message: tr(detail), accept: tr(label) })) return;
-        try { await api('/devices/' + device, 'DELETE'); } catch (error) { return toast(error.message, 'error'); }
-        toast(tr('Dispositivo desbloqueado.'));
-        void overview(true).catch(() => {});
-        await load(true);
-      })));
-  }
-
-  function card(profile) {
-    const me = client.get('profile')?.id === profile.id;
-    const copy = h('button.adm-id', { type: 'button', title: tr('Copiar ID'), onclick: async () => {
-      toast(await mobile.copy(profile.id) ? tr('ID copiado.') : tr('No se pudo copiar'), 'ok');
-    } }, h('code', profile.id), icon('copy'));
-    const act = choice => {
-      const [label, question, detail] = sanctions[choice];
-      return action(tr(label), async () => {
-        if (!await confirm({ title: tr(question), message: profile.name + ' · ' + tr(detail), accept: tr(label), danger: choice === 'suspend' })) return;
-        try {
-          await api('/profiles/' + profile.id, 'POST', { action: choice });
-        } catch (error) {
-          return toast(error.message, 'error');
-        }
-        toast(tr('Perfil actualizado.'));
-        void overview(true).catch(() => {});
-        await load(true);
-      }, { kind: choice === 'suspend' ? 'is-danger' : '' });
-    };
-    return h('li.adm-card.adm-profile' + (profile.suspended ? '.is-suspended' : ''),
-      h('div.adm-card-head', person(mobile, profile), copy),
-      h('dl.adm-facts',
-        h('div', h('dt', tr('Alta')), h('dd', profile.created ? stamp(profile.created) : '—')),
-        h('div', h('dt', tr('Última vez')), h('dd', profile.lastSeen ? ago(profile.lastSeen) : '—')),
-        h('div' + (profile.reports ? '.is-alert' : ''), h('dt', tr('Reportes recibidos')), h('dd', count(profile.reports)))),
-      me ? h('p.adm-meta', tr('Es tu perfil.')) : h('div.adm-actions',
-        profile.photo && act('remove-photo'), act('reset-name'), !profile.admin && act(profile.suspended ? 'unsuspend' : 'suspend')));
-  }
-
-  return {
-    node, subtitle: tr('Busca por nombre, usuario o ID y modera cualquier perfil.'),
-    show(options = {}) {
-      if (options.view && options.view !== view) {
-        view = options.view;
-        filters.set(view);
-        input.value = '';
-      }
-      void load(!!list.children.length && !options.view);
-    },
-    hide() { clearTimeout(timer); },
-    refresh: () => load()
-  };
 }

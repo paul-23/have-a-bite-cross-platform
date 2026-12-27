@@ -2,7 +2,7 @@
 // Corrección de errores alta (H): el logotipo tapa menos del 5 % de los módulos y el código se sigue leyendo.
 import QRCode from 'qrcode/lib/core/qrcode.js';
 
-const ink = '#151322', eye = '#4b31d8', mark = '#d8fa65';
+const ink = '#151322', mark = '#d8fa65';
 
 export function qrSvg(text, { label = '' } = {}) {
   const { modules } = QRCode.create(text, { errorCorrectionLevel: 'H' });
@@ -26,7 +26,7 @@ export function qrSvg(text, { label = '' } = {}) {
   const eyeAt = (x, y) => {
     const cx = x + quiet, cy = y + quiet;
     return `<rect x="${cx + .5}" y="${cy + .5}" width="6" height="6" rx="2" fill="none" stroke="${ink}"/>`
-      + `<rect x="${cx + 2}" y="${cy + 2}" width="3" height="3" rx="1" fill="${eye}"/>`;
+      + `<rect x="${cx + 2}" y="${cy + 2}" width="3" height="3" rx="1" fill="${ink}"/>`;
   };
   const c = quiet + size / 2, r = hole / 2 - .35;
   const logo = `<rect x="${c - r}" y="${c - r}" width="${r * 2}" height="${r * 2}" rx="${r * .42}" fill="${ink}"/>`

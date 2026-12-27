@@ -38,7 +38,7 @@ export function gamesPage({ api, title, toast, overview, applyConfig, mobile }) 
     h('div.adm-toolbar', summary, reset),
     h('p.adm-help', tr('Arrastra desde el asa para ordenar. Los juegos ocultos desaparecen del lobby y no admiten salas nuevas; las partidas en curso siguen.')),
     list, savebar);
-  const status = h('div', skeleton(4), skeleton(4));
+  const status = h('div.adm-stack', skeleton(4), skeleton(4));
   const node = h('div.adm-page', status, body);
 
   const dirty = () => saved && (!same(order, saved.order) || !same(order.filter(id => hidden.has(id)), saved.hidden));

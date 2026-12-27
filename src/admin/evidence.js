@@ -1,5 +1,5 @@
 // Revisión visual de un reporte: la pantalla de cada persona, pintada por el propio juego, y lo que fue pasando en la mesa.
-import { h, icon, tr, fill, count, stamp, skeleton, failure, empty, segmented, lang } from './kit.js';
+import { h, icon, tr, fill, count, stamp, skeleton, failure, empty, segmented, lang, viewer } from './kit.js';
 import { offensive } from '../../platform/moderation.js';
 import { gameIcon } from '../game-icons.js';
 
@@ -81,16 +81,9 @@ function summary(mobile, state) {
 }
 
 export async function openEvidence({ api, client, mobile, title }, report) {
-  const close = h('button.adm-icon-button', { type: 'button', 'aria-label': tr('Cerrar'), onclick: () => dialog.close() }, icon('close'));
   const tabs = h('div.adm-viewer-tabs'), screen = h('div.adm-screen', skeleton(4)), events = h('div.adm-events', skeleton(4));
   const body = h('div.adm-viewer-body', tabs, screen, events);
-  const dialog = h('dialog.adm-viewer', { 'aria-labelledby': 'adm-viewer-title' },
-    h('div.adm-viewer-bar', gameIcon(report.game), h('div', h('h2', { id: 'adm-viewer-title', tabIndex: -1, autofocus: true }, title(report.game)), h('p.adm-muted', fill('Sala {code}', { code: report.room }) + ' · ' + stamp(report.created))), close),
-    body);
-  dialog.addEventListener('close', () => dialog.remove());
-  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
-  document.querySelector('dialog.adm[open]').append(dialog);
-  dialog.showModal();
+  viewer(gameIcon(report.game), title(report.game), fill('Sala {code}', { code: report.room }) + ' · ' + stamp(report.created), body);
 
   async function load() {
     try {

@@ -131,3 +131,7 @@ export function offensiveCode(code) {
   const letters = normalize(code).replace(/[^\p{L}]/gu, '');
   return codeWords.some(word => letters.includes(word));
 }
+
+// Lo que lee quien intenta entrar con la cuenta suspendida.
+export const suspensionText = ({ until } = {}) => until
+  ? 'Tu cuenta está suspendida unos días por incumplir las normas.' : 'Tu cuenta está suspendida por incumplir las normas.';

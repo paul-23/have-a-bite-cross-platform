@@ -332,3 +332,111 @@ test('ningún juego enseña a la sala los datos con los que se modera', () => {
     assert.ok(!JSON.stringify(game.state(room, host)).includes('DISPOSITIVO'), id);
   }
 });
+
+test('el panel cambia temporadas y logotipo y lo reparte a todos los lobbies', async t => {
+  const f = await fixture(t, { adminProfiles: 'PENDIENTE' });
+  const admin = await profile(f, 'Moderación'), player = await profile(f, 'Pepa');
+  await f.restartWith({ adminProfiles: admin.id });
+  const call = (route, method, body, status) => f.api('/admin' + route, method, body, admin.token, status);
+
+  await f.api('/admin/seasons', 'GET', undefined, player.token, 403);
+  await f.api('/admin/brand', 'GET', undefined, player.token, 403);
+  const { seasons } = await call('/seasons');
+  assert.deepEqual(seasons.map(season => season.id), ['snow', 'spooky', 'sun']);
+  const extra = { id: 's-1', name: 'Semana del pique', gift: 'party', from: '2030-03-01', to: '2030-03-08', yearly: false, active: true, challenges: [{ type: 'win', target: 4, game: 'orbit' }] };
+  const lobby = await f.peer('lobby'), live = once(lobby, 'hab:config');
+  await call('/seasons', 'PUT', { seasons: [...seasons.map(season => ({ ...season, active: season.id !== 'sun' })), extra] });
+  assert.deepEqual((await live)[0].seasons.map(season => season.id), ['snow', 'spooky', 's-1'], 'solo se reparten las activas');
+  assert.match((await call('/seasons', 'PUT', { seasons: [extra, { ...extra, id: 's-2' }] }, 400)).error, /mismas fechas/);
+
+  await call('/brand', 'PUT', { web: 'custom', mobile: 'auto' }, 400);
+  assert.match((await call('/brand/image', 'POST', { image: 'bm8=' }, 400)).error, /imagen/);
+  const logo = await sharp({ create: { width: 300, height: 200, channels: 4, background: '#33aa77' } }).png().toBuffer();
+  const { image } = await call('/brand/image', 'POST', { image: logo.toString('base64') });
+  assert.deepEqual(await call('/brand', 'PUT', { web: 'custom', mobile: 'bite' }), { web: 'custom', mobile: 'bite', image });
+  await f.restart();
+  const config = await f.api('/config');
+  assert.deepEqual(config.brand, { web: 'custom', mobile: 'bite', image }, 'se conserva al reiniciar');
+  assert.equal(config.seasons.length, 3);
+  for (const [name, size] of [['mark.png', 256], ['icon-192.png', 192], ['maskable.png', 512]]) {
+    const file = await f.page(`/api/brand/${image}/${name}`);
+    assert.equal(file.headers.get('content-type'), 'image/png');
+    const { width, height } = await sharp(Buffer.from(await file.arrayBuffer())).metadata();
+    assert.deepEqual([width, height], [size, size], name);
+  }
+  assert.equal((await f.page(`/api/brand/${image}/otro.png`)).status, 404);
+  assert.deepEqual(await call('/brand/image', 'DELETE'), { web: 'auto', mobile: 'bite', image: null });
+  const actions = (await call('/system')).log.map(entry => entry.action);
+  assert.ok(actions.includes('seasons') && actions.includes('brand'));
+});
+
+test('la ficha de una cuenta enseña sus datos y permite actuar sobre ella', async t => {
+  const f = await fixture(t, { adminProfiles: 'PENDIENTE' });
+  const admin = await profile(f, 'Moderación');
+  const pepa = await f.api('/profile', 'POST', { name: 'Pepa', email: 'pepa.lista@example.test', password: 'contraseña de prueba' });
+  await f.restartWith({ adminProfiles: admin.id });
+  const card = () => f.api('/admin/profiles/' + pepa.id, 'GET', undefined, admin.token);
+  const act = (data, status = 204) => f.api('/admin/profiles/' + pepa.id, 'POST', data, admin.token, status);
+
+  const inbox = await f.peer('platform', pepa);
+  const host = await f.peer('organos', pepa), room = await action(host, 'create', { name: 'Pepa' });
+  const guest = await f.peer('organos');
+  await action(guest, 'join', { code: room.code, name: 'Sin cuenta' });
+  for (const socket of [host, guest]) socket.emit('page:visible', true);
+  await f.api('/admin/online', 'GET', undefined, pepa.token, 403);
+  let online;
+  for (let i = 0; i < 40 && !(online?.accounts.length && online.guests.length); i++) {
+    await new Promise(resolve => setTimeout(resolve, 25));
+    online = await f.api('/admin/online', 'GET', undefined, admin.token);
+  }
+  assert.deepEqual(online.accounts.map(item => [item.id, item.online.game, item.online.doing, item.online.room]), [[pepa.id, 'organos', 'wait', room.code]]);
+  const [seat] = online.guests;
+  assert.deepEqual([seat.name, seat.room], ['Sin cuenta', room.code]);
+
+  const full = await card();
+  assert.equal(full.access.email, 'p••••••a@example.test');
+  assert.ok(!JSON.stringify(full).includes('pepa.lista'), 'el correo no se enseña entero');
+  assert.deepEqual([full.rooms.length, full.online.room, full.friends, full.adult === null], [1, room.code, 0, true]);
+  assert.ok(!('secret' in full) && !('password' in full));
+
+  // Quien juega sin cuenta también se puede sacar o renombrar desde la lista.
+  await f.api('/admin/online', 'POST', { ...seat, action: 'rename' }, admin.token, 204);
+  assert.match((await state(host, s => s.players.some(player => /^Jugador \d/.test(player.name)))).players[1].name, /^Jugador/);
+  const out = once(guest, 'closed');
+  await f.api('/admin/online', 'POST', { ...seat, action: 'kick' }, admin.token, 204);
+  await out;
+  await f.api('/admin/online', 'POST', { ...seat, action: 'kick' }, admin.token, 409);
+
+  const notice = once(inbox, 'notification');
+  await act({ action: 'message', text: '  Hola,   Pepa ' });
+  const [message] = await notice;
+  assert.deepEqual([message.type, message.text], ['admin', 'Hola, Pepa']);
+  await act({ action: 'message', text: ' ' }, 400);
+  await act({ action: 'rename', name: 'Pepa Nueva' });
+  await act({ action: 'rename', name: '' }, 400);
+  await act({ action: 'gift', gift: 'party' });
+  assert.deepEqual((await f.api('/profile', 'GET', undefined, pepa.token)).festival.unlocked, ['party']);
+  assert.deepEqual([(await card()).name, (await card()).festival.unlocked], ['Pepa Nueva', ['party']]);
+  const closed = once(host, 'closed');
+  await act({ action: 'kick' });
+  await closed;
+  await act({ action: 'logout' });
+  await f.api('/profile', 'GET', undefined, pepa.token, 401);
+
+  await act({ action: 'suspend', hours: 5 }, 400);
+  await act({ action: 'suspend', hours: 24, reason: 'spam' });
+  const banned = await card();
+  assert.ok(banned.suspended && banned.suspendedUntil > Date.now() + 23 * 3_600_000 && banned.suspendedReason === 'spam');
+  const login = status => f.api('/profile/login', 'POST', { email: 'pepa.lista@example.test', password: 'contraseña de prueba' }, undefined, status);
+  assert.match((await login(403)).error, /unos días/);
+  // La suspensión con fecha se levanta sola.
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 25 * 3_600_000 });
+  assert.equal((await login(200)).id, pepa.id);
+  t.mock.timers.reset();
+
+  await act({ action: 'delete', confirm: 'otra' }, 400);
+  await act({ action: 'inventada' }, 400);
+  await act({ action: 'delete', confirm: 'pepa nueva' });
+  await f.api('/admin/profiles/' + pepa.id, 'GET', undefined, admin.token, 404);
+  await f.api('/admin/profiles/' + admin.id, 'POST', { action: 'delete', confirm: 'Moderación' }, admin.token, 400);
+});

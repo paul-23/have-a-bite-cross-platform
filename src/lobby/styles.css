@@ -696,11 +696,20 @@ body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
   background:linear-gradient(115deg,var(--wash),#1a1928 80%);border:1px solid #ffffff24;border-radius:19px;
   color:var(--festival);
 }
-.hab-season svg {flex:none;width:52px}
-.hab-season strong,.hab-season small {display:block}
-.hab-season small {color:#eeeeff}
-.hab-season b {margin-left:auto;white-space:nowrap;font-size:1.15rem}
-@media(max-width:500px){.hab-season:not([hidden]){gap:9px;padding:10px 12px}.hab-season svg{width:39px}.hab-season small{font-size:.76rem}}
+.hab-season-art {flex:none;width:52px}
+.hab-season svg {display:block;width:100%}
+.hab-season > div {flex:1;min-width:0}
+.hab-season small {display:block;color:#eeeeff}
+.hab-season strong small {display:inline-block;font-weight:500;font-size:.8rem;opacity:.85}
+.hab-season ul {display:grid;gap:7px;margin:6px 0;padding:0;list-style:none}
+.hab-season li {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;color:#fff;font-size:.9rem;line-height:1.3}
+.hab-season li b {color:var(--festival);white-space:nowrap}
+.hab-season li.is-done span {opacity:.6}
+.hab-season progress {grid-column:1/-1;width:100%;height:6px;overflow:hidden;border:0;border-radius:3px;background:#ffffff24;appearance:none;-webkit-appearance:none}
+.hab-season progress::-webkit-progress-bar {background:transparent}
+.hab-season progress::-webkit-progress-value {border-radius:3px;background:var(--festival)}
+.hab-season progress::-moz-progress-bar {border-radius:3px;background:var(--festival)}
+@media(max-width:500px){.hab-season:not([hidden]){gap:11px;padding:12px 14px}.hab-season-art{width:42px}.hab-season small{font-size:.76rem}}
 @media(prefers-reduced-motion:no-preference){.hab-season svg{animation:hab-season 4s ease-in-out infinite alternate}@keyframes hab-season{to{transform:translateY(-3px) rotate(7deg)}}}
 
 /* Aviso general que publica la administración */

@@ -127,7 +127,7 @@ test('Solo perder la propiedad de las salas cierra el servidor', async t => {
 test('Una sesión ya verificada puede reconectar durante un corte, pero nunca tras cerrar sesión', async t => {
   let down = false;
   const store = { authenticate: async token => { if (down) throw outage(); return token ? { profile: { id: 'A' }, adult: true } : null; } };
-  for (const method of ['saveProfile', 'savePhoto', 'confirmAdult', 'resetName', 'revokeDevice', 'revokeAllDevices', 'suspend', 'deleteProfile']) store[method] = async () => {};
+  for (const method of ['saveProfile', 'savePhoto', 'confirmAdult', 'resetName', 'rename', 'revokeDevice', 'revokeAllDevices', 'suspend', 'deleteProfile']) store[method] = async () => {};
   cacheSessions(store);
   const token = 'a'.repeat(64);
   await store.authenticate(token);

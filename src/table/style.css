@@ -346,7 +346,7 @@ body[data-screen=espectro-7] { --accent: #e0b0fc; --wash: #403055; --surface: #2
 .deal-identity { min-width: 0; text-align: left; }
 .deal-identity strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .deal-rivals { display: grid; gap: 9px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 295px), 1fr)); }
-.deal-rivals .hab-avatar { width: 30px; height: 30px; }
+.deal-identity .hab-avatar { width: 34px; height: 34px; }
 .deal-rivals .deal-identity { font-size: .9rem; }
 .deal-cards {
   display: flex;

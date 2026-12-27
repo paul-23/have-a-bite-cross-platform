@@ -46,7 +46,8 @@ export async function mountRooms(io, store, notify, {
   // Keep the latest public profile while a player is still choosing a room.
   const onlineProfiles = new Map();
   function publicProfile({ id, name, username, avatar, photo, backdrop, frame }) {
-    return { id, name, username, avatar, photo, backdrop, frame };
+    // La foto guardada solo la ven los demás si está elegida como avatar.
+    return { id, name, username, avatar, photo: avatar === 'photo' ? photo : null, backdrop, frame };
   }
   const pendingDisconnects = new Map();
   function cancelDisconnect(id) {
@@ -223,7 +224,7 @@ export async function mountRooms(io, store, notify, {
       const profile = profiles.get(roster.get(publicPlayer.id)?.profile);
       if (profile) {
         publicPlayer.profile = profile;
-        if (!['initials', 'person'].includes(profile.avatar)) publicPlayer.avatar = profile.avatar;
+        if (!['photo', 'initials', 'person'].includes(profile.avatar)) publicPlayer.avatar = profile.avatar;
       }
       const offlineAt = roster.get(publicPlayer.id)?.offlineAt;
       if (offlineAt) publicPlayer.releaseAt = offlineAt + seatGraceMs;
@@ -847,8 +848,8 @@ export async function mountRooms(io, store, notify, {
       else void store.readNotice(profile, id).catch(() => {});
       return { game: gameId, room: answer.room.code };
     },
-    // Borrado de cuenta: la persona sale de todas sus salas y desaparece de las invitaciones pendientes.
-    async removeProfile(id) {
+    // Borrado, suspensión o expulsión: la persona sale de todas sus salas y desaparece de las invitaciones pendientes.
+    async removeProfile(id, message = 'Tu cuenta se ha eliminado.') {
       profiles.delete(id);
       await Promise.all([...admissions].filter(([s]) => s.data.profile?.id === id).map(([, task]) => task));
       const tasks = [], writes = [];
@@ -867,7 +868,7 @@ export async function mountRooms(io, store, notify, {
           }
           const players = room.players.filter(item => item.profile === id);
           for (const player of players) {
-            if (game.rooms.has(room.code)) writes.push((await depart(gameId, room, player, 'Tu cuenta se ha eliminado.')).write);
+            if (game.rooms.has(room.code)) writes.push((await depart(gameId, room, player, message)).write);
           }
           if (changed && !players.length && game.rooms.has(room.code)) {
             writes.push(save(gameId, room, {}, 0));

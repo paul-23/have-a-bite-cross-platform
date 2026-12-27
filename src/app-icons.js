@@ -1,4 +1,4 @@
-import { festivalAt } from './rewards.js';
+import { seasonAt } from './rewards.js';
 
 export const appIcons = {
   classic: { label: 'Original', file: 'brand', maskScale: .65, colors: ['#101016', '#101016'] },
@@ -21,11 +21,20 @@ export function iconPaths(id) {
   };
 }
 
-export function resolveIcon(value, date = new Date()) {
-  const seasonal = { snow: 'winter', spooky: 'halloween', sun: 'summer' };
-  const automatic = typeof value !== 'string' || !Object.prototype.hasOwnProperty.call(appIcons, value);
-  const id = automatic ? seasonal[festivalAt(date)?.id] || 'classic' : value;
-  return { id, automatic };
+// El logotipo propio que sube la administración: lo sirve la API, con una dirección distinta para cada versión.
+export function imagePaths(version, endpoint = '') {
+  const base = endpoint + '/api/brand/' + version + '/';
+  return { mark: base + 'mark.png', small: base + 'icon-192.png', large: base + 'icon-512.png', maskable: base + 'maskable.png', manifest: base + 'app.webmanifest' };
+}
+
+const known = value => typeof value === 'string' && Object.prototype.hasOwnProperty.call(appIcons, value);
+const seasonal = { snow: 'winter', spooky: 'halloween', sun: 'summer' };
+// «id» es el icono del móvil y «mark» el logotipo de la barra. Lo que elige una cuenta vale para los dos; si no ha elegido,
+// decide la administración («brand») y, si tampoco, la temporada.
+export function resolveIcon(value, { brand, seasons } = {}, date = new Date()) {
+  if (known(value)) return { id: value, mark: value, automatic: false };
+  const pick = choice => known(choice) || choice === 'custom' && brand.image ? choice : seasonal[seasonAt(date, seasons)?.gift] || 'classic';
+  return { id: pick(brand?.mobile), mark: pick(brand?.web), automatic: true };
 }
 
 function preferenceKey(client) {
@@ -35,13 +44,17 @@ function preferenceKey(client) {
 
 export function installAppIcons(client, launcher = null) {
   let current, applying, applied;
+  const settings = () => { try { return client.get('appConfig') || {}; } catch { return {}; } };
+  const pathsOf = (id, brand) => id === 'custom' ? imagePaths(brand.image, client.endpoint) : iconPaths(id);
   const favicon = document.querySelector('link[rel="icon"]');
   const manifest = document.querySelector('link[rel="manifest"]');
   const touch = document.querySelector('link[rel="apple-touch-icon"]');
 
   // The OS owns the home screen. Only sync a previously chosen preference,
   // never trigger an iOS confirmation just for opening the lobby as a guest.
-  function applyLauncher(id) {
+  // Its icons ship inside the app: an uploaded image cannot replace them, so the seasonal one stays.
+  function applyLauncher(choice) {
+    const id = choice === 'custom' ? resolveIcon(null, { seasons: settings().seasons }).id : choice;
     if (!launcher || applied === id) return;
     if (applying) return applying;
     applying = launcher.apply({ id }).then(() => { applied = id; })
@@ -63,18 +76,16 @@ export function installAppIcons(client, launcher = null) {
         }
       }
     } catch { /* Storage may be blocked. Keep the seasonal default. */ }
-    const next = resolveIcon(value);
+    const { brand, seasons } = settings(), next = { ...resolveIcon(value, { brand, seasons }), image: brand?.image };
     if (sync && value && !document.hidden && !applying) {
       applyLauncher(next.id)?.catch(() => { /* Retry on foreground or manual selection. */ });
     }
-    if (current?.id === next.id && current.automatic === next.automatic) return;
-    if (current?.id !== next.id) {
-      const paths = iconPaths(next.id);
-      document.documentElement.style.setProperty('--hab-brand', 'url("' + paths.mark + '")');
-      if (favicon) favicon.href = paths.mark;
-      if (touch) touch.href = paths.small;
-      if (manifest) manifest.href = paths.manifest;
-    }
+    if (current && ['id', 'mark', 'automatic', 'image'].every(key => current[key] === next[key])) return;
+    const { mark } = pathsOf(next.mark, brand), { small, manifest: app } = pathsOf(next.id, brand);
+    document.documentElement.style.setProperty('--hab-brand', 'url("' + mark + '")');
+    if (favicon) favicon.href = mark;
+    if (touch) touch.href = small;
+    if (manifest) manifest.href = app;
     current = next;
     document.dispatchEvent(new Event('hab-icon-change'));
   }
@@ -83,7 +94,7 @@ export function installAppIcons(client, launcher = null) {
   window.addEventListener('pageshow', refresh);
   window.addEventListener('hab-resume', refresh);
   window.addEventListener('storage', event => {
-    if (!event.key || event.key.includes(':appIcon:') || event.key.endsWith(':profile')) refresh();
+    if (!event.key || event.key.includes(':appIcon:') || /:(?:profile|appConfig)$/.test(event.key)) refresh();
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   return {

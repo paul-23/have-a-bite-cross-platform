@@ -17,7 +17,7 @@ const columns = { views: 'Visitas', seconds: 'Tiempo jugado', estimated: 'Tiempo
 const inTime = new Set(['seconds', 'estimated', 'average']);
 const sums = ['views', 'seconds', 'starts', 'created', 'started', 'seats', 'finished', 'closed', 'timed', 'lasted'];
 const lengths = ['0-2', '2-5', '5-10', '10-20', '20-40', '40+'];
-const names = {
+export const names = {
   source: { internal: 'Interno', invite: 'Invitaciones', app: 'Apertura de la app', direct: 'Directo o sin referencia', search: 'Buscadores',
     instagram: 'Instagram', facebook: 'Facebook', whatsapp: 'WhatsApp', tiktok: 'TikTok', youtube: 'YouTube', x: 'X', other: 'Otras webs', campaign: 'Otras campañas' },
   device: { mobile: 'Web móvil', ios: 'App iOS', android: 'App Android', desktop: 'Web de escritorio' },
@@ -56,7 +56,7 @@ export function statsPage({ api, title, overview, mobile }) {
   };
 
   let live = null, history = null, received = '', period = null;
-  let selected = 'seconds', unit = 'day', rows = 'week', everyGame = false;
+  let selected = 'seconds', unit = 'hour', rows = 'week', everyGame = false;
   const shown = { play: 'result', arrive: 'source' };
   let liveTimer, latest = 0, refreshed = 0, polling = false, accounts = null;
 
@@ -73,8 +73,8 @@ export function statsPage({ api, title, overview, mobile }) {
 
   // Periodo y filtros
   const gameSelect = h('select.adm-select', { 'aria-label': tr('Juego'), onchange: () => void loadHistory() }, new Option(tr('Toda la app'), ''));
-  let span = '7';
-  const range = segmented(tr('Periodo'), [['1', tr('Hoy')], ['7', fill('{n} días', { n: 7 })], ['30', fill('{n} días', { n: 30 })], ['90', fill('{n} días', { n: 90 })], ['365', tr('Año')], ['custom', tr('Fechas')]], '7', value => {
+  let span = '1';
+  const range = segmented(tr('Periodo'), [['1', tr('Hoy')], ['7', fill('{n} días', { n: 7 })], ['30', fill('{n} días', { n: 30 })], ['90', fill('{n} días', { n: 90 })], ['365', tr('Año')], ['custom', tr('Fechas')]], '1', value => {
     span = value;
     dates.hidden = value !== 'custom';
     if (preset()) void loadHistory();

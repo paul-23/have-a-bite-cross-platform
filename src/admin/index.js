@@ -2,7 +2,8 @@
 // perfil y la API, así que no depende de cookies ni de páginas aparte.
 import { h, icon, tr, count, fill } from './kit.js';
 import { statsPage } from './stats.js';
-import { reportsPage, peoplePage } from './moderation.js';
+import { reportsPage } from './moderation.js';
+import { peoplePage } from './people.js';
 import { gamesPage, noticePage } from './lobby.js';
 import { systemPage } from './system.js';
 
@@ -48,6 +49,8 @@ export function createAdmin({ client, mobile, games, applyConfig, beforeOpen }) 
 
   function toast(text, tone = 'ok') {
     clearTimeout(toastTimer);
+    // Con una ficha abierta encima, el aviso va dentro de ella: fuera no se vería.
+    ([...dialog.querySelectorAll('.adm-viewer[open]')].at(-1) || dialog).append(toastBox);
     toastBox.textContent = text;
     toastBox.className = 'adm-toast is-' + tone;
     toastBox.hidden = false;

@@ -528,7 +528,7 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
   min-height:72px;width:100%;border-radius:16px;border:1px solid #fff3;
 }
 .festival-set small {color:#dcfff8;margin-top:3px}
-:is(.profile-identity,.festival-set):is([data-scenery=winter],[data-scenery=halloween],[data-scenery=summer]){
+:is(.profile-identity,.festival-set):is([data-scenery=winter],[data-scenery=halloween],[data-scenery=summer],[data-scenery=love],[data-scenery=bloom],[data-scenery=party]){
   position:relative;isolation:isolate;overflow:hidden;text-shadow:0 1px 5px #12233d;
 }
 [data-scenery]::before {position:absolute;inset:0;pointer-events:none;z-index:-1}
@@ -548,6 +548,15 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 [data-scenery=summer]::before {
   content:"";background:radial-gradient(circle at 85% 50%,#ffbf68 0 26px,transparent 27px),
     radial-gradient(ellipse 75% 30% at 70% 105%,#71efe9 99%,transparent),linear-gradient(transparent,#f8827066);opacity:.7
+}
+[data-scenery=love]::before {
+  content:"";background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 86'%3E%3Cg fill='%23ffc1d6'%3E%3Cpath d='M112 70C86 53 78 39 82 27c4-13 23-15 30-3 7-12 26-10 30 3 4 12-4 26-30 43Z' opacity='.75'/%3E%3Cpath d='M58 34c-9-6-12-11-10-15 1-5 8-5 10-1 2-4 9-4 10 1 2 4-1 9-10 15ZM68 78c-7-5-9-8-8-12 1-3 6-4 8 0 2-4 7-3 8 0 1 4-1 7-8 12Z' opacity='.5'/%3E%3C/g%3E%3C/svg%3E") right/auto 100% no-repeat;opacity:.45
+}
+[data-scenery=bloom]::before {
+  content:"";background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 86'%3E%3Cpath d='M0 86Q90 46 180 74v12Z' fill='%231c4a33'/%3E%3Cg fill='none' stroke='%236fcf7c' stroke-width='4'%3E%3Cpath d='M148 82V46M112 80V56M80 82V64'/%3E%3C/g%3E%3Cg fill='%23ffa7d8'%3E%3Cpath d='M148 50c-13 0-17-10-15-24l8 7 7-11 7 11 8-7c2 14-2 24-15 24Z'/%3E%3Cpath d='M112 60c-9 0-12-7-11-17l6 5 5-8 5 8 6-5c1 10-2 17-11 17Z' fill='%23ffe28d'/%3E%3Cpath d='M80 67c-7 0-9-5-8-13l4 4 4-6 4 6 4-4c1 8-1 13-8 13Z'/%3E%3C/g%3E%3C/svg%3E") right/auto 100% no-repeat;opacity:.6
+}
+[data-scenery=party]::before {
+  content:"";background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 86'%3E%3Cpath d='M0 6q90 44 180 0' stroke='%23fff' stroke-opacity='.5' stroke-width='2' fill='none'/%3E%3Cpath d='m24 15 16 5-11 15ZM92 28h16l-8 17Z' fill='%23ffd166'/%3E%3Cpath d='m56 23 16 4-10 15ZM128 24l16-6-5 18Z' fill='%236ff0de'/%3E%3Cg fill='%23ff9dc6'%3E%3Ccircle cx='150' cy='62' r='4'/%3E%3Ccircle cx='70' cy='68' r='3'/%3E%3C/g%3E%3Cpath d='m112 62 8 3-5 7ZM168 40l7 5-7 5Z' fill='%23ffd166'/%3E%3C/svg%3E") right/auto 100% no-repeat;opacity:.6
 }
 @media(prefers-reduced-motion:no-preference){
   [data-scenery=winter]::after {animation:festival-snow 8s linear infinite}

@@ -77,7 +77,7 @@ export function createAnalytics(store, { now = Date.now, trustEdge = process.env
     const {auth,headers} = socket.handshake;
     const page = auth.page || {};
     const screen = {
-      game, socket, visible: page.visible !== false, counted: false,
+      game, socket, since: now(), visible: page.visible !== false, counted: false,
       device: devices.has(page.device) ? page.device : ['ios','android'].includes(auth.platform) ? auth.platform : 'unknown',
       source: sources.has(page.source) ? page.source : 'unknown',
       country: edgeCountry(headers, trustEdge),
@@ -230,5 +230,5 @@ export function createAnalytics(store, { now = Date.now, trustEdge = process.env
     try { await flush(); await flush(); }
     catch { console.warn('No se pudo completar el guardado de estadísticas.'); }
   }
-  return {watch,committed,live,sample,history,close};
+  return {watch,committed,live,screens:activeScreens,sample,history,close};
 }

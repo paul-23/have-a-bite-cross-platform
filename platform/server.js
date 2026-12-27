@@ -3,7 +3,7 @@ import { localizedPages } from './seo.js';
 import { siteOrigin } from '../src/origins.js';
 import { languageOf } from '../src/i18n/language.js';
 import { ui } from './language.js';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { contactOf, createFront } from './front.js';
 import { keepTurn, openLease } from './lease.js';
@@ -27,6 +27,10 @@ import { createGoogleAuth } from './google-auth.js';
 import { createAppleAuth } from './apple-auth.js';
 import { mountRooms } from './rooms.js';
 import { adPages } from './ads.js';
+import { createBrandFiles, normalizeLogo, readBrand } from './brand.js';
+import { readSeasons } from './season-settings.js';
+import { suspensionText } from './moderation.js';
+import { gifts } from '../src/rewards.js';
 import { commonPassword, createLimiter, createLoginGuard, socketAddress, clientNetwork, networkKey } from './limits.js';
 import { createRequire } from 'node:module';
 
@@ -159,18 +163,19 @@ export async function createPlatform({
     if (!isVisible(profile)) void push.deliver(notice, () => isVisible(profile)).catch(() => console.warn('Se aplazó el aviso push.'));
   }
 
-  // Lo que la administración decide para toda la app: orden y juegos ocultos del lobby y el aviso general.
-  const appConfig = { lobby: { order: [], hidden: [] }, notice: null };
+  // Lo que la administración decide para toda la app: orden y juegos ocultos del lobby, aviso general, logotipo y temporadas.
+  const appConfig = { lobby: { order: [], hidden: [] }, notice: null, brand: readBrand(null) };
   try {
     const { order = [], hidden = [] } = await store.setting('lobby') ?? {};
     // Un juego renombrado conserva su sitio y su visibilidad.
     const current = ids => [...new Set(ids.map(id => legacyGameIds[id] ?? id))];
     appConfig.lobby = { order: current(order), hidden: current(hidden) };
     appConfig.notice = await store.setting('notice');
+    appConfig.brand = readBrand(await store.setting('brand'));
   } catch { console.warn('No se pudieron leer los ajustes de la app; se usa el orden por defecto.'); }
   const activeNotice = () => appConfig.notice && (!appConfig.notice.until || appConfig.notice.until > Date.now()) ? appConfig.notice : null;
   const gameEnabled = id => !appConfig.lobby.hidden.includes(id);
-  const publicConfig = () => ({ lobby: appConfig.lobby, notice: activeNotice() });
+  const publicConfig = () => ({ lobby: appConfig.lobby, notice: activeNotice(), brand: appConfig.brand, seasons: store.seasons().filter(season => season.active) });
   // Cada lobby abierto aplica el cambio al momento: web, apps y pestañas en segundo plano.
   const announceConfig = () => io.of('/lobby').emit('hab:config', publicConfig());
 
@@ -234,8 +239,10 @@ export async function createPlatform({
     next();
   });
   const normalJson = express.json({ limit: '8kb' });
-  const imageJson = express.json({ limit: '132kb' });
-  api.use((req, res, next) => (req.path === '/profile/photo' ? imageJson : normalJson)(req, res, next));
+  const imageJson = express.json({ limit: '132kb' }), logoJson = express.json({ limit: '1400kb' });
+  const parsers = { '/profile/photo': imageJson, '/admin/brand/image': logoJson };
+  api.use((req, res, next) => (parsers[req.path] || normalJson)(req, res, next));
+  api.get('/brand/:version/:name', asynchronous(createBrandFiles(store, join(root, 'www/manifest.webmanifest'))));
   api.get('/photo/:id/:version', asynchronous(async (req, res) => {
     const photo = await store.photo(req.params.id);
     if (!photo || photo.version !== req.params.version) return res.sendStatus(404);
@@ -364,9 +371,8 @@ export async function createPlatform({
       return res.status(401).json({ error: 'Correo o contraseña incorrectos.' });
     }
     logins.succeed(address);
-    if (await store.suspended(login.profile)) {
-      return res.status(403).json({ error: 'Tu cuenta está suspendida por incumplir las normas.' });
-    }
+    const suspension = await store.suspended(login.profile);
+    if (suspension) return res.status(403).json({ error: suspensionText(suspension) });
     const [account, email] = await Promise.all([store.issueDevice(login.profile), store.profileEmail(login.profile)]);
     res.json({ ...account, email });
   }));
@@ -559,29 +565,142 @@ export async function createPlatform({
     void audit(req, next ? 'notice' : 'notice-removed', null, next?.text ?? null);
     res.json({ notice: next });
   }));
-  api.get('/admin/profiles', requireAdmin, asynchronous(async (req, res) => {
-    const found = await store.adminProfiles(req.query.q, req.query.view === 'suspended' ? 'suspended' : 'recent');
-    res.json(found.map(item => ({ ...item, admin: admins.has(item.id), suspended: !!item.suspended })));
+  // Temporadas y retos: se guardan todas juntas para poder comprobar que no se pisan.
+  const seasonSettings = async () => ({ seasons: store.seasons(), counts: await store.seasonCounts() });
+  api.get('/admin/seasons', requireAdmin, asynchronous(async (_req, res) => res.json(await seasonSettings())));
+  api.put('/admin/seasons', requireAdmin, asynchronous(async (req, res) => {
+    const next = readSeasons(req.body?.seasons);
+    await store.saveSeasons(next);
+    announceConfig();
+    void audit(req, 'seasons', null, next.filter(season => season.active).map(season => season.name).join(', '));
+    res.json(await seasonSettings());
   }));
-  // Medidas sobre una cuenta. Las usan la ficha de cada perfil y los reportes.
+  async function saveBrand(req, next) {
+    appConfig.brand = readBrand({ ...appConfig.brand, ...next });
+    await store.saveSetting('brand', appConfig.brand);
+    announceConfig();
+    void audit(req, 'brand');
+    return appConfig.brand;
+  }
+  api.get('/admin/brand', requireAdmin, (_req, res) => res.json(appConfig.brand));
+  api.put('/admin/brand', requireAdmin, asynchronous(async (req, res) => {
+    const { web, mobile } = req.body || {};
+    const next = readBrand({ web, mobile, image: appConfig.brand.image });
+    if (next.web !== web || next.mobile !== mobile) return res.status(400).json({ error: 'Elige un logotipo de la lista.' });
+    res.json(await saveBrand(req, next));
+  }));
+  api.post('/admin/brand/image', requireAdmin, asynchronous(async (req, res) => {
+    const image = await store.saveBrandImage(await normalizeLogo(req.body?.image));
+    const brand = await saveBrand(req, { image });
+    await store.pruneBrandImages(image);
+    res.json(brand);
+  }));
+  api.delete('/admin/brand/image', requireAdmin, asynchronous(async (req, res) => {
+    const brand = await saveBrand(req, { image: null });
+    await store.pruneBrandImages(null);
+    res.json(brand);
+  }));
+
+  // Quién está ahora mismo y dónde. Una pantalla del lobby no lleva cuenta: se reconoce por la conexión que comparte con sus avisos.
+  function whoIsOnline() {
+    const owners = new Map([...platform.sockets.values()].map(socket => [socket.conn, socket.data.profile]));
+    const people = new Map();
+    let visitors = 0;
+    for (const { socket, game, room, doing, device, since } of analytics.screens()) {
+      const { player, profile } = socket.data, id = profile?.id ?? owners.get(socket.conn) ?? null;
+      const seat = { id, game, doing, device, since, room: room?.code ?? null, player: player?.id ?? null, name: player?.name ?? null };
+      if (!id && !player) visitors++;
+      // Con varias pantallas a la vez cuenta la que está en una sala.
+      else if (!people.has(id ?? player) || seat.room && !people.get(id ?? player).room) people.set(id ?? player, seat);
+    }
+    return { people: [...people.values()], visitors };
+  }
+  // Quien juega sin cuenta solo existe en su sala: ahí se le puede cambiar el apodo o sacar.
+  api.post('/admin/online', requireAdmin, asynchronous(async (req, res) => {
+    const { game, room, player, action, name } = req.body || {};
+    if (!['kick', 'rename'].includes(action)) return res.status(400).json({ error: 'Acción no válida.' });
+    if (!gameIds.includes(game) || !await rooms.moderatePlayer(game, String(room), String(player), action)) {
+      return res.status(409).json({ error: 'Esa persona ya no está en la sala.' });
+    }
+    void audit(req, action, null, String(name ?? '').slice(0, 36) || null);
+    res.sendStatus(204);
+  }));
+  const profileCard = online => item => ({ ...item, admin: admins.has(item.id), suspended: !!item.suspended, online: online.get(item.id) ?? null });
+  const onlineByProfile = () => new Map(whoIsOnline().people.filter(seat => seat.id).map(seat => [seat.id, seat]));
+  api.get('/admin/online', requireAdmin, asynchronous(async (_req, res) => {
+    const { people, visitors } = whoIsOnline(), online = new Map(people.filter(seat => seat.id).map(seat => [seat.id, seat]));
+    const accounts = (await store.adminProfiles('', { ids: [...online.keys()].slice(0, 300) })).map(profileCard(online));
+    const order = { play: 0, wait: 1, end: 2, menu: 3 };
+    res.json({ visitors, guests: people.filter(seat => !seat.id), accounts: accounts.sort((a, b) => order[a.online.doing] - order[b.online.doing] || a.name.localeCompare(b.name)) });
+  }));
+  api.get('/admin/profiles', requireAdmin, asynchronous(async (req, res) => {
+    const view = ['recent', 'new', 'suspended'].includes(req.query.view) ? req.query.view : 'recent';
+    const offset = Math.max(0, Math.min(10_000, Number.parseInt(req.query.offset, 10) || 0));
+    res.json((await store.adminProfiles(req.query.q, { view, offset })).map(profileCard(onlineByProfile())));
+  }));
+  api.get('/admin/profiles/:id', requireAdmin, asynchronous(async (req, res) => {
+    const id = String(req.params.id).toUpperCase();
+    const profile = /^[A-F0-9]{12}$/.test(id) && await store.adminProfile(id);
+    if (!profile) return res.status(404).json({ error: 'Perfil no encontrado.' });
+    res.json({ ...profileCard(onlineByProfile())(profile), rooms: await rooms.activeRooms(id) });
+  }));
+  // Medidas sobre una cuenta. Las usan la ficha de cada perfil y los reportes. Devuelven lo que se anota en el registro.
+  const suspensionHours = [24, 24 * 7, 24 * 30, 0];
   const sanctions = {
-    'remove-photo': async id => rooms.updateProfile(await store.savePhoto(id, null)),
-    'reset-name': async id => rooms.updateProfile(await store.resetName(id)),
-    async suspend(id) {
-      await store.suspend(id, true);
-      await rooms.removeProfile(id);
+    async 'remove-photo'(id) { rooms.updateProfile(await store.savePhoto(id, null)); },
+    async 'reset-name'(id) { rooms.updateProfile(await store.resetName(id)); },
+    async suspend(id, { hours = 0, reason } = {}) {
+      if (!suspensionHours.includes(hours)) throw Error('Elige cuánto dura la suspensión.');
+      const cause = reasons.includes(reason) ? reason : null, until = hours ? Date.now() + hours * 3_600_000 : null;
+      await store.suspend(id, true, { until, reason: cause });
+      await rooms.removeProfile(id, suspensionText({ until }));
+      disconnectProfile(id);
+      return hours ? hours / 24 + ' d' : null;
+    },
+    async unsuspend(id) { await store.suspend(id, false); }
+  };
+  // Lo que solo se hace desde la ficha.
+  const accountActions = {
+    ...sanctions,
+    async rename(id, { name }) {
+      const profile = await store.rename(id, name);
+      rooms.updateProfile(profile);
+      return profile.name;
+    },
+    async kick(id) { await rooms.removeProfile(id, 'La moderación te ha sacado de esta sala.'); },
+    async logout(id) {
+      await store.revokeAllDevices(id);
       disconnectProfile(id);
     },
-    unsuspend: id => store.suspend(id, false)
+    async message(id, { text }) {
+      const message = typeof text === 'string' ? text.trim().replace(/\s+/g, ' ').slice(0, 280) : '';
+      if (!message) throw Error('Escribe el mensaje.');
+      const notice = await store.addNotice({ profile: id, key: 'admin:' + randomUUID(), type: 'admin', text: message, game: '', room: '' });
+      if (notice) notify(notice);
+      return message;
+    },
+    async gift(id, { gift }) {
+      if (!Object.hasOwn(gifts, gift ?? '')) throw Error('Elige el premio de la temporada.');
+      await store.grantGift(id, gift);
+      platform.to(id).emit('resultsChanged');
+      return gifts[gift].name;
+    },
+    async delete(id, { confirm }, profile) {
+      const typed = typeof confirm === 'string' ? confirm.trim().replace(/^@/, '').toLowerCase() : '';
+      if (!typed || typed !== String(profile.username || profile.name).trim().toLowerCase()) throw Error('Escribe su nombre de usuario para confirmar el borrado.');
+      await deleteAccount(id);
+    }
   };
   api.post('/admin/profiles/:id', requireAdmin, asynchronous(async (req, res) => {
     const target = String(req.params.id).toUpperCase();
-    const { action } = req.body || {};
+    const { action, ...options } = req.body || {};
+    if (!Object.hasOwn(accountActions, action ?? '')) return res.status(400).json({ error: 'Acción no válida.' });
     if (admins.has(target) && action === 'suspend') return res.status(400).json({ error: 'No se puede suspender a otra persona administradora.' });
-    if (!/^[A-Z0-9]{2,40}$/.test(target) || !(await store.adminProfiles(target)).some(item => item.id === target)) return res.status(404).json({ error: 'Perfil no encontrado.' });
-    if (!Object.hasOwn(sanctions, action ?? '')) return res.status(400).json({ error: 'Acción no válida.' });
-    await sanctions[action](target);
-    void audit(req, action, target);
+    if (admins.has(target) && action === 'delete') return res.status(400).json({ error: 'No se puede eliminar a otra persona administradora.' });
+    const profile = /^[A-F0-9]{12}$/.test(target) && await store.profile(target);
+    if (!profile) return res.status(404).json({ error: 'Perfil no encontrado.' });
+    const detail = await accountActions[action](target, options, profile);
+    void audit(req, action, action === 'delete' ? null : target, detail ?? null);
     res.sendStatus(204);
   }));
 
@@ -640,7 +759,7 @@ export async function createPlatform({
     if (Object.hasOwn(sanctions, action ?? '')) {
       if (!target) return res.status(400).json({ error: 'Este reporte no tiene una cuenta asociada.' });
       if (action === 'suspend' && admins.has(target)) return res.status(400).json({ error: 'No se puede suspender a otra persona administradora.' });
-      await sanctions[action](target);
+      await sanctions[action](target, { hours, reason: report.reason });
     } else if (action === 'block-device' || action === 'unblock-device') {
       if (!device) return res.status(400).json({ error: 'Este reporte no guarda el dispositivo.' });
       if (action === 'unblock-device') await unbarDevice(device);

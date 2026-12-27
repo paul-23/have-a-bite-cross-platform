@@ -1,16 +1,9 @@
-// Sistema: estado del servidor, notificaciones push por plataforma y registro de la administración.
-import { h, tr, fill, count, ago, stamp, skeleton, failure, empty } from './kit.js';
-import { reasons } from './moderation.js';
+// Sistema: temporadas, logotipo, estado del servidor, notificaciones push por plataforma y registro de la administración.
+import { h, tr, fill, count, ago, skeleton, failure, empty } from './kit.js';
+import { logEntry } from './labels.js';
+import { seasonsCard } from './seasons.js';
+import { brandCard } from './brand.js';
 
-const actions = {
-  lobby: 'Cambió el lobby', notice: 'Publicó un aviso', 'notice-removed': 'Retiró el aviso',
-  'remove-photo': 'Quitó una foto', 'reset-name': 'Reinició un nombre', suspend: 'Suspendió una cuenta', unsuspend: 'Reactivó una cuenta',
-  'report-dismiss': 'Descartó un reporte', 'report-resolve': 'Resolvió un reporte', 'report-remove-photo': 'Quitó una foto por un reporte',
-  'report-reset-name': 'Reinició un nombre por un reporte', 'report-suspend': 'Suspendió una cuenta por un reporte',
-  'report-unsuspend': 'Reactivó una cuenta desde un reporte', 'report-kick': 'Sacó a alguien de una sala', 'report-rename': 'Cambió un apodo en una sala',
-  'report-block-device': 'Bloqueó un dispositivo por un reporte', 'report-unblock-device': 'Desbloqueó un dispositivo desde un reporte',
-  'unblock-device': 'Desbloqueó un dispositivo'
-};
 const channels = [
   ['web', 'Web y iPhone (pantalla de inicio)', 'Faltan las claves VAPID en el servidor.'],
   ['android', 'App Android', 'Falta Firebase: FCM_SERVICE_ACCOUNT_JSON en el servidor y google-services.json al compilar la app.'],
@@ -18,11 +11,14 @@ const channels = [
 ];
 const megabytes = bytes => count(Math.round(bytes / 1_048_576)) + ' MB';
 
-export function systemPage({ api }) {
+export function systemPage(context) {
+  const { api } = context;
   let timer, ready = false;
+  // Con su propio nodo: el estado se repinta cada medio minuto y no debe tocar lo que se esté editando.
+  const seasons = seasonsCard(context), brand = brandCard(context);
   const status = h('div.adm-stack', skeleton(4), skeleton(3));
   const body = h('div.adm-stack', { hidden: true });
-  const node = h('div.adm-page', status, body);
+  const node = h('div.adm-page', seasons.node, brand.node, status, body);
 
   const fact = (label, value, alert = false) => h('div' + (alert ? '.is-alert' : ''), h('dt', tr(label)), h('dd', value));
 
@@ -49,11 +45,7 @@ export function systemPage({ api }) {
             : tr(missing))),
           h('span.adm-chip' + (data.push[key] ? '.is-live' : ''), data.push[key] && h('i'), data.push[key] ? tr('Activas') : tr('Sin configurar')));
       })));
-    const log = h('ol.adm-log', data.log.map(entry => h('li',
-      h('div', h('strong', entry.adminName || entry.admin), ' ', tr(actions[entry.action] || entry.action),
-        entry.target && h('span.adm-muted', ' · ' + (entry.targetName || entry.target))),
-      entry.detail && h('p.adm-muted', entry.action.startsWith('report-') ? tr(reasons[entry.detail] || reasons.other) : entry.detail),
-      h('time.adm-muted', { title: stamp(entry.at), dateTime: new Date(entry.at).toISOString() }, ago(entry.at)))));
+    const log = h('ol.adm-log', data.log.map(entry => logEntry(entry)));
     if (!data.log.length) log.append(h('li', empty(tr('Aún no hay acciones registradas.'), 'shield')));
     body.replaceChildren(server, push, h('section.adm-card', h('div.adm-card-head', h('h3', tr('Registro de administración')),
       h('small.adm-hint', tr('Últimos 180 días'))), log));
@@ -70,14 +62,22 @@ export function systemPage({ api }) {
       if (!ready) status.replaceChildren(failure(error, load));
     }
   }
+  function settings() {
+    void seasons.load();
+    void brand.load();
+  }
   return {
-    node, subtitle: tr('Estado del servidor, notificaciones y registro de cambios.'),
+    node, subtitle: tr('Temporadas, logotipo, estado del servidor y registro de cambios.'),
     show() {
       clearInterval(timer);
+      settings();
       void load();
       timer = setInterval(load, 30_000);
     },
     hide: () => clearInterval(timer),
-    refresh: load
+    refresh() {
+      settings();
+      void load();
+    }
   };
 }

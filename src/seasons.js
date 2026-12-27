@@ -1,4 +1,5 @@
-import { festivalAt, festivalGoal, gifts } from './rewards.js';
+import { challengeProgress, challengeTypes, gifts, seasonAt } from './rewards.js';
+import { mascot } from './mascots.js';
 import { tr } from './mobile-utils.js';
 
 const themes = {
@@ -7,52 +8,79 @@ const themes = {
   spooky: ['#ffbc73', '#4b2760', '✦',
     '<path d="M38 21q-5-8 7-16" stroke="#bdfa91" stroke-width="7" fill="none"/><rect x="4" y="16" width="65" height="48" rx="23" fill="#fb893d"/><ellipse cx="36" cy="40" rx="16" ry="24" fill="#ffb041"/><path d="m17 37 9-10 4 10m12 0 4-10 9 10M17 44l13 3v5h7v-5l18-3q-17 27-38 0" fill="#422245"/>'],
   sun: ['#ffe38c', '#15587b', '☀',
-    '<circle cx="38" cy="32" r="26" fill="#ffd165"/><path d="M14 25h48M21 25q6 22 13 0m8 0q7 22 13 0" fill="#18354b" stroke="#18354b" stroke-width="4"/><path d="M1 51q16-10 34 0t36 0v9q-18 10-36 0T1 60Z" fill="#57e5e9"/>']
+    '<circle cx="38" cy="32" r="26" fill="#ffd165"/><path d="M14 25h48M21 25q6 22 13 0m8 0q7 22 13 0" fill="#18354b" stroke="#18354b" stroke-width="4"/><path d="M1 51q16-10 34 0t36 0v9q-18 10-36 0T1 60Z" fill="#57e5e9"/>'],
+  love: ['#ffb3cd', '#6b2148', '♥', mascot(gifts.love.avatar)],
+  bloom: ['#c9f0a8', '#3f4f7a', '✿', mascot(gifts.bloom.avatar)],
+  party: ['#ffd78a', '#4a2f7d', '★', mascot(gifts.party.avatar)]
 };
 
+// La temporada con su dibujo. «id» es siempre el premio: de él dependen los colores.
 function theme(event) {
   if (!event || !Object.hasOwn(themes, event.id)) return null;
   const [ink, wash, mark, drawing] = themes[event.id];
-  return { ...event, name: gifts[event.id].name, ink, wash, mark, drawing };
+  return { ...event, name: event.name || gifts[event.id].name, ink, wash, mark, drawing };
 }
 
-export function season(date = new Date()) {
-  return theme(festivalAt(date));
+export function season(client, date = new Date()) {
+  const found = seasonAt(date, client?.get('appConfig')?.seasons);
+  return found && theme({ ...found, id: found.gift, season: found.id });
 }
 
-const guestKey = event => 'festival:guest:' + event.id;
-export function trackFestival(client, game, event) {
+export const challengeText = ({ type, target, game }, title = id => id) => {
+  const text = target === 1 ? { variety: 'Termina una partida', play: 'Termina una partida', win: 'Gana una partida' }[type] : challengeTypes[type][1];
+  return tr(text).replace('{n}', target) + (game ? ' ' + tr('de {game}').replace('{game}', title(game)) : '');
+};
+
+// Sin cuenta, el avance se guarda en el dispositivo: se ve, pero no da premios.
+const guestKey = event => 'festival:guest:' + event.season;
+const guestGames = (client, event) => {
+  const saved = client.get(guestKey(event));
+  return saved?.year === event.year && Array.isArray(saved.rows) ? saved.rows : [];
+};
+export function trackFestival(client, game, event, won = false) {
   if (!event || client.get('profile')?.id) return;
-  const slot = guestKey(event);
-  const old = client.get(slot);
-  const games = old?.year === event.year ? old.games : [];
-  if (!games.includes(game) && games.length < festivalGoal) client.set(slot, {year:event.year, games:[...games,game]});
+  const rows = guestGames(client, event), row = rows.find(item => item.game === game) || { game, played: 0, won: 0 };
+  row.played++;
+  row.won += Number(won);
+  client.set(guestKey(event), { year: event.year, rows: [...rows.filter(item => item !== row), row] });
 }
 
-export function seasonalLobby(client) {
+// La tarjeta de la temporada: la misma en el lobby y en la vista previa de la administración.
+export function paintSeason(banner, event, challenges, { title, note }) {
+  const look = theme(event), make = (tag, text) => Object.assign(document.createElement(tag), { textContent: text ?? '' });
+  banner.style.setProperty('--festival', look.ink);
+  banner.style.setProperty('--wash', look.wash);
+  const drawing = make('span'), body = make('div'), heading = make('strong', tr(look.name)), list = make('ul');
+  drawing.className = 'hab-season-art';
+  drawing.setAttribute('aria-hidden', 'true');
+  drawing.innerHTML = look.drawing.startsWith('<svg') ? look.drawing : `<svg viewBox="0 0 74 70">${look.drawing}</svg>`;
+  const day = new Intl.DateTimeFormat(document.documentElement.lang || 'es', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  heading.append(' ', make('small', tr('Hasta el {date}').replace('{date}', day.format(new Date(event.to)))));
+  for (const item of challenges) {
+    const row = make('li'), bar = make('progress'), done = item.value >= item.target;
+    Object.assign(bar, { max: item.target, value: item.value });
+    bar.setAttribute('aria-hidden', 'true');
+    row.classList.toggle('is-done', done);
+    row.append(make('span', challengeText(item, title)), make('b', done ? '✓' : item.value + '/' + item.target), bar);
+    list.append(row);
+  }
+  body.append(heading, list, make('small', note));
+  banner.replaceChildren(drawing, body);
+}
+
+export function seasonalLobby(client, title) {
   const banner = document.createElement('aside');
   banner.className = 'hab-season';
   banner.hidden = true;
   document.querySelector('.hero').after(banner);
   function paint() {
-    const profile = client.get('profile');
-    const data = profile?.festival;
-    const event = data ? theme(data.current) : season();
-    const guest = !profile && event && client.get(guestKey(event));
-    const total = profile ? data?.total || 0 : guest?.year === event?.year ? guest?.games?.length || 0 : 0;
-    banner.hidden = !event || !client.get('events', true) || total >= festivalGoal;
-    if (banner.hidden) return;
-    if (banner.dataset.event !== event.id) {
-      banner.dataset.event = event.id;
-      banner.style.setProperty('--festival',event.ink);
-      banner.style.setProperty('--wash',event.wash);
-      banner.innerHTML = `<svg viewBox="0 0 74 70" aria-hidden="true">${event.drawing}</svg><div><strong></strong><small></small></div><b></b>`;
-      banner.querySelector('strong').textContent = tr(event.name);
-    }
-    banner.querySelector('small').textContent = profile
-      ? tr('Termina tres juegos distintos y consigue un avatar, un marco y un fondo.')
-      : tr('Termina tres juegos distintos. Inicia sesión antes de jugar para guardar los premios.');
-    banner.querySelector('b').textContent = total + '/' + festivalGoal;
+    const profile = client.get('profile'), data = profile?.festival;
+    const event = data ? theme(data.current) : season(client);
+    // Las cuentas guardadas por una versión anterior aún no traen los retos: llegan al volver a consultar el perfil.
+    const challenges = profile ? data?.current?.challenges : event && challengeProgress(event.challenges, guestGames(client, event));
+    banner.hidden = !challenges?.length || !client.get('events', true) || challenges.every(item => item.value >= item.target);
+    if (!banner.hidden) paintSeason(banner, event, challenges, { title,
+      note: profile ? tr('Premio: avatar, marco y fondo.') : tr('Inicia sesión antes de jugar para guardar los premios.') });
   }
   for (const name of ['hab-resume','pageshow','storage']) window.addEventListener(name, paint);
   paint();

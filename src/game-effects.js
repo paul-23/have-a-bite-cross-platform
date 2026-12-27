@@ -103,9 +103,9 @@ export function rosterArrival(game, state, last) {
   });
 }
 export function completeGame(client, game, state) {
-  const event = client.get('events',true) ? season() : null;
+  const event = client.get('events',true) ? season(client) : null;
   if (state.won) confetti(game,event);
-  try { trackFestival(client,game,event); } catch { /* Almacenamiento privado. */ }
+  try { trackFestival(client,game,event,state.won); } catch { /* Almacenamiento privado. */ }
   if (client.get('profile')?.token) {
     void client.api('/profile').then(profile => celebrate(client,profile,true)).catch(() => {});
   }

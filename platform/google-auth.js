@@ -1,3 +1,4 @@
+import { suspensionText } from './moderation.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { emailAddress } from './credentials.js';
 import { usernameOf } from './store.js';
@@ -85,7 +86,8 @@ export function createGoogleAuth(store, {
         return { status: 'linked', google: true };
       }
       if (existing) {
-        if (await store.suspended(existing.profile)) throw Error('Tu cuenta está suspendida por incumplir las normas.');
+        const suspension = await store.suspended(existing.profile);
+        if (suspension) throw Error(suspensionText(suspension));
         const account = await store.completeGoogle(ticket, existing.profile, flow.subject, false);
         return { status: 'signed-in', account: { ...account, google: true } };
       }

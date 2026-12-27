@@ -6,6 +6,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openStore } from '../platform/store.js';
+import { readSeasons } from '../platform/season-settings.js';
 import { action, fixture, profile, state } from './support/platform-fixture.mjs';
 
 test('Los conjuntos se ganan por edición y juego, se verifican en el servidor y sobreviven al cambio de dispositivo', async t => {
@@ -39,14 +40,19 @@ test('Los conjuntos se ganan por edición y juego, se verifican en el servidor y
   t.mock.timers.setTime(Date.UTC(2027, 0, 6, 23, 59));
   await record('5','bite-party','played');
   assert.deepEqual((await store.accountOverview(a.id)).festival, {
-    current:{id:'snow',year:2026}, total:3, unlocked:['snow']
+    current:{id:'snow',season:'snow',name:'Noche de regalos',year:2026,to:'2027-01-06',challenges:[{type:'variety',target:3,value:3}]}, total:3, unlocked:['snow']
   });
   const bytes = Buffer.from('saved photo');
   const upload = await store.savePhoto(a.id, bytes);
+  assert.equal(upload.avatar, 'photo');
+  // Ponerse otro avatar no borra la foto: se puede volver a ella hasta que se elimina.
   const dressed = await store.saveProfile(linked.id,reward);
-  assert.equal(dressed.photo, upload.photo);
-  const restored = await store.saveProfile(a.id,{...reward,avatar:'initials'});
-  assert.equal(restored.photo, upload.photo);
+  assert.deepEqual([dressed.avatar, dressed.photo], ['⛄', upload.photo]);
+  const seen = async () => (await store.adminProfiles('', { ids: [a.id] }))[0];
+  assert.equal((await seen()).photo, null);
+  const restored = await store.saveProfile(a.id,{...reward,avatar:'photo'});
+  assert.deepEqual([restored.avatar, restored.photo], ['photo', upload.photo]);
+  assert.equal((await seen()).photo, upload.photo);
   assert.deepEqual(Buffer.from((await store.photo(linked.id)).contents), bytes);
   await store.saveProfile(linked.id,reward);
   const other = await store.accountOverview(c.id);
@@ -59,10 +65,56 @@ test('Los conjuntos se ganan por edición y juego, se verifican en el servidor y
   for (const [key,value] of Object.entries(reward)) assert.equal(saved[key],value);
   t.mock.timers.setTime(Date.UTC(2027, 11, 1));
   await record('1','orbit',true);
-  assert.deepEqual(await store.festival(a.id),{current:{id:'snow',year:2027},total:0,unlocked:['snow']});
+  const next = await store.festival(a.id);
+  assert.deepEqual([next.current.year, next.total, next.current.challenges[0].value, next.unlocked],[2027,0,0,['snow']]);
   assert.equal((await store.exportProfile(a.id)).festivals.length,3);
   await store.deleteProfile(a.id);
   assert.deepEqual((await store.festival(a.id)).unlocked,[]);
+});
+
+test('Los retos y las fechas de cada temporada se cambian en marcha y el premio llega a quien ya cumplía', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 4, 10) });
+  const file = await mkdtemp(join(tmpdir(), 'hab-goals-')), store = await openStore(join(file, 'a.sqlite'));
+  t.after(async () => { store.close(); await rm(file, { recursive:true, force:true }); });
+  await store.claimRoomWriter();
+  const ana = await store.saveProfile(null, {name:'Ana'}), leo = await store.saveProfile(null, {name:'Leo'});
+  const finish = (id, game, results) => store.commitRoom(game, {code:'ABCDEF'}, { deleted:true, finish:{ id, results:new Map(results) } });
+  assert.equal((await store.festival(ana.id)).current, null);
+  const spring = { id:'s-1', name:'Semana del pique', gift:'bloom', from:'2026-05-01', to:'2026-05-20', yearly:false, active:true,
+    challenges:[{type:'play',target:3},{type:'win',target:2,game:'orbit'}] };
+  await store.saveSeasons([spring]);
+  await finish('1','orbit',[[ana.id,true],[leo.id,false]]);
+  await finish('2','orbit',[[ana.id,true],[leo.id,false]]);
+  assert.deepEqual((await store.festival(ana.id)).current.challenges.map(item => item.value), [2,2]);
+  assert.deepEqual((await store.festival(ana.id)).unlocked, []);
+  await finish('3','clue',[[ana.id,false],[leo.id,true]]);
+  assert.deepEqual((await store.festival(ana.id)).unlocked, ['bloom']);
+  assert.deepEqual((await store.festival(leo.id)).unlocked, []);
+  assert.deepEqual(await store.seasonCounts(), { 's-1': { year:2026, players:2, winners:1 } });
+  // Un reto más fácil se cumple con lo que ya se había jugado; quitar la temporada no quita el premio.
+  await store.saveSeasons([{ ...spring, challenges:[{type:'play',target:3}] }]);
+  assert.deepEqual((await store.festival(leo.id)).unlocked, ['bloom']);
+  await store.saveSeasons([]);
+  assert.deepEqual([(await store.festival(ana.id)).current, (await store.festival(ana.id)).unlocked], [null, ['bloom']]);
+  assert.equal((await store.saveProfile(ana.id, {name:'Ana', avatar:'🌷', frame:'bloom', backdrop:'bloom'})).frame, 'bloom');
+  // Una cuenta con partidas que solo eran suyas también se puede borrar.
+  await finish('4','clue',[[leo.id,true]]);
+  await store.deleteProfile(leo.id);
+  assert.equal(await store.profile(leo.id) ?? null, null);
+});
+
+test('Las temporadas se validan: fechas, retos posibles y ninguna encima de otra', () => {
+  const one = { id:'aa', name:'Uno', gift:'love', from:'2027-02-10', to:'2027-02-20', yearly:false, active:true, challenges:[{type:'variety',target:3}] };
+  assert.deepEqual(readSeasons([one]), [one]);
+  for (const [change, message] of [
+    [{ name:' ' }, /nombre/], [{ from:'2027-02-30' }, /fechas/], [{ to:'2027-02-01' }, /fechas/], [{ to:'2028-02-20' }, /11 meses/], [{ gift:'oro' }, /premio/],
+    [{ challenges:[] }, /entre 1 y 6/], [{ challenges:[{type:'win',target:0}] }, /1 y 500/], [{ challenges:[{type:'variety',target:400}] }, /tantos juegos/],
+    [{ challenges:[{type:'win',target:2,game:'nada'}] }, /juego de la lista/], [{ challenges:[{type:'robar',target:2}] }, /tipo/]
+  ]) assert.throws(() => readSeasons([{ ...one, ...change }]), message);
+  const yearly = { ...one, id:'bb', from:'2025-02-15', to:'2025-02-25', yearly:true };
+  assert.throws(() => readSeasons([one, yearly]), /mismas fechas/);
+  assert.equal(readSeasons([one, { ...yearly, active:false }]).length, 2);
+  assert.equal(readSeasons([one, { ...yearly, yearly:false }]).length, 2);
 });
 
 test('Sintonía conserva el turno y las cartas ante un corte breve de transporte, sin duplicar plazas', async t => {

@@ -1,5 +1,5 @@
 import { isConstraint, retrySnapshot, transient } from './storage-resilience.js';
-import { backgrounds, milestones, festivalAt, festivalGoal, gifts } from '../src/rewards.js';
+import { backgrounds, milestones, defaultSeasons, seasonAt, editionAt, challengeProgress, gifts } from '../src/rewards.js';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -11,7 +11,8 @@ import { requireCleanName } from './moderation.js';
 
 const hash = secret => createHash('sha256').update(secret).digest('hex');
 const day = 86_400_000;
-export const avatars = ['initials', 'person', '🍋', '🐙', '🌵', '🦊', '🎲', '🦋', '🌙', '🍉', '🐱', '🤖', '👾'];
+// «photo» enseña la foto subida; con cualquier otro, la foto sigue guardada pero no la ve nadie más.
+export const avatars = ['photo', 'initials', 'person', '🍋', '🐙', '🌵', '🦊', '🎲', '🦋', '🌙', '🍉', '🐱', '🤖', '👾'];
 
 const schema = `
     CREATE TABLE IF NOT EXISTS traffic_daily (
@@ -86,6 +87,8 @@ const schema = `
       event TEXT NOT NULL, edition INTEGER NOT NULL, game TEXT NOT NULL,
       PRIMARY KEY (profile, event, edition, game)
     );
+    CREATE INDEX IF NOT EXISTS festival_edition ON festival_games(event, edition);
+    CREATE TABLE IF NOT EXISTS brand_images (version TEXT PRIMARY KEY, contents BLOB NOT NULL);
     CREATE TABLE IF NOT EXISTS closed_results (
       match TEXT, profile TEXT, PRIMARY KEY (match, profile),
       FOREIGN KEY (match, profile) REFERENCES results(match, profile) DEFERRABLE INITIALLY DEFERRED
@@ -235,6 +238,8 @@ export async function openStore(filename, options) {
       ['google_accounts', 'email', 'TEXT'], ['google_flows', 'email', 'TEXT'],
       ['profiles', 'created', 'INTEGER'], ['profiles', 'last_seen', 'INTEGER'], ['profiles', 'suspended', 'INTEGER'],
       ['profiles', 'adult_confirmed', 'INTEGER'], ['profiles', 'frame', 'TEXT'], ['profiles', 'backdrop', 'TEXT'],
+      ['profiles', 'suspended_until', 'INTEGER'], ['profiles', 'suspended_reason', 'TEXT'],
+      ['festival_games', 'played', 'INTEGER NOT NULL DEFAULT 1'], ['festival_games', 'won', 'INTEGER NOT NULL DEFAULT 0'],
       ['reports', 'player', 'TEXT'], ['reports', 'device', 'TEXT'], ['reports', 'trail', 'TEXT']
     ]) {
       const hasColumn = async () => (await all('PRAGMA table_info(' + table + ')')).some(item => item.name === column);
@@ -247,6 +252,19 @@ export async function openStore(filename, options) {
       }
     }
     await exec('UPDATE profiles SET last_seen = ? WHERE last_seen IS NULL', Date.now());
+    // La tabla de premios nació a la vez que los retos configurables y que el avatar «photo». Que no exista marca el único
+    // momento de convertir lo anterior: tres juegos distintos daban el conjunto y tener foto era enseñarla siempre.
+    if (!await get("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'festival_awards'")) {
+      await databaseRequest(() => client.batch([
+        sql(`CREATE TABLE IF NOT EXISTS festival_awards (
+          profile TEXT NOT NULL REFERENCES profiles(id), event TEXT NOT NULL, edition INTEGER NOT NULL, gift TEXT NOT NULL, created INTEGER NOT NULL,
+          PRIMARY KEY (profile, event, edition)
+        )`),
+        sql(`INSERT OR IGNORE INTO festival_awards SELECT profile, event, edition, event, ? FROM festival_games
+          GROUP BY profile, event, edition HAVING count(*) >= 3`, Date.now()),
+        sql(`UPDATE profiles SET avatar = 'photo' WHERE avatar NOT IN ('⛄', '🎃', '🌞') AND id IN (SELECT profile FROM profile_photos)`)
+      ], 'write'));
+    }
     await databaseRequest(() => client.executeMultiple(`
       CREATE UNIQUE INDEX IF NOT EXISTS google_accounts_email ON google_accounts(email);
       CREATE TRIGGER IF NOT EXISTS credentials_email_owner BEFORE INSERT ON profile_credentials
@@ -264,18 +282,42 @@ export async function openStore(filename, options) {
       LEFT JOIN closed_results c ON c.match = r.match AND c.profile = r.profile
       WHERE r.profile = ? GROUP BY game`;
   const stats = id => all(statsQuery, id);
-  const eventQuery = `SELECT event, edition, count(*) AS total FROM festival_games
-    WHERE profile = ? GROUP BY event, edition`;
-  const festival = async id => summarizeEvents(await all(eventQuery, id));
-  function summarizeEvents(rows) {
-    const current = festivalAt();
-    const total = rows.find(row => row.event === current?.id && row.edition === current.year)?.total || 0;
-    const unlocked = [...new Set(rows.filter(row => row.total >= festivalGoal).map(row => row.event))];
-    return { current, total: Math.min(total, festivalGoal), unlocked };
+  // Las temporadas viven en los ajustes y se leen en cada partida terminada: se guardan aquí para no consultarlas.
+  const readSetting = async key => {
+    const row = await get('SELECT value FROM app_settings WHERE key = ?', key);
+    try { return row ? JSON.parse(row.value) : null; } catch { return null; }
+  };
+  let seasons = await readSetting('seasons').catch(() => null) ?? defaultSeasons;
+  const progressQuery = 'SELECT event, edition, game, played, won FROM festival_games WHERE profile = ?';
+  const awardsQuery = 'SELECT DISTINCT gift FROM festival_awards WHERE profile = ?';
+  const festival = async id => summarizeSeason(...(await databaseRequest(() => client.batch([sql(progressQuery, id), sql(awardsQuery, id)], 'read'))).map(result => result.rows));
+  function summarizeSeason(rows, awards) {
+    const season = seasonAt(new Date(), seasons), unlocked = awards.map(row => row.gift).filter(gift => Object.hasOwn(gifts, gift));
+    if (!season) return { current: null, total: 0, unlocked };
+    const played = rows.filter(row => row.event === season.id && row.edition === season.year);
+    const challenges = challengeProgress(season.challenges, played);
+    // «id» es el premio y «total», los juegos distintos: es lo que leen las versiones anteriores de la app.
+    return { current: { id: season.gift, season: season.id, name: season.name, year: season.year, to: season.to, challenges },
+      total: played.length, unlocked };
   }
-  const profileSelect = `SELECT p.id, p.name, p.avatar, p.frame, p.backdrop, f.version AS photo, h.username FROM profiles p
+  // Da el premio a quien ya cumple todos los retos de una edición: a una persona al terminar su partida o a todas si cambian los retos.
+  function awardStatement(season, profile) {
+    const conditions = [], values = [];
+    for (const { type, target, game } of season.challenges) {
+      const column = type === 'win' ? 'won' : 'played';
+      conditions.push(type === 'variety' ? 'count(*) >= ?' : game ? `sum(CASE WHEN game = ? THEN ${column} ELSE 0 END) >= ?` : `sum(${column}) >= ?`);
+      values.push(...(type !== 'variety' && game ? [game] : []), target);
+    }
+    return sql(`INSERT OR IGNORE INTO festival_awards SELECT profile, event, edition, ?, ? FROM festival_games
+      WHERE event = ? AND edition = ?${profile ? ' AND profile = ?' : ''} GROUP BY profile HAVING ${conditions.join(' AND ')}`,
+    season.gift, Date.now(), season.id, season.year, ...(profile ? [profile] : []), ...values);
+  }
+  // Lo que ve el resto: la foto solo sale si la persona la ha elegido como avatar. Su propia cuenta la recibe siempre.
+  const profileColumns = photo => `SELECT p.id, p.name, p.avatar, p.frame, p.backdrop, ${photo} AS photo, h.username FROM profiles p
     LEFT JOIN profile_photos f ON f.profile = p.id LEFT JOIN profile_handles h ON h.profile = p.id`;
-  const profileWhere = profileSelect + ' WHERE p.id = ?';
+  const profileSelect = profileColumns("CASE WHEN p.avatar = 'photo' THEN f.version END");
+  const ownSelect = profileColumns('f.version'), profileWhere = ownSelect + ' WHERE p.id = ?';
+  const liftSuspension = 'UPDATE profiles SET suspended = NULL, suspended_until = NULL, suspended_reason = NULL WHERE suspended_until < ?';
   const noticeInsert = `INSERT OR IGNORE INTO notifications VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)`;
   // Guarda el identificador en el propio aviso para que un reintento reconozca el que ya escribió.
   const newNotice = notice => {
@@ -291,7 +333,7 @@ export async function openStore(filename, options) {
   function findFriend(value) {
     const code = friendCode(value);
     return /^[a-f0-9]{12}$/i.test(code)
-      ? get(profileWhere, code.toUpperCase())
+      ? get(profileSelect + ' WHERE p.id = ?', code.toUpperCase())
       : get(profileSelect + ' WHERE h.username = ?', usernameOf(code));
   }
 
@@ -428,7 +470,7 @@ export async function openStore(filename, options) {
       if (finish) {
         statements.push(sql(`INSERT OR IGNORE INTO matches VALUES (?, ?,
           (SELECT code FROM tournaments WHERE code = ? AND ended = 0))`, finish.id, game, finish.tournament ?? null));
-        const event = festivalAt();
+        const season = seasonAt(new Date(), seasons);
         for (const [profile, won] of finish.results) {
           if (won === null) {
             statements.push(sql(`INSERT OR IGNORE INTO closed_results (match, profile)
@@ -441,8 +483,10 @@ export async function openStore(filename, options) {
             Number(won !== 'played' && (finish.eligible?.includes(profile) ?? false))));
           // changes() corresponde al INSERT de results inmediatamente anterior.
           // Repetir un cierre o reintentar un resultado de otra edición no da progreso.
-          if (event && won !== null) statements.push(sql(`INSERT OR IGNORE INTO festival_games
-            SELECT ?, ?, ?, ? WHERE changes() = 1`, profile, event.id, event.year, game));
+          if (season && won !== null) statements.push(sql(`INSERT INTO festival_games (profile, event, edition, game, played, won)
+            SELECT ?, ?, ?, ?, 1, ? WHERE changes() = 1
+            ON CONFLICT(profile, event, edition, game) DO UPDATE SET played = played + 1, won = won + excluded.won`,
+          profile, season.id, season.year, game, Number(won === true)), awardStatement(season, profile));
         }
       }
 
@@ -487,7 +531,7 @@ export async function openStore(filename, options) {
       }
       return includeAdult ? { profile, adult: !!adultConfirmed } : profile;
     },
-    profile: id => get(profileWhere, id),
+    profile: id => get(profileSelect + ' WHERE p.id = ?', id),
     profiles(ids) {
       if (!ids.length) return [];
       return all(profileSelect + ' WHERE p.id IN (' + ids.map(() => '?').join(',') + ')', ...ids);
@@ -500,6 +544,7 @@ export async function openStore(filename, options) {
         const earned = id ? (await festival(id)).unlocked : [];
         if (special.some(([key]) => !earned.includes(key))) throw Error('Completa el reto de temporada para desbloquearlo.');
       }
+      if (avatar === 'photo' && !(id && await get('SELECT 1 FROM profile_photos WHERE profile = ?', id))) avatar = 'initials';
       if (!name || name.length > 36 || (!avatars.includes(avatar) && !special.some(([, gift]) => gift.avatar === avatar))) throw Error('Escribe un nombre de hasta 36 caracteres.');
       requireCleanName(name);
       if (username !== undefined) username = requireCleanName(usernameOf(username), 'Ese nombre de usuario no está permitido. Elige otro.');
@@ -637,11 +682,14 @@ export async function openStore(filename, options) {
       ]);
     },
     photo: id => get('SELECT contents, version FROM profile_photos WHERE profile = ?', id),
+    // Subir una foto la estrena; quitarla devuelve las iniciales solo a quien la llevaba puesta.
     async savePhoto(id, contents) {
-      const [, result] = await batch([
+      const [, , result] = await batch([
         contents
           ? sql('INSERT OR REPLACE INTO profile_photos VALUES (?, ?, ?)', id, contents, randomUUID())
           : sql('DELETE FROM profile_photos WHERE profile = ?', id),
+        contents ? sql("UPDATE profiles SET avatar = 'photo' WHERE id = ?", id)
+          : sql("UPDATE profiles SET avatar = 'initials' WHERE id = ? AND avatar = 'photo'", id),
         sql(profileWhere, id)
       ]);
       return result.rows[0];
@@ -658,7 +706,7 @@ export async function openStore(filename, options) {
       const [created, profile] = await batch([
         sql(`INSERT INTO profile_devices (secret, profile)
           SELECT ?, profile FROM profile_links WHERE code = ? AND expires > ?`, secret, lookup, Date.now()),
-        sql(profileSelect + ' WHERE p.id = (SELECT profile FROM profile_devices WHERE secret = ?)', secret),
+        sql(ownSelect + ' WHERE p.id = (SELECT profile FROM profile_devices WHERE secret = ?)', secret),
         sql('DELETE FROM profile_links WHERE code = ? AND EXISTS (SELECT 1 FROM profile_devices WHERE secret = ?)', lookup, secret)
       ]);
       if (!created.rowsAffected) throw Error('El código de vinculación ha caducado o ya se ha usado.');
@@ -717,17 +765,17 @@ export async function openStore(filename, options) {
     stats, festival,
     async accountOverview(id) {
       // Una sola lectura consistente en Turso, también al reanudar en otro móvil.
-      const [profile, login, scores, events] = await databaseRequest(() => client.batch([
+      const [profile, login, scores, progress, awards] = await databaseRequest(() => client.batch([
         sql(profileWhere, id),
         sql(`SELECT c.email, p.adult_confirmed, g.email AS googleEmail, g.profile IS NOT NULL AS google,
           a.email AS appleEmail, a.profile IS NOT NULL AS apple FROM profiles p
           LEFT JOIN profile_credentials c ON c.profile = p.id LEFT JOIN google_accounts g ON g.profile = p.id
           LEFT JOIN apple_accounts a ON a.profile = p.id WHERE p.id = ?`, id),
-        sql(statsQuery, id), sql(eventQuery, id)
+        sql(statsQuery, id), sql(progressQuery, id), sql(awardsQuery, id)
       ], 'read'));
       const { email, google, googleEmail, apple, appleEmail, adult_confirmed } = login.rows[0];
       return { ...profile.rows[0], email, google: !!google, googleEmail, apple: !!apple, appleEmail,
-        adultConfirmed: !!adult_confirmed, stats: scores.rows, festival: summarizeEvents(events.rows) };
+        adultConfirmed: !!adult_confirmed, stats: scores.rows, festival: summarizeSeason(progress.rows, awards.rows) };
     },
     friends: id => all(profileSelect + ` JOIN friends friends ON friends.friend = p.id
       WHERE friends.profile = ? ORDER BY p.name COLLATE NOCASE`, id),
@@ -879,7 +927,8 @@ export async function openStore(filename, options) {
       sql('DELETE FROM friend_requests WHERE created < ?', now - 90 * day),
       // Los reportes resueltos se conservan un año para poder revisar casos repetidos.
       sql("DELETE FROM reports WHERE status <> 'open' AND resolved < ?", now - 365 * day),
-      sql('DELETE FROM device_bans WHERE until < ?', now)
+      sql('DELETE FROM device_bans WHERE until < ?', now),
+      sql(liftSuspension, now)
     ]),
 
     confirmAdult: id => exec('UPDATE profiles SET adult_confirmed = ? WHERE id = ?', Date.now(), id),
@@ -899,6 +948,8 @@ export async function openStore(filename, options) {
     // (Turso no ejecuta el PRAGMA), así que cada tabla se limpia de forma explícita y en orden.
     async deleteProfile(id) {
       const invite = "type = 'invite' AND (key LIKE 'invite:%:%:' || ?1 OR key LIKE 'invite:%:%:' || ?1 || ':%')";
+      const { emptied } = await get(`SELECT json_group_array(match) AS emptied FROM results mine WHERE profile = ?1
+        AND NOT EXISTS (SELECT 1 FROM results r WHERE r.match = mine.match AND r.profile <> ?1)`, id);
       const statements = [
         sql('DELETE FROM notifications WHERE ' + invite + ' RETURNING id, profile', id),
         sql('DELETE FROM notifications WHERE profile = ?', id),
@@ -911,13 +962,13 @@ export async function openStore(filename, options) {
         sql('DELETE FROM members WHERE code IN (SELECT code FROM tournaments WHERE owner = ?)', id),
         sql('DELETE FROM tournaments WHERE owner = ?', id),
         sql('DELETE FROM members WHERE profile = ?', id),
-        // Las partidas quedan sin los resultados de esta persona; se eliminan las que se quedan vacías.
-        sql(`DELETE FROM matches WHERE id IN (SELECT match FROM results WHERE profile = ?1)
-          AND NOT EXISTS (SELECT 1 FROM results r WHERE r.match = matches.id AND r.profile <> ?1)`, id),
         sql('DELETE FROM closed_results WHERE profile = ?', id),
         sql('DELETE FROM michi_scores WHERE profile = ?', id),
         sql('DELETE FROM festival_games WHERE profile = ?', id),
+        sql('DELETE FROM festival_awards WHERE profile = ?', id),
         sql('DELETE FROM results WHERE profile = ?', id),
+        // Las partidas quedan sin los resultados de esta persona; las que se quedan vacías se eliminan después, porque sus resultados las usan.
+        sql('DELETE FROM matches WHERE id IN (SELECT value FROM json_each(?))', emptied),
         sql('DELETE FROM profile_photos WHERE profile = ?', id),
         sql('DELETE FROM profile_links WHERE profile = ?', id),
         sql('DELETE FROM profile_devices WHERE profile = ?', id),
@@ -989,12 +1040,37 @@ export async function openStore(filename, options) {
       device, name, reason, Date.now(), until),
     unbarDevice: device => exec('DELETE FROM device_bans WHERE device = ?', device),
     // Ajustes globales que decide la administración (orden del lobby, avisos…), guardados como JSON.
-    async setting(key) {
-      const row = await get('SELECT value FROM app_settings WHERE key = ?', key);
-      try { return row ? JSON.parse(row.value) : null; } catch { return null; }
-    },
+    setting: readSetting,
     saveSetting: (key, value) => exec(`INSERT INTO app_settings (key, value, updated) VALUES (?, ?, ?)
       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated = excluded.updated`, key, JSON.stringify(value), Date.now()),
+    seasons: () => seasons,
+    // Al cambiar los retos, quien ya los cumple recibe su premio en ese momento.
+    async saveSeasons(next) {
+      await this.saveSetting('seasons', next);
+      seasons = next;
+      const running = seasonAt(new Date(), seasons);
+      if (running) await batch([awardStatement(running)]);
+    },
+    async seasonCounts() {
+      const rows = await all(`SELECT event, edition, count(DISTINCT profile) AS players,
+        (SELECT count(*) FROM festival_awards a WHERE a.event = g.event AND a.edition = g.edition) AS winners
+        FROM festival_games g GROUP BY event, edition`);
+      return Object.fromEntries(seasons.map(season => {
+        const year = editionAt(season)?.year ?? Math.max(...rows.filter(row => row.event === season.id).map(row => row.edition));
+        const { players = 0, winners = 0 } = rows.find(row => row.event === season.id && row.edition === year) || {};
+        return [season.id, { year: Number.isFinite(year) ? year : null, players, winners }];
+      }));
+    },
+    // Regala un conjunto sin pasar por los retos. La edición 0 no es de ninguna temporada.
+    grantGift: (id, gift) => exec('INSERT OR IGNORE INTO festival_awards VALUES (?, ?, 0, ?, ?)', id, 'regalo:' + gift, gift, Date.now()),
+    brandImage: version => get('SELECT contents FROM brand_images WHERE version = ?', version),
+    async saveBrandImage(contents) {
+      const version = createHash('sha256').update(contents).digest('hex').slice(0, 16);
+      await exec('INSERT OR IGNORE INTO brand_images VALUES (?, ?)', version, contents);
+      return version;
+    },
+    // Solo se conserva el logotipo en uso.
+    pruneBrandImages: version => exec('DELETE FROM brand_images WHERE version <> ?', version ?? ''),
     async adminCounts() {
       const day = Date.now() - 86_400_000;
       const row = await get(`SELECT (SELECT count(*) FROM profiles) AS profiles,
@@ -1017,38 +1093,69 @@ export async function openStore(filename, options) {
       const rows = await all('SELECT kind, count(*) AS devices, count(DISTINCT profile) AS profiles FROM subscriptions GROUP BY kind');
       return Object.fromEntries(rows.map(row => [row.kind, { devices: Number(row.devices), profiles: Number(row.profiles) }]));
     },
-        // Búsqueda por ID, usuario o nombre. Sin texto devuelve la actividad reciente o las cuentas suspendidas.
-    // Nunca devuelve secretos ni correos.
-    adminProfiles(query, view = 'recent') {
+    // Búsqueda por ID, usuario o nombre; sin texto, por actividad, por alta o las cuentas suspendidas. También una lista de
+    // identificadores, para completar a quien está en línea. Nunca devuelve secretos ni correos.
+    adminProfiles(query, { view = 'recent', offset = 0, limit = 30, ids } = {}) {
       const text = String(query ?? '').trim().replace(/^@/, '').slice(0, 40);
-      const columns = `SELECT p.id, p.name, h.username, f.version AS photo, p.created, p.last_seen AS lastSeen, p.suspended,
-          (SELECT count(*) FROM reports r WHERE r.target = p.id) AS reports
+      const columns = `SELECT p.id, p.name, p.avatar, p.frame, p.backdrop, h.username, CASE WHEN p.avatar = 'photo' THEN f.version END AS photo, p.created, p.last_seen AS lastSeen,
+          p.suspended, p.suspended_until AS suspendedUntil, (SELECT count(*) FROM reports r WHERE r.target = p.id) AS reports
         FROM profiles p LEFT JOIN profile_handles h ON h.profile = p.id LEFT JOIN profile_photos f ON f.profile = p.id`;
+      if (ids) return ids.length ? all(columns + ' WHERE p.id IN (' + ids.map(() => '?').join(',') + ')', ...ids) : [];
       if (!text) {
-        return view === 'suspended'
-          ? all(columns + ' WHERE p.suspended IS NOT NULL ORDER BY p.suspended DESC LIMIT 50')
-          : all(columns + ' ORDER BY p.last_seen DESC LIMIT 25');
+        const order = { suspended: ' WHERE p.suspended IS NOT NULL ORDER BY p.suspended DESC', new: ' ORDER BY p.created DESC NULLS LAST', recent: ' ORDER BY p.last_seen DESC' }[view];
+        return all(columns + order + ', p.id LIMIT ? OFFSET ?', limit, offset);
       }
       if (text.length < 2) return [];
       const like = '%' + text.toLowerCase().replace(/[\\%_]/g, '\\$&') + '%';
       return all(columns + ` WHERE p.id = ? OR lower(h.username) LIKE ? ESCAPE '\\' OR lower(p.name) LIKE ? ESCAPE '\\'
-        ORDER BY (p.id = ?) DESC, p.last_seen DESC LIMIT 25`, text.toUpperCase(), like, like, text.toUpperCase());
+        ORDER BY (p.id = ?) DESC, p.last_seen DESC, p.id LIMIT ? OFFSET ?`, text.toUpperCase(), like, like, text.toUpperCase(), limit, offset);
+    },
+    // Ficha completa de una cuenta. Los correos van tapados: bastan para reconocerlos si alguien pide ayuda.
+    async adminProfile(id) {
+      const results = await databaseRequest(() => client.batch([
+        sql(profileWhere, id),
+        sql(`SELECT p.created, p.last_seen AS lastSeen, p.adult_confirmed AS adult, p.suspended, p.suspended_until AS suspendedUntil, p.suspended_reason AS suspendedReason,
+          (SELECT email FROM profile_credentials WHERE profile = p.id) AS email,
+          (SELECT coalesce(email, '') FROM google_accounts WHERE profile = p.id) AS google, (SELECT coalesce(email, '') FROM apple_accounts WHERE profile = p.id) AS apple,
+          (SELECT count(*) FROM friends WHERE profile = p.id) AS friends, (SELECT count(*) FROM blocks WHERE blocked = p.id) AS blockedBy,
+          (SELECT count(*) FROM blocks WHERE profile = p.id) AS blocks, (SELECT count(*) FROM reports WHERE reporter = p.id) AS reportsSent,
+          (SELECT count(*) FROM profile_devices WHERE profile = p.id) AS sessions, (SELECT count(*) FROM subscriptions WHERE profile = p.id) AS push
+          FROM profiles p WHERE p.id = ?`, id),
+        sql(statsQuery, id), sql(progressQuery, id), sql(awardsQuery, id),
+        sql('SELECT id, game, kind, reason, created, status FROM reports WHERE target = ? ORDER BY created DESC LIMIT 20', id),
+        sql('SELECT l.at, l.action, l.detail, a.name AS adminName FROM admin_log l LEFT JOIN profiles a ON a.id = l.admin WHERE l.target = ? ORDER BY l.at DESC LIMIT 20', id)
+      ], 'read'));
+      const [profile, info, stats, progress, awards, reports, log] = results.map(result => result.rows);
+      if (!profile[0]) return null;
+      const mask = email => email && email.replace(/^(.)(.*)(.@)/, (_, first, middle, last) => first + '•'.repeat(Math.max(2, Math.min(6, middle.length))) + last);
+      const { email, google, apple, ...facts } = info[0];
+      return { ...profile[0], ...facts, access: { email: mask(email), google: google === null ? null : mask(google) || true, apple: apple === null ? null : mask(apple) || true },
+        stats, festival: summarizeSeason(progress, awards), reports, log };
     },
     resolveReport: (id, status, note) =>
       exec('UPDATE reports SET status = ?, note = ?, resolved = ? WHERE id = ?', status, note ?? null, Date.now(), id),
-    async suspend(id, suspended) {
+    async suspend(id, suspended, { until = null, reason = null } = {}) {
       await batch([
-        sql('UPDATE profiles SET suspended = ? WHERE id = ?', suspended ? Date.now() : null, id),
+        sql('UPDATE profiles SET suspended = ?, suspended_until = ?, suspended_reason = ? WHERE id = ?', suspended ? Date.now() : null, until, reason, id),
         ...(suspended ? [sql('DELETE FROM profile_devices WHERE profile = ?', id),
           sql('UPDATE profiles SET secret = ? WHERE id = ?', hash(randomBytes(32)), id)] : [])
       ]);
     },
+    // Una suspensión con fecha se levanta sola: aquí, por si aún no ha pasado la limpieza.
     async suspended(id) {
-      return !!(await get('SELECT suspended FROM profiles WHERE id = ?', id))?.suspended;
+      await exec(liftSuspension, Date.now());
+      const row = await get('SELECT suspended, suspended_until AS until, suspended_reason AS reason FROM profiles WHERE id = ?', id);
+      return row?.suspended ? row : null;
+    },
+    async rename(id, name) {
+      name = typeof name === 'string' ? name.trim() : '';
+      if (!name || name.length > 36) throw Error('Escribe un nombre de hasta 36 caracteres.');
+      const [, result] = await batch([sql('UPDATE profiles SET name = ? WHERE id = ?', requireCleanName(name), id), sql(profileWhere, id)]);
+      return result.rows[0];
     },
     async resetName(id) {
       const [, , result] = await batch([
-        sql("UPDATE profiles SET name = 'Jugador ' || substr(id, 1, 4), avatar = 'initials', frame = NULL, backdrop = NULL WHERE id = ?", id),
+        sql("UPDATE profiles SET name = 'Jugador ' || substr(id, 1, 4), avatar = CASE avatar WHEN 'photo' THEN avatar ELSE 'initials' END, frame = NULL, backdrop = NULL WHERE id = ?", id),
         sql('DELETE FROM profile_handles WHERE profile = ?', id),
         sql(profileWhere, id)
       ]);
@@ -1080,12 +1187,13 @@ export async function openStore(filename, options) {
         get('SELECT version FROM profile_photos WHERE profile = ?', id),
         get('SELECT count(*) AS count FROM profile_devices WHERE profile = ?', id)
       ]);
-      const [blocked, reportsSent, apple, michiScores, festivals] = await Promise.all([
+      const [blocked, reportsSent, apple, michiScores, festivals, prizes] = await Promise.all([
         all(profileSelect + ' JOIN blocks b ON b.blocked = p.id WHERE b.profile = ?', id),
         all('SELECT id, kind, reason, details, created, status FROM reports WHERE reporter = ?', id),
         get('SELECT email FROM apple_accounts WHERE profile = ?', id),
         all('SELECT level, day, attempts, points, misses FROM michi_scores WHERE profile = ? ORDER BY day, level', id),
-        all('SELECT event, edition, game FROM festival_games WHERE profile = ? ORDER BY edition, event, game', id)
+        all('SELECT event, edition, game, played, won FROM festival_games WHERE profile = ? ORDER BY edition, event, game', id),
+        all('SELECT event, edition, gift, created FROM festival_awards WHERE profile = ? ORDER BY created', id)
       ]);
       if (!profile) throw Error('La cuenta ya no existe.');
       return {
@@ -1097,7 +1205,7 @@ export async function openStore(filename, options) {
         apple: apple ? { linked: true, email: apple.email ?? null } : { linked: false },
         photo: photo ? { version: photo.version, note: 'Se descarga desde /api/photo/' + id + '/' + photo.version } : null,
         signedInDevices: devices?.count ?? 0,
-        festivals, friends, friendRequests: { sent, received }, matches: stats, notifications: notices,
+        festivals, prizes, friends, friendRequests: { sent, received }, matches: stats, notifications: notices,
         pushSubscriptions: subscriptions.map(({ kind, data }) => {
           const { language } = JSON.parse(data || '{}');
           return { kind, language: language ?? null };

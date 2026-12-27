@@ -103,13 +103,13 @@ for (const link of catalog.querySelectorAll('[data-game]')) {
 }
 
 if (client) {
-  const refreshSeason = seasonalLobby(client);
   const $ = id => document.getElementById(id);
   const games = {
     frases: [classicTitles.frases], organos: [classicTitles.organos], simbolos: [classicTitles.simbolos],
     secuencia: [classicTitles.secuencia], stop: ['Alto el Lápiz'],
     ...Object.fromEntries(Object.entries(partyCatalog).map(([id, game]) => [id, [game.title]]))
   };
+  const refreshSeason = seasonalLobby(client, id => games[id]?.[0] ?? id);
   const dialog = $('platform-dialog'), content = $('platform-content');
   const scroller = dialog.querySelector('.account-scroll');
   const syncDivider = () => dialog.classList.toggle('has-scroll', scroller.scrollTop > 1);
@@ -132,8 +132,13 @@ if (client) {
   let appConfig = client.get('appConfig') || {}, configAt = Date.now(), noticeTimer;
   function applyConfig(next, animate = true) {
     if (!next) return;
-    appConfig = { lobby: next.lobby ?? appConfig.lobby, notice: 'notice' in next ? next.notice : appConfig.notice };
+    const seasons = JSON.stringify(appConfig.seasons);
+    appConfig = { ...appConfig, ...Object.fromEntries(['lobby', 'notice', 'brand', 'seasons'].filter(key => key in next).map(key => [key, next[key]])) };
     client.set('appConfig', appConfig);
+    mobile.icons?.refresh();
+    refreshSeason();
+    // Con cuenta, el avance de los retos lo lleva el servidor.
+    if (account?.token && seasons && seasons !== JSON.stringify(appConfig.seasons)) void loadProfile().catch(() => {});
     arrangeCatalog(appConfig.lobby, animate);
     showNotice(appConfig.notice);
   }
@@ -331,7 +336,7 @@ if (client) {
   }
   function updateHeader() {
     mobile.icons?.refresh();
-    refreshSeason?.();
+    refreshSeason();
     $('open-profile').replaceChildren(mobile.avatar(account));
     $('open-profile').title = account?.name || tr('Perfil');
     showRecovery();
@@ -1021,7 +1026,7 @@ if (client) {
     if (account?.admin) {
       const entry = button(undefined, () => admin.open(), 'admin-entry');
       const text = element('span');
-      text.append(element('strong', tr('Panel de administrador')), element('small', tr('Estadísticas, reportes, juegos del lobby, usuarios y avisos.')));
+      text.append(element('strong', tr('Panel de administrador')), element('small', tr('Estadísticas, reportes, usuarios, temporadas, avisos y logotipo.')));
       entry.append(icon('shield'), text, icon('arrow'));
       parent.append(entry);
     }
@@ -1067,7 +1072,7 @@ if (client) {
       checkbox.checked = client.get(key, true);
       checkbox.onchange = () => {
         client.set(key, checkbox.checked);
-        if (key === 'events') refreshSeason?.();
+        if (key === 'events') refreshSeason();
       };
       label.append(text, checkbox);
       parent.append(label);
@@ -1213,7 +1218,7 @@ if (client) {
       } else {
         if (notice.type === 'report') {
           actions.append(iconButton(tr('Revisar reportes'), 'arrow', () => admin.open('reports'), 'notice-open'));
-        } else if (notice.type !== 'finish' || mobile.savedRooms().some(room => room.game === notice.game && room.code === notice.room)) {
+        } else if (games[notice.game] && (notice.type !== 'finish' || mobile.savedRooms().some(room => room.game === notice.game && room.code === notice.room))) {
           actions.append(iconButton(tr('Abrir partida'), 'arrow', () => {
             void client.api('/notifications/' + notice.id + '/read', 'POST').catch(() => {});
             // En las apps el lobby sigue vivo debajo de la partida.
@@ -1240,7 +1245,7 @@ if (client) {
       row.append(badge, detail, actions);
       return row;
     }
-    for (const [title, notices] of [[tr('Solicitudes de amistad'), requests], [tr('Invitaciones a partidas'), invitations], [tr('Avisos de partidas'), ordinary]]) {
+    for (const [title, notices] of [[tr('Solicitudes de amistad'), requests], [tr('Invitaciones a partidas'), invitations], [tr('Mensajes de Have a Bite'), ordinary.filter(notice => notice.type === 'admin')], [tr('Avisos de partidas'), ordinary.filter(notice => notice.type !== 'admin')]]) {
       if (!notices.length) continue;
       const heading = element('h3', title, 'inbox-section-title');
       const list = element('ul', undefined, 'profile-notices');

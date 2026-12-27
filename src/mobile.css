@@ -470,14 +470,18 @@ body:has(> .hab-game-frame[src*="/michi-club/"]) .hab-host-edge { width: 5px; }
 [data-rim=winter] {--rim:#66f4ae;--edge:#fc5062}
 [data-rim=halloween] {--rim:#ffb255;--edge:#a966ff}
 [data-rim=summer] {--rim:#ffda61;--edge:#53f6ef}
+[data-rim=love] {--rim:#ff7ba6;--edge:#ffd3de}
+[data-rim=bloom] {--rim:#a5e86b;--edge:#ff9dd6}
+[data-rim=party] {--rim:#ffc84f;--edge:#b47bff}
 .hab-avatar[data-rim=winter],.style-swatches span[data-rim=winter] {
   outline: 3px dashed #ff4657;
   outline-offset: 0;
   box-shadow:0 0 0 3px #23ca85,0 0 0 4px #ffe2a6,0 0 15px #82ffcf60;
 }
 
-/* The frame extends 4px beyond the avatar. Reserve room inside each player chip. */
-body:not([data-screen=lobby]) .hab-avatar[data-rim] { margin: 5px 6px; }
+/* El marco se dibuja por fuera sin ocupar sitio: con marco o sin él, todas las fotos miden lo mismo y son redondas.
+   En las fichas, donde el nombre va pegado, todas llevan el mismo aire alrededor. */
+:is(#lobby-players, #players, .game-roster, .virus-player-name, .deal-identity, .es-team) .hab-avatar { margin-inline: 2px 4px; }
 #lobby-players .player-chip, #players .player.with-avatar {
   display: inline-flex; align-items: center; gap: 7px; max-width: 100%; overflow-wrap: anywhere;
 }

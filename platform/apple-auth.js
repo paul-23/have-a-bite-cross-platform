@@ -1,6 +1,7 @@
 // Sign in with Apple (AUDITORIA.md T-10). Necesario en App Store si se ofrece Google para la cuenta principal
 // (guideline 4.8). Mismo flujo que Google: la app abre Apple en el navegador, Apple devuelve el resultado a
 // /auth/apple/callback y la app pregunta por él con un ticket de un solo uso.
+import { suspensionText } from './moderation.js';
 import { createHash, createPrivateKey, createPublicKey, randomBytes, sign, verify } from 'node:crypto';
 import { emailAddress } from './credentials.js';
 import { usernameOf } from './store.js';
@@ -133,7 +134,8 @@ export function createAppleAuth(store, {
         return { status: 'linked', apple: true };
       }
       if (existing) {
-        if (await store.suspended(existing.profile)) throw Error('Tu cuenta está suspendida por incumplir las normas.');
+        const suspension = await store.suspended(existing.profile);
+        if (suspension) throw Error(suspensionText(suspension));
         const account = await store.signInApple(ticket, existing.profile, flow);
         return { status: 'signed-in', account: { ...account, apple: true } };
       }

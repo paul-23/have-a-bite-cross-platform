@@ -69,7 +69,7 @@ export function cacheSessions(store) {
     const profile = { ...entry.profile };
     return includeAdult ? {profile, adult:entry.adult} : profile;
   };
-  for (const method of ['saveProfile','savePhoto','confirmAdult','resetName','revokeDevice','revokeAllDevices','suspend','deleteProfile']) {
+  for (const method of ['saveProfile','savePhoto','confirmAdult','resetName','rename','revokeDevice','revokeAllDevices','suspend','deleteProfile']) {
     const write = store[method].bind(store);
     store[method] = async (id, ...args) => {
       try { return await write(id, ...args); }

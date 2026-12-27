@@ -51,7 +51,7 @@ export function celebrate(client, profile, afterMatch = false) {
   message.append(heading, document.createTextNode(fresh.map(m => tr(m.title)).join(' · ')));
   const gift = fresh[0].gift;
   if (gift) {
-    heading.textContent = tr('¡Reto de temporada completado!');
+    heading.textContent = tr('¡Premio de temporada conseguido!');
     message.append(document.createElement('br'), document.createTextNode(tr('Tus premios están en Perfil → Cuenta.')));
     note.append(avatarNode({ avatar:gift.avatar, frame:gift.style, backdrop:gift.style }), message);
   } else {

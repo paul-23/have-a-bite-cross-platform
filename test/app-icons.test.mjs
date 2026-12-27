@@ -14,12 +14,18 @@ test('La marca sigue el calendario de eventos hasta fijar un icono en el disposi
   })) {
     const date = new Date('2026-' + day + 'T12:00Z');
     for (const value of [null, 'auto', '../x', 'constructor', ['winter']]) {
-      assert.deepEqual(resolveIcon(value, date), { id: expected, automatic: true });
+      assert.deepEqual(resolveIcon(value, {}, date), { id: expected, mark: expected, automatic: true });
     }
     for (const id of Object.keys(appIcons)) {
-      assert.deepEqual(resolveIcon(id, date), { id, automatic: false });
+      assert.deepEqual(resolveIcon(id, { brand: { web: 'bite', mobile: 'cards' } }, date), { id, mark: id, automatic: false });
     }
   }
+  // Lo que decide la administración: un diseño fijo, una imagen propia o temporadas con otras fechas.
+  const winter = new Date('2026-12-24T12:00Z'), pick = settings => resolveIcon(null, settings, winter);
+  assert.deepEqual(pick({ brand: { web: 'bite', mobile: 'auto' } }), { id: 'winter', mark: 'bite', automatic: true });
+  assert.deepEqual(pick({ brand: { web: 'custom', mobile: 'custom', image: 'abc' } }), { id: 'custom', mark: 'custom', automatic: true });
+  assert.equal(pick({ brand: { web: 'custom', mobile: 'custom', image: null } }).id, 'winter');
+  assert.equal(pick({ seasons: [] }).id, 'classic');
 });
 
 test('Todos los diseños mantienen la misma aplicación web y respetan la máscara circular', async t => {
