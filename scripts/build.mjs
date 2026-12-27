@@ -6,6 +6,7 @@ import { partyCatalog, partyIds } from '../src/party/catalog.js';
 import { gameShareDetails } from '../src/mobile-utils.js';
 import { gameSeo, lobbySeo, lobbyFaq, seoLanguages, seoLocales } from '../src/seo.js';
 import { partyArt } from './party-art.mjs';
+import { classicCards } from './classic-cards.mjs';
 import { buildMobileUpdate } from './mobile-update.mjs';
 import { build, transform } from 'esbuild';
 import { createHash } from 'node:crypto';
@@ -30,6 +31,7 @@ await Promise.all(['privacidad.html', 'legal.css'].map(file => cp(at('src', 'leg
 await cp(at('src', 'ads.css'), at('www', 'ads.css'));
 await buildAppIcons(at('src'), at('www'));
 await cp(at('src','mobile.css'),at('www','mobile.css'));
+await cp(at('src','rooms.css'),at('www','rooms.css'));
 // El panel de administración se abre dentro del lobby, en la web y en las apps.
 await cp(at('src','admin','admin.css'),at('www','admin.css'));
 const sourceConfig=await readFile(at('src','config.js'),'utf8');
@@ -192,23 +194,31 @@ await Promise.all([...games, ...partyIds].map(async id => {
   const page = at('www', id, 'index.html');
   const html = await readFile(page, 'utf8');
   await Promise.all([
-    writeFile(page, withSeoTitle(withShareMetadata(html, shareMetadata(id, title, description)), id)),
+    writeFile(page, withSeoTitle(withShareMetadata(html, shareMetadata(id, title, description)), id)
+      .replace('</head>', '<link rel="stylesheet" href="../rooms.css"></head>').replace('<body ', `<body data-min="${gameSeo[id].min}" data-max="${gameSeo[id].max}" `)),
     writeFile(at('www', `invite-${id}.html`), invitePage(id, title, description))
   ]);
 }));
 await writeFile(at('www', 'invite.html'), invitePage(null, lobbyShareTitle, lobbyShareDescription));
 const lobbyIndex = at('www', 'index.html');
-const cards = ids => ids.map(id => {
-  const game = textFields(partyCatalog[id]);
-  return `<article class="game party-preview ${id}">
-    <div class="art">${partyArt(id, 'party/')}</div>
-    <div class="content">
-      <div class="tags"><span>${game.players}</span><span>${game.genre}</span></div>
-      <h3>${gameTitleMarkup(partyCatalog[id].title)}</h3><p>${game.description}</p>
-      <a class="play" data-game="${id}" href="./${id}/index.html">Jugar ahora <span aria-hidden="true"></span></a>
+const lobbyCard = id => {
+  const { title, genre, description, art = partyArt(id, 'party/') } = classicCards[id] ?? partyCatalog[id];
+  const { min, max } = gameSeo[id], seats = min === max ? String(min) : `${min}–${max}`;
+  return `<article class="game ${id}${classicCards[id] ? '' : ' party-preview'}" data-min="${min}" data-max="${max}">
+    <div class="game-face">
+      <div class="art" aria-hidden="true">${art}</div>
+      <p class="game-seats"><span>${seats}</span><i aria-hidden="true"></i></p>${id === 'frases' ? '<p class="game-adult">+18</p>' : ''}
+      <div class="content">
+        <h3 id="game-${id}">${escape(title)}</h3>
+        <p class="game-genre">${escape(genre)}</p>
+        <p class="game-line">${escape(description)}</p>
+      </div>
+      <a class="play" data-game="${id}" href="./${id}/index.html" aria-labelledby="play-${id} game-${id}"><span id="play-${id}">Jugar</span></a>
     </div>
   </article>`;
-}).join('\n');
+};
+// Orden de partida. La administración puede cambiarlo desde su panel.
+const lobbyOrder = ['frases', 'organos', 'simbolos', 'secuencia', 'ultima', ...tableIds, 'stop', ...partyIds.filter(id => id !== 'ultima' && !tableIds.includes(id))];
 const lobbyHtml = await readFile(lobbyIndex, 'utf8');
 await writeFile(lobbyIndex, withSeoTitle(withShareMetadata(lobbyHtml, shareMetadata('lobby', lobbyShareTitle, lobbyShareDescription)), 'lobby')
   .replace('<!-- seo-about -->', `<section class="lobby-about" aria-labelledby="about-title">
@@ -216,8 +226,7 @@ await writeFile(lobbyIndex, withSeoTitle(withShareMetadata(lobbyHtml, shareMetad
         <p>Have a Bite reúne juegos de cartas, de palabras, de reflejos y de fiesta para jugar gratis desde el navegador. Crea una sala, comparte el enlace o el QR y cada persona juega desde su móvil.</p>
         <div class="lobby-faq">${lobbyFaq.map(([question, answer]) => `<details><summary>${escape(question)}</summary><p>${escape(answer)}</p></details>`).join('')}</div>
       </section>`)
-  .replace('<!-- table-games -->', cards(['ultima', ...tableIds]))
-  .replace('<!-- party-games -->', cards(partyIds.filter(id => id !== 'ultima' && !tableIds.includes(id)))));
+  .replace('<!-- lobby-games -->', () => lobbyOrder.map(lobbyCard).join('\n')));
 await build({entryPoints:[at('src','table','app.js')],outfile:at('www','table','app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
 await build({entryPoints:[at('src','party','app.js')],outfile:at('www','party','app.js'),define,bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
 await Promise.all(standalonePartyApps.map(id => build({entryPoints:[at('src',id,'app.js')],outfile:at('www',id,'app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'})));

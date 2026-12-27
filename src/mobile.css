@@ -1,3 +1,7 @@
+/* Al entrar en un juego, su carta del lobby se convierte en la portada. */
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
+::view-transition-group(hab-game) { animation-duration: .42s; animation-timing-function: cubic-bezier(.3, 1.15, .4, 1); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .24s; }
 [hidden]:not([hidden="until-found"]){display:none!important}
 html{-webkit-text-size-adjust:100%;touch-action:pan-x pan-y;overscroll-behavior-y:none;scroll-padding-top:80px}
 body{margin:0;min-height:100vh;min-height:100dvh;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);-webkit-user-select:none;user-select:none;overscroll-behavior-y:none}
@@ -14,12 +18,6 @@ body[data-screen=stop]{--hab-bar:#fffaf2;--hab-ink:#252039}
 :is(body,.hab-screen)>header .hab-back{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:0;margin:0;border:1px solid #8884;border-radius:14px;background:#8882;color:inherit;box-shadow:none;font:400 36px/1 system-ui;cursor:pointer;transform:none}
 :is(body,.hab-screen)>header .hab-back:active{background:#8885;transform:scale(.94)}
 :is(body,.hab-screen)>header #leave{min-height:44px;margin-left:auto}
-body[data-screen=lobby] header{background:#101016;border:0;padding-block:12px}
-body[data-screen=lobby] .hero{text-align:left;padding:clamp(18px,4vw,36px) 0 24px}
-body[data-screen=lobby] .hero h1{font-size:clamp(40px,7vw,80px);margin:0;letter-spacing:-.07em}
-body[data-screen=lobby] main{padding-bottom:24px}
-body[data-screen=lobby] .section-head{margin-top:0}
-body[data-screen=lobby] .play{min-height:48px}
 body:not([data-screen=lobby]) > main,body:not([data-screen=lobby]) > .hab-screen > main{padding-top:18px;padding-bottom:24px;min-height:0}
 body:not([data-screen=lobby]) #home .hero{padding-top:8px;padding-bottom:18px;margin-bottom:12px}
 body:not([data-screen=lobby]) #home .hero h1{font-size:clamp(38px,7vw,76px);margin:10px 0 14px;letter-spacing:-.065em}
@@ -30,7 +28,7 @@ body[data-screen=organos] .orb{font-size:48px}
 body[data-screen=simbolos] .demo{margin:8px}
 body:not([data-screen=lobby]) form button:not([data-step]),body:not([data-screen=lobby]) .room-btn,body:not([data-screen=lobby]) #share,body:not([data-screen=lobby]) #leave{min-height:44px}
 body[data-screen=frases] #toast,body:not([data-screen=lobby]) #toast{bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 24px);z-index:50}
-@media(max-width:600px){:is(body,.hab-screen)>header{gap:9px;padding-inline:12px}body:not([data-screen=lobby]) > main,body:not([data-screen=lobby]) > .hab-screen > main{padding-inline:14px}body[data-screen=lobby] main{padding-inline:16px}body[data-screen=lobby] .hero{padding-bottom:20px}body:not([data-screen=lobby]) #home .hero h1{font-size:clamp(36px,10vw,54px)}body[data-screen=frases] #home .hero h1{letter-spacing:-.06em}body[data-screen=frases] .panel{padding:18px}body[data-screen=frases] .black-card{padding:20px}body[data-screen=frases] .game-head{gap:8px;flex-wrap:wrap}body[data-screen=frases] .room-code-line{overflow-wrap:anywhere}body[data-screen=secuencia] .preview{height:142px}}
+@media(max-width:600px){:is(body,.hab-screen)>header{gap:9px;padding-inline:12px}body:not([data-screen=lobby]) > main,body:not([data-screen=lobby]) > .hab-screen > main{padding-inline:14px}body:not([data-screen=lobby]) #home .hero h1{font-size:clamp(36px,10vw,54px)}body[data-screen=frases] #home .hero h1{letter-spacing:-.06em}body[data-screen=frases] .panel{padding:18px}body[data-screen=frases] .black-card{padding:20px}body[data-screen=frases] .game-head{gap:8px;flex-wrap:wrap}body[data-screen=frases] .room-code-line{overflow-wrap:anywhere}body[data-screen=secuencia] .preview{height:142px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 :is(body,.hab-screen)>header{top:env(safe-area-inset-top,0px)}
 :is(body,.hab-screen)>header::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:env(safe-area-inset-top,0px);background:inherit;pointer-events:none}
@@ -38,7 +36,6 @@ body[data-screen=frases] #toast,body:not([data-screen=lobby]) #toast{bottom:calc
 html{background:#101016}
 
 @media(pointer:coarse){button:not(:disabled),[role=button],a.play{touch-action:manipulation}:is(body,.hab-screen)>header .hab-back{border-radius:16px;flex-basis:48px;width:48px;height:48px}:is(body,.hab-screen)>header #leave,body:not([data-screen=lobby]) #share{min-height:48px}a.play:active,button:not(:disabled):active{opacity:.9}input,textarea,select{scroll-margin-block:85px 24px}}
-@media(hover:none){body[data-screen=lobby] .game-card:hover{transform:none}}
 
 
 
@@ -76,19 +73,20 @@ body[data-screen=stop] [data-hab-connection][data-status=offline]::before{backgr
 @keyframes hab-mark-in{from{transform:translateX(2.5em) scale(1.55)}to{transform:translateX(0) scale(1)}}
 @keyframes hab-name-in{from{opacity:0;transform:translateX(-9px)}to{opacity:1;transform:translateX(0)}}
 @keyframes hab-dot-in{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
-.hab-dialog{box-sizing:border-box;width:min(390px,calc(100% - 32px));max-width:none;margin:auto;padding:25px;border:1px solid #ffffff16;border-radius:24px;background:#1a1b24;color:#f7f6f2;box-shadow:0 16px 48px #0004;font:15px/1.5 system-ui,-apple-system,sans-serif;text-align:left;overflow-wrap:anywhere;letter-spacing:0;z-index:10001}
-.hab-dialog[open]{animation:hab-dialog-in 180ms cubic-bezier(.2,.8,.2,1) both}
+.hab-dialog{box-sizing:border-box;width:min(390px,calc(100% - 32px));max-width:none;margin:auto;padding:25px;border:0;border-radius:28px;background:#fff;color:#17171f;box-shadow:0 8px 0 #c9d6d0,0 34px 80px #000a;font:1rem/1.5 'DM Sans',system-ui,sans-serif;text-align:left;overflow-wrap:anywhere;letter-spacing:0;z-index:10001}
+.hab-dialog[open]{animation:hab-dialog-in 380ms cubic-bezier(.2,1.3,.4,1) both}
 .hab-dialog::backdrop{background:#080910b3;animation:hab-backdrop-in 180ms ease both}
-.hab-dialog-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:15px;background:#d8fa651c;color:#d8fa65;font-size:25px;line-height:1;margin-bottom:16px}
-.hab-dialog h2{color:#f7f6f2;font:800 23px/1.2 system-ui,sans-serif;letter-spacing:-.045em;margin:0 0 10px;padding:0;text-transform:none}
-.hab-dialog p{color:#b4b5c2;font:400 14px/1.55 system-ui,sans-serif;margin:0 0 22px;text-transform:none;letter-spacing:0}
+.hab-dialog-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:15px;background:#17171f;color:#d8fa65;font-size:25px;line-height:1;margin-bottom:16px}
+.hab-dialog h2{color:#17171f;font:900 1.5rem/1.1 'Anybody','Arial Black',system-ui,sans-serif;font-stretch:90%;letter-spacing:-.01em;margin:0 0 10px;padding:0;text-transform:none}
+.hab-dialog p{color:#565464;font:450 1rem/1.5 'DM Sans',system-ui,sans-serif;margin:0 0 22px;text-transform:none;letter-spacing:0}
 .hab-dialog-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.hab-dialog-actions button{min-height:48px;display:grid;place-items:center;white-space:normal;width:100%;margin:0;padding:10px 11px;border:1px solid transparent;border-radius:13px;font:750 13px/1.25 system-ui,sans-serif;letter-spacing:0;text-align:center;text-transform:none;box-shadow:none;transform:none;touch-action:manipulation;cursor:pointer}
-.hab-dialog-actions .hab-dialog-cancel{background:#2b2d38;color:#f7f6f2;border-color:#ffffff12}
-.hab-dialog-actions .hab-dialog-accept{background:#d8fa65;color:#171c0d}
-.hab-dialog-actions .hab-dialog-cancel:hover,.hab-dialog-actions .hab-dialog-cancel:active{background:#373945;color:#fff;transform:none}
-.hab-dialog-actions .hab-dialog-accept:hover,.hab-dialog-actions .hab-dialog-accept:active{background:#c7e85d;color:#171c0d;transform:none}
-.hab-dialog-actions button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.hab-dialog-actions button{min-height:54px;display:grid;place-items:center;white-space:normal;width:100%;margin:0;padding:10px 11px;border:0;border-radius:16px;font:800 .98rem/1.2 'DM Sans',system-ui,sans-serif;letter-spacing:0;text-align:center;text-transform:none;box-shadow:none;transform:none;touch-action:manipulation;cursor:pointer}
+.hab-dialog-actions .hab-dialog-cancel{background:#ecebf1;color:#17171f;box-shadow:0 4px 0 #c9c7d4}
+.hab-dialog-actions .hab-dialog-accept{background:#d8fa65;color:#17171f;box-shadow:0 4px 0 #8fb023}
+.hab-dialog-actions .hab-dialog-cancel:hover{background:#e0dee8;color:#17171f;transform:none}
+.hab-dialog-actions .hab-dialog-accept:hover{background:#e6ff8c;color:#17171f;transform:none}
+.hab-dialog-actions button:active:not(:disabled){translate:0 4px;box-shadow:0 0 0 #0000}
+.hab-dialog-actions button:focus-visible{outline:3px solid #17171f;outline-offset:3px}
 @keyframes hab-dialog-in{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes hab-backdrop-in{from{opacity:0}to{opacity:1}}
 @media(max-width:390px){:is(body,.hab-screen)>header{gap:7px;padding-inline:10px}:is(body,.hab-screen)>header .brand,:is(body,.hab-screen)>header .logo{font-size:clamp(15px,4.2vw,20px);letter-spacing:-.4px}:is(body,.hab-screen)>header .hab-back{width:44px;height:44px;flex-basis:44px}.hab-dialog{padding:21px}.hab-room-actions button{padding-inline:10px}}
@@ -98,11 +96,11 @@ body:not([data-screen=lobby]) :is(header .logo,header .brand){overflow:hidden;te
 body:not([data-screen=lobby]) header [data-hab-connection]{flex-shrink:0}
 .hab-share{width:min(360px,calc(100% - 28px));padding:22px 22px 20px;text-align:center}
 .hab-share h2{margin:0 40px 6px}.hab-share p{margin:0 auto 18px;max-width:30ch}
-.hab-share-close{position:absolute;top:12px;right:12px;display:grid;place-items:center;width:38px;height:38px;margin:0;padding:0;border:0;border-radius:50%;background:#ffffff12;color:#f7f6f2;font:400 24px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
-.hab-share-close:hover,.hab-share-close:active{background:#ffffff22}.hab-share-close:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.hab-share-qr{width:min(232px,100%);aspect-ratio:1;margin:0 auto;padding:10px;box-sizing:content-box;border-radius:26px;background:#fff;box-shadow:0 0 0 6px #d8fa651f,0 18px 40px #0007}
+.hab-share-close{position:absolute;top:12px;right:12px;display:grid;place-items:center;width:42px;height:42px;margin:0;padding:0;border:0;border-radius:50%;background:#ecebf1;color:#17171f;font:400 24px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.hab-share-close:hover,.hab-share-close:active{background:#e0dee8}.hab-share-close:focus-visible{outline:3px solid #17171f;outline-offset:2px}
+.hab-share-qr{width:min(232px,100%);aspect-ratio:1;margin:0 auto;padding:4px;box-sizing:content-box;background:#fff}
 .hab-share-qr img{display:block;width:100%;height:100%;border-radius:16px;-webkit-user-drag:none;user-select:none}
-.hab-share-code{width:max-content;margin:16px auto 0;padding:6px 14px;border-radius:12px;background:#ffffff0d;color:#f7f6f2;font:800 20px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.22em;text-indent:.22em;user-select:all;-webkit-user-select:all}
+.hab-share-code{width:max-content;margin:16px auto 0;padding:6px 14px;border-radius:12px;background:#17171f;color:#fff;font:900 1.5rem/1.3 'Anybody','Arial Black',system-ui,sans-serif;letter-spacing:.22em;text-indent:.22em;user-select:all;-webkit-user-select:all}
 .hab-share-actions{grid-template-columns:1fr;margin-top:18px}
 .hab-share[open] .hab-share-qr{animation:hab-share-qr 320ms 60ms cubic-bezier(.2,.9,.3,1.2) both}
 @keyframes hab-share-qr{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
@@ -157,9 +155,6 @@ html.hab-android .hab-screen>header{background-color:var(--hab-bar,#101016);back
 .platform-form label{display:flex;flex-direction:column;gap:4px;margin:0;font:600 .85rem/1.2 system-ui}
 .platform-form input,.platform-form select{min-width:0;max-width:100%;margin:0;padding:8px 10px;min-height:40px;border:1px solid #ffffff45;border-radius:8px;font:inherit;background:#101016;color:#f7f6f2}
 #platform-status{color:#ffcb98}
-.platform-recovery{margin:0 0 14px}
-.platform-recovery{padding:12px 0}
-.platform-recovery h2{font-size:1rem;margin:0 0 8px}
 
 
 body[data-screen=frases] .room-actions{flex-wrap:wrap}
@@ -185,25 +180,10 @@ body[data-screen=frases] .room-actions{flex-wrap:wrap}
 @keyframes hab-tooltip-in{from{opacity:0;translate:0 -4px}}
 body[data-screen=frases] .room-code-line .hab-room-code{font-size:20px;font-family:"Space Grotesk",sans-serif;font-weight:800;margin-left:4px}
 
-body[data-screen=lobby] .hero{position:relative;padding:clamp(35px,8vw,95px) 0 clamp(28px,6vw,65px)}
-body[data-screen=lobby] .hero h1{font-size:clamp(48px,9vw,108px);margin:12px 0 16px}
-body[data-screen=lobby] .hero .eyebrow{display:flex;align-items:center;gap:8px;margin:0;color:#d8fa65}
-body[data-screen=lobby] .hero .hero-intro{font-size:clamp(15px,2.4vw,18px);max-width:535px;margin:0;color:#b8b6c4}
-.lobby-tools{display:flex;gap:9px;align-items:center;margin-left:auto}
-.lobby-tools button{position:relative;display:grid;place-items:center;flex:none;width:42px;height:42px;padding:0;border:1px solid #ffffff25;border-radius:13px;background:#1a1922;color:#eeedf4;cursor:pointer;transition:background .18s ease,border-color .18s ease,transform .18s ease}
-.lobby-tools #open-profile{border-radius:50%;background:#24232e}
-.lobby-tools .hab-avatar{width:34px;height:34px;font-size:12px}
-.lobby-tools .notice-dot{position:absolute;top:-3px;right:-4px;min-width:16px;padding:2px 4px;border-radius:12px;background:#d8fa65;color:#171c0d;font:800 9px/1.2 system-ui}
-@media(hover:hover){
-  .lobby-tools button:hover{background:#292833;border-color:#d8fa6590;transform:translateY(-2px)}
-}
 .hab-avatar{position:relative;display:inline-grid;place-items:center;flex:none;width:36px;height:36px;overflow:hidden;border-radius:50%;background:var(--avatar-surface,#353a74);color:var(--avatar-ink,#dddeff);font:800 14px/1 system-ui;letter-spacing:.02em;isolation:isolate}
 .hab-avatar svg{width:54%;height:54%}
 .hab-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-body[data-screen=lobby] .logo .dot{margin-left:-5px}
 
-body[data-screen=lobby] .hero .eyebrow{font-size:clamp(9px,1.35vw,11px);letter-spacing:.145em;color:#c0bec9}
-body[data-screen=lobby] .hero .eyebrow span{background:#aaa7b5;box-shadow:none}
 .room-invite-dialog{width:min(calc(100vw - 24px),460px)}
 .room-invite-dialog p{color:#c8c3d2;margin:5px 0 13px;font-size:.88rem}
 .room-invite-dialog .room-invite-status:empty{display:none}
@@ -358,9 +338,6 @@ body[data-screen=lobby] .logo .logo-icon {
   width: clamp(32px, 8.5vw, 39px);
   height: clamp(32px, 8.5vw, 39px);
 }
-@media (max-width: 390px) {
-  body[data-screen=lobby] :is(header,.hab-screen>header) .logo { font-size: clamp(18px, 5.2vw, 20px); }
-}
 /* Jugadores, reportes y bloqueos (AUDITORIA.md L-40). */
 .hab-players-dialog,.hab-moderation-dialog{max-width:26rem}
 .hab-players-dialog h2,.hab-moderation-dialog h2{margin:0 0 12px;font-size:1.2rem}
@@ -385,19 +362,6 @@ html{touch-action:manipulation}
 body[data-screen=michi-club]:has(.mc-live:not([hidden])) .hab-edge,
 body:has(> .hab-game-frame[src*="/michi-club/"]) .hab-host-edge { width: 5px; }
 
-@media(min-width:960px) {
-  body[data-screen=lobby] .hero h1 {font-size:clamp(64px,6.8vw,88px)}
-  body[data-screen=lobby] .hero .hero-intro {max-width:min(53%,535px)}
-  body[data-screen=lobby] .hero::after {
-    content:'';
-    position:absolute;
-    inset:9% 1% 5% auto;
-    width:39%;
-    background:url('./games.webp') center / contain no-repeat;
-    transform:rotate(-4deg);
-    pointer-events:none;
-  }
-}
 
 .hab-avatar .hab-pet {width:88%;height:88%}
 [data-rim=mint] {--rim:#69f5d2}
@@ -493,15 +457,15 @@ body:not([data-screen=lobby]) button[aria-busy=true] { cursor: progress; opacity
 .hab-invitation {
   position:fixed;z-index:3100;left:0;right:0;top:calc(66px + env(safe-area-inset-top,0px));margin:0 auto;
   width:min(430px,calc(100% - 24px));box-sizing:border-box;display:grid;grid-template-columns:1fr 1fr;gap:10px;
-  padding:14px;border:1px solid #ffffff24;border-radius:20px;background:#1a1b24;color:#f7f6f2;box-shadow:0 14px 40px #0008;
-  font:650 15px/1.4 system-ui,-apple-system,sans-serif;letter-spacing:0;text-align:left
+  padding:16px;border:0;border-radius:24px;background:#fff;color:#17171f;box-shadow:0 6px 0 #c9d6d0,0 24px 50px #0009;
+  font:650 1rem/1.4 'DM Sans',system-ui,sans-serif;letter-spacing:0;text-align:left
 }
 .hab-invitation p {grid-column:1/-1;margin:0;color:inherit;font:inherit;overflow-wrap:anywhere}
 .hab-invitation button {
   min-height:44px;width:100%;margin:0;padding:9px 12px;border:1px solid transparent;border-radius:13px;box-shadow:none;
   font:750 14px/1.2 system-ui,sans-serif;letter-spacing:0;text-transform:none;transform:none;cursor:pointer;touch-action:manipulation
 }
-.hab-invitation .hab-invitation-later {background:#2b2d38;color:#f7f6f2;border-color:#ffffff12}
+.hab-invitation .hab-invitation-later {background:#ecebf1;color:#17171f}
 .hab-invitation .hab-invitation-join {background:#d8fa65;color:#171c0d}
 .hab-invitation button:disabled {opacity:.6}
 .hab-invitation button:focus-visible {outline:2px solid #fff;outline-offset:3px}

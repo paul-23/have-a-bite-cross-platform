@@ -8,41 +8,40 @@ html.hab-native.account-modal-open .hab-screen,
 html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 
 #platform-dialog {
-  --account-bg: #17171f;
-  --account-surface: #20202b;
-  --account-quiet: #abaab9;
-  --account-border: #ffffff19;
+  --account-bg: #0a3f31;
+  --account-surface: #125442;
+  --account-quiet: #b6d6c9;
+  --account-border: #ffffff1c;
   --account-accent: #d8fa65;
   --account-padding: clamp(16px, 4vw, 29px);
-  --account-height: min(680px, calc(100dvh - 42px));
-  --account-enter-y: clamp(48px, 9dvh, 84px);
-  --account-enter-time: .30s;
-  width: min(680px, calc(100vw - 30px));
+  --account-height: calc(100dvh - 24px);
+  --account-enter-time: .34s;
+  width: min(540px, calc(100vw - 24px));
+  margin: 12px 12px 12px auto;
   max-width: none;
   height: var(--account-height);
   max-height: var(--account-height);
   padding: 0;
-  border: 1px solid #ffffff27;
-  border-radius: 25px;
+  border: 0;
+  border-radius: 30px;
   background: var(--account-bg);
   overflow: hidden;
-  color: #f7f6f2;
-  box-shadow: 0 28px 90px #07070ba8;
+  color: #fff;
+  box-shadow: 0 30px 90px #021a14d9;
   translate: 0 var(--account-drag, 0px);
   transition: translate .2s cubic-bezier(.22,.74,.3,1);
 }
 
-#platform-dialog::backdrop { background: #08080bbd; }
+#platform-dialog::backdrop { background: #042119c7; }
 #platform-dialog.is-entering[open] { animation: account-enter var(--account-enter-time) cubic-bezier(.19,.85,.25,1) both; }
 #platform-dialog[open]::backdrop { animation: account-fade .26s ease both; }
 #platform-dialog.is-dragging, #platform-dialog.is-closing { transition: none; }
 #platform-dialog.is-closing { animation: account-exit .17s ease both; }
 #platform-dialog.is-closing::backdrop { animation: account-fade .16s ease reverse both; }
 @keyframes account-enter {
-  from { opacity: .20; transform: translateY(var(--account-enter-y)); }
-  to { opacity: 1; transform: translateY(0); }
+  from { transform: translate(var(--account-enter-x, 105%), var(--account-enter-y, 0)); }
 }
-@keyframes account-exit { to { opacity: 0; transform: translateY(24px) scale(.99); } }
+@keyframes account-exit { to { transform: translate(var(--account-enter-x, 105%), var(--account-enter-y, 0)); } }
 @keyframes account-fade { from { opacity: 0; } }
 
 .account-shell {
@@ -60,9 +59,9 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 .account-heading { display: flex; align-items: center; gap: 11px; min-width: 0; }
 .account-heading h2 {
   margin: 0;
-  color: #f7f6f2;
-  font: 760 clamp(19px, 4.7vw, 26px)/1.15 system-ui;
-  letter-spacing: -.038em;
+  color: #fff;
+  font: 900 clamp(1.5rem, 6.5vw, 1.9rem)/1.1 var(--title);
+  font-stretch: 100%;
 }
 #platform-emblem {
   display: grid;
@@ -70,11 +69,11 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
   flex: none;
   width: 35px;
   height: 35px;
-  border-radius: 11px;
-  background: #d8fa6519;
-  color: var(--account-accent);
+  border-radius: 12px;
+  background: var(--account-accent);
+  color: var(--ink);
 }
-#platform-emblem svg, #platform-close svg, .account-icon-button svg, .notice-request-icon svg, .inbox-empty svg, .recovery-play svg {
+#platform-emblem svg, #platform-close svg, .account-icon-button svg, .notice-request-icon svg {
   width: 19px;
   height: 19px;
   fill: none;
@@ -84,13 +83,14 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
   stroke-linejoin: round;
 }
 #platform-dialog button {
-  min-height: 44px;
-  border-radius: 11px;
-  border-color: var(--account-border);
-  background: #ffffff08;
-  transition: background .16s, color .16s, transform .16s, border-color .16s;
+  min-height: 46px;
+  border-color: transparent;
+  border-radius: 14px;
+  background: #ffffff17;
+  font: 750 .92rem/1.25 var(--body);
+  transition: background .16s, color .16s, scale .4s var(--spring), border-color .16s, translate .12s, box-shadow .12s;
 }
-#platform-dialog button:active:not(:disabled) { transform: scale(.97); }
+#platform-dialog button:active:not(:disabled) { scale: .95; }
 #platform-dialog button:where(#platform-close,.account-icon-button) {
   display: inline-grid;
   place-items: center;
@@ -99,7 +99,7 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
   height: 44px;
   padding: 0;
 }
-#platform-dialog #platform-close { border-color: transparent; background: transparent; color: #c7c5d5; }
+#platform-dialog #platform-close { border-color: transparent; background: transparent; color: var(--account-quiet); }
 .account-grip {
   flex: none;
   display: grid;
@@ -132,12 +132,9 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
   overflow-y: hidden;
   padding: 4px;
   margin: 0;
-  border: 1px solid #d5cdfe26;
-  border-radius: 17px;
-  background: linear-gradient(132deg, #a59bdc25, #8075b211 52%, #8a9b5b19), #242431;
-  box-shadow: inset 0 1px #fbf8ff14, inset 0 -7px 15px #1010164a, 0 3px 11px #1010164a;
-  -webkit-backdrop-filter: blur(14px) saturate(1.3);
-  backdrop-filter: blur(14px) saturate(1.3);
+  border: 0;
+  border-radius: 18px;
+  background: #062b21;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
   touch-action: pan-y;
@@ -156,12 +153,12 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
   border: 1px solid transparent;
   border-radius: 12px;
   background: transparent;
-  color: #c1bed0;
+  color: var(--account-quiet);
   padding: 6px 9px;
   white-space: nowrap;
   font-size: clamp(12px, 3.2vw, 14px);
 }
-#platform-dialog #platform-tabs button[aria-selected=true] { color: #eef9d4; }
+#platform-dialog #platform-tabs button[aria-selected=true] { color: var(--ink); }
 #platform-dialog #platform-tabs button:focus:not(:focus-visible) { outline: none; }
 #platform-dialog #platform-tabs button:focus-visible { outline-offset: -3px; }
 .account-tab-marker {
@@ -169,13 +166,9 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
   z-index: 0;
   inset: 4px auto 4px 0;
   width: 0;
-  border: 1px solid #eeffc057;
-  border-radius: 12px;
-  background:
-    linear-gradient(165deg, #fbffe940, #d9ff7f13 55%, #cfe7a525),
-    #3b403b;
-  box-shadow: inset 0 1px #ffffff38, inset 0 -3px 6px #d7f18a14, 0 3px 9px #0e101c55;
-  transition: transform .24s cubic-bezier(.25,.78,.28,1), width .24s cubic-bezier(.25,.78,.28,1);
+  border-radius: 14px;
+  background: var(--account-accent);
+  transition: transform .5s var(--spring), width .5s var(--spring);
   pointer-events: none;
 }
 #platform-tabs.is-sliding .account-tab-marker { transition: none; }
@@ -215,7 +208,7 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-color: #5e5c72 transparent;
+  scrollbar-color: #2f7a64 transparent;
   scrollbar-width: thin;
   scrollbar-gutter: stable both-edges;
   padding: 18px max(9px, calc(var(--account-padding) - 7px)) var(--account-padding);
@@ -250,11 +243,11 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 .account-view { min-width: 0; }
 #platform-pane-friends { -webkit-tap-highlight-color: transparent; }
 #platform-dialog:focus, #platform-title:focus, #platform-pane-friends:focus { outline: none; }
-#platform-pane-friends .account-text-button:focus-visible { outline-color: #e2dced; outline-offset: 1px; }
+#platform-pane-friends .account-text-button:focus-visible { outline-color: #e6f3ed; outline-offset: 1px; }
 .account-view[hidden] { display: none; }
 .account-google-method:empty { display: none; }
 .account-google-method { margin: 0 0 9px; }
-.account-view h3 { margin: 0 0 9px; font-size: 1rem; letter-spacing: -.02em; }
+.account-view h3 { margin: 0 0 10px; font-size: 1.16rem; font-stretch: 92%; }
 .account-view .platform-form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
@@ -262,41 +255,25 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
   margin: 13px 0;
   align-items: end;
 }
-.account-view .platform-form label { gap: 6px; color: #e2e0eb; }
+.account-view .platform-form label { gap: 6px; color: #e6f3ed; }
 .account-view .platform-form input, .account-view .platform-form select {
   width: 100%;
-  min-height: 46px;
-  padding-inline: 12px;
-  border-color: #ffffff28;
-  border-radius: 11px;
+  min-height: 50px;
+  padding-inline: 14px;
+  border: 0;
+  border-radius: 14px;
+  background: #062b21;
   font-size: max(16px, 1rem);
 }
 .account-view .platform-form :is(input,select):focus {
   outline: 2px solid #d8fa6575;
   outline-offset: 1px;
 }
-#platform-dialog .profile-primary {
-  background: var(--account-accent);
-  border-color: transparent;
-  color: #20270c;
-  font-weight: 800;
-}
+#platform-dialog .profile-primary { min-height: 50px; font-weight: 800; }
 .account-view .profile-access-fields .platform-form, .profile-google-registration .platform-form { grid-template-columns: minmax(0, 1fr); }
 .account-view.profile-access, .profile-google-registration { width: min(100%, 400px); margin-inline: auto; }
 .profile-welcome { text-align: center; padding: 3px 0 14px; }
-.profile-welcome-mark {
-  display: inline-grid;
-  place-items: center;
-  width: 51px;
-  height: 51px;
-  margin-bottom: 11px;
-  border: 1px solid #d8fa6555;
-  border-radius: 15px;
-  background: #d8fa6518;
-  color: var(--account-accent);
-  font: 850 30px/1 system-ui;
-}
-.account-view .profile-welcome h3 { margin: 0; font: 790 clamp(23px, 7vw, 33px)/1.1 system-ui; letter-spacing: -.045em; }
+.account-view .profile-welcome h3 { margin: 0; font-size: clamp(1.7rem, 8vw, 2.2rem); font-stretch: 92%; }
 .profile-welcome p { margin: 7px 0 0; color: var(--account-quiet); font-size: .9rem; }
 .profile-access-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px 12px; }
 #platform-dialog .account-text-button { border-color: transparent; background: transparent; color: var(--account-accent); padding-inline: 6px; }
@@ -306,31 +283,30 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 .profile-google-link { display: inline-block; margin: 8px; color: var(--account-accent); }
 
 .profile-identity {
-  --profile-hero-bg: #252733;
+  --profile-hero-bg: #125442;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 13px;
   padding: clamp(13px, 3.4vw, 23px);
   margin-bottom: 14px;
-  border: 1px solid #d8fa652b;
-  border-radius: 19px;
-  background:
-    radial-gradient(ellipse at 2% 25%, #81963a35, transparent 62%),
-    radial-gradient(circle at 85% 85%, #473a694f, transparent 59%),
-    var(--profile-hero-bg);
+  border-radius: 24px;
+  background: var(--profile-hero-bg);
 }
-.profile-identity>.hab-avatar { width: 58px; height: 58px; font-size: 22px; box-shadow: 0 0 0 3px #ffffff18; }
+.profile-identity>.hab-avatar { width: 68px; height: 68px; font-size: 25px; box-shadow: 0 0 0 4px #fff; }
+#platform-dialog .profile-identity button { background: #fff; color: var(--ink); text-shadow: none; }
 .profile-identity>div { flex: 1; min-width: min(126px, 100%); }
-.profile-identity h3 { margin: 0; font-size: clamp(19px, 6vw, 28px); line-height: 1.13; overflow-wrap: anywhere; }
-.profile-identity p { margin: 4px 0 0; color: #d1cfdd; font-size: .84rem; overflow-wrap: anywhere; }
-.profile-metrics { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; margin: 0 0 19px; }
-.profile-metrics div { min-width: 0; padding: 11px 6px; background: var(--account-surface); border: 1px solid var(--account-border); border-radius: 13px; text-align: center; }
-.profile-metrics dt { color: var(--account-quiet); font-size: clamp(10px, 2.9vw, 13px); }
-.profile-metrics dd { margin: 2px 0 0; font: 790 clamp(20px, 6vw, 30px)/1.15 system-ui; font-variant-numeric: tabular-nums; }
+.profile-identity h3 { margin: 0; font-size: clamp(1.35rem, 6.5vw, 1.8rem); font-stretch: 88%; line-height: 1.05; overflow-wrap: anywhere; }
+.profile-identity p { margin: 4px 0 0; color: var(--account-quiet); font-size: .84rem; overflow-wrap: anywhere; }
+.profile-metrics { display: flex; margin: 0 0 22px; padding: 4px 2px; }
+.profile-metrics div { display: flex; flex: 1; flex-direction: column-reverse; min-width: 0; padding: 0 12px; border-left: 2px solid var(--account-border); }
+.profile-metrics div:first-child { padding-left: 2px; border: 0; }
+.profile-metrics dt { color: var(--account-quiet); font-size: .84rem; }
+.profile-metrics dd { margin: 0; font: 900 clamp(1.6rem, 8vw, 2.2rem)/1.1 var(--title); font-stretch: 88%; font-variant-numeric: tabular-nums; }
+.profile-metrics div:nth-child(2) dd { color: var(--account-accent); }
 .profile-account-section { margin: 20px 0 9px; }
 .profile-details { padding: 10px 0; border-top: 1px solid var(--account-border); font-size: .89rem; }
-.profile-details summary { display: flex; align-items: center; gap: 10px; list-style: none; padding: 5px 0; cursor: pointer; color: #dedce8; font-weight: 650; }
+.profile-details summary { display: flex; align-items: center; gap: 10px; list-style: none; padding: 5px 0; cursor: pointer; color: #e6f3ed; font-weight: 650; }
 .profile-details summary::-webkit-details-marker { display: none; }
 .profile-details summary::before {
   content: ""; flex: none; width: 7px; height: 7px; margin-inline: 2px;
@@ -350,16 +326,16 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 .profile-friend-code { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 9px; padding: 10px 11px; border-radius: 13px; background: var(--account-surface); }
 .profile-friend-code>div { min-width: 0; font-weight: 720; overflow-wrap: anywhere; }
 .profile-game-list, .profile-notices { padding: 0; margin: 4px 0; list-style: none; }
-.profile-game-list li { display: flex; align-items: center; gap: 9px; padding: 8px 0; border-bottom: 1px solid var(--account-border); font-size: .87rem; }
+.profile-game-list li { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--account-border); font-size: .95rem; }
 #platform-pane-friends .profile-game-list li:last-child { border-bottom: 0; }
 .profile-game-list li>div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .profile-friend-result:not(:empty) { padding: 0 8px; border-radius: 11px; background: var(--account-surface); }
-.profile-game-list small, .profile-notices small, .preference-row small { display: block; color: var(--account-quiet); font-size: .75rem; }
-.profile-win { color: var(--account-accent); white-space: nowrap; }
+.profile-game-list small, .profile-notices small, .preference-row small { display: block; color: var(--account-quiet); font-size: .82rem; }
+.profile-win { color: var(--account-accent); font-weight: 700; white-space: nowrap; }
 .profile-empty { color: var(--account-quiet); font-size: .9rem; margin: 11px 0; }
 .preference-row { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 13px 0; border-bottom: 1px solid var(--account-border); cursor: pointer; }
-.preference-row:not(.haptic-test) input { appearance: none; display: inline-grid; align-items: center; flex: none; width: 45px; height: 27px; padding: 3px; border: 1px solid #ffffff28; border-radius: 20px; background: #3b3949; cursor: pointer; transition: background .18s; }
-.preference-row:not(.haptic-test) input::before { content: ''; width: 17px; height: 17px; border-radius: 50%; background: #f7f6f2; transition: transform .18s; }
+.preference-row:not(.haptic-test) input { appearance: none; display: inline-grid; align-items: center; flex: none; width: 45px; height: 27px; padding: 3px; border: 0; border-radius: 20px; background: #062b21; cursor: pointer; transition: background .18s; }
+.preference-row:not(.haptic-test) input::before { content: ''; width: 17px; height: 17px; border-radius: 50%; background: #fff; transition: transform .18s; }
 .preference-row:not(.haptic-test) input:checked { background: var(--account-accent); }
 .preference-row:not(.haptic-test) input:checked::before { background: #222912; transform: translateX(18px); }
 .haptic-test input { all: revert; flex: none; accent-color: var(--account-accent); }
@@ -367,82 +343,51 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 .preferences-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 17px; }
 
 .inbox-tools { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px 9px; padding: 0 0 7px; }
-.inbox-count { color: #c5c3d1; font-size: .84rem; font-weight: 660; }
+.inbox-count { color: var(--account-quiet); font-size: .84rem; font-weight: 660; }
 .inbox-actions, .notice-row-actions { display: flex; align-items: center; gap: 4px; }
 #platform-dialog .inbox-actions button { padding: 0 9px; width: auto; min-width: 44px; display: inline-flex; gap: 6px; align-items: center; font-size: .77rem; }
-.account-view .inbox-section-title { margin: 10px 0 6px; color: #c7c5d5; font-size: .79rem; letter-spacing: .06em; text-transform: uppercase; }
+.account-view .inbox-section-title { margin: 20px 0 9px; font-size: 1.05rem; }
 .notice-row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 9px;
-  padding: 8px;
-  margin: 0 0 5px;
-  border: 1px solid transparent;
-  border-radius: 13px;
-  background: #ffffff05;
+  gap: 12px;
+  padding: 11px;
+  margin: 0 0 8px;
+  border-radius: 19px;
+  background: #ffffff0b;
 }
-.notice-row.notice-unread { background: #252534; border-color: #ffffff12; }
-.notice-row.notice-request { background: #282b22; border-color: #d8fa652e; }
-.notice-request-icon { display: grid; place-items: center; width: 37px; height: 37px; border-radius: 11px; background: #d8fa651a; color: var(--account-accent); }
-.notice-detail { min-width: 0; overflow-wrap: anywhere; font-size: .88rem; line-height: 1.35; }
+.notice-row.notice-unread { background: #17624d; box-shadow: 0 4px 0 #062b21; }
+.notice-row.notice-request { background: #1b6d56; }
+.notice-request-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 14px; background: var(--account-accent); color: var(--ink); }
+.notice-detail { min-width: 0; overflow-wrap: anywhere; font-size: .95rem; line-height: 1.4; }
 .notice-detail small { margin-top: 3px; }
-.notice-unread-dot { display: inline-block; width: 7px; height: 7px; margin-inline-end: 6px; border-radius: 50%; background: var(--account-accent); vertical-align: 1px; }
-#platform-dialog .notice-row .account-icon-button { border-color: transparent; background: transparent; color: #c1becf; }
+.notice-unread-dot { display: inline-block; width: 7px; height: 7px; margin-inline-end: 6px; border-radius: 50%; background: #ff6a4d; vertical-align: 1px; }
+#platform-dialog .notice-row .account-icon-button { border-color: transparent; background: transparent; color: var(--account-quiet); }
 #platform-dialog .notice-row .notice-open { background: #d8fa6516; color: var(--account-accent); }
 .inbox-empty { display: grid; justify-items: center; gap: 6px; padding: 27px 14px; text-align: center; }
-.inbox-empty svg { width: 43px; height: 43px; padding: 9px; margin-bottom: 3px; border-radius: 14px; background: var(--account-surface); color: var(--account-accent); }
 .inbox-empty h3, .inbox-empty p { margin: 0; }
 .inbox-empty p { color: var(--account-quiet); font-size: .89rem; }
 .inbox-empty .profile-primary { margin-top: 8px; }
-
-.platform-recovery { margin-block: 0 clamp(16px, 4vw, 36px); }
-.recovery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 9px; }
-.platform-recovery .recovery-card {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 62px;
-  padding: 10px;
-  border: 1px solid #ffffff20;
-  background: #21212c;
-  text-align: left;
-  border-radius: 15px;
-  transition: background .16s, transform .16s, border-color .16s;
-}
-.recovery-detail { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.recovery-detail small { display: block; color: #b6b4c6; letter-spacing: .13em; }
-.recovery-play {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 11px;
-  background: #d8fa6516;
-  color: #d8fa65;
-}
-.recovery-play svg { width: 22px; height: 22px; }
 
 @media (hover: hover) {
   #platform-dialog button:not(:disabled):hover { background-color: #ffffff17; border-color: #ffffff34; }
   #platform-dialog #platform-tabs button:hover { border-color: transparent; background-color: transparent; }
   #platform-dialog #platform-close:hover { background-color: #ffffff13; color: white; }
-  #platform-dialog .profile-primary:not(:disabled):hover { color: #171d08; background: #e6ff99; border-color: transparent; }
   #platform-dialog .profile-google:not(:disabled):hover { background: white; border-color: transparent; }
-  #platform-dialog .notice-row .account-icon-button:hover { background-color: #ffffff17; color: #f7f6f2; }
+  #platform-dialog .notice-row .account-icon-button:hover { background-color: #ffffff17; color: #fff; }
   #platform-dialog button.notice-delete:not(:disabled):hover { background: #ffacba21; color: #ffc3cd; }
-  .platform-recovery .recovery-card:hover { background-color: #2b2c37; border-color: #d8fa655d; transform: translateY(-2px); }
 }
-@media (max-width: 530px) {
+@media (max-width: 859px) {
   #platform-dialog {
-    --account-height: min(690px, calc(100dvh - 35px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
+    --account-height: min(790px, calc(100dvh - 30px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
     --account-padding: 14px;
     --account-enter-y: calc(100% + max(6px, env(safe-area-inset-bottom, 0px)));
+    --account-enter-x: 0;
     --account-enter-time: .37s;
     width: calc(100vw - 12px);
     margin: auto auto max(6px, env(safe-area-inset-bottom, 0px));
-    border-radius: 21px;
+    border-radius: 30px;
   }
   .account-scroll { scrollbar-gutter: auto; padding: 13px var(--account-padding) 16px; }
   .account-view .platform-form { gap: 10px; }
@@ -455,8 +400,8 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) {
   #platform-dialog.is-entering[open], #platform-dialog[open]::backdrop, #platform-dialog.is-loading :is(.account-tab-frame,.platform-dialog-head)::after { animation: none; }
-  #platform-dialog, #platform-dialog button, .account-tab-marker, .platform-recovery .recovery-card, .preference-row input, .preference-row input::before { transition: none; }
-  #platform-dialog button:active:not(:disabled), .platform-recovery .recovery-card:hover { transform: none; }
+  #platform-dialog, #platform-dialog button, .account-tab-marker, .preference-row input, .preference-row input::before { transition: none; }
+  #platform-dialog button:active:not(:disabled):hover { transform: none; }
 }
 
 /* Icono ilustrado de cada juego en el perfil, el panel y los avisos. */
@@ -475,14 +420,14 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
   font-size: 1rem;
   padding: 10px 12px;
   border-radius: 12px;
-  background: #282834;
+  background: #062b21;
   border: 1px solid var(--account-border);
   cursor: pointer;
 }
 .language-row select:focus-visible { outline: 2px solid var(--account-accent); outline-offset: 3px; }
 
 .profile-data-section .hab-actions { margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
-.profile-delete-form p { margin: 0 0 6px; color: #d6d2e2; font-size: .86rem; }
+.profile-delete-form p { margin: 0 0 6px; color: #e6f3ed; font-size: .86rem; }
 #platform-dialog .profile-danger { background: #ff6b81; color: #1a0b0f; border-color: transparent; }
 #platform-dialog .profile-danger:not(:disabled):hover { background: #ff8a9b; color: #1a0b0f; }
 .account-view .profile-delete-form { grid-template-columns: minmax(0, 1fr); }
@@ -493,7 +438,7 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 20'%3E%3Cpath d='M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9s-2-.9-3.4-.9C3.6 4.8 2 5.8 1 7.4c-1.9 3.3-.5 8.1 1.4 10.8.9 1.3 2 2.8 3.4 2.7 1.4-.1 1.9-.9 3.5-.9s2.1.9 3.5.9c1.5 0 2.4-1.3 3.3-2.6 1-1.5 1.5-3 1.5-3.1-.1 0-2.6-1-2.5-4.6zM11.6 3c.7-.9 1.2-2.1 1.1-3.3-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.2 1.1.1 2.3-.6 3-1.5z'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 20'%3E%3Cpath d='M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9s-2-.9-3.4-.9C3.6 4.8 2 5.8 1 7.4c-1.9 3.3-.5 8.1 1.4 10.8.9 1.3 2 2.8 3.4 2.7 1.4-.1 1.9-.9 3.5-.9s2.1.9 3.5.9c1.5 0 2.4-1.3 3.3-2.6 1-1.5 1.5-3 1.5-3.1-.1 0-2.6-1-2.5-4.6zM11.6 3c.7-.9 1.2-2.1 1.1-3.3-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.2 1.1.1 2.3-.6 3-1.5z'/%3E%3C/svg%3E") center / contain no-repeat; }
 
-.medal-panel {background:#ffffff06;border:1px solid #ffffff16;padding:12px 14px;border-radius:17px;margin:0 0 17px}
+.medal-panel {background:#062b21;padding:14px 16px;border-radius:20px;margin:0 0 22px}
 .medal-panel summary {display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;flex-wrap:wrap;font-size:.9rem;list-style:none}
 .medal-panel summary::-webkit-details-marker {display:none}
 .medal-panel summary::after {content:'+';font-size:1.35rem}
@@ -502,15 +447,15 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 .medal-row .hab-medal {width:27px;height:29px}
 .medal-item {display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:12px 0;border-top:1px solid #ffffff12;font-size:.86rem}
 .medal-item:first-of-type {margin-top:12px}
-.medal-item b {color:#d8fa65;font-size:.8rem}
-.medal-item small,.wardrobe small {display:block;color:#bcbbce;font-size:.76rem}
+.medal-item b {color:var(--account-accent);font-size:.8rem}
+.medal-item small,.wardrobe small {display:block;color:var(--account-quiet);font-size:.76rem}
 .medal-item progress {display:block;width:100%;height:6px;accent-color:#c5ed76;margin-top:6px}
 .wardrobe {grid-column:1/-1;display:grid;gap:10px}
 .wardrobe fieldset {border:0;padding:0;margin:0;min-width:0}
 .wardrobe legend {font-size:.84rem;font-weight:650}
 .style-swatches {display:flex;flex-wrap:wrap;gap:6px;padding:5px 0}
 #platform-dialog .style-swatches button {display:grid;place-items:center;min-height:44px;width:44px;padding:0;border-radius:14px}
-#platform-dialog .style-swatches button[aria-pressed=true] {border-color:#d8fa65;background:#d8fa6517}
+#platform-dialog .style-swatches button[aria-pressed=true] {border-color:var(--account-accent);background:#d8fa6517}
 .style-swatches span {position:relative;display:grid;place-items:center;border-radius:50%;width:30px;height:30px}
 .style-swatches span[data-rim] {width:24px;height:24px}
 .style-swatches [data-locked=true] span {opacity:.55;font-size:0}
@@ -521,8 +466,6 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 @media(max-width:385px){.wardrobe fieldset:last-child .style-swatches {grid-template-columns:repeat(4,1fr)}}
 .wardrobe + button {grid-column:1/-1}
 @media(max-width:390px){.medal-row .hab-medal {width:21px;height:23px}}
-.recovery-grid > details {grid-column:1/-1}
-.recovery-grid > details > summary {cursor:pointer;color:var(--muted);font-size:.9rem;padding-block:10px}
 #platform-dialog button.festival-set {
   display:flex;align-items:center;text-align:left;gap:15px;padding:14px 18px;
   min-height:72px;width:100%;border-radius:16px;border:1px solid #fff3;
@@ -581,7 +524,7 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
   padding: 0;
   border: 0;
   font-size: .79rem;
-  color: #d3d1df;
+  color: var(--account-quiet);
 }
 .icon-picker-grid {
   display: grid;
@@ -596,7 +539,7 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
   padding: 6px 0;
   border: none;
   background: transparent;
-  color: #c4c2d0;
+  color: var(--account-quiet);
   font-size: .76rem;
   font-weight: 600;
 }
@@ -658,3 +601,6 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 .admin-entry span { flex: 1; min-width: 0; }
 .admin-entry strong { display: block; font-size: .98rem; }
 .admin-entry small { display: block; color: var(--account-quiet); font-size: .76rem; }
+
+/* El paisaje del fondo no compite con el nombre. */
+.profile-identity[data-scenery]::before { opacity: .38 !important; }

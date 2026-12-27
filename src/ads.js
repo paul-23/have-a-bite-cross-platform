@@ -57,7 +57,7 @@ function revealInLobby(card) {
 function startLobby() {
   const games = document.querySelector('.games');
   const columns = getComputedStyle(games).gridTemplateColumns.split(' ').length;
-  const card = games.children[columns === 1 ? 2 : 5];
+  const card = games.children[columns === 1 ? 2 : Math.ceil(6 / columns) * columns - 1];
   card.after(slot);
   const near = new IntersectionObserver(([entry]) => {
     if (!entry.isIntersecting) return;

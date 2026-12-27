@@ -7,6 +7,7 @@ const tunes = {
   'last-caught': ['triangle', [[494, 0, .12, 370], [330, .11, .2, 196]], .048],
   'ah-hit': ['sine', [[659, 0, .11], [988, .055, .15]], .032],
   'ah-miss': ['triangle', [[330, 0, .12, 247], [196, .08, .14, 147]], .034],
+  bite: ['triangle', [[240, 0, .05, 90], [1150, .012, .028, 420], [180, .055, .07, 70], [860, .07, .03, 300]], .06],
   deal: ['triangle', [[800, 0, .043, 330], [970, .052, .044, 400], [1140, .10, .058, 590]], .028],
   result: ['sine', [[440, 0, .11], [587, .08, .22]], .035],
   unlock: ['sine', [[523, 0, .10], [784, .07, .16], [1046, .16, .22]], .038],
@@ -30,7 +31,7 @@ for (const [i,hz] of [392,440,523,587,659,784].entries()) {
 const tactile = {
   'last-call': 'success', 'last-caught': 'warning',
   'ah-hit': 'light', 'ah-miss': 'medium',
-  deal: 'light', result: 'medium', unlock: 'success', select: 'light', win: 'success', attack: 'warning', 'test-haptics': 'medium',
+  bite: 'medium', deal: 'light', result: 'medium', unlock: 'success', select: 'light', win: 'success', attack: 'warning', 'test-haptics': 'medium',
   'michi-mark': 'mark', 'michi-erase': 'mark', 'michi-release': 'light', 'michi-found': 'medium',
   'michi-slide': 'stroke', 'michi-wipe': 'stroke',
   'michi-miss': 'warning', 'michi-win': 'success'

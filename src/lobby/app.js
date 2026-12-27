@@ -12,6 +12,8 @@ import { createPanelMotion } from './panel-motion.js';
 import { partyCatalog } from '../party/catalog.js';
 import { classicTitles } from '../game-titles.js';
 import { createAdmin } from '../admin/index.js';
+import { createTable } from './table.js';
+import { createCodeEntry } from './code.js';
 
 const mobile = window.mobile;
 const client = mobile.platform;
@@ -78,6 +80,7 @@ function arrangeCatalog({ order = [], hidden = [] } = {}, animate = false) {
   for (const card of allCards) if (!shown.includes(card)) card.remove();
   cards.splice(0, cards.length, ...shown);
   restoreCatalog();
+  table.show(cards);
   if (!before) return;
   for (const card of cards) {
     const from = before.get(card);
@@ -90,17 +93,40 @@ function arrangeCatalog({ order = [], hidden = [] } = {}, animate = false) {
     if (dx || dy) card.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.2, .8, .2, 1)' });
   }
 }
-window.addEventListener('hab-resume', restoreCatalog);
-window.addEventListener('pageshow', restoreCatalog);
 
-for (const link of catalog.querySelectorAll('[data-game]')) {
+// Elegir un juego le da un mordisco a su carta. La página del juego se pide a la vez, así que no hay espera añadida.
+// La carta elegida y la portada del juego comparten nombre: el navegador las une al cambiar de página, a la ida y a la vuelta.
+function travel(card) {
+  for (const other of document.querySelectorAll('.game')) other.style.viewTransitionName = other === card ? 'hab-game' : '';
+}
+addEventListener('pagereveal', event => {
+  const from = event.viewTransition && window.navigation?.activation?.from?.url;
+  const id = from && new URL(from).pathname.split('/')[1];
+  const card = id && [...document.querySelectorAll('.game')].find(node => node.querySelector(`[data-game="${id}"]`) && node.checkVisibility?.());
+  if (card) travel(card);
+});
+const unbite = () => { for (const card of document.querySelectorAll('.is-biting')) card.classList.remove('is-biting'); };
+function openGame(link) {
   link.href = './' + link.dataset.game + '/index.html';
   link.addEventListener('click', event => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
     event.preventDefault();
+    unbite();
+    const card = link.closest('.game');
+    card.classList.add('is-biting');
+    travel(card);
+    mobile.feedback?.('bite');
     mobile.navigate(link.href);
   });
 }
+for (const link of catalog.querySelectorAll('[data-game]')) openGame(link);
+const table = createTable({ mobile, client, tr, open: openGame });
+if (!client) table.show(cards);
+for (const name of ['hab-resume', 'pageshow']) window.addEventListener(name, () => {
+  restoreCatalog();
+  unbite();
+  table.taste(client?.get('tasted') || []);
+});
 
 if (client) {
   const $ = id => document.getElementById(id);
@@ -337,8 +363,7 @@ if (client) {
   function updateHeader() {
     mobile.icons?.refresh();
     refreshSeason();
-    $('open-profile').replaceChildren(mobile.avatar(account));
-    $('open-profile').title = account?.name || tr('Perfil');
+    $('profile-face').replaceChildren(mobile.avatar(account));
     showRecovery();
   }
   function showCount() {
@@ -368,6 +393,7 @@ if (client) {
     // A GET started before a save must not restore the previous frame or photo.
     if (revision === appearanceRevision) remember(summary);
     celebrate(client, profile);
+    table.taste(stats.filter(game => game.played).map(game => game.game));
     return profile;
   }
   async function loadInbox() {
@@ -600,7 +626,7 @@ if (client) {
   function showWelcome(parent) {
     let mode = 'login';
     const intro = element('div', undefined, 'profile-welcome');
-    const badge = element('span', '△', 'profile-welcome-mark');
+    const badge = element('span', undefined, 'nacho');
     badge.setAttribute('aria-hidden', 'true');
     const title = element('h3');
     const caption = element('p');
@@ -1126,9 +1152,9 @@ if (client) {
   }
 
   const noticeTime = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: 'medium', timeStyle: 'short' });
-  function inboxEmpty(parent, title, text, glyph = 'bell') {
+  function inboxEmpty(parent, title, text) {
     const empty = element('div', undefined, 'inbox-empty');
-    empty.append(icon(glyph), element('h3', title), element('p', text));
+    empty.append(element('span', undefined, 'nacho'), element('h3', title), element('p', text));
     parent.append(empty);
     return empty;
   }
@@ -1510,6 +1536,19 @@ if (client) {
       await render(name, tab);
     }));
   }
+  $('open-friends').addEventListener('click', () => run(async () => {
+    openPanel();
+    await render('profile', account ? 'friends' : 'activity');
+  }));
+  $('nav-play').addEventListener('click', () => {
+    const page = mobile.isNative ? document.querySelector('main') : window;
+    page.scrollTo({ top: 0, behavior: motionOff.matches ? 'instant' : 'smooth' });
+  });
+  createCodeEntry({ dialog: $('code-dialog'), trigger: $('open-code'), mobile, client, tr, title: id => games[id]?.[0] ?? id });
+  // Todo lo que se pulsa responde: el hundido lo pone la hoja de estilo y aquí va el toque en la mano.
+  document.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'mouse' && event.target.closest('button, .play, summary') && !event.target.closest('.adm')) mobile.feedback?.('select');
+  }, { passive: true });
   $('platform-close').append(icon('close'));
   $('platform-close').onclick = closePanel;
   function openNotifications() {

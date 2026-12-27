@@ -252,6 +252,13 @@ export async function createPlatform({
   const webVersion = join(root, 'www/web-version.json');
   api.get('/web-version', (_req, res) => res.sendFile(webVersion));
   api.get('/config', (_req, res) => res.json({ avatars, push: push.config, google: !!google, apple: !!apple, ...publicConfig() }));
+  api.get('/rooms/:code', (req, res) => {
+    const code = req.params.code.toUpperCase();
+    let game;
+    try { game = /^[A-HJ-NP-Z2-9]{6}$/.test(code) ? rooms.findRoom(code, networkKey(req.ip)) : null; } catch (error) { return res.status(429).json({ error: error.message }); }
+    if (!game) return res.status(404).json({ error: 'No hay ninguna mesa con ese código. Compruébalo con quien la creó.' });
+    res.json({ game, code });
+  });
   api.use(asynchronous(async (req, res, next) => {
     const token = req.get('Authorization')?.match(/^Bearer (.+)$/)?.[1];
     res.vary('Accept').set('Cache-Control', 'private, no-store');

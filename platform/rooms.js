@@ -933,6 +933,13 @@ export async function mountRooms(io, store, notify, {
       for (const room of [...broadcasts.keys()]) cancelBroadcast(room);
       await writer.drain();
     },
+    // De qué juego es un código, para entrar desde el lobby sin saberlo. Comparte el límite de intentos con la entrada a las salas.
+    findRoom(code, caller) {
+      if (invalidRooms.blocked(caller)) throw Error('Demasiados intentos. Prueba en unos minutos.');
+      const found = Object.entries(games).find(([, game]) => game.rooms.has(code));
+      if (!found) invalidRooms.take(caller);
+      return found?.[0] ?? null;
+    },
     async activeRooms(id) {
       const now = Date.now();
       return Array.from(byProfile.get(id)?.values() || [])

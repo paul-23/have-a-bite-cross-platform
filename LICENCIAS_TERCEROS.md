@@ -55,6 +55,7 @@ Además, las apps incluyen al compilarse:
 | :-- | :-- | :-- | :-- | :-- |
 | DM Sans | `src/fonts/` | SIL Open Font License 1.1 | Sí | Texto de la licencia en `src/fonts/OFL.txt`. Se sirve desde el propio servidor. |
 | Space Grotesk | `src/fonts/` | SIL Open Font License 1.1 | Sí | Ídem. |
+| Anybody | `src/fonts/` | SIL Open Font License 1.1 | Sí | Ídem. Recortada a los pesos de 600 a 900. |
 | Emojis de la vista previa de Ojo Avizor (`link-site/previews/simbolos.png`) | Imagen generada | Noto Color Emoji (SIL OFL 1.1) | Sí | Generada durante esta revisión con Chromium, que usa Noto Color Emoji. VERIFICAR con qué fuente se generaron las vistas previas antiguas de los demás juegos (`lobby.png` y las de los juegos nuevos); si fueran los emojis de Apple, habría que regenerarlas. |
 | Emojis dentro de los juegos | Texto Unicode | Fuente de emojis del dispositivo | Sí | Los dibuja el sistema de cada usuario; no se distribuye ninguna imagen. |
 | Logotipo, iconos, ilustraciones de cartas y vistas previas | `src/**/*.svg`, CSS, `docs/readme/`, `link-site/previews/` | Propios del proyecto | Sí | Dibujados en SVG/CSS o generados por los scripts de `scripts/`. |

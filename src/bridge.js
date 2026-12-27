@@ -1,3 +1,4 @@
+import { createWaitingRoom, dressDoor } from './room-shell.js';
 import { createRoomEntry } from './room-entry.js';
 import { createInvitationBanner } from './invitation-banner.js';
 import { installAppIcons } from './app-icons.js';
@@ -590,7 +591,7 @@ window.mobile={
  },
  disposeGame(){leaving=true;roomEntry?.cancel();stopListening?.();gameSocket?.disconnect();gameInbox?.disconnect();},
  bindGame(socket,back){
-  gameSocket=socket;bindRoomCode();
+  gameSocket=socket;bindRoomCode();if(!review)dressDoor();
   if(review){setStatus('online');return socket.start();}
   document.querySelectorAll('[data-portal-back]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();back();}));
   const valid=!!validBase();monitor(socket,valid);
@@ -946,6 +947,10 @@ function bindRoomTools(socket,profile) {
   share.dataset.roomAction='share';
   const leave=toolbar.querySelector('#leave');
   if(leave)leave.dataset.roomAction='leave';
+ }else{
+  share.textContent=tr('Compartir');
+  const leave=toolbar.querySelector('#leave-room');
+  if(leave)leave.textContent=tr('Salir');
  }
  share.hidden=true;
  const allowsShare=state=>state.canInvite??(state.phase==='lobby'||game==='secuencia'&&state.phase==='lost');
@@ -1002,6 +1007,8 @@ function bindRoomTools(socket,profile) {
  people.dataset.roomAction='players';
  people.hidden=true;
  seats.after(people);
+ const paintRoom=createWaitingRoom({avatar:player=>avatarNode(player,central),share,people});
+ socket.on('state',paintRoom);
  // Keep each localized action name available when only its icon is visible.
  for(const action of toolbar.querySelectorAll('[data-room-action]')){
   if(!action.title)action.title=action.textContent;

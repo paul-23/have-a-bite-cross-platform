@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#101016" />
+    <meta name="theme-color" content="#0d4a39" />
     <meta name="google-adsense-account" content="ca-pub-5410328670734652" />
     <title>Have a Bite — Juegos entre amigos</title>
     <link rel="stylesheet" href="styles.css" />
@@ -21,163 +21,82 @@
   </head>
   <body data-screen="lobby">
     <header>
-      <a class="logo" href="./" aria-label="Have a Bite, inicio"
-        ><span class="logo-icon">△</span> have a bite<span class="dot">.</span></a
-      >
-      <nav id="platform" class="lobby-tools" aria-label="Tu cuenta" hidden>
-        <button id="open-profile" type="button" aria-label="Perfil" title="Perfil"></button>
-        <button id="open-notifications" type="button" aria-label="Notificaciones" title="Notificaciones">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 6-2 7-2 9h16c0-2-2-3-2-9m-8 12a2 2 0 0 0 4 0"/></svg>
-          <span id="notice-count" class="notice-dot" hidden></span>
+      <a class="logo" href="./" aria-label="Have a Bite, inicio"><span class="logo-icon">△</span><span class="logo-name">have a bite</span></a>
+      <button type="button" class="lobby-share" id="share-lobby" aria-label="Compartir Have a Bite" title="Compartir Have a Bite">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5m-4 4 4-4 4 4M7 11H5v9.5h14V11h-2"/></svg>
+      </button>
+      <nav id="platform" class="lobby-nav" aria-label="Navegación" hidden>
+        <button id="nav-play" type="button" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5 5 6.4a1.8 1.8 0 0 0-1.3 2.2l2.6 10M10.3 3.5h8a1.8 1.8 0 0 1 1.8 1.8v13.4a1.8 1.8 0 0 1-1.8 1.8h-8a1.8 1.8 0 0 1-1.8-1.8V5.3a1.8 1.8 0 0 1 1.8-1.8Zm4 5.5 2.2 3-2.2 3-2.2-3Z"/></svg>
+          <span>Jugar</span>
+        </button>
+        <button id="open-friends" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 20v-1.5a4 4 0 0 0-4-4h-4a4 4 0 0 0-4 4V20M9.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7m11 9v-1.5a4 4 0 0 0-3-3.87M15.5 4.13a3.5 3.5 0 0 1 0 6.74"/></svg>
+          <span>Amigos</span>
+        </button>
+        <button id="open-code" type="button">
+          <i aria-hidden="true"></i>
+          <span>Tengo un código</span>
+        </button>
+        <button id="open-notifications" type="button" aria-label="Notificaciones">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8.5a6 6 0 0 0-12 0c0 6-2 6.5-2 8.5h16c0-2-2-2.5-2-8.5m-8 11.5a2 2 0 0 0 4 0"/></svg>
+          <span>Avisos</span>
+          <b id="notice-count" class="notice-dot" hidden></b>
+        </button>
+        <button id="open-profile" type="button" aria-label="Perfil">
+          <i id="profile-face"></i>
+          <span>Perfil</span>
         </button>
       </nav>
     </header>
     <main>
       <section class="hero" aria-labelledby="welcome-title">
-        <p class="eyebrow"><span aria-hidden="true"></span> TU GRUPO. TUS REGLAS. TU MESA.</p>
-        <h1 id="welcome-title">Hoy se <em>juega.</em></h1>
-        <p class="hero-intro">Reúne a tus amigos, elige vuestro juego y que empiece el caos. La mejor parte de la noche está aquí.</p>
+        <div class="hero-ask">
+          <h1 id="welcome-title" class="ask"><span id="ask-lead">Somos</span> <button type="button" id="ask-count" class="ask-count" aria-expanded="false" aria-controls="ask-tray">4</button> <span id="ask-link">y nos apetece</span> <button type="button" id="ask-mood" class="ask-mood" aria-expanded="false" aria-controls="ask-tray">lo que sea</button></h1>
+          <div id="ask-tray" class="ask-tray" role="radiogroup" hidden></div>
+          <p class="hero-intro">Elegid juego, compartid el código y cada uno juega desde su móvil.</p>
+          <section id="recovery" class="platform-recovery" hidden aria-labelledby="recovery-title">
+            <h2 id="recovery-title">Tenéis la mesa puesta</h2>
+            <div id="recovery-list" class="recovery-grid"></div>
+          </section>
+        </div>
+        <section class="hand" aria-labelledby="hand-title">
+          <ul id="hand" class="hand-cards"></ul>
+          <div class="hand-foot">
+            <h2 id="hand-title" role="status"></h2>
+            <button type="button" id="hand-shuffle" class="hand-shuffle">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c5 0 6 10 11 10H21m0 0-3-3m3 3-3 3M3 17h3.5c1.6 0 2.8-1 3.8-2.4M21 7h-3.5c-1.6 0-2.8 1-3.8 2.4M21 7l-3-3m3 3-3 3"/></svg>
+              <span>Repartir otra vez</span>
+            </button>
+          </div>
+        </section>
       </section>
       <p id="server-waking" class="server-waking" role="status" hidden>Despertando el servidor… La primera conexión puede tardar hasta un minuto.</p>
-      <section id="recovery" class="platform-recovery" hidden aria-labelledby="recovery-title">
-        <h2 id="recovery-title">Reanudar partida</h2>
-        <div id="recovery-list" class="recovery-grid"></div>
-      </section>
+      <p id="share-lobby-status" class="lobby-share-status" role="status" hidden></p>
       <section aria-labelledby="games-title">
         <div class="section-head">
-          <h2 id="games-title">Elige tu juego</h2>
-          <button type="button" class="lobby-share" id="share-lobby" aria-label="Compartir Have a Bite">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-4 4 4-4 4 4M7 11H5v10h14V11h-2"/></svg>
-            Compartir
-          </button>
+          <h2 id="games-title">Toda la carta</h2>
+          <div class="tasting"><p id="tasting-text"></p><div id="tasting-bites" class="tasting-bites" aria-hidden="true"></div></div>
         </div>
-        <p id="share-lobby-status" class="lobby-share-status" role="status" hidden></p>
         <div class="games">
-          <article class="game frases">
-            <div class="art" aria-hidden="true">
-              <div class="mini-card white back">
-                Toma 2 tazas.<small>LS.</small>
-              </div>
-              <div class="mini-card black front">
-                Piedra, papel o ________.<small>LS.</small>
-              </div>
-              <span class="decor d1">*</span><span class="decor d2">✦</span>
-            </div>
-            <div class="content">
-              <div class="tags">
-                <span>3–12 jugadores</span><span>+18</span>
-              </div>
-              <h3>Lengua Suelta<span>.</span></h3>
-              <p>
-                Completa las frases con las respuestas más absurdas. Que gane
-                quien tenga menos vergüenza.
-              </p>
-              <a class="play" data-game="frases" href="#"
-                >Jugar ahora <span aria-hidden="true"></span></a
-              >
-            </div>
-          </article>
-          <article class="game organos">
-            <div class="art" aria-hidden="true">
-              <div class="organ-card organ-a">
-                <svg class="lobby-organ" viewBox="0 0 64 64"><use href="organos/organs.svg#red"></use></svg><small>ÓRGANO</small>
-              </div>
-              <div class="organ-card organ-b">
-                <svg class="lobby-organ" viewBox="0 0 64 64"><use href="organos/organs.svg#virus"></use></svg><small>VIRUS</small>
-              </div>
-              <div class="organ-card organ-c">
-                <svg class="lobby-organ" viewBox="0 0 64 64"><use href="organos/organs.svg#medicine"></use></svg><small>MEDICINA</small>
-              </div>
-              <span class="decor d1">+</span><span class="decor d2">*</span>
-            </div>
-            <div class="content">
-              <div class="tags">
-                <span>2–6 jugadores</span><span>Estrategia</span>
-              </div>
-              <h3>Anticuerpos<span>.</span></h3>
-              <p>
-                Protege tus órganos, infecta a tus rivales y sobrevive a los
-                tratamientos más inesperados.
-              </p>
-              <a class="play" data-game="organos" href="#"
-                >Jugar ahora <span aria-hidden="true"></span></a
-              >
-            </div>
-          </article>
-          <article class="game simbolos">
-            <div class="art" aria-hidden="true">
-              <div class="disc disc-a">
-                <b>🌵</b><b>⚡</b><b>🍉</b><b>🎈</b><b>⭐</b><b>👻</b><b>🍀</b
-                ><b>🎸</b>
-              </div>
-              <div class="disc disc-b">
-                <b>🔥</b><b>🐙</b><b>⭐</b><b>🍄</b><b>🦋</b><b>🍋</b><b>🚀</b
-                ><b>🎯</b>
-              </div>
-              <span class="decor d1">✦</span><span class="decor d2">✧</span>
-            </div>
-            <div class="content">
-              <div class="tags">
-                <span>2–8 jugadores</span><span>Velocidad</span>
-              </div>
-              <h3>Ojo Avizor<span>.</span></h3>
-              <p>
-                Encuentra el símbolo que coincide antes que nadie. Tus reflejos
-                tienen la última palabra.
-              </p>
-              <a class="play" data-game="simbolos" href="#"
-                >Jugar ahora <span aria-hidden="true"></span></a
-              >
-            </div>
-          </article>
-          <article class="game secuencia">
-            <div class="art" aria-hidden="true">
-              <div class="mind-card mind-a"><small>SINTONÍA</small><b>27</b><small>✦</small></div>
-              <div class="mind-card mind-b"><small>SINTONÍA</small><b>68</b><small>✦</small></div>
-              <span class="decor d1">✧</span><span class="decor d2">✦</span>
-            </div>
-            <div class="content">
-              <div class="tags">
-                <span>2–4 jugadores</span><span>Cooperativo</span>
-              </div>
-              <h3>Sintonía<span>.</span></h3>
-              <p>
-                Conecta con tus amigos y jugad las cartas en orden ascendente.
-                Sin hablar, sin turnos. Solo intuición.
-              </p>
-              <a class="play" data-game="secuencia" href="#"
-                >Jugar ahora <span aria-hidden="true"></span></a
-              >
-            </div>
-          </article>
-          <!-- table-games -->
-          <article class="game stop">
-            <div class="art" aria-hidden="true">
-              <div class="stop-paper stop-back"><b>M</b><small>LETRA DE LA RONDA</small></div>
-              <div class="stop-paper stop-front"><small>ALTO EL LÁPIZ!</small><span>Nombre <b>Mario</b></span><span>Ciudad <b>Madrid</b></span><span>Animal <b>Mono</b></span><strong>¡STOP!</strong></div>
-              <div class="stop-pencil"></div>
-              <span class="decor d1">✦</span><span class="decor d2">✎</span>
-            </div>
-            <div class="content">
-              <div class="tags">
-                <span>2–12 jugadores</span><span>Palabras</span>
-              </div>
-              <h3>Alto el Lápiz<span>!</span></h3>
-              <p>
-                Una letra, varias categorías y mucho ingenio. Completa todas
-                las palabras antes que tus amigos.
-              </p>
-              <a class="play" data-game="stop" href="#"
-                >Jugar ahora <span aria-hidden="true"></span></a
-              >
-            </div>
-          </article>
-          <!-- party-games -->
+          <!-- lobby-games -->
         </div>
       </section>
       <!-- seo-about -->
       <p class="lobby-legal"><a href="privacidad.html">Privacidad y cookies</a></p>
     </main>
+    <dialog id="code-dialog" class="code-dialog" aria-labelledby="code-title">
+      <form id="code-form" method="dialog">
+        <button type="button" id="code-close" class="code-close" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+        <h2 id="code-title">¿Qué código os han dado?</h2>
+        <p id="code-help">Son seis letras y números. También puedes pegar el enlace.</p>
+        <label class="code-field">
+          <span class="code-tiles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <input id="code-input" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Código de sala" aria-describedby="code-help">
+        </label>
+        <p id="code-status" class="code-status" role="status"></p>
+      </form>
+    </dialog>
     <dialog id="platform-dialog" class="hab-platform-dialog" aria-labelledby="platform-title">
       <div class="account-shell">
         <div id="platform-grip" class="account-grip" aria-hidden="true"></div>

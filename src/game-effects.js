@@ -105,7 +105,12 @@ export function rosterArrival(game, state, last) {
 export function completeGame(client, game, state) {
   const event = client.get('events',true) ? season(client) : null;
   if (state.won) confetti(game,event);
-  try { trackFestival(client,game,event,state.won); } catch { /* Almacenamiento privado. */ }
+  try {
+    trackFestival(client,game,event,state.won);
+    // El lobby deja mordidas las cartas de los juegos que ya se han probado.
+    const tasted = client.get('tasted') || [];
+    if (!tasted.includes(game)) client.set('tasted', [...tasted, game]);
+  } catch { /* Almacenamiento privado. */ }
   if (client.get('profile')?.token) {
     void client.api('/profile').then(profile => celebrate(client,profile,true)).catch(() => {});
   }

@@ -110,10 +110,6 @@ const selected = process.argv.slice(2);
 const ids = ['lobby', 'frases', 'organos', 'simbolos', 'secuencia', 'stop', ...Object.keys(partyCatalog)];
 for (const id of selected.length ? selected : ids) {
   if (!ids.includes(id)) throw Error('Juego desconocido: ' + id);
-  if (id === 'lobby') {
-    const grid = `<svg xmlns="http://www.w3.org/2000/svg" width="776" height="415"><g transform="translate(2 2)">${lobby(4)}</g></svg>`;
-    await sharp(Buffer.from(grid)).webp({ quality: 91 }).toFile(new URL('src/lobby/games.webp', root).pathname);
-  }
   const target = new URL(`link-site/previews/${id}.png`, root);
   await writeFile(target, await sharp(Buffer.from(share(id))).png({ palette: true, quality: 97, effort: 8 }).toBuffer());
   if (Object.hasOwn(showcases, id)) {
