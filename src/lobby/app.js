@@ -527,7 +527,7 @@ if (client) {
           paintBanner(hero, account.backdrop);
           hero.querySelector('.hab-avatar')?.replaceWith(mobile.avatar(account));
           hero.querySelector('h3').textContent = account.name;
-          hero.querySelector('p').textContent = account.username ? '@' + account.username : tr('Elige tu nombre de usuario en Cuenta');
+          paintHandle(hero.querySelector('p'));
         }
       }
     }
@@ -719,11 +719,20 @@ if (client) {
     await entered(await client.api(path, 'POST', data));
   }
 
+  function paintHandle(node) {
+    node.textContent = account.username ? '@' + account.username : tr('Elige tu nombre de usuario en Cuenta');
+    node.classList.toggle('is-handle', !!account.username);
+    return node;
+  }
   function showActivity(parent, stats) {
-    const hero = element('div', undefined, 'profile-identity');
+    const hero = element('div', undefined, 'profile-identity is-summary');
     const identity = element('div');
-    identity.append(element('h3', account.name), element('p', account.username ? '@' + account.username : tr('Elige tu nombre de usuario en Cuenta')));
-    hero.append(mobile.avatar(account), identity, button(tr('Editar perfil'), () => render('profile', 'account')));
+    identity.append(element('h3', account.name), paintHandle(element('p')));
+    // En los móviles más estrechos solo cabe «Editar»; el nombre completo queda para los lectores de pantalla.
+    const edit = button(undefined, () => render('profile', 'account'));
+    edit.setAttribute('aria-label', tr('Editar perfil'));
+    edit.append(element('span', tr('Editar perfil'), 'is-long'), element('span', tr('Editar'), 'is-short'));
+    hero.append(mobile.avatar(account), identity, edit);
     const totals = stats.reduce((total, game) => {
       for (const key of Object.keys(total)) total[key] += game[key] || 0;
       return total;

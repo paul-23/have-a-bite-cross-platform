@@ -92,6 +92,27 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 .profile-identity > div { flex: 1; min-width: min(126px, 100%); }
 .profile-identity h3 { margin: 0; font: 900 clamp(1.35rem, 6vw, 1.7rem)/1.05 var(--ui-title); font-stretch: 88%; overflow-wrap: anywhere; }
 .profile-identity p { margin: 5px 0 0; color: #ffffffd6; font-size: .92rem; overflow-wrap: anywhere; }
+/* El resumen de la actividad va siempre en una fila: foto, nombre y botón. */
+.profile-identity.is-summary { flex-wrap: nowrap; }
+.is-summary > div { min-width: 0; }
+.is-summary > button { flex: none; white-space: nowrap; }
+.is-summary .is-short { display: none; }
+.is-summary :is(h3, p) { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.is-summary p.is-handle { display: block; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 480px) {
+  .profile-identity.is-summary { gap: 11px; padding: 14px; }
+  .is-summary > .hab-avatar { width: 54px; height: 54px; font-size: 21px; }
+  .is-summary h3 { font-size: 1.2rem; font-stretch: 80%; }
+  .is-summary p { margin-top: 3px; font-size: .86rem; line-height: 1.25; }
+  #platform-dialog .is-summary > button { padding-inline: 13px; font-size: .86rem; }
+}
+@media (max-width: 400px) { .is-summary .is-long { display: none; } .is-summary .is-short { display: inline; } }
+@media (max-width: 350px) {
+  .profile-identity.is-summary { gap: 9px; padding: 12px; }
+  .is-summary > .hab-avatar { width: 46px; height: 46px; margin: 3px; font-size: 18px; }
+  .is-summary h3 { font-size: 1.1rem; font-stretch: 70%; }
+  .is-summary p { font-size: .8rem; }
+}
 #platform-dialog .profile-identity button { min-height: 42px; border-radius: 99px; background: #ffffff2b; color: #fff; text-shadow: none; }
 .photo-tools { display: flex; flex-wrap: wrap; gap: 8px; }
 #platform-dialog .photo-tools button { display: inline-flex; align-items: center; gap: 8px; }
