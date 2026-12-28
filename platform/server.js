@@ -551,8 +551,8 @@ export async function createPlatform({
     const { order, hidden, today = appConfig.lobby.today } = req.body || {};
     const valid = list => Array.isArray(list) && list.every(id => gameIds.includes(id)) && new Set(list).size === list.length;
     if (!valid(order) || !valid(hidden)) return res.status(400).json({ error: 'Lista de juegos no válida.' });
-    // «El de hoy»: un juego elegido a mano, hasta una hora o hasta que se cambie. Sin él, rota solo.
-    if (today !== null && !(gameIds.includes(today?.game) && (today.until === null || Number.isSafeInteger(today.until)))) return res.status(400).json({ error: 'Elige un juego para hoy.' });
+    // «El de hoy»: un juego elegido a mano, hasta una hora o hasta que se cambie. Con null rota solo y con false no sale.
+    if (today !== null && today !== false && !(gameIds.includes(today?.game) && (today.until === null || Number.isSafeInteger(today.until)))) return res.status(400).json({ error: 'Elige un juego para hoy.' });
     const next = { order, hidden, today: today && { game: today.game, until: today.until } };
     await store.saveSetting('lobby', next);
     appConfig.lobby = next;

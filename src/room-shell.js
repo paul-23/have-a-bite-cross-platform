@@ -63,9 +63,13 @@ export function dressDoor({ profile, avatar } = {}) {
     if (joining) join.querySelector('.hab-room-input')?.focus({ preventScroll: true });
   });
   show('create');
-  // Michi Club añade debajo sus partidas en solitario.
+  door.append(change);
+  // Michi Club empieza por sus partidas en solitario; debajo, la mesa con amigos.
   const solo = door.querySelector('.mc-solo');
-  if (solo) solo.before(change); else door.append(change);
+  if (solo) {
+    door.prepend(solo);
+    solo.after(add('h3', 'hab-door-title', tr('Con amigos')));
+  }
 }
 
 export function createWaitingRoom({ avatar, invite, openPlayer }) {

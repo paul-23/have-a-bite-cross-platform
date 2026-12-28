@@ -37,6 +37,7 @@ export function gamesPage({ api, title, toast, overview, applyConfig, mobile }) 
   }, { kind: 'is-primary', glyph: 'check' });
   // «El de hoy» se guarda al elegirlo y no toca un orden que esté a medio cambiar.
   let today = null, onlyToday = true;
+  const todaySwitch = h('input.adm-switch', { type: 'checkbox', role: 'switch', 'aria-label': tr('Mostrar «El de hoy» en el lobby'), onchange: () => void setToday() });
   const todayNote = h('p.adm-help');
   const todayMark = h('span.adm-today-mark');
   const todayChoice = h('select.adm-select', { 'aria-label': tr('El de hoy'), onchange: () => void setToday() });
@@ -44,14 +45,15 @@ export function gamesPage({ api, title, toast, overview, applyConfig, mobile }) 
     onlyToday = value === 'day';
     if (todayChoice.value) void setToday();
   });
+  const todayCard = h('section.adm-card.adm-today-card', todayMark, h('div', h('h3', tr('El de hoy')), todayNote), todaySwitch, todayChoice, todayLength.node);
   async function setToday() {
-    const next = todayChoice.value ? { game: todayChoice.value, until: onlyToday ? new Date().setHours(24, 0, 0, 0) : null } : null;
+    const next = !todaySwitch.checked ? false : todayChoice.value ? { game: todayChoice.value, until: onlyToday ? new Date().setHours(24, 0, 0, 0) : null } : null;
     try {
       const lobby = await api('/lobby', 'PUT', { ...saved, today: next });
       today = lobby.today;
       applyConfig({ lobby });
       void overview(true).catch(() => {});
-      toast(next ? fill('{game} es el de hoy para todo el mundo.', { game: title(next.game) }) : tr('El de hoy vuelve a cambiar solo cada día.'));
+      toast(next === false ? tr('El lobby ya no destaca ningún juego.') : next ? fill('{game} es el de hoy para todo el mundo.', { game: title(next.game) }) : tr('El de hoy vuelve a cambiar solo cada día.'));
     } catch (error) {
       toast(error.message, 'error');
     }
@@ -59,18 +61,20 @@ export function gamesPage({ api, title, toast, overview, applyConfig, mobile }) 
   }
   function paintToday() {
     const visible = saved.order.filter(id => !saved.hidden.includes(id)), picked = isPicked(today, visible), current = picked ? today.game : rotatingGame(visible);
+    todaySwitch.checked = today !== false;
     todayChoice.replaceChildren(new Option(tr('Automático'), ''), ...visible.map(id => new Option(title(id), id)));
     todayChoice.value = picked ? today.game : '';
     if (picked) onlyToday = !!today.until;
     todayLength.set(onlyToday ? 'day' : 'always');
     todayLength.node.hidden = !picked;
+    todayCard.classList.toggle('is-off', today === false);
     todayMark.replaceChildren(...(current ? [gameIcon(current)] : []));
-    todayNote.textContent = !picked ? fill('Hoy toca {game}. Cambia solo cada día y no se repite hasta que han salido todos.', { game: title(current) })
+    todayNote.textContent = today === false ? tr('Apagado: todos los juegos salen igual de grandes.') : !picked ? fill('Hoy toca {game}. Cambia solo cada día y no se repite hasta que han salido todos.', { game: title(current) })
       : today.until ? tr('Mañana volverá a cambiar solo.') : tr('Se queda fijo hasta que elijas otro o vuelvas a Automático.');
   }
   const savebar = h('div.adm-savebar', { 'aria-hidden': 'true' }, h('span', tr('Cambios sin guardar')), discard, save);
   const body = h('div.adm-stack', { hidden: true },
-    h('section.adm-card.adm-today-card', todayMark, h('div', h('h3', tr('El de hoy')), todayNote), todayChoice, todayLength.node),
+    todayCard,
     h('div.adm-toolbar', summary, reset),
     h('p.adm-help', tr('Arrastra desde el asa para ordenar. Los juegos ocultos desaparecen del lobby y no admiten salas nuevas; las partidas en curso siguen.')),
     list, savebar);

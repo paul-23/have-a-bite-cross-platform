@@ -207,9 +207,11 @@ textarea.adm-input { width: 100%; min-height: 96px; resize: vertical; line-heigh
 .adm-glance small { color: var(--adm-muted); font-size: .8rem; line-height: 1.35; }
 .adm-today-card { grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; }
 .adm-today-mark .profile-game-mark { width: 52px; height: 52px; border-radius: 16px; }
-.adm-today-card .hab-select { min-width: 190px; }
-.adm-today-card .adm-segmented { grid-column: 2 / -1; justify-self: start; }
-@media (max-width: 560px) { .adm-today-card { grid-template-columns: 52px minmax(0, 1fr); } .adm-today-card > :is(.hab-select, .adm-segmented) { grid-column: 1 / -1; width: 100%; } .adm-today-card .adm-segmented button { flex: 1; } }
+.adm-today-card > :is(.hab-select, .adm-segmented) { grid-column: 2 / -1; justify-self: start; }
+.adm-today-card .hab-select { min-width: 220px; }
+.adm-today-card.is-off > :is(.hab-select, .adm-segmented) { display: none; }
+.adm-today-card.is-off .adm-today-mark { opacity: .35; filter: grayscale(1); }
+@media (max-width: 560px) { .adm-today-card > :is(.hab-select, .adm-segmented) { grid-column: 1 / -1; width: 100%; } .adm-today-card .adm-segmented button { flex: 1; } }
 /* Mapa de horas: un solo color, de apagado a encendido */
 .adm-heat { --cell: 27px; display: grid; grid-template-columns: 44px repeat(24, minmax(0, 1fr)); gap: 3px; align-items: center; touch-action: pan-y; outline-offset: 6px; }
 .adm-heat.is-games { grid-template-columns: minmax(120px, 170px) repeat(24, minmax(0, 1fr)); }

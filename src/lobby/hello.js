@@ -1,98 +1,98 @@
-// La portada recibe con una frase distinta cada vez. Sabe qué hora y qué día es, y no repite hasta haberlas dicho todas.
+// La portada recibe con una carta: una frase, un dibujo que viene a cuento y un color. Sabe qué hora y qué día es, y no repite
+// hasta haberlas dicho todas. Cambia al tocarla y cada vez que se entra.
 import { season as currentSeason } from '../seasons.js';
+import { scenes } from './hello-art.js';
 
 const always = [
-  'Quien pierda, friega los platos.',
-  'Una partida rápida. Sí, claro.',
-  'La última y nos vamos. La penúltima, vaya.',
-  'Aquí se viene a ganar. O a reírse del que gana.',
-  'Alguien va a hacer trampas. Mira a tu derecha.',
-  'Las amistades aguantan. Casi todas.',
-  'Tu cuñado también puede perder.',
-  'Menos grupo de WhatsApp y más partida.',
-  'Nadie quiere empezar. Empieza tú.',
-  'Prometido: cinco minutos. Realidad: dos horas.',
-  'Sin tablero, sin piezas perdidas, sin excusas.',
-  'Calienta, que sales.',
-  'El wifi ya está. Faltáis vosotros.',
-  'No es mala suerte: es que juegas fatal.',
-  'Hoy ganas tú. Lo dices siempre.',
-  'Venga, que os veo muy callados.'
+  ['dish', 'Quien pierda, friega los platos.'],
+  ['clock', 'Una partida rápida. Sí, claro.'],
+  ['cards', 'La última y nos vamos. La penúltima, vaya.'],
+  ['trophy', 'Aquí se viene a ganar. O a reírse del que gana.'],
+  ['cards', 'Alguien va a hacer trampas. Mira a tu derecha.'],
+  ['heart', 'Las amistades aguantan. Casi todas.'],
+  ['dice', 'Tu cuñado también puede perder.'],
+  ['bubble', 'Menos grupo de WhatsApp y más partida.'],
+  ['dice', 'Nadie quiere empezar. Empieza tú.'],
+  ['clock', 'Prometido: cinco minutos. Realidad: dos horas.'],
+  ['phone', 'Sin tablero, sin piezas perdidas, sin excusas.'],
+  ['flame', 'Calienta, que sales.'],
+  ['phone', 'El wifi ya está. Faltáis vosotros.'],
+  ['clover', 'No es mala suerte: es que juegas fatal.'],
+  ['trophy', 'Hoy ganas tú. Lo dices siempre.'],
+  ['bubble', 'Venga, que os veo muy callados.']
 ];
 const moments = [
-  [t => t.hour >= 6 && t.hour < 12, ['El café en una mano y las cartas en la otra.', '¿Ya despiertos? Pues a jugar.']],
-  [t => t.hour >= 14 && t.hour < 17, ['Sobremesa larga, partida corta.', 'La siesta puede esperar.']],
-  [t => t.hour >= 20 && t.hour < 23, ['¿Cenar o jugar? Las dos cosas.', 'Quien pierda recoge la mesa.']],
-  [t => t.hour >= 23 || t.hour < 5, ['Mañana madrugas. Una más.', 'A estas horas solo se juega en serio.']],
-  [t => t.day === 1, ['Es lunes. Hay que compensarlo.']],
-  [t => t.day === 5, ['Por fin viernes. ¿Quién reparte?']],
-  [t => t.day === 6, ['Sábado. Nadie se acuesta sin ganar una.']],
-  [t => t.day === 0, ['Domingo, sofá y revancha.']],
-  [t => t.season === 'snow', ['Aparta los polvorones, que saco las cartas.', 'Este año el amigo invisible se decide jugando.']],
-  [t => t.season === 'spooky', ['Da más miedo perder contra tu hermano.']]
+  [t => t.hour >= 6 && t.hour < 12, [['coffee', 'El café en una mano y las cartas en la otra.'], ['coffee', '¿Ya despiertos? Pues a jugar.']]],
+  [t => t.hour >= 14 && t.hour < 17, [['coffee', 'Sobremesa larga, partida corta.'], ['sofa', 'La siesta puede esperar.']]],
+  [t => t.hour >= 20 && t.hour < 23, [['pizza', '¿Cenar o jugar? Las dos cosas.'], ['dish', 'Quien pierda recoge la mesa.']]],
+  [t => t.hour >= 23 || t.hour < 5, [['moon', 'Mañana madrugas. Una más.'], ['moon', 'A estas horas solo se juega en serio.']]],
+  [t => t.day === 1, [['dice', 'Es lunes. Hay que compensarlo.']]],
+  [t => t.day === 5, [['party', 'Por fin viernes. ¿Quién reparte?']]],
+  [t => t.day === 6, [['party', 'Sábado. Nadie se acuesta sin ganar una.']]],
+  [t => t.day === 0, [['sofa', 'Domingo, sofá y revancha.']]],
+  [t => t.season === 'snow', [['gift', 'Aparta los polvorones, que saco las cartas.'], ['gift', 'Este año el amigo invisible se decide jugando.']]],
+  [t => t.season === 'spooky', [['pumpkin', 'Da más miedo perder contra tu hermano.']]]
 ];
 const still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)') ?? { matches: true };
-// Anchuras de la letra en las que se mide cada palabra; entre medias se calcula.
-const widths = [50, 75, 100, 125, 150], leading = .93, tints = 6;
+const leading = 1.02, stretch = '88%', smallest = 18;
 
-// Un cartel: la frase se parte en líneas y cada una se ensancha o se estrecha hasta llenar el mismo ancho.
-export function compose(words, space, width, height, most) {
-  const sizes = widths.map((_, at) => (from, to) => {
-    let sum = space[at] * (to - from - 1);
-    for (let i = from; i < to; i++) sum += words[i][at];
-    return sum;
-  });
-  let best = null;
-  function plan(count) {
-    const cuts = [];
-    (function split(from, left) {
-      if (left === 1) return judge([...cuts, words.length]);
-      for (let to = from + 1; to <= words.length - left + 1; to++) {
-        cuts.push(to);
-        split(to, left - 1);
-        cuts.pop();
-      }
-    })(0, count);
+// Reparte las palabras en líneas con la letra más grande que quepa. El texto va abajo a la izquierda y el dibujo arriba a la
+// derecha: las líneas que quedan a la altura del dibujo tienen menos sitio.
+export function compose(words, space, { width, height, art, most, pauses = [] }) {
+  const wide = (from, to) => words.slice(from, to).reduce((sum, word) => sum + word, space * (to - from - 1));
+  const splits = count => {
+    const found = [];
+    (function split(cuts, from, left) {
+      if (left === 1) return found.push([...cuts, words.length]);
+      for (let to = from + 1; to <= words.length - left + 1; to++) split([...cuts, to], to, left - 1);
+    })([], 0, count);
+    return found.map(cuts => cuts.map((to, i) => [i ? cuts[i - 1] : 0, to]));
+  };
+  const options = Array.from({ length: Math.min(5, words.length) }, (_, i) => splits(i + 1)).flat();
+  const fits = (lines, size) => {
+    if (lines.length * leading * size > height) return null;
+    const rows = lines.map(([from, to], i) => {
+      const top = height - (lines.length - i) * leading * size;
+      return { long: wide(from, to) * size, room: top < art.bottom ? width - art.width : width };
+    });
+    return rows.every(({ long, room }) => long <= room) ? rows : null;
+  };
+  // Cortar tras un punto o una coma suena bien; dejar la primera palabra de la frase siguiente colgando, no.
+  const rhythm = lines => lines.slice(0, -1).reduce((sum, [from, to]) => sum + (pauses[to - 1] ? -.12 : pauses[to - 2] && to - 2 >= from ? .3 : 0), 0);
+  // Mejor un poco más pequeña que dejar una palabra suelta en su línea.
+  let best = null, largest = 0;
+  for (let size = most; size >= Math.max(smallest, largest * .8); size--) for (const lines of options) {
+    const rows = fits(lines, size);
+    if (!rows) continue;
+    largest ||= size;
+    const longest = Math.max(...rows.map(row => row.long)), ragged = rows.reduce((sum, { long }) => sum + (1 - long / longest) ** 2, 0);
+    const cost = ragged + rhythm(lines) + 3 * (1 - size / largest);
+    if (!best || cost < best.cost) best = { cost, size, lines };
   }
-  function judge(cuts) {
-    const lines = cuts.map((to, i) => [i ? cuts[i - 1] : 0, to]);
-    const narrow = Math.max(...lines.map(([from, to]) => sizes[0](from, to)));
-    const size = Math.min(width / narrow, height / (lines.length * leading), most);
-    // Cuánto le falta a cada línea para llegar al borde aun con la letra más ancha.
-    const fill = lines.map(([from, to]) => Math.min(1, sizes[4](from, to) * size / width));
-    // Mejor grande, sin líneas cortas y sin tener que apretar mucho la letra.
-    const score = size * lines.length ** .35 * (fill.reduce((sum, part) => sum + part ** 2, 0) / lines.length);
-    if (!best || score > best.score) best = { score, size, lines };
-  }
-  for (let count = 1; count <= Math.min(5, words.length); count++) plan(count);
-  return { size: best.size, lines: best.lines.map(([from, to]) => {
-    const target = width / best.size, at = sizes.map(measure => measure(from, to));
-    let stretch = at[4] <= target ? 150 : 50;
-    for (let i = 0; i < 4; i++) if (at[i] <= target && at[i + 1] > target) stretch = widths[i] + (target - at[i]) / (at[i + 1] - at[i]) * 25;
-    return { from, to, stretch: Math.floor(stretch * 10) / 10 };
-  }) };
+  if (best) return { size: best.size, lines: best.lines };
+  return { size: smallest, lines: options.at(-1) };
 }
 
 export function greet({ mobile, client, tr }) {
-  const title = document.getElementById('welcome-title'), face = document.getElementById('hello-text');
+  const card = document.getElementById('hello-card'), text = document.getElementById('hello-text'), art = card.querySelector('.hello-art');
   const season = client?.get('events', true) === false ? null : currentSeason(client)?.id;
-  let line = '', tint = Math.floor(Math.random() * tints), turning = false;
+  let scene, line = '', turning = false;
 
   function pick() {
     const now = new Date(), moment = { hour: now.getHours(), day: now.getDay(), season };
-    const fitting = moments.filter(([when]) => when(moment)).flatMap(([, lines]) => lines);
+    const timely = moments.filter(([when]) => when(moment)).flatMap(([, lines]) => lines);
     const wins = client?.get('wins') || 0;
-    const personal = wins >= 3 ? [tr('{n} victorias ya. Que alguien te pare.').replace('{n}', wins)] : [];
-    const pool = [...personal, ...fitting.map(line => tr(line)), ...always.map(line => tr(line))];
+    if (wins >= 3) timely.unshift(['trophy', '{n} victorias ya. Que alguien te pare.']);
+    const say = ([scene, line]) => ({ scene, line: tr(line).replace('{n}', wins) });
+    const near = timely.map(say), pool = [...near, ...always.map(say)];
     let said = client?.get('said') || [];
-    let fresh = pool.filter(line => !said.includes(line));
-    if (!fresh.length) { said = said.slice(-1); fresh = pool.filter(line => !said.includes(line)); }
-    // Lo que viene a cuento sale antes: una de cada dos veces.
-    const timely = fresh.filter(line => pool.indexOf(line) < personal.length + fitting.length);
-    const from = timely.length && Math.random() < .5 ? timely : fresh;
-    line = from[Math.floor(Math.random() * from.length)];
+    let fresh = pool.filter(item => !said.includes(item.line));
+    if (!fresh.length) { said = said.slice(-1); fresh = pool.filter(item => !said.includes(item.line)); }
+    // Otro dibujo que el de antes, si puede ser; y lo que viene a cuento sale una de cada dos veces.
+    const other = fresh.filter(item => item.scene !== scene), from = other.length ? other : fresh, now2 = from.filter(item => near.includes(item));
+    const list = now2.length && Math.random() < .5 ? now2 : from;
+    ({ scene, line } = list[Math.floor(Math.random() * list.length)]);
     client?.set('said', [...said, line].slice(-60));
-    tint = (tint + 1 + Math.floor(Math.random() * (tints - 1))) % tints;
   }
   function measure(words) {
     const ruler = document.createElement('span');
@@ -102,66 +102,91 @@ export function greet({ mobile, client, tr }) {
       part.textContent = word;
       return part;
     }));
-    face.append(ruler);
-    const table = widths.map(stretch => {
-      ruler.style.fontStretch = stretch + '%';
-      return [...ruler.children].map(part => part.offsetWidth / 100);
-    });
+    text.append(ruler);
+    const sizes = [...ruler.children].map(part => part.offsetWidth / 100);
     ruler.remove();
-    return { words: words.map((_, i) => table.map(row => row[i])), space: table.map(row => row[words.length] - row[words.length + 1]) };
+    return { words: sizes.slice(0, -2), space: sizes.at(-2) - sizes.at(-1) };
   }
-  function draw() {
-    const words = line.split(/\s+/), box = getComputedStyle(title);
-    const { words: sizes, space } = measure(words), plan = compose(sizes, space, title.clientWidth, title.clientHeight, parseFloat(box.getPropertyValue('--most')) || 999);
-    face.style.fontSize = plan.size + 'px';
-    title.dataset.tint = tint;
-    face.replaceChildren(...plan.lines.flatMap(({ from, to, stretch }, i) => {
+  function fit() {
+    const words = line.split(/\s+/), { words: sizes, space } = measure(words), style = getComputedStyle(text);
+    const [top, right, bottom, left] = ['Top', 'Right', 'Bottom', 'Left'].map(side => parseFloat(style['padding' + side]));
+    const plan = compose(sizes, space, {
+      width: text.clientWidth - left - right, height: text.clientHeight - top - bottom, most: parseFloat(style.getPropertyValue('--most')) || 48,
+      pauses: words.map(word => /[.,:?!]$/.test(word)),
+      art: { width: Math.max(0, text.clientWidth - right - art.offsetLeft), bottom: art.offsetTop + art.offsetHeight * .96 - top }
+    });
+    text.style.fontSize = plan.size + 'px';
+    text.replaceChildren(...plan.lines.flatMap(([from, to], i) => {
       const row = document.createElement('span');
       row.className = 'hello-line';
-      row.style.fontStretch = stretch + '%';
       row.textContent = words.slice(from, to).join(' ');
       return i ? [' ', row] : [row];
     }));
   }
-  const rows = () => [...face.querySelectorAll('.hello-line')];
-  // Las líneas entran estrechas y se estiran hasta su sitio, pasándose un poco.
+  function draw() {
+    const [tone, drawing] = scenes[scene];
+    art.innerHTML = '<svg viewBox="0 0 200 200">' + drawing + '</svg>';
+    fit();
+    return tone;
+  }
+  const rows = () => [...text.querySelectorAll('.hello-line')];
+  // Las líneas entran estrechas y se estiran hasta su sitio, pasándose un poco; el dibujo llega girando.
   function enter() {
     if (still.matches) return;
-    rows().forEach((row, i) => {
-      const { fontStretch } = row.style;
-      row.animate([
-        { fontStretch: '50%', opacity: 0, transform: 'translateY(.35em)' },
-        { opacity: 1, offset: .4 },
-        { fontStretch, opacity: 1, transform: 'none' }
-      ], { duration: 620, delay: i * 70, easing: 'cubic-bezier(.2,1.25,.35,1)', fill: 'backwards' });
-    });
+    rows().forEach((row, i) => row.animate([
+      { fontStretch: '50%', opacity: 0, transform: 'translateY(.45em)' },
+      { opacity: 1, offset: .4 },
+      { fontStretch: stretch, opacity: 1, transform: 'none' }
+    ], { duration: 620, delay: 60 + i * 70, easing: 'cubic-bezier(.2,1.25,.35,1)', fill: 'backwards' }));
+    art.animate([{ opacity: 0, transform: 'scale(.3) rotate(-50deg)' }, { opacity: 1, offset: .35 }, { opacity: 1, transform: 'none' }],
+      { duration: 720, easing: 'cubic-bezier(.2,1.35,.35,1)', fill: 'backwards' });
   }
-  function next() {
+  // El color nuevo se extiende desde donde se ha tocado.
+  function paint(tone, at) {
+    const old = [...card.querySelectorAll('.hello-paint')], next = document.createElement('span');
+    next.className = 'hello-paint';
+    next.dataset.tone = tone;
+    if (!old.length || still.matches) {
+      old.forEach(layer => layer.remove());
+      return card.prepend(next);
+    }
+    old.at(-1).after(next);
+    const reach = Math.hypot(Math.max(at.x, card.offsetWidth - at.x), Math.max(at.y, card.offsetHeight - at.y));
+    next.animate([{ clipPath: `circle(0 at ${at.x}px ${at.y}px)` }, { clipPath: `circle(${reach}px at ${at.x}px ${at.y}px)` }], { duration: 520, easing: 'cubic-bezier(.3,.1,.2,1)' })
+      .finished.then(() => old.forEach(layer => layer.remove())).catch(() => {});
+  }
+  function next(at = { x: card.offsetWidth, y: 0 }) {
     pick();
-    draw();
+    paint(draw(), at);
     enter();
   }
-  face.addEventListener('click', async () => {
+  card.addEventListener('click', async event => {
     if (turning) return;
     mobile.feedback?.('ah-hit');
-    if (still.matches) return next();
+    // Con el teclado no hay punto: sale del centro.
+    const box = card.getBoundingClientRect(), at = event.detail ? { x: event.clientX - box.left, y: event.clientY - box.top } : { x: box.width / 2, y: box.height / 2 };
+    if (still.matches) return next(at);
     turning = true;
     try {
-      await Promise.all(rows().map((row, i) => row.animate([{ opacity: 1, transform: 'none' }, { fontStretch: '50%', opacity: 0, transform: 'translateY(-.3em)' }],
-        { duration: 170, delay: i * 25, easing: 'ease-in', fill: 'forwards' }).finished));
+      await Promise.all([
+        ...rows().map((row, i) => row.animate([{ opacity: 1, transform: 'none' }, { fontStretch: '50%', opacity: 0, transform: 'translateY(-.35em)' }],
+          { duration: 170, delay: i * 25, easing: 'ease-in', fill: 'forwards' }).finished),
+        art.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.5) rotate(40deg)' }], { duration: 190, easing: 'ease-in', fill: 'forwards' }).finished
+      ]);
     } catch { /* Se ha ido a otra página a medias. */ }
+    for (const run of art.getAnimations()) run.cancel();
     turning = false;
-    next();
+    next(at);
   });
   pick();
-  draw();
+  paint(draw());
   // La letra puede llegar después de la primera medida, y la ventana cambiar de tamaño.
-  let width = title.clientWidth;
-  void document.fonts?.load('900 40px Anybody').then(draw).catch(() => {});
+  let width = card.clientWidth;
+  if (!document.fonts?.check?.('900 40px Anybody')) void document.fonts?.load('900 40px Anybody').then(fit).catch(() => {});
   new ResizeObserver(() => {
-    if (title.clientWidth === width) return;
-    width = title.clientWidth;
-    requestAnimationFrame(draw);
-  }).observe(title);
-  return { next };
+    if (card.clientWidth === width) return;
+    width = card.clientWidth;
+    requestAnimationFrame(fit);
+  }).observe(card);
+  return { next: () => next() };
 }

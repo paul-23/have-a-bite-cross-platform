@@ -183,6 +183,8 @@ test('el panel de administración ordena y oculta juegos, publica avisos y gesti
   await f.api('/admin/lobby', 'PUT', { ...config.lobby, today: { game: 'stop', until } }, admin.token);
   await f.api('/admin/lobby', 'PUT', { order: ['ultima', 'frases'], hidden: ['organos'] }, admin.token);
   assert.deepEqual((await f.api('/config')).lobby.today, { game: 'stop', until });
+  await f.api('/admin/lobby', 'PUT', { ...config.lobby, today: false }, admin.token);
+  assert.equal((await f.api('/config')).lobby.today, false);
   const host = await f.peer('organos', player);
   const refused = await action(host, 'create', { name: 'Pepa' }, false);
   assert.match(refused.error, /desactivado/);
@@ -197,6 +199,7 @@ test('el panel de administración ordena y oculta juegos, publica avisos y gesti
   await f.restartWith({ adminProfiles: admin.id });
   assert.equal((await f.api('/config')).notice.text, 'Mantenimiento a las 22:00', 'se conserva al reiniciar');
   assert.deepEqual((await f.api('/config')).lobby.hidden, ['organos']);
+  assert.equal((await f.api('/config')).lobby.today, false, 'sigue apagado al reiniciar');
   await f.api('/admin/notice', 'PUT', { text: '' }, admin.token);
   assert.equal((await f.api('/config')).notice, null);
 
@@ -227,7 +230,7 @@ test('el panel de administración ordena y oculta juegos, publica avisos y gesti
   assert.equal(typeof system.push.web, 'boolean');
   assert.deepEqual(system.loaded, { rooms: 0, seats: 0 });
   assert.deepEqual(system.log.map(entry => entry.action),
-    ['unsuspend', 'suspend', 'notice-removed', 'notice', 'lobby', 'lobby', 'lobby']);
+    ['unsuspend', 'suspend', 'notice-removed', 'notice', 'lobby', 'lobby', 'lobby', 'lobby']);
   assert.equal(system.log[0].targetName, 'Pepa Molona');
   assert.equal(system.log[0].adminName, 'Moderación');
 });

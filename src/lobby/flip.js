@@ -1,3 +1,5 @@
+import { summaries } from './summaries.js';
+
 // La «i» de cada ficha: la gira como una carta y detrás cuenta de qué va. Solo hay una girada a la vez.
 export function createFlip({ mobile, tr, open }) {
   let turned = null;
@@ -6,7 +8,7 @@ export function createFlip({ mobile, tr, open }) {
     const side = document.createElement('div'), title = document.createElement('strong'), text = document.createElement('p'), play = document.createElement('button');
     side.className = 'game-back';
     title.textContent = card.querySelector('h3').textContent;
-    text.textContent = card.querySelector('.game-line').textContent;
+    text.textContent = tr(summaries[card.querySelector('.play').dataset.game]);
     play.type = 'button';
     play.className = 'back-play';
     play.textContent = tr('Jugar');
@@ -17,6 +19,14 @@ export function createFlip({ mobile, tr, open }) {
     side.append(title, text, play);
     side.addEventListener('click', () => turn(card));
     return side;
+  }
+  // La letra más grande con la que la descripción cabe sin tener que deslizar.
+  function fit(card) {
+    const text = card.querySelector('.game-back p');
+    for (let size = 17; size > 12; size -= .5) {
+      text.style.fontSize = size + 'px';
+      if (text.scrollHeight <= text.clientHeight) return;
+    }
   }
   function turn(card) {
     const showing = card !== turned, previous = turned;
@@ -34,6 +44,7 @@ export function createFlip({ mobile, tr, open }) {
       // El dorso tiene que existir de espaldas antes de girar.
       void card.offsetWidth;
     }
+    fit(card);
     card.classList.add('is-turned');
     label(card, true);
   }

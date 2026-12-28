@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { gameIds } from '../platform/games.js';
 import { compose } from '../src/lobby/hello.js';
+import { summaries } from '../src/lobby/summaries.js';
 import { rotatingGame, todaysGame } from '../src/lobby/today.js';
 import { action, fixture } from './support/platform-fixture.mjs';
 
@@ -58,20 +59,26 @@ test('«El de hoy» pasa por todos los juegos antes de repetir y la administraci
   assert.equal(todaysGame(ids, { game: 'orbit', until: null }, start), 'orbit');
   assert.equal(todaysGame(ids, { game: 'orbit', until: start + 1 }, start), 'orbit');
   assert.equal(todaysGame(ids, { game: 'orbit', until: start }, start), rotatingGame(ids, start), 'caducado');
+  assert.equal(todaysGame(ids, false, start), null, 'apagado');
   assert.equal(todaysGame(ids.filter(id => id !== 'orbit'), { game: 'orbit', until: null }, start), rotatingGame(ids.filter(id => id !== 'orbit'), start), 'oculto');
 });
 
 test('la frase del cartel cabe siempre en su hueco y conserva el orden de las palabras', () => {
-  // Letras de medio cuadratín a la anchura normal; la mitad de estrechas y vez y media de anchas.
-  const table = word => [.3, .45, .6, .75, .9].map(width => width * word.length), space = [.15, .2, .25, .3, .35];
-  for (const line of ['Calienta, que sales.', 'Alguien va a hacer trampas. Mira a tu derecha.', 'Hola']) for (const [width, height] of [[284, 176], [354, 210], [780, 300]]) {
-    const words = line.split(' '), { size, lines } = compose(words.map(table), space, width, height, 128);
-    assert.equal(lines.map(({ from, to }) => words.slice(from, to).join(' ')).join(' '), line);
-    assert.ok(size > 0 && lines.length * size * .93 <= height + .01, line);
-    for (const { from, to, stretch } of lines) {
-      const at = (stretch - 50) / 25, low = Math.floor(at), high = Math.min(4, low + 1);
-      const long = i => words.slice(from, to).reduce((sum, word) => sum + table(word)[i], space[i] * (to - from - 1));
-      assert.ok((long(low) + (long(high) - long(low)) * (at - low)) * size <= width + .5, line);
-    }
+  const wide = word => .55 * word.length, space = .22, art = { width: 130, bottom: 120 };
+  for (const line of ['Calienta, que sales.', 'Alguien va a hacer trampas. Mira a tu derecha.', 'Este año el amigo invisible se decide jugando.', 'Hola']) for (const [width, height] of [[280, 176], [350, 200], [900, 190]]) {
+    const words = line.split(' '), { size, lines } = compose(words.map(wide), space, { width, height, art, most: 60 });
+    assert.equal(lines.map(([from, to]) => words.slice(from, to).join(' ')).join(' '), line);
+    assert.ok(size >= 18 && lines.length * size * 1.02 <= height + .01, line);
+    lines.forEach(([from, to], i) => {
+      const long = (words.slice(from, to).reduce((sum, word) => sum + wide(word), 0) + space * (to - from - 1)) * size;
+      const beside = height - (lines.length - i) * 1.02 * size < art.bottom;
+      assert.ok(long <= (beside ? width - art.width : width) + .01, line + ' ' + width);
+    });
   }
+});
+
+test('cada juego tiene su resumen para el dorso, corto y traducido', async () => {
+  const phrases = JSON.parse(await readFile(new URL('../src/i18n/ui.json', import.meta.url), 'utf8'));
+  assert.deepEqual(Object.keys(summaries).sort(), [...gameIds].sort());
+  for (const [id, text] of Object.entries(summaries)) for (const line of [text, ...phrases[text] ?? ['', '']]) assert.ok(line && line.length <= 72, id + ': ' + line);
 });

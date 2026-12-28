@@ -1,4 +1,4 @@
-// «El de hoy»: si la administración ha elegido uno, ese (y solo hasta cuando dijo). Si no, rota solo: cada día le toca a uno
+// «El de hoy»: con «false» está apagado. Si la administración ha elegido uno, ese (y solo hasta cuando dijo). Si no, rota solo: cada día le toca a uno
 // distinto, el mismo para todo el mundo, y no se repite hasta que han pasado todos. Lengua Suelta (+18) no entra en la rueda.
 const localDay = now => Math.floor((now - new Date(now).getTimezoneOffset() * 60_000) / 86_400_000);
 
@@ -14,5 +14,6 @@ export function rotatingGame(ids, now = Date.now()) {
 }
 export const isPicked = (today, ids, now = Date.now()) => !!today && ids.includes(today.game) && (!today.until || today.until > now);
 export function todaysGame(ids, today, now = Date.now()) {
+  if (today === false) return null;
   return isPicked(today, ids, now) ? today.game : rotatingGame(ids, now);
 }

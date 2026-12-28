@@ -74,7 +74,7 @@ function playSolo(options) {
 }
 const menu = soloMenu(socket, toast, playSolo, sizes);
 const solo = menu.panel;
-$('create').parentElement.append(solo);
+$('create').before(solo);
 const roomCode = document.querySelector('[data-room-code]');
 const soloLabel = node('div', undefined, 'mc-stage');
 document.querySelector('.room-heading').prepend(soloLabel);
