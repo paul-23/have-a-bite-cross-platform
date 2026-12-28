@@ -15,7 +15,7 @@ const always = [
   ['dice', 'Nadie quiere empezar. Empieza tú.'],
   ['clock', 'Prometido: cinco minutos. Realidad: dos horas.'],
   ['phone', 'Sin tablero, sin piezas perdidas, sin excusas.'],
-  ['flame', 'Calienta, que sales.'],
+  ['gym', 'Calienta, que sales.'],
   ['phone', 'El wifi ya está. Faltáis vosotros.'],
   ['clover', 'No es mala suerte: es que juegas fatal.'],
   ['trophy', 'Hoy ganas tú. Lo dices siempre.'],
@@ -34,44 +34,59 @@ const moments = [
   [t => t.season === 'spooky', [['pumpkin', 'Da más miedo perder contra tu hermano.']]]
 ];
 const still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)') ?? { matches: true };
-// La letra va ancha y cada línea se estira un poco más, hasta donde llega la más larga.
-const leading = 1.02, narrow = 102, broad = 136, smallest = 16;
+// Anchuras a las que se miden las palabras. Entre dos medidas, la letra crece en línea recta.
+const widths = [50, 75, 100, 125, 150], leading = .9;
 
-// Reparte las palabras en líneas con la letra más grande que quepa. El texto va abajo a la izquierda y el dibujo arriba a la
-// derecha: las líneas que quedan a la altura del dibujo tienen menos sitio.
-export function compose(words, space, { width, height, art, most, pauses = [] }) {
-  const wide = (from, to) => words.slice(from, to).reduce((sum, word) => sum + word, space * (to - from - 1));
-  const splits = count => {
-    const found = [];
-    (function split(cuts, from, left) {
-      if (left === 1) return found.push([...cuts, words.length]);
-      for (let to = from + 1; to <= words.length - left + 1; to++) split([...cuts, to], to, left - 1);
-    })([], 0, count);
-    return found.map(cuts => cuts.map((to, i) => [i ? cuts[i - 1] : 0, to]));
+// El cartel: la frase ocupa todo el hueco. Cada línea se estira o se aprieta hasta el borde, y el dibujo se queda con una esquina
+// de la derecha, la de arriba o la de abajo, tan ancho como haga falta para que las líneas de su izquierda cuadren.
+export function compose(words, space, { width, height, most, gap = 12, pauses = [] }) {
+  const long = (from, to, at) => words.slice(from, to).reduce((sum, word) => sum + word[at], space[at] * (to - from - 1));
+  const stretchTo = (at, target) => {
+    if (at[0] >= target) return 50 * target / at[0];
+    for (let i = 0; i < 4; i++) if (at[i + 1] >= target) return widths[i] + (target - at[i]) / (at[i + 1] - at[i]) * 25;
+    return 150 * target / at[4];
   };
-  const options = Array.from({ length: Math.min(5, words.length) }, (_, i) => splits(i + 1)).flat();
-  const fits = (lines, size) => {
-    if (lines.length * leading * size > height) return null;
-    const rows = lines.map(([from, to], i) => {
-      const top = height - (lines.length - i) * leading * size;
-      return { from, to, long: wide(from, to) * size, room: top < art.bottom ? width - art.width : width };
-    });
-    return rows.every(({ long, room }) => long <= room) ? rows : null;
+  const memo = new Map(), sizes = (from, to) => {
+    const key = from * 32 + to;
+    if (!memo.has(key)) memo.set(key, widths.map((_, at) => long(from, to, at)));
+    return memo.get(key);
   };
-  // Cortar tras un punto o una coma suena bien; dejar la primera palabra de la frase siguiente colgando, no.
-  const rhythm = lines => lines.slice(0, -1).reduce((sum, [from, to]) => sum + (pauses[to - 1] ? -.12 : pauses[to - 2] && to - 2 >= from ? .5 : 0), 0);
-  // Mejor un poco más pequeña que dejar una palabra suelta en su línea.
-  let best = null, largest = 0;
-  for (let size = most; size >= Math.max(smallest, largest * .84); size--) for (const lines of options) {
-    const rows = fits(lines, size);
-    if (!rows) continue;
-    largest ||= size;
-    const longest = Math.max(...rows.map(row => row.long)), ragged = rows.reduce((sum, { long }) => sum + (1 - long / longest) ** 2, 0);
-    const cost = ragged + rhythm(lines) + 3 * (1 - size / largest);
-    if (!best || cost < best.cost) best = { cost, size, lines: rows, longest };
+  let best = null;
+  function judge(cuts) {
+    const count = cuts.length, lines = cuts.map((to, i) => sizes(i ? cuts[i - 1] : 0, to));
+    // Una pausa al final de la línea suena bien; la primera palabra de la frase siguiente colgando, no.
+    const rhythm = cuts.slice(0, -1).reduce((sum, to, i) => sum + (pauses[to - 1] ? -.05 : pauses[to - 2] && to - 2 >= (i ? cuts[i - 1] : 0) ? .25 : 0), 0);
+    for (const full of [1, .94, .88, .82, .75, .68]) {
+      // Aunque lo demás saliera perfecto, ya no ganaría: a otro reparto.
+      if (best && (1 - full) * 2.6 + rhythm >= best.cost) return;
+      // Si la letra no llega a llenar el alto, las líneas se separan un poco y lo llenan igual.
+      const size = Math.min(most, height / (count * leading)) * full, pitch = count > 1 ? (height - leading * size) / (count - 1) : 0;
+      for (let beside = 1; beside <= count; beside++) {
+        const tall = beside === count ? height : height - (count - beside) * pitch;
+        if (tall < height * .4) continue;
+        for (let share = .78; share <= 1.3; share += .13) {
+          const art = Math.min(tall * share, width * .5), drawn = Math.min(art, tall);
+          for (const low of beside < count ? [false, true] : [false]) {
+            const stretches = lines.map((at, i) => stretchTo(at, ((low ? i >= count - beside : i < beside) ? width - art - gap : width) / size));
+            if (stretches.some(value => value < 58)) continue;
+            // El precio: lo que sobra por no poder estirar más, lo desigual que queda el conjunto y lo que se aleja de la letra ancha de la casa.
+            const short = stretches.reduce((sum, value) => sum + Math.max(0, value / 150 - 1), 0) / count;
+            const kept = stretches.map(value => Math.min(150, value)), mean = kept.reduce((sum, value) => sum + value, 0) / count;
+            const uneven = kept.reduce((sum, value) => sum + ((value - mean) / 100) ** 2, 0) / count;
+            const cost = short * 3 + uneven * 2.2 + ((mean - 108) / 100) ** 2 + (1 - full) * 2.6 + (.62 - Math.min(.62, drawn / height)) * .9 + rhythm + Math.max(0, pitch / size / leading - 1.06) * 2;
+            if (!best || cost < best.cost) best = { cost, size, art: { width: art, height: tall, low }, lines: cuts.map((to, i) => ({ from: i ? cuts[i - 1] : 0, to, stretch: Math.floor(kept[i] * 10) / 10 })) };
+          }
+        }
+      }
+    }
   }
-  if (!best) return { size: smallest, lines: options.at(-1).map(([from, to]) => ({ from, to, grow: 1 })) };
-  return { size: best.size, lines: best.lines.map(({ from, to, long, room }) => ({ from, to, grow: Math.min(best.longest, room) / long })) };
+  (function split(cuts, from) {
+    if (from === words.length) return judge(cuts);
+    if (cuts.length === 5) return;
+    for (let to = from + 1; to <= words.length; to++) if (cuts.length < 4 || to === words.length) split([...cuts, to], to);
+  })([], 0);
+  // Una palabra larguísima en un hueco mínimo: se aprieta lo que haga falta.
+  return best ?? { size: Math.min(most, height / leading, width / long(0, words.length, 0)), art: { width: 0, height: 0 }, lines: [{ from: 0, to: words.length, stretch: 50 }] };
 }
 
 export function greet({ mobile, client, tr }) {
@@ -95,44 +110,46 @@ export function greet({ mobile, client, tr }) {
     ({ scene, line } = list[Math.floor(Math.random() * list.length)]);
     client?.set('said', [...said, line].slice(-60));
   }
-  function measure(words, width) {
+  function measure(words) {
     const ruler = document.createElement('span');
     ruler.className = 'hello-ruler';
-    ruler.style.fontStretch = width + '%';
     ruler.append(...[...words, 'n n', 'nn'].map(word => {
       const part = document.createElement('span');
       part.textContent = word;
       return part;
     }));
     text.append(ruler);
-    const sizes = [...ruler.children].map(part => part.offsetWidth / 100);
+    const table = widths.map(stretch => {
+      ruler.style.fontStretch = stretch + '%';
+      return [...ruler.children].map(part => part.offsetWidth / 100);
+    });
     ruler.remove();
-    return { words: sizes.slice(0, -2), space: sizes.at(-2) - sizes.at(-1) };
+    return { words: words.map((_, i) => table.map(row => row[i])), space: table.map(row => row[words.length] - row[words.length + 1]) };
   }
   function fit() {
-    const words = line.split(/\s+/), { words: sizes, space } = measure(words, narrow), broadest = measure(words, broad), style = getComputedStyle(text);
+    const words = line.split(/\s+/), { words: sizes, space } = measure(words), style = getComputedStyle(text);
     const [top, right, bottom, left] = ['Top', 'Right', 'Bottom', 'Left'].map(side => parseFloat(style['padding' + side]));
     const plan = compose(sizes, space, {
-      width: text.clientWidth - left - right, height: text.clientHeight - top - bottom, most: parseFloat(style.getPropertyValue('--most')) || 48,
-      pauses: words.map(word => /[.,:?!]$/.test(word)),
-      art: { width: Math.max(0, text.clientWidth - right - art.offsetLeft), bottom: art.offsetTop + art.offsetHeight * .96 - top }
+      width: text.clientWidth - left - right, height: text.clientHeight - top - bottom, most: parseFloat(style.getPropertyValue('--most')) || 999,
+      gap: parseFloat(style.getPropertyValue('--gap')) || 12, pauses: words.map(word => /[.,:?!]$/.test(word))
     });
     text.style.fontSize = plan.size + 'px';
-    text.replaceChildren(...plan.lines.flatMap(({ from, to, grow }, i) => {
-      const row = document.createElement('span'), long = (all, gap) => all.slice(from, to).reduce((sum, word) => sum + word, gap * (to - from - 1));
-      // Cuánto crece esta línea de la letra estrecha a la ancha; entre medias, casi en línea recta.
-      const reach = long(broadest.words, broadest.space) / long(sizes, space);
+    Object.assign(art.style, { width: plan.art.width + 'px', height: plan.art.height + 'px' });
+    art.classList.toggle('is-low', !!plan.art.low);
+    text.replaceChildren(...plan.lines.flatMap(({ from, to, stretch }, i) => {
+      const row = document.createElement('span');
       row.className = 'hello-line';
-      row.style.fontStretch = (narrow + (broad - narrow) * Math.max(0, Math.min(1, (grow * .985 - 1) / (reach - 1)))).toFixed(1) + '%';
+      row.style.fontStretch = stretch + '%';
       row.textContent = words.slice(from, to).join(' ');
       return i ? [' ', row] : [row];
     }));
   }
   function draw() {
-    const [tone, drawing] = scenes[scene];
-    art.innerHTML = '<svg viewBox="0 0 240 240">' + drawing + '</svg>';
+    const [paper, pen, drawing] = scenes[scene];
+    card.style.color = pen;
+    art.innerHTML = '<svg viewBox="0 0 200 200" preserveAspectRatio="xMaxYMid meet">' + drawing + '</svg>';
     fit();
-    return tone;
+    return paper;
   }
   const rows = () => [...text.querySelectorAll('.hello-line')];
   // Las líneas entran estrechas y se estiran hasta su sitio, pasándose un poco; el dibujo llega girando.
@@ -147,10 +164,10 @@ export function greet({ mobile, client, tr }) {
       { duration: 720, easing: 'cubic-bezier(.2,1.35,.35,1)', fill: 'backwards' });
   }
   // El color nuevo se extiende desde donde se ha tocado.
-  function paint(tone, at) {
+  function paint(paper, at) {
     const old = [...card.querySelectorAll('.hello-paint')], next = document.createElement('span');
     next.className = 'hello-paint';
-    next.dataset.tone = tone;
+    next.style.background = paper;
     if (!old.length || still.matches) {
       old.forEach(layer => layer.remove());
       return card.prepend(next);

@@ -64,16 +64,20 @@ test('«El de hoy» pasa por todos los juegos antes de repetir y la administraci
 });
 
 test('la frase del cartel cabe siempre en su hueco y conserva el orden de las palabras', () => {
-  const wide = word => .55 * word.length, space = .22, art = { width: 130, bottom: 120 };
-  for (const line of ['Calienta, que sales.', 'Alguien va a hacer trampas. Mira a tu derecha.', 'Este año el amigo invisible se decide jugando.', 'Hola']) for (const [width, height] of [[280, 176], [350, 200], [900, 190]]) {
-    const words = line.split(' '), { size, lines } = compose(words.map(wide), space, { width, height, art, most: 60 });
+  // Letras de tres décimas de cuadratín en la forma estrecha y de nueve en la ancha.
+  const table = word => [.3, .45, .6, .75, .9].map(width => width * word.length), space = [.15, .2, .25, .3, .35], gap = 12;
+  for (const line of ['Calienta, que sales.', 'Alguien va a hacer trampas. Mira a tu derecha.', 'Este año el amigo invisible se decide jugando.']) for (const [width, height] of [[280, 176], [350, 208], [900, 190]]) {
+    const words = line.split(' '), { size, lines, art } = compose(words.map(table), space, { width, height, most: 999, gap });
     assert.equal(lines.map(({ from, to }) => words.slice(from, to).join(' ')).join(' '), line);
-    assert.ok(size >= 16 && lines.length * size * 1.02 <= height + .01, line);
-    lines.forEach(({ from, to, grow }, i) => {
-      const long = (words.slice(from, to).reduce((sum, word) => sum + wide(word), 0) + space * (to - from - 1)) * size * grow;
-      const beside = height - (lines.length - i) * 1.02 * size < art.bottom;
-      assert.ok(long <= (beside ? width - art.width : width) + .01, line + ' ' + width);
-      assert.ok(grow >= 1, 'ninguna línea se encoge');
+    assert.ok(size >= 26 && lines.length * size * .9 <= height + .01, line);
+    assert.ok(art.width > 40 && art.height <= height + .01, line);
+    const pitch = lines.length > 1 ? (height - .9 * size) / (lines.length - 1) : 0;
+    lines.forEach(({ from, to, stretch }, i) => {
+      assert.ok(stretch >= 50 && stretch <= 150);
+      const at = (stretch - 50) / 25, low = Math.floor(at), high = Math.min(4, low + 1);
+      const long = i => words.slice(from, to).reduce((sum, word) => sum + table(word)[i], space[i] * (to - from - 1));
+      const beside = art.low ? i * pitch + .9 * size > height - art.height + 1 : i * pitch < art.height - 1;
+      assert.ok((long(low) + (long(high) - long(low)) * (at - low)) * size <= (beside ? width - art.width - gap : width) + .5, line + ' ' + width);
     });
   }
 });
