@@ -1,6 +1,6 @@
 import { tr } from '../mobile-utils.js';
 import { node } from '../table/elements.js';
-import { button, pourGlasses } from './pieces.js';
+import { button, guide, pourGlasses } from './pieces.js';
 import { createTable } from './table.js';
 
 // Estado de la sala, asientos y controles. La mesa en sí vive en table.js.
@@ -8,7 +8,7 @@ export function createBoard(send, mobile) {
   const $ = id => document.getElementById(id);
   const scene = $('scene'), controls = $('controls'), status = $('game-status'), row = $('players');
   const seats = new Map();
-  let state = null, table = null;
+  let state = null, table = null, reading = false;
 
   function seat(s, player) {
     let item = seats.get(player.id);
@@ -118,7 +118,7 @@ export function createBoard(send, mobile) {
       table = null;
       // Conserva el foco de la opción que se acaba de pulsar.
       const focused = [...scene.querySelectorAll('.gd-mode')].indexOf(document.activeElement);
-      scene.replaceChildren(...lobby && s.settings ? [settingsPanel(s)] : []);
+      scene.replaceChildren(...lobby && s.settings ? [settingsPanel(s), guide(reading, open => { reading = open; })] : []);
       if (focused >= 0) scene.querySelectorAll('.gd-mode')[focused]?.focus({ preventScroll: true });
       return;
     }

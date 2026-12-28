@@ -69,22 +69,36 @@ const signs = {
 function corner(rank) {
   const sign = typeof rank === 'number' ? String(rank) : signs[rank];
   if (sign.startsWith('M')) return line(sign, ink, 8.500) + line(sign, '#fff', 3.800);
-  const size = sign.length > 2 ? 17 : sign.length > 1 ? 20 : 30;
-  return `<text text-anchor="middle" y="${size * .36}" ${font} font-size="${size}" fill="#fff" stroke="${ink}" stroke-width="6" stroke-linejoin="round" paint-order="stroke">${sign}</text>`;
+  const size = sign.length > 2 ? 18 : sign.length > 1 ? 21 : 30;
+  // Los signos + y = de la fuente de títulos se empastan a este tamaño.
+  const type = sign.length > 1 ? font.replace('Anybody,', '') : font;
+  return `<text text-anchor="middle" y="${size * .36}" ${type} font-size="${size}" fill="#fff" stroke="${ink}" stroke-width="6" stroke-linejoin="round" paint-order="stroke">${sign}</text>`;
 }
 
-export function face({ rank }, name = '') {
+// El rótulo dice qué hace la carta, en una o dos líneas que llenan el ancho.
+function banner(label) {
+  const words = label.split(' ');
+  let lines = [label];
+  for (let cut = 1; cut < words.length; cut++) {
+    const next = [words.slice(0, cut).join(' '), words.slice(cut).join(' ')];
+    if (lines.length < 2 || Math.max(...next.map(text => text.length)) < Math.max(...lines.map(text => text.length))) lines = next;
+  }
+  const size = Math.min(20, 100 / (Math.max(...lines.map(text => text.length)) * .67)).toFixed(1);
+  return `<path d="M7 112H113V150.500A10.500 10.500 0 0 1 102.500 161H17.500A10.500 10.500 0 0 1 7 150.500Z" fill="${ink}"/>
+    <g ${font} font-size="${size}" fill="#fff" text-anchor="middle">${lines.map((text, i) => `<text x="60" y="${lines.length > 1 ? 131.500 + i * 20 : 143}">${text}</text>`).join('')}</g>`;
+}
+
+export function face({ rank }, label = '') {
   const number = typeof rank === 'number';
   const [tone, glow, art] = number ? [heat[rank], pale[rank], peppers[rank]] : specials[rank];
-  const edge = corner(rank);
+  const edge = corner(rank), sign = signs[rank], y = number ? 83 : label ? 67 : 84;
   return `<rect x="1.500" y="1.500" width="117" height="165" rx="15" fill="#fffaf0" stroke="${ink}" stroke-width="3"/>
     <rect x="7" y="7" width="106" height="154" rx="10.500" fill="${tone}"/>
     <path d="M7 118Q34 101 60 117T113 112V150.500A10.500 10.500 0 0 1 102.500 161H17.500A10.500 10.500 0 0 1 7 150.500Z" fill="${ink}" opacity=".13"/>
-    ${number ? `<circle cx="60" cy="82" r="45" fill="${glow}"/>` : `<g fill="${glow}"><circle cx="60" cy="80" r="45" opacity=".28"/><circle cx="60" cy="80" r="37" opacity=".3"/></g>`}
-    <g transform="translate(60 ${number ? 83 : 80}) scale(${number ? 1.12 : 1.04})">${art}</g>
-    <g transform="translate(${number || signs[rank].startsWith('M') ? 22 : signs[rank].length > 2 ? 29 : 25} 26)">${edge}</g>
-    ${number ? `<g transform="translate(98 142) rotate(180)">${edge}</g>`
-    : `<text class="gd-title" x="60" y="149" text-anchor="middle" ${font} font-size="${name.length > 13 ? 11 : 13}" fill="#fff" stroke="${ink}" stroke-width="4.500" stroke-linejoin="round" paint-order="stroke">${name}</text>`}`;
+    ${number ? `<circle cx="60" cy="82" r="45" fill="${glow}"/>` : `<g fill="${glow}"><circle cx="60" cy="${y}" r="${label ? 41 : 45}" opacity=".28"/><circle cx="60" cy="${y}" r="${label ? 33 : 37}" opacity=".3"/></g>`}
+    <g transform="translate(60 ${y}) scale(${number ? 1.12 : label ? .95 : 1.08})">${art}</g>
+    <g transform="translate(${number || sign.startsWith('M') ? 22 : sign.length > 2 ? 31 : 27} 25)">${edge}</g>
+    ${number ? `<g transform="translate(98 142) rotate(180)">${edge}</g>` : label && banner(label)}`;
 }
 
 export function back() {

@@ -106,11 +106,6 @@ export function createMotion({ root, mat, stock, vessel, slot, hand, held }) {
   function animate(s, before, landed, dropped) {
     const { type, by, card, count = 0 } = s.last, deal = type === 'deal' || card?.rank === 'redeal';
     const fresh = [...held].filter(([id]) => !before.has(id)).map(([, item]) => item);
-    if (deal) hand.scrollLeft = 0;
-    else if (fresh.length) {
-      const row = rectOf(hand), box = rectOf(fresh.at(-1));
-      if (box.right > row.right || box.left < row.left) hand.scrollLeft += box.left - row.left - (row.width - box.width) / 2;
-    }
     if (still() || !root.animate) return landed();
     const thrown = type === 'play' || type === 'bread';
     if (thrown) {
@@ -124,10 +119,10 @@ export function createMotion({ root, mat, stock, vessel, slot, hand, held }) {
       for (let n = 0; n < (deal ? 2 : count); n++) fly({ from: source, to: seat(player.id), delay: wait + i * 40 + n * stagger, fade: true });
     });
     for (const [id, item] of held) {
-      const old = before.get(id), shift = old ? old.left - rectOf(item).left : 0;
-      if (Math.abs(shift) > 1 && Math.abs(shift) < innerWidth) {
-        item.animate([{ translate: shift + 'px 0' }, { translate: '0 0' }], { duration: 230, easing: 'ease-out' });
-      }
+      const old = before.get(id), now = rectOf(item);
+      if (!old) continue;
+      const x = old.left - now.left, y = old.top - now.top;
+      if (Math.abs(x) + Math.abs(y) > 1) item.animate([{ translate: `${x}px ${y}px` }, { translate: '0 0' }], { duration: 230, easing: 'ease-out' });
     }
   }
 
@@ -137,7 +132,7 @@ export function createMotion({ root, mat, stock, vessel, slot, hand, held }) {
     item.setAttribute('aria-hidden', 'true');
     item.append(node('strong', title), node('span', detail));
     mat.append(item);
-    setTimeout(() => item.remove(), 1500);
+    setTimeout(() => item.remove(), 1900);
   }
 
   return { capture, animate, flash, particles, spill };

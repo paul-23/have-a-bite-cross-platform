@@ -2,7 +2,7 @@ import { tr } from '../mobile-utils.js';
 import { node } from '../table/elements.js';
 import { pot } from './art.js';
 import { createMotion, still } from './motion.js';
-import { button, cardEffect, cardName, drawing, isSpecial, picture, pourGlasses, sorted } from './pieces.js';
+import { button, cardEffect, cardName, drawing, guide, isSpecial, picture, pourGlasses, sorted } from './pieces.js';
 import { handle } from './touch.js';
 
 const limit = 21;
@@ -37,11 +37,11 @@ export function createTable(match, send, feedback) {
   const line = node('div', undefined, 'gd-line'), milk = node('div', undefined, 'gd-milks'), log = node('span');
   line.append(milk, log);
   const hand = node('div', undefined, 'gd-hand');
-  root.append(mat, hint, line, hand);
+  root.append(mat, hint, line, hand, guide(false));
 
   const level = broth.querySelector('.gd-level'), held = new Map();
   const motion = createMotion({ root, mat, stock: deck, vessel, slot, hand, held });
-  let current = null, guidance = '', shown = 0, counting, burning, dropped = null, overflow, explained = false;
+  let current = null, guidance = '', shown = 0, counting, burning, dropped = null, overflow, explained = false, count = 0;
 
   // El líquido llega a la marca y el número sube contando.
   function setPot(value, animated) {
@@ -85,6 +85,25 @@ export function createTable(match, send, feedback) {
     message.textContent = on ? cardName(card) + ' · ' + cardEffect(card) : guidance;
   };
 
+  // Las cartas nunca se montan: si en una fila quedarían pequeñas, se reparten en dos o más.
+  function spread(amount) {
+    count = amount;
+    const style = getComputedStyle(hand), gap = parseFloat(style.columnGap) || 0, full = deck.getBoundingClientRect().width / .74;
+    const room = hand.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    if (!count || !full || room <= 0) return;
+    const fits = perRow => (room - gap * (perRow - 1)) / perRow, least = parseFloat(style.getPropertyValue('--least'));
+    let perRow = count, size = Math.min(full, fits(count));
+    if (size < Math.min(count > 5 ? least : 50, full)) {
+      const most = Math.max(1, Math.floor((room + gap) / (50 + gap)));
+      perRow = Math.min(most, Math.max(4, Math.ceil(count / 2)));
+      size = Math.min(full, fits(perRow), Math.max(56, innerHeight * .098));
+    }
+    hand.style.setProperty('--per', perRow);
+    hand.style.setProperty('--size', size.toFixed(2) + 'px');
+  }
+  const resized = new ResizeObserver(() => spread(count));
+  resized.observe(hand);
+
   function syncHand(s) {
     const cards = sorted(s.hand), ids = new Set(cards.map(card => card.id)), options = new Set(s.options);
     for (const [id, item] of held) if (!ids.has(id)) { item.remove(); held.delete(id); explained = false; }
@@ -100,9 +119,7 @@ export function createTable(match, send, feedback) {
       if (hand.children[i] !== item) hand.insertBefore(item, hand.children[i] || null);
       item.setAttribute('aria-disabled', String(!options.has(card.id)));
     });
-    hand.style.setProperty('--steps', Math.max(1, cards.length - 1));
-    // Con las cartas montadas, el nombre solo se lee en la última.
-    hand.classList.toggle('packed', cards.length > 1 && hand.children[1].offsetLeft - hand.children[0].offsetLeft < hand.children[0].offsetWidth * .85);
+    spread(s.hand.length);
     hand.classList.toggle('playing', s.actor === s.me || s.waiting.includes(s.me));
   }
 
@@ -141,7 +158,11 @@ export function createTable(match, send, feedback) {
     if (s.phase === 'pause') return tr('Preparando la siguiente mano…');
     if (!me?.glasses) return tr('Te has quedado sin leche. Mira cómo acaba.');
     if (s.phase === 'bomb') return s.waiting.includes(s.me) ? tr('¡Bomba! Echa un pan') : tr('Esperando a que echen pan…');
-    if (s.actor !== s.me) return tr('Espera tu turno');
+    if (s.actor !== s.me) {
+      // Mientras esperas, la última especial explica qué acaba de pasar.
+      const { type, card } = s.last;
+      return type === 'play' && isSpecial(card) ? cardName(card) + ' · ' + cardEffect(card) : tr('Espera tu turno');
+    }
     if (s.mustSip) return tr('Nada cabe sin que rebose');
     return s.total === limit ? tr('Está a tope: pan o una especial') : tr('Echa una carta a la olla');
   }
@@ -231,6 +252,7 @@ export function createTable(match, send, feedback) {
     clearInterval(counting);
     clearTimeout(overflow);
     burning?.cancel();
+    resized.disconnect();
   }
   return { match, root, update, stop };
 }

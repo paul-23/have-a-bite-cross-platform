@@ -3635,9 +3635,20 @@
   "Al rojo vivo": ["Roent", "Red hot"],
   "La olla se pone a 21": ["L'olla es posa a 21", "The pot goes to 21"],
   "Se reparten todas las manos otra vez": ["Es tornen a repartir totes les mans", "All hands are dealt again"],
-  "Pan enseguida o un vaso menos": ["Pa de seguida o un got menys", "Bread now, or one glass less"],
   "Cinco vasos": ["Cinc gots", "Five glasses"],
   "La partida completa.": ["La partida completa.", "The full game."],
   "Tres vasos": ["Tres gots", "Three glasses"],
-  "Para una ronda rápida.": ["Per a una partida ràpida.", "For a quick game."]
+  "Para una ronda rápida.": ["Per a una partida ràpida.", "For a quick game."],
+  "Otros roban 1": ["Altres roben 1", "Others draw 1"],
+  "Otros roban 2": ["Altres roben 2", "Others draw 2"],
+  "Salta turno": ["Salta torn", "Skip next"],
+  "Cambia sentido": ["Canvia sentit", "Switch way"],
+  "Olla a 0": ["Olla a 0", "Pot to 0"],
+  "Olla a 10": ["Olla a 10", "Pot to 10"],
+  "Olla a 21": ["Olla a 21", "Pot to 21"],
+  "Reparte todo": ["Reparteix tot", "New deal"],
+  "Pan o bebes": ["Pa o beus", "Bread or sip"],
+  "Los demás echan pan o beben un vaso": ["Els altres tiren pa o beuen un got", "Everyone else throws in bread or drinks a glass"],
+  "Qué hace cada carta": ["Què fa cada carta", "What each card does"],
+  "Paso": ["Passo", "Pass"]
 }
