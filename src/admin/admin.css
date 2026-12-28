@@ -414,6 +414,11 @@ textarea.adm-input { width: 100%; min-height: 96px; resize: vertical; line-heigh
 /* Aviso */
 .adm-field { display: grid; gap: 8px; }
 .adm-field .adm-segmented { flex-wrap: wrap; }
+/* Con muchas opciones no caben en una fila: casillas iguales de tres en tres. */
+@media (max-width: 620px) {
+  .adm-field .adm-segmented:has(> :nth-child(5)) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; width: 100%; padding: 5px; border-radius: 20px; }
+  .adm-field .adm-segmented:has(> :nth-child(5)) button { padding-inline: 4px; border-radius: 15px; }
+}
 .adm-counter { color: var(--adm-muted); font-size: .8rem; }
 .adm .adm-notice-preview { margin: 0; }
 .adm-notice-x { align-self: start; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #ffffff14; }
@@ -496,7 +501,7 @@ textarea.adm-input { width: 100%; min-height: 96px; resize: vertical; line-heigh
 .adm-season form { display: grid; gap: 18px; min-width: 0; }
 .adm-season input[type=date] { color-scheme: dark; }
 .adm-season .adm-dates > .adm-field { flex: 1 1 150px; color: inherit; }
-.adm-season .hab-season { margin: 0; }
+.adm-season .hab-season h2 { margin: 0; font-size: 1.15rem; }
 .adm-challenges { display: grid; gap: 8px; }
 .adm-challenge { display: flex; align-items: center; gap: 8px; }
 .adm-challenge > .adm-input { flex: none; width: 74px; text-align: center; }

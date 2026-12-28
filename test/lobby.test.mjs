@@ -67,12 +67,13 @@ test('la frase del cartel cabe siempre en su hueco y conserva el orden de las pa
   const wide = word => .55 * word.length, space = .22, art = { width: 130, bottom: 120 };
   for (const line of ['Calienta, que sales.', 'Alguien va a hacer trampas. Mira a tu derecha.', 'Este año el amigo invisible se decide jugando.', 'Hola']) for (const [width, height] of [[280, 176], [350, 200], [900, 190]]) {
     const words = line.split(' '), { size, lines } = compose(words.map(wide), space, { width, height, art, most: 60 });
-    assert.equal(lines.map(([from, to]) => words.slice(from, to).join(' ')).join(' '), line);
-    assert.ok(size >= 18 && lines.length * size * 1.02 <= height + .01, line);
-    lines.forEach(([from, to], i) => {
-      const long = (words.slice(from, to).reduce((sum, word) => sum + wide(word), 0) + space * (to - from - 1)) * size;
+    assert.equal(lines.map(({ from, to }) => words.slice(from, to).join(' ')).join(' '), line);
+    assert.ok(size >= 16 && lines.length * size * 1.02 <= height + .01, line);
+    lines.forEach(({ from, to, grow }, i) => {
+      const long = (words.slice(from, to).reduce((sum, word) => sum + wide(word), 0) + space * (to - from - 1)) * size * grow;
       const beside = height - (lines.length - i) * 1.02 * size < art.bottom;
       assert.ok(long <= (beside ? width - art.width : width) + .01, line + ' ' + width);
+      assert.ok(grow >= 1, 'ninguna línea se encoge');
     });
   }
 });

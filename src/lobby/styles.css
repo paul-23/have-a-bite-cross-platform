@@ -48,19 +48,31 @@ body[data-screen=lobby] main { overflow-x: clip; padding: 0 max(var(--side), env
    debajo se mueva al cambiar. */
 .hello { padding: 18px 0 0; }
 .hello h1 { margin: 0; font-size: 1rem; }
-body[data-screen=lobby] .hello-card { position: relative; isolation: isolate; display: block; width: 100%; height: clamp(196px, 58vw, 250px); padding: 0; border: 0; border-radius: 28px; background: none; color: #fff; overflow: hidden; text-align: left; transition: scale .2s var(--out); }
+body[data-screen=lobby] .hello-card { position: relative; isolation: isolate; display: block; width: 100%; height: clamp(200px, 61vw, 264px); padding: 0; border: 0; border-radius: 28px; background: none; color: #fff; overflow: hidden; text-align: left; transition: scale .2s var(--out); }
 .hello-card:active { scale: .975; }
 .hello-paint, .hello-text { position: absolute; inset: 0; }
 .hello-paint { z-index: -1; border-radius: inherit; background: linear-gradient(150deg, var(--from), var(--to)); }
 [data-tone=violet] { --from: #8152ff; --to: #4a22c4; } [data-tone=coral] { --from: #f7553f; --to: #bb1f4c; } [data-tone=green] { --from: #13a269; --to: #05593f; } [data-tone=blue] { --from: #2f7bff; --to: #173fae; }
 [data-tone=pink] { --from: #ee3f95; --to: #93146a; } [data-tone=orange] { --from: #ee6c17; --to: #a9330f; } [data-tone=teal] { --from: #0c98a4; --to: #07506f; } [data-tone=night] { --from: #5457d8; --to: #1c1d5c; }
-.hello-text { --most: 46; display: flex; flex-direction: column; justify-content: flex-end; padding: 18px 20px 19px; font: 900 2rem/1.02 var(--ui-title); font-stretch: 88%; letter-spacing: -.005em; }
+.hello-text { --most: 44; display: flex; flex-direction: column; justify-content: flex-end; padding: 17px 18px 19px; font: 900 2rem/1.02 var(--ui-title); font-stretch: 102%; }
 .hello-line { display: block; width: max-content; transform-origin: 0 60%; white-space: nowrap; }
 .hello-ruler { position: fixed; top: 0; left: 0; visibility: hidden; font-size: 100px; white-space: pre; overflow-anchor: none; }
 .hello-ruler > span { display: inline-block; }
-.hello-art { position: absolute; top: 10px; right: 12px; width: 37%; max-width: 172px; aspect-ratio: 1; }
-.hello-art svg { display: block; width: 100%; height: 100%; overflow: visible; transition: scale .35s cubic-bezier(.2, 1.5, .4, 1), rotate .35s cubic-bezier(.2, 1.5, .4, 1); }
-@media (prefers-reduced-motion: no-preference) { .hello-art svg { animation: hello-float 5s ease-in-out infinite alternate; } @keyframes hello-float { from { transform: translateY(4px) rotate(-4deg); } to { transform: translateY(-4px) rotate(5deg); } } }
+.hello-art { position: absolute; top: 8px; right: 8px; width: 42%; max-width: 190px; aspect-ratio: 1; }
+.hello-art svg { display: block; width: 100%; height: 100%; overflow: visible; stroke: #1b1430; stroke-width: 7; stroke-linejoin: round; stroke-linecap: round; transition: scale .35s cubic-bezier(.2, 1.5, .4, 1), rotate .35s cubic-bezier(.2, 1.5, .4, 1); }
+.hello-art :is(.blink, .sway, .hop, .rise, .twinkle, .ring, .flick, .lift, .fall, .glow) { transform-box: fill-box; transform-origin: 50% 50%; }
+@media (prefers-reduced-motion: no-preference) {
+  .hello-art .blink { animation: art-blink 4.6s infinite; } @keyframes art-blink { 0%, 93%, 100% { transform: none; } 96% { transform: scaleY(.08); } }
+  .hello-art .sway { animation: art-sway 2.4s ease-in-out infinite alternate; } @keyframes art-sway { from { transform: rotate(-4deg); } to { transform: rotate(5deg); } }
+  .hello-art .hop { animation: art-hop 1.5s cubic-bezier(.4, 0, .4, 1) infinite alternate; } @keyframes art-hop { from { transform: translateY(3px) rotate(-1deg); } to { transform: translateY(-6px) rotate(2deg); } }
+  .hello-art .rise { animation: art-rise 2.8s ease-in infinite; } .hello-art .late { animation-delay: -1.4s; } @keyframes art-rise { 0% { opacity: 0; transform: translateY(10px); } 25%, 60% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
+  .hello-art .twinkle { animation: art-twinkle 2.2s ease-in-out infinite alternate; } .hello-art .twinkle:nth-last-child(2) { animation-delay: -1.3s; } @keyframes art-twinkle { from { transform: scale(.45) rotate(-20deg); } to { transform: scale(1.1); } }
+  .hello-art .ring { animation: art-ring 2.6s infinite; } @keyframes art-ring { 0%, 55%, 100% { transform: none; } 60%, 70%, 80%, 90% { transform: rotate(-5deg); } 65%, 75%, 85%, 95% { transform: rotate(5deg); } }
+  .hello-art .flick { transform-origin: 50% 100%; animation: art-flick .7s ease-in-out infinite alternate; } @keyframes art-flick { from { transform: scaleY(.985) skewX(-1.5deg); } to { transform: scaleY(1.03) skewX(2deg); } }
+  .hello-art .lift { transform-origin: 0 100%; animation: art-lift 3.4s cubic-bezier(.3, 0, .2, 1) infinite; } @keyframes art-lift { 0%, 40%, 100% { transform: none; } 55%, 85% { transform: translateY(-7px) rotate(-3deg); } }
+  .hello-art .fall { animation: art-fall 3.6s ease-in-out infinite alternate; } @keyframes art-fall { from { transform: translateY(-6px) rotate(-14deg); } to { transform: translateY(12px) rotate(16deg); } }
+  .hello-art .glow { animation: art-glow 1.6s ease-in-out infinite alternate; } @keyframes art-glow { from { filter: brightness(1.08); } to { filter: brightness(.86); } }
+}
 .hello-actions { display: flex; gap: 8px; margin: 14px 0 0; }
 :is(.lobby-code, .lobby-share) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 16px 0 13px; border: 0; border-radius: 99px; color: var(--ui-ink); font-size: .94rem; font-weight: 700; white-space: nowrap; }
 .lobby-code { background: var(--ui-strong); }
@@ -69,18 +81,28 @@ body[data-screen=lobby] .hello-card { position: relative; isolation: isolate; di
 .lobby-code svg { stroke-width: 3.2 !important; }
 .lobby-share:disabled { opacity: .6; }
 .lobby-share-status { width: fit-content; margin: 18px auto 0; padding: 9px 16px; border-radius: 99px; background: var(--ui-raise); font-size: .92rem; font-weight: 600; }
-@media (max-width: 350px) { :is(.lobby-code, .lobby-share) { gap: 6px; padding: 0 12px 0 10px; font-size: .88rem; } }
-@media (min-width: 640px) { .hello { padding-top: 24px; } body[data-screen=lobby] .hello-card { height: 250px; } .hello-text { --most: 74; padding: 30px 34px; } .hello-art { top: 25px; right: 40px; width: 200px; max-width: none; } .hello-actions { margin-top: 16px; } :is(.lobby-code, .lobby-share) { min-height: 46px; padding: 0 20px 0 17px; font-size: .98rem; } }
-@media (min-width: 1100px) { body[data-screen=lobby] .hello-card { height: 280px; } .hello-text { --most: 88; padding: 38px 44px; } .hello-art { top: 25px; right: 70px; width: 230px; } }
+@media (max-width: 350px) { .hello-art { width: 38%; } :is(.lobby-code, .lobby-share) { gap: 6px; padding: 0 12px 0 10px; font-size: .88rem; } }
+@media (min-width: 640px) { .hello { padding-top: 24px; } body[data-screen=lobby] .hello-card { height: 250px; } .hello-text { --most: 66; padding: 28px 32px; } .hello-art { top: 16px; right: 26px; width: 218px; max-width: none; } .hello-actions { margin-top: 16px; } :is(.lobby-code, .lobby-share) { min-height: 46px; padding: 0 20px 0 17px; font-size: .98rem; } }
+@media (min-width: 1100px) { body[data-screen=lobby] .hello-card { height: 280px; } .hello-text { --most: 76; padding: 36px 42px; } .hello-art { top: 14px; right: 56px; width: 252px; } }
 @media (min-width: 860px) { .lobby-tools #profile-name { display: block; } .lobby-tools #open-profile:not(.is-guest) { padding-right: 16px; gap: 6px; } }
 
 /* Salas a medias */
-body[data-screen=lobby] main > section > :is(h2, .menu-head h2) { margin: 0; }
-.platform-recovery { margin: 32px 0 0; }
-.platform-recovery h2 { font-size: 1.3rem; }
-.recovery-grid { display: flex; gap: 10px; margin: 12px calc(-1 * var(--gutter)) 0; padding: 0 var(--gutter); overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: var(--gutter); }
+/* Lo que está en marcha: las partidas a medias y el reto de la temporada. Los tres apartados del lobby llevan el mismo título
+   y la misma separación. */
+body[data-screen=lobby] main { --apart: 30px; }
+body[data-screen=lobby] main :is(.platform-recovery, .hab-season, .menu-head) > h2 { margin: 0; font-size: clamp(1.32rem, 6.1vw, 1.9rem); line-height: 1.1; }
+.lobby-now { display: flex; flex-wrap: wrap; gap: var(--apart) 28px; margin: var(--apart) 0 0; }
+.lobby-now:not(:has(> :not([hidden]))) { display: none; }
+.lobby-now > * { flex: 1 1 100%; min-width: 0; }
+@media (min-width: 640px) { body[data-screen=lobby] main { --apart: 40px; } }
+@media (min-width: 1000px) {
+  .lobby-now > .platform-recovery { flex: 1.5 1 0; }
+  .platform-recovery:not([hidden]) + .hab-season { flex: 1 1 0; }
+  .platform-recovery:has(+ .hab-season:not([hidden])) > .recovery-grid { margin-inline: 0; padding-inline: 0 28px; -webkit-mask: linear-gradient(90deg, #000 calc(100% - 28px), #0000); mask: linear-gradient(90deg, #000 calc(100% - 28px), #0000); }
+}
+.recovery-grid { display: flex; gap: 10px; margin: 14px calc(-1 * var(--gutter)) 0; padding: 0 var(--gutter); overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: var(--gutter); }
 .recovery-grid::-webkit-scrollbar { display: none; }
-.recovery-card { display: flex; flex: none; align-items: center; gap: 12px; min-width: min(268px, 76vw); padding: 10px 12px 10px 10px; border: 0; border-radius: 20px; background: var(--ui-raise); color: var(--ui-ink); text-align: left; scroll-snap-align: start; }
+.recovery-card { display: flex; flex: none; align-items: center; gap: 12px; min-width: min(268px, 76vw); min-height: 76px; padding: 12px 14px 12px 12px; border: 0; border-radius: 24px; background: var(--ui-raise); color: var(--ui-ink); text-align: left; scroll-snap-align: start; }
 .recovery-card .profile-game-mark { width: 48px; height: 48px; border-radius: 14px; }
 .recovery-detail { flex: 1; min-width: 0; line-height: 1.3; }
 .recovery-detail strong { display: block; font-size: 1rem; }
@@ -93,18 +115,16 @@ body[data-screen=lobby] main > section > :is(h2, .menu-head h2) { margin: 0; }
 .recovery-grid > details .recovery-grid { margin: 0; padding: 0; overflow: visible; }
 
 /* Juegos */
-.menu { margin: 34px 0 0; }
+.menu { margin: calc(var(--apart) - 8px) 0 0; }
 .menu-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.menu-head h2 { font-size: clamp(1.75rem, 7vw, 2.5rem); }
-.pick { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px 0 13px; border: 0; border-radius: 99px; background: var(--ui-go); color: var(--ui-on-go); font-size: .96rem; font-weight: 750; }
+.pick { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 17px 0 12px; border: 0; border-radius: 99px; background: var(--ui-go); color: var(--ui-on-go); font-size: .96rem; font-weight: 750; }
 .pick:disabled { opacity: .4; }
-@media (min-width: 860px) { .menu { margin-top: 42px; } }
 
 /* Las fichas: el color y el dibujo de cada juego, sin marcos. */
-.games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 18px 0 0; }
+.games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 14px 0 0; }
 .game { --accent: #fff; --party-art: #4d4d52; --party-shadow: #1c1c20; position: relative; min-width: 0; }
 .game-face { position: relative; container-type: inline-size; display: flex; flex-direction: column; height: 100%; border-radius: 24px; background: radial-gradient(120% 80% at 50% 25%, var(--party-art), var(--party-shadow)); color: #fff; overflow: hidden; transition: transform .28s var(--out); }
-@supports (corner-shape: squircle) { :is(.game-face, .game-back, .hello-card), .recovery-card, .profile-identity { corner-shape: squircle; border-radius: 34px; } }
+@supports (corner-shape: squircle) { :is(.game-face, .game-back, .hello-card), .recovery-card, .hab-season-card, .profile-identity { corner-shape: squircle; border-radius: 34px; } }
 .art { position: relative; flex: none; aspect-ratio: 1.2; display: grid; place-items: center; margin: 7cqw 3cqw 0; container-type: size; isolation: isolate; }
 .game-tags { position: absolute; z-index: 2; top: 12px; left: 12px; display: flex; gap: 6px; margin: 0; }
 .game-tags > span { display: flex; align-items: center; gap: 5px; min-height: 26px; padding: 0 10px 0 8px; border-radius: 99px; background: #0000004d; font: 700 .82rem/1 var(--ui-body); }
@@ -196,7 +216,7 @@ body[data-screen=lobby] main > section > :is(h2, .menu-head h2) { margin: 0; }
   .lobby-tools button:hover { background: #ffffff1f; }
   .lobby-tools .is-guest:hover { background: #e6ff8c; }
   .lobby-code:hover { background: color-mix(in srgb, var(--ui-strong), var(--ui-ink) 9%); }
-  .hello-card:hover .hello-art svg { scale: 1.09; rotate: 6deg; }
+  .hello-card:hover .hello-art svg { scale: 1.07; rotate: 4deg; }
   .lobby-share:not(:disabled):hover { background: var(--ui-press); }
   .game-info:hover svg { background: #0009; }
   .back-play:hover { filter: brightness(1.12); }
@@ -207,19 +227,35 @@ body[data-screen=lobby] main > section > :is(h2, .menu-head h2) { margin: 0; }
 }
 
 /* Temporada y avisos generales */
-.hab-season:not([hidden]) { display: flex; align-items: center; gap: 14px; margin: 24px 0 0; padding: 12px 18px 14px 14px; border-radius: 20px; background: var(--wash); color: var(--festival); }
-.hab-season-art { flex: none; width: 46px; }
-.hab-season svg { display: block; width: 100%; }
-@media (prefers-reduced-motion: no-preference) { .hab-season svg { transform-origin: 50% 90%; animation: hab-season 4s ease-in-out infinite alternate; } @keyframes hab-season { from { transform: rotate(-5deg); } to { transform: translateY(-3px) rotate(7deg); } } }
-.hab-season > div { flex: 1; min-width: 0; }
-.hab-season > div > small { display: none; }
-.hab-season strong { font: 900 1.02rem/1.15 var(--ui-title); font-stretch: 92%; }
-.hab-season small { display: block; color: #fffd; font-size: .86rem; }
-.hab-season strong small { display: inline-block; font: 500 .84rem var(--ui-body); }
-.hab-season ul { display: grid; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
-.hab-season li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 12px; color: #fff; font-size: .95rem; line-height: 1.3; }
+.hab-season { container-type: inline-size; min-width: 0; }
+.hab-season-card { display: flex; align-items: center; gap: 12px; min-height: 76px; margin: 14px 0 0; padding: 10px 16px 10px 10px; border-radius: 24px; background: var(--wash); color: #fff; }
+.hab-season-art { flex: none; width: 66px; margin: -18px 0 -4px; }
+.hab-season-art svg { display: block; width: 100%; }
+@media (prefers-reduced-motion: no-preference) { .hab-season-art svg { transform-origin: 50% 95%; animation: hab-season 2.6s ease-in-out infinite alternate; } @keyframes hab-season { from { transform: rotate(-4deg); } to { transform: rotate(5deg) scale(1.03); } } }
+.hab-season-card > div { flex: 1; min-width: 0; }
+.hab-season small { display: block; margin-top: 3px; color: #ffffffbf; font-size: .85rem; line-height: 1.3; }
+.hab-season ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.hab-season li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 5px 12px; font-size: 1rem; font-weight: 700; line-height: 1.25; }
 .hab-season li b { color: var(--festival); white-space: nowrap; }
-.hab-season li.is-done span { opacity: .65; }
+.hab-season li.is-done > span:first-child { opacity: .65; }
+.hab-season small span { display: none; }
+/* Un solo reto cabe en dos líneas, igual de alto que una partida a medias. */
+.hab-season .is-single { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 12px; }
+.is-single :is(ul, li) { display: contents; }
+.is-single li > span:first-child { grid-column: 1 / -1; font-weight: 700; line-height: 1.2; }
+.hab-season .is-single small { margin: 0; }
+@container (max-width: 300px) { .hab-season-card { gap: 8px; } .is-single .hab-stamps i { width: 23px; height: 23px; } .hab-season .is-single { column-gap: 8px; } }
+@container (min-width: 400px) {
+  .hab-season .is-single { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; }
+  .is-single li > span:first-child { grid-column: 1; }
+  .is-single .hab-stamps { grid-area: 1 / 2 / 3; }
+  .hab-season .is-single small { grid-area: 2 / 1; }
+}
+@container (min-width: 620px) { .hab-season small span { display: inline; } .is-single .hab-stamps { gap: 7px; } .is-single .hab-stamps i { width: 34px; height: 34px; } }
+.hab-stamps { display: flex; gap: 5px; }
+.hab-stamps i { display: grid; place-items: center; width: 27px; height: 27px; border: 2px dashed color-mix(in srgb, var(--festival), transparent 45%); border-radius: 50%; }
+.hab-stamps i svg { width: 15px; fill: none; stroke: var(--wash); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.hab-stamps .is-won { border: 0; background: var(--festival); rotate: -8deg; } .hab-stamps .is-won svg { opacity: 1; }
 .hab-season progress { grid-column: 1 / -1; width: 100%; height: 8px; overflow: hidden; border: 0; border-radius: 5px; background: #0000004d; appearance: none; -webkit-appearance: none; }
 .hab-season progress::-webkit-progress-bar { background: transparent; }
 .hab-season progress::-webkit-progress-value { border-radius: 5px; background: var(--festival); }

@@ -392,8 +392,9 @@ body[data-screen=michi-club] {
 .mc-zoom[aria-pressed=true] { color: var(--accent); border-color: currentColor; }
 .mc-solo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; max-width: none; margin: 0; }
 .mc-solo > :is(h3, small), .mc-solo .mc-links { grid-column: 1 / -1; }
-:is(.mc-solo > h3, .hab-door-title) { margin: 0; font: 900 1.25rem/1.1 var(--ui-title); font-stretch: 94%; letter-spacing: 0; text-align: left; }
-.hab-door > .hab-door-title { margin-top: 16px; }
+:is(.mc-solo > h3, .hab-door-title) { margin: 0; font: 900 1.25rem/1.1 var(--ui-title); font-stretch: 94%; letter-spacing: 0; text-align: center; }
+.hab-door > .hab-door-title { margin-top: 24px; }
+.hab-door > .mc-solo:not([hidden]) { margin-top: 14px; }
 .mc-solo[hidden] + .hab-door-title { display: none; }
 .mc-solo button { border: 0; border-radius: 18px; background: var(--room-veil); box-shadow: none; color: inherit; font-family: var(--ui-body); letter-spacing: 0; transform: none; transition: background-color .16s, scale .16s; }
 .mc-solo button:active { scale: .97; }
