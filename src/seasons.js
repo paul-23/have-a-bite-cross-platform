@@ -1,5 +1,5 @@
 import { challengeProgress, challengeTypes, gifts, seasonAt } from './rewards.js';
-import { festivals } from './lobby/letter-art.js';
+import { draw, festivals } from './lobby/drawings.js';
 import { tr } from './mobile-utils.js';
 
 // Color de la temporada, fondo de su tarjeta y lo que cae al ganar.
@@ -50,7 +50,7 @@ export function paintSeason(banner, event, challenges, { title, note }) {
   banner.style.setProperty('--wash', look.wash);
   const drawing = make('span', '', 'hab-season-art'), card = make('div', '', 'hab-season-card'), body = make('div'), list = make('ul');
   drawing.setAttribute('aria-hidden', 'true');
-  drawing.innerHTML = `<svg viewBox="0 0 200 200">${festivals[look.id]()}</svg>`;
+  drawing.innerHTML = draw(festivals[look.id]);
   const day = new Intl.DateTimeFormat(document.documentElement.lang || 'es', { day: 'numeric', month: 'long', timeZone: 'UTC' });
   for (const item of challenges) {
     const row = make('li'), done = item.value >= item.target;

@@ -1,7 +1,7 @@
 // La portada recibe con una carta: una frase, un dibujo que viene a cuento y un color. Sabe qué hora y qué día es, y no repite
 // hasta haberlas dicho todas. Cambia al tocarla y cada vez que se entra.
 import { season as currentSeason } from '../seasons.js';
-import { scenes } from './hello-art.js';
+import { scene as stage } from './hello-art.js';
 
 const always = [
   ['dish', 'Quien pierda, friega los platos.'],
@@ -15,7 +15,7 @@ const always = [
   ['dice', 'Nadie quiere empezar. Empieza tú.'],
   ['clock', 'Prometido: cinco minutos. Realidad: dos horas.'],
   ['phone', 'Sin tablero, sin piezas perdidas, sin excusas.'],
-  ['gym', 'Calienta, que sales.'],
+  ['whistle', 'Calienta, que sales.'],
   ['phone', 'El wifi ya está. Faltáis vosotros.'],
   ['clover', 'No es mala suerte: es que juegas fatal.'],
   ['trophy', 'Hoy ganas tú. Lo dices siempre.'],
@@ -145,9 +145,9 @@ export function greet({ mobile, client, tr }) {
     }));
   }
   function draw() {
-    const [paper, pen, drawing] = scenes[scene];
+    const { paper, pen, drawing } = stage(scene);
     card.style.color = pen;
-    art.innerHTML = '<svg viewBox="0 0 200 200" preserveAspectRatio="xMaxYMid meet">' + drawing + '</svg>';
+    art.innerHTML = drawing;
     fit();
     return paper;
   }

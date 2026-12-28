@@ -61,22 +61,19 @@ body[data-screen=lobby] .hello-card { position: relative; isolation: isolate; di
 .hello-art { --edge: 17px; position: absolute; top: var(--edge); right: 18px; }
 .hello-art.is-low { top: auto; bottom: var(--edge); }
 .hello-art svg { display: block; width: 100%; height: 100%; overflow: visible; transition: scale .35s cubic-bezier(.2, 1.5, .4, 1), rotate .35s cubic-bezier(.2, 1.5, .4, 1); }
-.hello-art g[class] { transform-box: fill-box; transform-origin: 50% 50%; }
+.hello-art svg [class] { transform-box: fill-box; transform-origin: 50% 50%; }
 @media (prefers-reduced-motion: no-preference) {
   .hello-art .hop { animation: art-hop 1.4s cubic-bezier(.4, 0, .4, 1) infinite alternate; } @keyframes art-hop { from { transform: translateY(2px); } to { transform: translateY(-6px) rotate(3deg); } }
   .hello-art .sway { transform-origin: 50% 90%; animation: art-sway 2.2s ease-in-out infinite alternate; } @keyframes art-sway { from { transform: rotate(-5deg); } to { transform: rotate(6deg); } }
-  .hello-art .spin { animation: art-spin 3.6s cubic-bezier(.6, 0, .3, 1) infinite; } @keyframes art-spin { 0%, 45% { transform: none; } 90%, 100% { transform: rotate(180deg); } }
   .hello-art .ring { transform-origin: 50% 100%; animation: art-ring 2.4s infinite; } @keyframes art-ring { 0%, 50%, 100% { transform: none; } 56%, 68%, 80%, 92% { transform: rotate(-6deg); } 62%, 74%, 86% { transform: rotate(6deg); } }
   .hello-art .steam { transform-origin: 50% 100%; animation: art-steam 1.6s ease-in-out infinite alternate; } @keyframes art-steam { from { transform: scale(1.12, .74); } to { transform: scale(.9, 1.14); } }
   .hello-art .rise { animation: art-rise 2.6s ease-in infinite; } @keyframes art-rise { 0% { opacity: 0; transform: translateY(12px) scale(.6); } 25%, 65% { opacity: 1; } 100% { opacity: 0; transform: translateY(-12px) scale(1.1); } }
-  .hello-art .twinkle { animation: art-twinkle 3.2s linear infinite; } @keyframes art-twinkle { 0% { transform: none; } 50% { transform: scale(.6) rotate(90deg); } 100% { transform: rotate(180deg); } }
+  .hello-art .twinkle { animation: art-twinkle 2.4s ease-in-out infinite alternate; } .hello-art .twinkle:nth-child(odd) { animation-delay: -1.7s; } @keyframes art-twinkle { from { transform: scale(.55) rotate(-25deg); } to { transform: scale(1.1) rotate(8deg); } }
   .hello-art .lift { transform-origin: 0 100%; animation: art-lift 2.8s cubic-bezier(.3, 0, .2, 1) infinite; } @keyframes art-lift { 0%, 35%, 100% { transform: none; } 55%, 80% { transform: translateY(-9px) rotate(-5deg); } }
-  .hello-art .roll { animation: art-roll 3.4s cubic-bezier(.5, 0, .2, 1.3) infinite; } @keyframes art-roll { 0%, 55% { transform: none; } 85%, 100% { transform: rotate(90deg); } }
   .hello-art .typing { animation: art-typing .9s ease-in-out infinite alternate; } @keyframes art-typing { from { opacity: 1; } to { opacity: .25; } }
   .hello-art .wave { animation: art-typing .8s ease-in-out infinite alternate; }
-  .hello-art .split-a { animation: art-split-a 2s cubic-bezier(.6, 0, .3, 1) infinite alternate; } @keyframes art-split-a { from { transform: translateY(5px); } to { transform: translate(-4px, -4px) rotate(-4deg); } }
-  .hello-art .split-b { animation: art-split-b 2s cubic-bezier(.6, 0, .3, 1) infinite alternate; } @keyframes art-split-b { from { transform: translateY(-3px); } to { transform: translate(5px, 3px) rotate(4deg); } }
-  .hello-art .glow { transform-origin: 50% 100%; animation: art-glow 1.1s ease-in-out infinite alternate; } @keyframes art-glow { from { transform: scaleY(.9); } to { transform: scaleY(1.06); } }
+  .hello-art .fall { animation: art-fall 3.4s ease-in-out infinite alternate; } @keyframes art-fall { from { transform: translate(4px, -9px) rotate(-16deg); } to { transform: translate(-3px, 5px) rotate(14deg); } }
+  .hello-art .glow { animation: art-glow 1.1s ease-in-out infinite alternate; } @keyframes art-glow { from { opacity: 1; } to { opacity: .72; } }
   .hello-art .late { animation-delay: -1.3s; }
 }
 .hello-actions { display: flex; gap: 8px; margin: 14px 0 0; }
