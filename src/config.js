@@ -16,6 +16,7 @@ window.GAME_URLS = Object.freeze({
   'espectro-7': 'https://haveabiteplay.com/espectro-7/',
   'bite-escape': 'https://haveabiteplay.com/bite-escape/',
   ultima: 'https://haveabiteplay.com/ultima/',
+  guindilla: 'https://haveabiteplay.com/guindilla/',
   ahorcado: 'https://haveabiteplay.com/ahorcado/',
   duermevela: 'https://haveabiteplay.com/duermevela/',
   'alter-ego': 'https://haveabiteplay.com/alter-ego/',

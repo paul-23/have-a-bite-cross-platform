@@ -364,6 +364,7 @@ body[data-screen=lobby] main :is(.platform-recovery, .hab-season, .menu-head) > 
 .secuencia { --accent: #e9c579; --party-art: #435283; --party-shadow: #141c36; }
 .stop { --accent: #ffcb78; --party-art: #a184e2; --party-shadow: #4a3372; }
 .game.ultima { --accent: #88f4de; --party-art: #6655ae; --party-shadow: #282149; }
+.game.guindilla { --accent: #ffc04d; --party-art: #b32c44; --party-shadow: #4a1230; }
 .game.motitas { --accent: #f5cda2; --party-art: #935e77; --party-shadow: #4b394e; }
 .game.totem-relampago { --accent: #b2f9dc; --party-art: #4b7f91; --party-shadow: #303151; }
 .game.espectro-7 { --accent: #e0b0fc; --party-art: #6964a3; --party-shadow: #342743; }

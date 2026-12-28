@@ -1,4 +1,5 @@
 import { face as lastFace } from '../src/ultima/art.js';
+import { face as potFace } from '../src/guindilla/art.js';
 import { face as sparkFace } from '../src/spark/art.js';
 import { vault } from './escape-art.mjs';
 import { foreheads } from './alter-ego-art.mjs';
@@ -191,6 +192,13 @@ function lastCard() {
     + piece('spark', spark(51, 46, 1.3, '#ffdea2') + spark(290, 35, 1, '#73ffe9') + spark(307, 55, .6, '#fff'));
 }
 
+function hotPot() {
+  const held = (name, x, y, angle, rank, title) => piece(name, place(x, y, angle, '<g transform="scale(.95) translate(-60 -84)">'
+    + '<rect y="7" width="120" height="168" rx="15" fill="#2b0916" opacity=".45"/>' + potFace({ rank }, title) + '</g>'));
+  return held('left', 99, 132, -19, 3) + held('right', 261, 132, 19, 'bomb') + held('main', 180, 109, -4, 7)
+    + piece('spark', spark(51, 46, 1.3, '#ffd796') + spark(290, 35, 1, '#ffb3a0') + spark(307, 55, .6, '#fff'));
+}
+
 function sparkCrew() {
   const held = (name, x, y, angle, kind) => piece(name, place(x, y, angle, '<g transform="scale(.95) translate(-60 -84)">'
     + '<rect y="7" width="120" height="168" rx="14" fill="#06101f" opacity=".45"/>' + sparkFace(kind) + '</g>'));
@@ -201,6 +209,8 @@ function sparkCrew() {
 export const showcases = {
   ultima: { draw: lastCard, ink: '#88f4de', light: '#6655ae', shade: '#282149',
     lines: ['Vacía tu mano antes que nadie.', 'Canta «¡Última!» o te harán robar.'] },
+  guindilla: { draw: hotPot, ink: '#ffc04d', light: '#b32c44', shade: '#4a1230',
+    lines: ['Echa picante sin que rebose.', 'Cinco vasos de leche y una bomba.'] },
   spark: { draw: sparkCrew, ink: '#7ff5e2', light: '#2f7486', shade: '#13233a',
     lines: ['Roba sin sacar una sobrecarga.', 'Frena, roba y quédate a bordo.'] },
   'alter-ego': { draw: foreheads, ink: '#ff86de', light: '#8b3fa0', shade: '#2b1640',

@@ -21,6 +21,8 @@ const games = {
     'Jugad las cartas de menor a mayor sin hablar ni turnos, solo con intuición. Juego cooperativo online para 2 a 4 personas.', 'Cooperativo', 2, 4],
   stop: ['Alto el Lápiz: el juego de Stop o Tutti Frutti online | Have a Bite',
     'Una letra, varias categorías y una carrera para rellenarlas antes que nadie. El clásico Stop o Tutti Frutti online, gratis.', 'Palabras', 2, 12],
+  guindilla: ['Guindilla: juego de cartas picante para jugar online | Have a Bite',
+    'Echa picante a la olla sin pasar de 21, lanza bombas y conserva tus vasos de leche. Juego de cartas online y gratis para 2 a 8 personas.', 'Cartas y farol', 2, 8],
   ultima: ['Última: juego de cartas de colores online gratis | Have a Bite',
     'Vacía tu mano, cambia el color, fastidia al siguiente y canta «¡Última!» a tiempo. Juego de cartas online para 2 a 8 personas.', 'Cartas y reflejos', 2, 8],
   'espectro-7': ['Espectro 7: juego de cartas de arriesgar o plantarse | Have a Bite',

@@ -7,6 +7,13 @@ const tunes = {
   'last-caught': ['triangle', [[494, 0, .12, 370], [330, .11, .2, 196]], .048],
   'ah-hit': ['sine', [[659, 0, .11], [988, .055, .15]], .032],
   'ah-miss': ['triangle', [[330, 0, .12, 247], [196, .08, .14, 147]], .034],
+  // La olla de Guindilla: la gota, el borbotón, el trago, el pan, el golpe de cocina y la bomba.
+  'pot-drop': ['sine', [[300, 0, .1, 560], [660, .06, .09, 420]], .05],
+  'pot-hot': ['sine', [[250, 0, .1, 470], [390, .07, .1, 640], [520, .15, .12, 800]], .05],
+  'pot-sip': ['sine', [[620, 0, .12, 380], [480, .1, .13, 290], [360, .21, .2, 200]], .055],
+  'pot-bread': ['triangle', [[220, 0, .07, 130], [523, .05, .13]], .042],
+  'pot-clear': ['sine', [[523, 0, .1], [784, .06, .17]], .036],
+  'pot-bomb': ['triangle', [[190, 0, .3, 46], [94, .03, .42, 34], [900, 0, .07, 160]], .075],
   bite: ['triangle', [[240, 0, .05, 90], [1150, .012, .028, 420], [180, .055, .07, 70], [860, .07, .03, 300]], .06],
   deal: ['triangle', [[800, 0, .043, 330], [970, .052, .044, 400], [1140, .10, .058, 590]], .028],
   result: ['sine', [[440, 0, .11], [587, .08, .22]], .035],
@@ -31,6 +38,7 @@ for (const [i,hz] of [392,440,523,587,659,784].entries()) {
 const tactile = {
   'last-call': 'success', 'last-caught': 'warning',
   'ah-hit': 'light', 'ah-miss': 'medium',
+  'pot-drop': 'light', 'pot-hot': 'medium', 'pot-sip': 'warning', 'pot-bread': 'light', 'pot-clear': 'light', 'pot-bomb': 'warning',
   bite: 'medium', deal: 'light', result: 'medium', unlock: 'success', select: 'light', win: 'success', attack: 'warning', 'test-haptics': 'medium',
   'michi-mark': 'mark', 'michi-erase': 'mark', 'michi-release': 'light', 'michi-found': 'medium',
   'michi-slide': 'stroke', 'michi-wipe': 'stroke',
@@ -40,7 +48,7 @@ const vibrations = { light: 20, mark: 36, stroke: 28, medium: [26, 35, 32], succ
 const voting = phase => ['vote', 'review', 'star'].includes(phase);
 const deal = (game, state) => {
   if (!state.match || ['lobby','finished','lost','won'].includes(state.phase)) return null;
-  if (['motitas','totem-relampago','espectro-7','clue','orbit','fake-news','bite-party','duermevela'].includes(game)) return state.match + ':' + state.round;
+  if (['motitas','totem-relampago','espectro-7','clue','orbit','fake-news','bite-party','duermevela','guindilla'].includes(game)) return state.match + ':' + state.round;
   if (game === 'spark' || game === 'ultima') return state.match;
   if (game === 'frases' && state.phase === 'submit') return state.match + ':' + state.round;
   if (game === 'secuencia' && state.level > 0) return state.match + ':' + state.level;

@@ -18,6 +18,7 @@ import { ultima } from './party/ultima.js';
 import { ahorcado } from './party/ahorcado.js';
 import { alterEgo } from './party/alter-ego.js';
 import { duermevela } from './party/duermevela.js';
+import { guindilla } from './party/guindilla.js';
 import { fakeNews } from './party/fake-news.js';
 import { check } from './party/rules.js';
 import { biteParty } from './bite-party/game.js';
@@ -186,7 +187,7 @@ export function createGames() {
     duermevela: partyGame(duermevela),
     'fake-news': partyGame(fakeNews),
     'michi-club': partyGame(michiClub),
-    ultima: partyGame(ultima),
+    ultima: partyGame(ultima), guindilla: partyGame(guindilla),
     ahorcado: partyGame(ahorcado), 'bite-escape': partyGame(escape),
     motitas: partyGame(motitas), 'totem-relampago': partyGame(totemRelampago), 'espectro-7': partyGame(espectro),
     secuencia: classGame(secuencia.Game, {
