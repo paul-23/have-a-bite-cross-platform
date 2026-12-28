@@ -72,7 +72,7 @@ export function seasonalLobby(client, title) {
   const banner = document.createElement('aside');
   banner.className = 'hab-season';
   banner.hidden = true;
-  document.querySelector('.hero').after(banner);
+  document.getElementById('recovery').after(banner);
   function paint() {
     const profile = client.get('profile'), data = profile?.festival;
     const event = data ? theme(data.current) : season(client);

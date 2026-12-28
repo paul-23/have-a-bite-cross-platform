@@ -1,14 +1,5 @@
-// Qué apetece. La portada pregunta cuántos sois y el plan, y reparte los juegos que encajan.
-// Cada plan tiene su forma en grupo y a solas: «nos apetece reírnos», «me apetece reírme».
-export const moods = {
-  any: ['lo que sea', 'lo que sea'],
-  laugh: ['reírnos', 'reírme'],
-  think: ['pensar', 'pensar'],
-  rush: ['un pique', 'un pique'],
-  cards: ['jugar a cartas', 'jugar a cartas'],
-  bluff: ['mentir', 'mentir'],
-  team: ['ir en equipo', 'ir en equipo']
-};
+// Qué apetece: los filtros de la portada y en cuáles entra cada juego.
+export const moods = { any: 'Todos', laugh: 'Reír', cards: 'Cartas', rush: 'Rápidos', think: 'Pensar', bluff: 'Mentir', team: 'En equipo' };
 
 export const gameMoods = {
   frases: ['laugh', 'cards'], organos: ['cards', 'rush'], simbolos: ['rush'], secuencia: ['team', 'cards'], stop: ['think', 'rush'],

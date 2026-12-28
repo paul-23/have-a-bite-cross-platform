@@ -1,153 +1,156 @@
-/* La puerta de cada juego y su sala de espera. El color lo pone el juego; la estructura es la misma en todos.
+/* La puerta de cada juego y su sala de espera. El color lo pone el juego; la estructura es la misma en todos y las superficies
+   son un velo del propio texto, así que valen sobre fondos claros y oscuros.
    Nada de esto se aplica con la partida en marcha: data-room pasa a «playing» y cada juego vuelve a ser solo suyo. */
 @import url("fonts/fonts.css");
 
-:root {
-  --hab-title: 'Anybody', 'Arial Black', system-ui, sans-serif; --hab-body: 'DM Sans', system-ui, sans-serif; --hab-paper: #fff; --room-ink: #17171f; --hab-soft: #ecebf1; --hab-edge: #c9c7d4; --hab-dim: #5f5d6e;
-  --hab-spring: cubic-bezier(.2, 1.4, .4, 1); --hab-foot: max(14px, env(safe-area-inset-bottom, 0px));
-}
-@supports (animation-timing-function: linear(0, 1)) {
-  :root { --hab-spring: linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, .991, .977 51%, .974 53.8%, .975 57.1%, .997 69.8%, 1.003 76.9%, 1); }
-}
+:root { --room-veil: color-mix(in srgb, currentColor 11%, transparent); --room-veil-2: color-mix(in srgb, currentColor 18%, transparent); --hab-foot: max(14px, env(safe-area-inset-bottom, 0px)); }
 body[data-screen=frases] { --accent: #d8fa65; } body[data-screen=organos] { --accent: #c8fa65; } body[data-screen=simbolos] { --accent: #ffe24a; }
 body[data-screen=secuencia] { --accent: #e8c88d; } body[data-screen=stop] { --accent: #f6a255; }
 
-/* Una tecla con canto, como en el lobby. */
+/* El botón principal */
 :is(body .hab-door form button:not([type=button]), body[data-room=waiting] :is(#controls > .primary, #start, #start-game, #lobbyActions > .primary, #chaos-start, .party-setup-footer > .primary, .mc-setup > .primary, #content .panel > .primary)) {
-  --edge: 5px; display: grid; place-items: center; justify-content: center; text-align: center; width: 100%; min-height: 56px; margin: 0; padding: 10px 18px; border: 0; border-radius: 17px;
-  background: var(--accent); box-shadow: 0 var(--edge) 0 color-mix(in srgb, var(--accent), #000 38%); color: #17171f; font: 800 1.08rem/1.2 var(--hab-body); letter-spacing: 0; text-transform: none;
-  transition: translate .12s, box-shadow .12s, filter .16s; transform: none; cursor: pointer;
+  display: grid; place-items: center; justify-content: center; width: 100%; max-width: none; min-height: 56px; margin: 0; padding: 10px 18px; border: 0; border-radius: 18px;
+  background: var(--accent); box-shadow: none; color: #17171f; font: 800 1.08rem/1.2 var(--ui-body); letter-spacing: 0; text-align: center; text-transform: none; transform: none; cursor: pointer; transition: background-color .16s, scale .16s;
 }
-:is(body .hab-door form button:not([type=button]), body[data-room=waiting] :is(#controls > .primary, #start, #start-game, #lobbyActions > .primary, #chaos-start, .party-setup-footer > .primary, .mc-setup > .primary, #content .panel > .primary)):active:not(:disabled) { translate: 0 var(--edge); box-shadow: 0 0 0 #0000; transform: none; }
+:is(body .hab-door button, body[data-room=waiting] button):active:not(:disabled) { scale: .97; }
 body[data-room=waiting] #start-game span { display: none; }
-body[data-room=waiting] #start-game { justify-content: center; text-align: center; }
-body[data-room=waiting] .room-actions [data-room-action]::before { display: block; }
 #home > .hero > :is(small, .eyebrow) { display: none; }
 
 /* La puerta */
-#home .hab-door {
-  display: block; width: 100%; max-width: 460px; margin: 6px auto 0; padding: 10px; border-radius: 28px; background: var(--hab-paper); box-shadow: 0 6px 0 var(--hab-edge), 0 26px 50px #0006; color: var(--room-ink);
-}
-.hab-door > form.hab-door-form, #home .hab-door > form { width: auto; margin: 0; padding: 18px 12px 14px; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; display: grid; gap: 15px; transform: none; }
+#home .hab-door { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; width: 100%; max-width: 420px; margin: 4px auto 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font-family: var(--ui-body); }
+#home .hab-door > form { display: grid; gap: 10px; width: auto; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; transform: none; }
 #home .hab-door > form:is([hidden], .hidden) { display: none; }
-.hab-door-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 5px; border-radius: 20px; background: var(--hab-soft); }
-body .hab-door-tabs button { min-height: 48px; margin: 0; padding: 6px 8px; border: 0; border-radius: 16px; background: none; box-shadow: none; color: var(--hab-dim); font: 750 .98rem var(--hab-body); letter-spacing: 0; text-transform: none; transform: none; cursor: pointer; transition: background-color .18s, color .18s, scale .4s var(--hab-spring); }
-body .hab-door-tabs button:active { scale: .95; }
-body .hab-door-tabs button[aria-pressed=true] { background: var(--room-ink); color: #fff; }
 /* Con una invitación solo queda la puerta de entrar, y sin :has() se ven las dos. */
-.hab-door:has(> form:is([hidden], .hidden)) .hab-door-tabs { display: none; }
+.hab-door:has(> form:is([hidden], .hidden)) .hab-door-switch { display: none; }
 .hab-door[data-door=create]:not(:has(> form:is([hidden], .hidden))) > :is(#join, #join-form), .hab-door[data-door=join]:not(:has(> form:is([hidden], .hidden))) > :is(#create, #create-form) { display: none !important; }
 #home .hab-door form :is(small:first-child, .panel-kicker) { display: none; }
-#home .hab-door form h2 { margin: 0; color: inherit; font: 900 1.5rem/1.05 var(--hab-title); font-stretch: 92%; letter-spacing: -.01em; text-transform: none; }
+#home .hab-door form h2 { margin: 0 0 4px; color: inherit; font: 900 1.4rem/1.1 var(--ui-title); font-stretch: 92%; letter-spacing: -.01em; text-align: center; text-transform: none; }
 .hab-door:not(:has(> form:is([hidden], .hidden))) form h2 { display: none !important; }
-#home .hab-door form :is(label, .category-heading) { margin: 0; color: var(--hab-dim); font: 650 .92rem/1.3 var(--hab-body); letter-spacing: 0; text-transform: none; }
-#home .hab-door .categories label { color: #fff; }
+#home .hab-door form :is(label, .category-heading) { margin: 0; color: inherit; font: 650 .95rem/1.3 var(--ui-body); letter-spacing: 0; text-transform: none; }
 #home .hab-door form label:has(> input:not([type=checkbox])) { display: grid; gap: 7px; }
-#home .hab-door form input:not([type=checkbox], [type=radio]) {
-  width: 100%; min-height: 56px; margin: 0; padding: 8px 16px; border: 0; border-radius: 16px; background: var(--hab-soft); box-shadow: inset 0 3px 0 #dddbe5; color: var(--room-ink); font: 700 1.12rem var(--hab-body); outline: 3px solid transparent; outline-offset: 0; transition: outline-color .15s;
-}
-#home .hab-door form input:not([type=checkbox], [type=radio]):focus { outline-color: var(--room-ink); }
-#home .hab-door form .ah-solo-start { width: 100%; min-height: 54px; margin: 0; border: 0; border-radius: 17px; background: var(--hab-soft); box-shadow: 0 4px 0 var(--hab-edge); color: var(--room-ink); font: 750 1rem var(--hab-body); transition: translate .12s, box-shadow .12s; }
-#home .hab-door form .ah-solo-start:active { translate: 0 4px; box-shadow: 0 0 0 #0000; }
-#home .hab-door form input::placeholder { color: #8f8d9d; }
-#home .hab-door form .hab-room-input { font: 900 1.7rem var(--hab-title); font-stretch: 90%; letter-spacing: .2em; text-align: center; }
+#home .hab-door form input:not([type=checkbox], [type=radio]) { width: 100%; min-height: 56px; margin: 0; padding: 8px 18px; border: 0; border-radius: 18px; background: var(--room-veil); box-shadow: none; color: inherit; font: 650 1.1rem var(--ui-body); outline: 2.5px solid transparent; outline-offset: -2px; transition: outline-color .15s; }
+#home .hab-door form input:not([type=checkbox], [type=radio]):focus { outline-color: var(--accent); }
+#home .hab-door form input::placeholder { color: inherit; opacity: .55; }
+#home .hab-door form .hab-room-input { font: 900 1.5rem var(--ui-title); font-stretch: 90%; letter-spacing: .2em; text-align: center; }
+/* Con perfil, el nombre ya se sabe. */
+.knows-name:not([data-naming]) .hab-door-name { display: none !important; }
+.knows-name[data-naming] .hab-door-who { display: none; }
+body .hab-door-who { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin: 0; padding: 6px 18px 6px 8px; border: 0; border-radius: 99px; background: var(--room-veil); box-shadow: none; color: inherit; font: 650 1.05rem/1.2 var(--ui-body); letter-spacing: 0; text-align: left; text-transform: none; transform: none; cursor: pointer; transition: background-color .16s, scale .16s; }
+.hab-door-who .hab-avatar { width: 40px; height: 40px; margin: 4px; }
+.hab-door-who span:not(.hab-avatar) { flex: 1; min-width: 0; }
+.hab-door-who small { display: block; color: inherit; letter-spacing: 0; text-transform: none; opacity: .75; font: 500 .84rem/1.3 var(--ui-body); }
+.hab-door-who strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.hab-door-who b { opacity: .8; font-size: .9rem; font-weight: 600; }
+:is(body .hab-door-switch, #home .hab-door form .ah-solo-start) { width: 100%; min-height: 54px; margin: 0; padding: 8px 18px; border: 0; border-radius: 18px; background: var(--room-veil); box-shadow: none; color: inherit; font: 700 1rem/1.2 var(--ui-body); letter-spacing: 0; text-transform: none; transform: none; cursor: pointer; transition: background-color .16s, scale .16s; }
+.hab-door-crew { margin: 0; opacity: .85; font: 550 .92rem/1.4 var(--ui-body); text-align: center; }
+.hab-door-more { border-radius: 18px; background: var(--room-veil); }
+.hab-door-more > summary { display: flex; align-items: center; justify-content: space-between; min-height: 54px; padding: 0 18px; font: 650 1rem var(--ui-body); cursor: pointer; list-style: none; }
+.hab-door-more > summary::-webkit-details-marker { display: none; }
+.hab-door-more > summary::after, body:not([data-room=playing]) :is(details.game-rules, details.rules) > summary::after { content: ''; flex: none; width: 9px; height: 9px; margin: -5px 3px 0; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate .2s; }
+.hab-door-more[open] > summary::after { rotate: 225deg; }
+.hab-door-more > :not(summary) { margin: 0 14px 14px !important; }
+#home .hab-door .stepper { display: flex; gap: 8px; }
+#home .hab-door .stepper button { flex: none; width: 56px; min-height: 56px; margin: 0; border: 0; border-radius: 18px; background: var(--room-veil-2); box-shadow: none; color: inherit; font: 500 1.6rem/1 var(--ui-body); cursor: pointer; }
+#home .hab-door .stepper input { flex: 1; min-width: 0; text-align: center; }
+#home .hab-door .categories { display: flex; flex-wrap: wrap; gap: 8px; }
+#home .hab-door .categories label { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; margin: 0; padding: 6px 14px; border: 0; border-radius: 99px; background: var(--room-veil-2); box-shadow: none; color: inherit; font: 600 .92rem/1.2 var(--ui-body); cursor: pointer; }
+#home .hab-door .categories label:has(input:checked) { background: #17171f; color: #fff; }
+#home .hab-door .categories label input { position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; }
+#home .hab-door .categories label:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 #home > :is(.game-hero, .hero) { view-transition-name: hab-game; }
-.game-hero:not(.game-hero--waiting) :is(h1, h2) { font-family: var(--hab-title); font-stretch: 92%; letter-spacing: -.015em; line-height: 1; margin-top: .28em; }
+.game-hero:not(.game-hero--waiting) :is(h1, h2) { margin-top: .28em; font-family: var(--ui-title); font-stretch: 92%; letter-spacing: -.015em; line-height: 1; }
 .game-hero em { color: inherit; }
-.game-hero p { font-family: var(--hab-body); }
-.game-hero .game-meta { padding: 6px 13px; border-radius: 99px; background: #0000003b; color: var(--accent); font: 700 .86rem/1.2 var(--hab-body); letter-spacing: 0; }
+.game-hero p { font-family: var(--ui-body); }
+.game-hero .game-meta { padding: 6px 13px; border-radius: 99px; background: #0000003b; color: var(--accent); font: 650 .88rem/1.2 var(--ui-body); letter-spacing: 0; }
 @media (max-width: 859px) {
   .game-hero:not(.game-hero--waiting) { padding: 2px 0 20px; }
   .game-hero:not(.game-hero--waiting) .game-hero-art { width: min(64%, 232px); margin-bottom: 2px; }
   .game-hero:not(.game-hero--waiting) h1 { font-size: clamp(2.3rem, 11.5vw, 3.6rem); }
 }
 @media (min-width: 860px) {
-  #home:has(.hab-door):not([hidden], .hidden) { display: grid; grid-template-columns: minmax(0, 1fr) 460px; align-items: center; gap: 20px clamp(30px, 6vw, 90px); min-height: min(660px, calc(100dvh - 190px)); }
+  #home:has(.hab-door):not([hidden], .hidden) { display: grid; grid-template-columns: minmax(0, 1fr) 400px; align-items: center; gap: 20px clamp(30px, 6vw, 90px); min-height: min(640px, calc(100dvh - 190px)); }
   #home:has(.hab-door) > :not(.hero, .game-hero, .hab-door) { grid-column: 1 / -1; }
   #home .hab-door { margin: 0; }
   .game-hero:not(.game-hero--waiting) .game-hero-art { width: min(100%, 390px); }
 }
 
-/* La sala de espera */
-.hab-code-tiles, .hab-code-hint, .hab-seats { display: none; }
-body[data-room=waiting] :is(#room, #game) { max-width: 660px; margin-inline: auto; }
+/* La sala de espera: una línea para el código y compartir; el resto es para la gente. */
+.hab-seats { display: none; }
+body[data-room=waiting] :is(#room, #game) { max-width: 640px; margin-inline: auto; }
 body[data-room=waiting]:is([data-screen=bite-party], [data-screen=alter-ego]) #room { max-width: 900px; }
 body[data-room=waiting] :is(#room-intro, #players, #lobby-players, #table, .round-pill, .game-head .eyebrow, .panel-kicker, #lobby > .eyebrow) { display: none !important; }
-body[data-room=waiting] :is(.hab-room-heading, .game-head) {
-  display: grid !important; grid-template-columns: minmax(0, 1fr); gap: 16px; margin: 0 0 22px; padding: 18px 16px 16px; border: 0; border-radius: 28px; background: var(--hab-paper); box-shadow: 0 6px 0 var(--hab-edge), 0 22px 44px #0005; color: var(--room-ink);
-}
-body[data-room=waiting] :is(.hab-room-heading, .game-head) > * { width: 100%; }
+body[data-room=waiting] :is(.hab-room-heading, .game-head) { display: flex !important; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 22px; padding: 0; border: 0; background: none; box-shadow: none; }
+body[data-room=waiting] :is(.hab-room-heading, .game-head) > * { width: auto; min-width: 0; margin: 0; }
 body[data-room=waiting] :is(.hab-room-heading, .game-head) small { display: none; }
-body[data-room=waiting] .hab-code-anchor { position: relative; display: grid; justify-items: center; gap: 10px; width: 100%; margin: 0; font-size: 0; }
-body[data-room=waiting] .hab-code-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; width: min(100%, 400px); pointer-events: none; }
-.hab-code-tiles i { display: grid; place-items: center; aspect-ratio: .86; border-radius: 13px; background: var(--room-ink); box-shadow: 0 4px 0 #000; color: #fff; font: 900 clamp(1.5rem, 7.6vw, 2.15rem)/1 var(--hab-title); font-style: normal; font-stretch: 85%; transition: translate .4s var(--hab-spring); }
-body[data-room=waiting] .hab-code-hint { display: block; color: var(--hab-dim); font: 600 .88rem/1.2 var(--hab-body); letter-spacing: 0; }
-/* El botón de copiar es toda la fila de fichas. */
-body[data-room=waiting] .hab-room-code { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0 !important; padding: 0; border: 0; background: none; color: transparent; font-size: 0 !important; }
-body[data-room=waiting] .hab-room-code::after { display: none; }
-body[data-room=waiting] .hab-room-code:active ~ .hab-code-tiles i { translate: 0 4px; box-shadow: none; }
-body[data-room=waiting] .hab-room-code:focus-visible { outline: 3px solid var(--room-ink); outline-offset: 6px; border-radius: 14px; }
-body[data-room=waiting] .hab-copy-status { left: 50%; top: 50%; translate: -50% -50%; padding: 10px 16px; border-radius: 13px; background: #1f8f4d; font: 750 1rem var(--hab-body); }
+body[data-room=waiting] .hab-code-anchor { gap: 0; padding: 0; border: 0; position: relative; margin: 0; font-size: 0; letter-spacing: 0; }
+body[data-room=waiting] .hab-room-code { display: inline-flex; align-items: center; gap: 10px; min-height: 46px; margin: 0 !important; padding: 0 16px; border: 0; border-radius: 99px; background: var(--room-veil); color: inherit; font: 800 1.02rem/1 var(--ui-body) !important; letter-spacing: .12em; cursor: pointer; transition: background-color .16s, scale .16s; }
+body[data-room=waiting] .hab-room-code::after { width: 12px; height: 13px; border-width: 1.5px; border-radius: 3.5px; opacity: .8; }
+body[data-room=waiting] .hab-copy-status { top: calc(100% + 8px); left: 0; padding: 9px 14px; border-radius: 99px; background: var(--ui-ink); color: var(--ui-bg); font: 650 .9rem var(--ui-body); }
 body[data-room=waiting] .hab-copy-status:empty { display: none; }
-body[data-room=waiting] :is(.hab-room-toolbar, .room-actions) { display: flex !important; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: 8px; width: 100%; margin: 0; }
-body[data-room=waiting] :is(.hab-room-toolbar, .room-actions) button:not([hidden]) {
-  display: inline-flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: auto; min-width: 74px; min-height: 60px; margin: 0; padding: 8px 6px; border: 0; border-radius: 14px; background: var(--hab-soft); box-shadow: none; color: var(--room-ink); opacity: 1;
-  font: 700 .82rem/1.15 var(--hab-body); letter-spacing: 0; text-transform: none; transform: none; transition: scale .4s var(--hab-spring), background-color .16s;
-}
-body[data-room=waiting] :is(.hab-room-toolbar, .room-actions) button:active { scale: .94; }
-body[data-room=waiting] :is(#share, #share-room):not([hidden]) {
-  flex: 1 0 100% !important; flex-direction: row !important; order: -1; min-height: 56px !important; border-radius: 17px !important; background: var(--accent) !important; box-shadow: 0 5px 0 color-mix(in srgb, var(--accent), #000 38%) !important; font-size: 1.08rem !important; font-weight: 800 !important; margin-bottom: 6px !important; transition: translate .12s, box-shadow .12s !important;
-}
-body[data-room=waiting] .hab-room-toolbar [data-room-action=leave] { opacity: 1; }
-body[data-room=waiting] :is(#share, #share-room):active { translate: 0 5px; scale: 1 !important; box-shadow: 0 0 0 #0000 !important; }
+body[data-room=waiting] :is(.hab-room-toolbar, .room-actions) { display: flex !important; flex-wrap: nowrap; justify-content: flex-end; gap: 8px; width: auto; margin: 0; }
+body[data-room=waiting] :is(.hab-room-toolbar, .room-actions) button:not([hidden]) { display: inline-flex; flex: none; flex-direction: row; align-items: center; justify-content: center; gap: 8px; width: auto; min-width: 0; min-height: 46px; margin: 0; padding: 0 18px; border: 0; border-radius: 99px; background: var(--room-veil); box-shadow: none; color: inherit; opacity: 1; font: 700 .96rem/1.15 var(--ui-body); letter-spacing: 0; text-transform: none; transform: none; transition: background-color .16s, scale .16s; }
+body[data-room=waiting] .room-actions [data-room-action=share]::before { display: block; }
+/* Salir está en la flecha de arriba; los jugadores, en sus sillas. */
+body[data-room=waiting] :is(#leave, #leave-room, [data-room-action=leave]) { display: none !important; }
 
-body[data-room=waiting] .hab-seats { display: block; margin: 0 0 22px; font-family: var(--hab-body); }
-.hab-seats-head { display: flex; align-items: baseline; gap: 10px; margin: 0 4px 12px; }
-.hab-seats-head h3 { margin: 0; font: 900 1.3rem/1 var(--hab-title); font-stretch: 95%; letter-spacing: 0; text-transform: none; }
-.hab-seats-head span { opacity: .75; font-weight: 700; font-size: .95rem; font-variant-numeric: tabular-nums; }
-.hab-seats ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 14px 0; margin: 0; padding: 0; list-style: none; }
-@media (min-width: 600px) { .hab-seats ul { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 16px 6px; } }
-.hab-seat { animation: hab-sit .7s var(--hab-spring); }
-@keyframes hab-sit { from { scale: .3; opacity: 0; } }
-body .hab-seat button { display: grid; justify-items: center; align-content: start; gap: 3px; width: 100%; min-height: 0; margin: 0; padding: 4px 0; border: 0; border-radius: 18px; background: none; box-shadow: none; color: inherit; font: 700 .92rem/1.2 var(--hab-body); letter-spacing: 0; text-transform: none; transform: none; cursor: pointer; }
-.hab-seat strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-.hab-seat small { min-height: 1.2em; opacity: .72; font-size: .78rem; font-weight: 600; }
-.hab-seat-face { position: relative; display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 5px; transition: scale .45s var(--hab-spring); }
-.hab-seat button:active .hab-seat-face { scale: .88; }
+body[data-room=waiting] .hab-seats { display: block; margin: 0 0 24px; font-family: var(--ui-body); }
+.hab-seats-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin: 0 0 12px; }
+.hab-seats-head h3 { margin: 0; color: inherit; font: 900 1.4rem/1.1 var(--ui-title); font-stretch: 94%; letter-spacing: 0; text-transform: none; }
+.hab-seats-head span { opacity: .8; font-size: .95rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hab-seats ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 10px 2px; margin: 0 -6px; padding: 0; list-style: none; }
+.hab-seat { min-width: 0; animation: hab-sit .32s cubic-bezier(.2, .9, .25, 1); }
+@keyframes hab-sit { from { scale: .6; opacity: 0; } }
+body .hab-seat button, body .hab-seat button:disabled { display: grid; justify-items: center; align-content: start; gap: 2px; width: 100%; min-height: 0; margin: 0; padding: 10px 2px 7px; border: 0; border-radius: 22px; background: none; box-shadow: none; color: inherit; opacity: 1; font: 650 .95rem/1.25 var(--ui-body); letter-spacing: 0; text-transform: none; transform: none; cursor: pointer; transition: background-color .16s, scale .16s; }
+body .hab-seat button:disabled { cursor: default; }
+.hab-seat strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
+.hab-seat small { color: inherit; letter-spacing: 0; text-transform: none; min-height: 1.25em; opacity: .75; font-size: .8rem; font-weight: 500; }
+.hab-seat-face { position: relative; display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 5px; }
 .hab-seat-face .hab-avatar { width: 60px; height: 60px; margin: 0 !important; font-size: 22px; }
-.hab-seat-face .hab-avatar:not([data-rim]) { box-shadow: 0 0 0 3px #fff; }
-.hab-seat-face svg:not(.hab-avatar svg) { position: absolute; top: -14px; right: 2px; width: 29px; height: 29px; fill: #ffd35c; stroke: #17171f; stroke-width: 1.6; stroke-linejoin: round; rotate: 18deg; }
+.hab-seat-face svg:not(.hab-avatar svg) { position: absolute; top: -10px; right: -1px; width: 25px; height: 25px; fill: #ffd35c; stroke: #17171f; stroke-width: 1.8; stroke-linejoin: round; rotate: 16deg; }
 .hab-seat.is-away { opacity: .5; }
-.hab-seat.is-free .hab-seat-face { border: 3px dashed color-mix(in srgb, currentColor 38%, transparent); border-radius: 50%; font: 400 2.1rem/.9 system-ui, sans-serif; }
-.hab-seat.is-free button { opacity: .8; }
-.hab-seat.is-needed .hab-seat-face { border-color: var(--accent); }
+.hab-seat.is-free .hab-seat-face { width: 60px; height: 60px; margin: 2px 2px 7px; border: 2px dashed color-mix(in srgb, currentColor 45%, transparent); border-radius: 50%; font: 400 1.9rem/1 var(--ui-body); }
 
-/* Las reglas, siempre como una tecla que se despliega. */
-body:not([data-room=playing]) :is(details.game-rules, details.rules) { max-width: 660px; margin: 22px auto 0; padding: 0; border: 0; border-radius: 20px; background: color-mix(in srgb, currentColor 9%, transparent); }
-body:not([data-room=playing]) :is(details.game-rules, details.rules) > summary { display: flex; align-items: center; justify-content: space-between; min-height: 58px; padding: 0 20px; color: inherit; font: 750 1.02rem var(--hab-body); list-style: none; cursor: pointer; }
+/* Las reglas, plegadas igual en todos. */
+body:not([data-room=playing]) :is(details.game-rules, details.rules) { max-width: 640px; margin: 22px auto 0; padding: 0; border: 0; border-radius: 20px; background: var(--room-veil); }
+body:not([data-room=playing]) :is(details.game-rules, details.rules) > summary { display: flex; align-items: center; justify-content: space-between; min-height: 58px; padding: 0 18px; color: inherit; font: 650 1rem var(--ui-body); list-style: none; cursor: pointer; }
 body:not([data-room=playing]) :is(details.game-rules, details.rules) > summary::-webkit-details-marker { display: none; }
-body:not([data-room=playing]) :is(details.game-rules, details.rules) > summary::after { content: ''; width: 10px; height: 10px; margin-top: -5px; border: solid currentColor; border-width: 0 2.5px 2.5px 0; rotate: 45deg; transition: rotate .4s var(--hab-spring); }
-body:not([data-room=playing]) :is(details.game-rules, details.rules)[open] > summary::after { rotate: 225deg; margin-top: 5px; }
-body:not([data-room=playing]) :is(details.game-rules, details.rules) > :not(summary) { margin-inline: 20px; }
+body:not([data-room=playing]) :is(details.game-rules, details.rules)[open] > summary::after { rotate: 225deg; }
+body:not([data-room=playing]) :is(details.game-rules, details.rules) > :not(summary) { margin-inline: 18px; }
 body:not([data-room=playing]) :is(details.game-rules, details.rules)[open] { padding-bottom: 20px; }
-body[data-screen=frases]:not([data-room=waiting]) .room-btn { text-transform: uppercase; }
 
 /* La silla que se ocupa ya anuncia a quien llega. */
 body[data-room=waiting] .hab-arrival { display: none; }
 
 /* Los ajustes y el botón de empezar, que se queda a mano mientras se baja por ellos. */
-body[data-room=waiting] #game-status { margin: 0 0 14px; font: 700 1rem/1.4 var(--hab-body); text-align: center; }
+body[data-room=waiting] #game-status { margin: 0 0 14px; font: 650 1rem/1.4 var(--ui-body); text-align: center; }
 body[data-room=waiting] #scene:empty { display: none; }
 body[data-room=waiting] :is(#controls > .primary, #start, #start-game, #lobbyActions > .primary, #chaos-start, .party-setup-footer > .primary, .mc-setup > .primary, #content .panel > .primary) { position: sticky; bottom: calc(var(--hab-foot) + 5px); z-index: 6; margin-top: 14px; }
-body[data-room=waiting] :is(#controls > .primary, #start, #start-game, #lobbyActions > .primary, #chaos-start, .party-setup-footer > .primary, .mc-setup > .primary, #content .panel > .primary):enabled:not(:active) { box-shadow: 0 var(--edge) 0 color-mix(in srgb, var(--accent), #000 38%), 0 14px 30px 12px #0009; }
-body[data-room=waiting] :is(#controls > .primary, #start, #start-game, #lobbyActions > .primary, #chaos-start, .party-setup-footer > .primary, .mc-setup > .primary, #content .panel > .primary):disabled { background: #575563; box-shadow: 0 var(--edge) 0 #373541; color: #dcdae6; opacity: 1; }
+body[data-room=waiting] :is(#controls > .primary, #start, #start-game, #lobbyActions > .primary, #chaos-start, .party-setup-footer > .primary, .mc-setup > .primary, #content .panel > .primary):enabled { box-shadow: 0 8px 28px 6px #0006; }
 /* Mientras falta gente no hay nada que pulsar: el botón se queda en su sitio y no tapa las opciones. */
-body[data-room=waiting] :is(#controls > .primary, #start, #start-game, #lobbyActions > .primary, #chaos-start, .party-setup-footer > .primary, .mc-setup > .primary, #content .panel > .primary):disabled { position: static; }
+body[data-room=waiting] :is(#controls > .primary, #start, #start-game, #lobbyActions > .primary, #chaos-start, .party-setup-footer > .primary, .mc-setup > .primary, #content .panel > .primary):disabled { position: static; background: var(--room-veil); color: inherit; opacity: .8; cursor: default; }
 body[data-room=waiting] #controls:has(> .primary:only-child:enabled) { position: sticky; bottom: calc(var(--hab-foot) + 5px); z-index: 6; }
+
+/* Lengua Suelta dibuja su sala con esquinas rectas: los ajustes se redondean como el resto de la app; la partida no se toca. */
+body[data-screen=frases][data-room=waiting] #lobby { margin: 0; padding: 22px 18px; border: 0; border-radius: 28px; }
+body[data-screen=frases][data-room=waiting] #lobby h2 { margin: 0 0 8px; font: 900 1.4rem/1.1 var(--ui-title); letter-spacing: -.01em; }
+body[data-screen=frases][data-room=waiting] #settings { border: 0; }
+body[data-screen=frases][data-room=waiting] #lobby .config-box { border: 0; border-radius: 22px; background: #f3f2f6; }
+body[data-screen=frases][data-room=waiting] #lobby .config-box h3 { font: 900 1.1rem/1.2 var(--ui-title); letter-spacing: 0; }
+body[data-screen=frases][data-room=waiting] #lobby :is(.config-box label:not(.categories label), .category-heading) { font-size: .92rem; font-weight: 650; letter-spacing: 0; }
+body[data-screen=frases][data-room=waiting] #lobby :is(input:not([type=checkbox]), select, textarea) { min-height: 50px; border: 0; border-radius: 14px; background: #fff; font-size: 16px; }
+body[data-screen=frases][data-room=waiting] #lobby .stepper { gap: 8px; }
+body[data-screen=frases][data-room=waiting] #lobby .stepper button { width: 50px; height: 50px; border: 0; border-radius: 14px; background: #fff; color: #17171f; font: 500 1.5rem/1 var(--ui-body); }
+body[data-screen=frases][data-room=waiting] #lobby .categories label { border: 0; border-radius: 16px; }
+body[data-screen=frases][data-room=waiting] #lobby .settings-status { border: 0; border-radius: 14px; background: #f3f2f6; font-size: .9rem; font-weight: 600; letter-spacing: 0; }
+body[data-screen=frases][data-room=waiting] #lobby .btn:not(#start-game) { min-height: 50px; border: 0; border-radius: 14px; background: #17171f; color: #fff; font: 700 1rem var(--ui-body); letter-spacing: 0; text-transform: none; }
+
+/* Con ratón: el tono cambia y la forma se queda. Los juegos pintan un velo sobre cualquier botón; aquí no. */
 @media (hover: hover) {
-  :is(body .hab-door form button:not([type=button]), body[data-room=waiting] :is(#controls > .primary, #start, #start-game, #lobbyActions > .primary, #chaos-start, .party-setup-footer > .primary, .mc-setup > .primary, #content .panel > .primary)):hover:not(:disabled) { filter: brightness(1.06); transform: none; }
-  .hab-seat button:hover .hab-seat-face { scale: 1.08; }
-  body .hab-room-toolbar button:hover { transform: none; }
+  :is(body .hab-door form button:not([type=button]), body[data-room=waiting] :is(#controls > .primary, #start, #start-game, #lobbyActions > .primary, #chaos-start, .party-setup-footer > .primary, .mc-setup > .primary, #content .panel > .primary)):enabled:hover { background: color-mix(in srgb, var(--accent), #fff 26%); color: #17171f; transform: none; }
+  :is(body .hab-door-who, body .hab-door-switch, #home .hab-door form .ah-solo-start, body[data-room=waiting] .hab-room-code):not(:disabled):hover { background: var(--room-veil-2); color: inherit; transform: none; }
+  body[data-room=waiting] :is(.hab-room-toolbar, .room-actions) button:not(:disabled):hover { background: var(--room-veil-2); color: inherit; transform: none; }
+  #home .hab-door .stepper button:hover { background: color-mix(in srgb, currentColor 26%, transparent); color: inherit; transform: none; }
+  body .hab-seat button:not(:disabled):hover { background: var(--room-veil); color: inherit; transform: none; }
+  body .hab-seat button:disabled:hover { background: none; transform: none; }
 }
-@media (prefers-reduced-motion: reduce) { .hab-seat { animation: none; } }

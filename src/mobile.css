@@ -1,5 +1,11 @@
+/* Colores de la app. El verde lima es la marca; paneles y diálogos son neutros, claros u oscuros según el sistema o Ajustes,
+   para que el color lo ponga cada juego. */
+:root{--brand:#d8fa65;--on-brand:#17171f;--ui-title:'Anybody','Arial Black',system-ui,sans-serif;--ui-body:'DM Sans',system-ui,-apple-system,sans-serif;--ui-bg:#fff;--ui-raise:#f3f2f6;--ui-press:#e6e4ec;--ui-line:#17171f1c;--ui-ink:#17171f;--ui-dim:#625f70;--ui-go:#17171f;--ui-on-go:#fff;--ui-bad:#b3202c;--ui-bad-soft:#d9303f17;--ui-shade:#17171f6b;--ui-pill:#fff;--ui-hero:#17171f;--ui-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-look=light]){--ui-bg:#17161c;--ui-raise:#24222b;--ui-press:#33303c;--ui-line:#ffffff1f;--ui-ink:#fff;--ui-dim:#b6b2c2;--ui-go:#d8fa65;--ui-on-go:#17171f;--ui-bad:#ff9a9a;--ui-bad-soft:#ff6b6b24;--ui-shade:#0009;--ui-pill:#3f3b4a;--ui-hero:#24222b;--ui-scheme:dark}}
+:is(.hab-dialog,.hab-platform-dialog,.hab-invitation,.code-dialog,.pick-dialog,body[data-screen=lobby]){color-scheme:var(--ui-scheme)}
+:root[data-look=dark]{--ui-bg:#17161c;--ui-raise:#24222b;--ui-press:#33303c;--ui-line:#ffffff1f;--ui-ink:#fff;--ui-dim:#b6b2c2;--ui-go:#d8fa65;--ui-on-go:#17171f;--ui-bad:#ff9a9a;--ui-bad-soft:#ff6b6b24;--ui-shade:#0009;--ui-pill:#3f3b4a;--ui-hero:#24222b;--ui-scheme:dark}
 /* Al entrar en un juego, su carta del lobby se convierte en la portada. */
-::view-transition-group(hab-game) { animation-duration: .42s; animation-timing-function: cubic-bezier(.3, 1.15, .4, 1); }
+::view-transition-group(hab-game) { animation-duration: .4s; animation-timing-function: cubic-bezier(.2, .9, .25, 1); }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .24s; }
 [hidden]:not([hidden="until-found"]){display:none!important}
 html{-webkit-text-size-adjust:100%;touch-action:pan-x pan-y;overscroll-behavior-y:none;scroll-padding-top:80px}
@@ -72,20 +78,22 @@ body[data-screen=stop] [data-hab-connection][data-status=offline]::before{backgr
 @keyframes hab-mark-in{from{transform:translateX(2.5em) scale(1.55)}to{transform:translateX(0) scale(1)}}
 @keyframes hab-name-in{from{opacity:0;transform:translateX(-9px)}to{opacity:1;transform:translateX(0)}}
 @keyframes hab-dot-in{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
-.hab-dialog{box-sizing:border-box;width:min(390px,calc(100% - 32px));max-width:none;margin:auto;padding:25px;border:0;border-radius:28px;background:#fff;color:#17171f;box-shadow:0 8px 0 #c9d6d0,0 34px 80px #000a;font:1rem/1.5 'DM Sans',system-ui,sans-serif;text-align:left;overflow-wrap:anywhere;letter-spacing:0;z-index:10001}
-.hab-dialog[open]{animation:hab-dialog-in 380ms cubic-bezier(.2,1.3,.4,1) both}
-.hab-dialog::backdrop{background:#080910b3;animation:hab-backdrop-in 180ms ease both}
-.hab-dialog-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:15px;background:#17171f;color:#d8fa65;font-size:25px;line-height:1;margin-bottom:16px}
-.hab-dialog h2{color:#17171f;font:900 1.5rem/1.1 'Anybody','Arial Black',system-ui,sans-serif;font-stretch:90%;letter-spacing:-.01em;margin:0 0 10px;padding:0;text-transform:none}
-.hab-dialog p{color:#565464;font:450 1rem/1.5 'DM Sans',system-ui,sans-serif;margin:0 0 22px;text-transform:none;letter-spacing:0}
+.hab-dialog{box-sizing:border-box;width:min(400px,calc(100% - 32px));max-width:none;margin:auto;padding:26px 22px 20px;border:0;border-radius:28px;background:var(--ui-bg);color:var(--ui-ink);box-shadow:0 24px 70px #0006;font:1rem/1.5 var(--ui-body);text-align:left;overflow-wrap:anywhere;letter-spacing:0;z-index:10001}
+.hab-dialog[open]{animation:hab-dialog-in 300ms cubic-bezier(.2,.9,.25,1) both}
+.hab-dialog::backdrop{background:var(--ui-shade);animation:hab-backdrop-in 180ms ease both}
+.hab-dialog-icon{display:none}
+.hab-dialog h2{color:inherit;font:900 1.5rem/1.1 var(--ui-title);font-stretch:90%;letter-spacing:-.01em;margin:0 0 8px;padding:0;text-transform:none}
+.hab-dialog p{color:var(--ui-dim);font:450 1rem/1.5 var(--ui-body);margin:0 0 22px;text-transform:none;letter-spacing:0}
 .hab-dialog-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.hab-dialog-actions button{min-height:54px;display:grid;place-items:center;white-space:normal;width:100%;margin:0;padding:10px 11px;border:0;border-radius:16px;font:800 .98rem/1.2 'DM Sans',system-ui,sans-serif;letter-spacing:0;text-align:center;text-transform:none;box-shadow:none;transform:none;touch-action:manipulation;cursor:pointer}
-.hab-dialog-actions .hab-dialog-cancel{background:#ecebf1;color:#17171f;box-shadow:0 4px 0 #c9c7d4}
-.hab-dialog-actions .hab-dialog-accept{background:#d8fa65;color:#17171f;box-shadow:0 4px 0 #8fb023}
-.hab-dialog-actions .hab-dialog-cancel:hover{background:#e0dee8;color:#17171f;transform:none}
-.hab-dialog-actions .hab-dialog-accept:hover{background:#e6ff8c;color:#17171f;transform:none}
-.hab-dialog-actions button:active:not(:disabled){translate:0 4px;box-shadow:0 0 0 #0000}
-.hab-dialog-actions button:focus-visible{outline:3px solid #17171f;outline-offset:3px}
+.hab-dialog-actions button{min-height:52px;display:grid;place-items:center;white-space:normal;width:100%;margin:0;padding:9px 14px;border:0;border-radius:16px;font:750 1rem/1.25 var(--ui-body);letter-spacing:0;text-align:center;text-transform:none;box-shadow:none;transform:none;touch-action:manipulation;cursor:pointer;transition:background-color .16s,scale .16s}
+.hab-dialog-actions small{display:block;font:500 .84rem/1.3 var(--ui-body);opacity:.75}
+.hab-dialog-actions.is-list{grid-template-columns:1fr}
+.hab-dialog-actions .hab-dialog-cancel{background:var(--ui-raise);color:var(--ui-ink)}
+.hab-dialog-actions .hab-dialog-accept{background:var(--ui-go);color:var(--ui-on-go)}
+.hab-dialog-actions .hab-dialog-danger{background:none;color:var(--ui-bad)}
+@media(hover:hover){.hab-dialog-actions .hab-dialog-cancel:hover{background:var(--ui-press);color:var(--ui-ink);transform:none}.hab-dialog-actions .hab-dialog-accept:hover{background:color-mix(in srgb,var(--ui-go),var(--ui-bg) 16%);color:var(--ui-on-go);transform:none}.hab-dialog-actions .hab-dialog-danger:hover{background:var(--ui-bad-soft);color:var(--ui-bad);transform:none}}
+.hab-dialog-actions button:active:not(:disabled){scale:.97}
+.hab-dialog-actions button:focus-visible{outline:3px solid var(--ui-ink);outline-offset:3px}
 @keyframes hab-dialog-in{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes hab-backdrop-in{from{opacity:0}to{opacity:1}}
 @media(max-width:390px){:is(body,.hab-screen)>header{gap:7px;padding-inline:10px}:is(body,.hab-screen)>header .brand,:is(body,.hab-screen)>header .logo{font-size:clamp(15px,4.2vw,20px);letter-spacing:-.4px}:is(body,.hab-screen)>header .hab-back{width:44px;height:44px;flex-basis:44px}.hab-dialog{padding:21px}.hab-room-actions button{padding-inline:10px}}
@@ -95,17 +103,17 @@ body:not([data-screen=lobby]) :is(header .logo,header .brand){overflow:hidden;te
 body:not([data-screen=lobby]) header [data-hab-connection]{flex-shrink:0}
 .hab-share{width:min(360px,calc(100% - 28px));padding:22px 22px 20px;text-align:center}
 .hab-share h2{margin:0 40px 6px}.hab-share p{margin:0 auto 18px;max-width:30ch}
-.hab-share-close{position:absolute;top:12px;right:12px;display:grid;place-items:center;width:42px;height:42px;margin:0;padding:0;border:0;border-radius:50%;background:#ecebf1;color:#17171f;font:400 24px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
-.hab-share-close:hover,.hab-share-close:active{background:#e0dee8}.hab-share-close:focus-visible{outline:3px solid #17171f;outline-offset:2px}
-.hab-share-qr{width:min(232px,100%);aspect-ratio:1;margin:0 auto;padding:4px;box-sizing:content-box;background:#fff}
+.hab-share-close{position:absolute;top:14px;right:14px;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;background:var(--ui-raise);color:var(--ui-ink);font:400 24px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.hab-share-close:is(:hover,:active){background:var(--ui-press);color:var(--ui-ink);transform:none}.hab-share-close:focus-visible{outline:3px solid var(--ui-ink);outline-offset:2px}
+.hab-share-qr{width:min(224px,100%);aspect-ratio:1;margin:0 auto;padding:10px;box-sizing:content-box;border-radius:22px;background:#fff}
 .hab-share-qr img{display:block;width:100%;height:100%;border-radius:16px;-webkit-user-drag:none;user-select:none}
-.hab-share-code{width:max-content;margin:16px auto 0;padding:6px 14px;border-radius:12px;background:#17171f;color:#fff;font:900 1.5rem/1.3 'Anybody','Arial Black',system-ui,sans-serif;letter-spacing:.22em;text-indent:.22em;user-select:all;-webkit-user-select:all}
+.hab-share-code{width:max-content;margin:14px auto 0;font:900 1.35rem/1.3 var(--ui-title);letter-spacing:.2em;text-indent:.2em;user-select:all;-webkit-user-select:all}
 .hab-share-actions{grid-template-columns:1fr;margin-top:18px}
 .hab-share[open] .hab-share-qr{animation:hab-share-qr 320ms 60ms cubic-bezier(.2,.9,.3,1.2) both}
 @keyframes hab-share-qr{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.hab-share[open] .hab-share-qr{animation:none}}
 @media(max-height:620px){.hab-share-qr{width:min(180px,100%)}.hab-share p{margin-bottom:12px}}
-.hab-dialog-legacy{position:fixed;inset:0;box-shadow:0 0 0 100vmax #080910b3,0 16px 48px #0004}
+.hab-dialog-legacy{position:fixed;inset:0;box-shadow:0 0 0 100vmax #080910b3}
 @media(hover:none){body .room-btn:hover:not(:disabled),body .hab-room-actions button:hover:not(:disabled),body #share:hover:not(:disabled),body #share-room:hover:not(:disabled),body #leave:hover:not(:disabled),body form button:hover:not(:disabled){transform:none}body .room-btn:active:not(:disabled),body .hab-room-actions button:active:not(:disabled),body #share:active:not(:disabled),body #share-room:active:not(:disabled),body #leave:active:not(:disabled){opacity:.82}}
 @media(max-width:360px){body[data-screen=stop] header .logo{font-size:14px;letter-spacing:-.4px}:is(body,.hab-screen)>header [data-hab-connection]{gap:5px;font-size:10px}}
 
@@ -141,19 +149,21 @@ html.hab-android .hab-safe-probe{padding:env(safe-area-inset-top,0px) env(safe-a
 html.hab-android{background:#101016}
 html.hab-android .hab-screen>header{background-color:var(--hab-bar,#101016);background-image:none}
 
-.hab-platform-dialog{box-sizing:border-box;width:min(92vw,600px);max-height:85dvh;margin:auto;padding:20px;border:1px solid #ffffff3d;border-radius:20px;background:#1a1921;color:#f7f6f2;overflow:auto;line-height:1.45}
-.hab-platform-dialog::backdrop{background:#08080bc9}
-.hab-platform-dialog button,.platform-recovery button{font:700 .88rem/1.3 system-ui;background:#282732;color:#f7f6f2;border:1px solid #ffffff30;border-radius:10px;padding:8px 11px;min-height:40px;cursor:pointer}
-.hab-platform-dialog button:focus-visible,.platform-recovery button:focus-visible{outline:2px solid #d8fa65;outline-offset:3px}
+.hab-platform-dialog{box-sizing:border-box;width:min(calc(100vw - 24px),440px);max-height:85dvh;margin:auto;padding:24px 20px 18px;border:0;border-radius:28px;background:var(--ui-bg);color:var(--ui-ink);box-shadow:0 24px 70px #0006;overflow:auto;font:450 1rem/1.45 var(--ui-body);letter-spacing:0;text-align:left}
+.hab-platform-dialog::backdrop{background:var(--ui-shade)}
+.hab-platform-dialog button{min-height:46px;margin:0;padding:9px 16px;border:0;border-radius:14px;background:var(--ui-raise);box-shadow:none;color:var(--ui-ink);font:700 .95rem/1.25 var(--ui-body);letter-spacing:0;text-transform:none;transform:none;cursor:pointer;transition:background-color .16s,scale .16s}
+.hab-platform-dialog button:active:not(:disabled){scale:.97}
+.hab-platform-dialog button:focus-visible{outline:3px solid var(--ui-ink);outline-offset:2px}
 .hab-platform-dialog button:disabled{opacity:.55}
-.hab-platform-dialog h2,.hab-platform-dialog h3{margin:.25rem 0 .65rem;color:#f7f6f2}
-.hab-platform-dialog h3{font-size:1.07rem;margin-top:1.2rem}
+.hab-platform-dialog h2{margin:0 0 6px;color:inherit;font:900 1.5rem/1.1 var(--ui-title);font-stretch:90%;letter-spacing:-.01em;text-transform:none}
+.hab-platform-dialog h3{margin:1.2rem 0 .65rem;color:inherit;font:900 1.1rem/1.1 var(--ui-title)}
+@media(hover:hover){.hab-platform-dialog button:not(:disabled):hover{background:var(--ui-press);color:var(--ui-ink);transform:none}}
 .platform-dialog-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .platform-form,.hab-actions{display:flex;align-items:flex-end;flex-wrap:wrap;gap:8px}
 .platform-form{margin:9px 0}
-.platform-form label{display:flex;flex-direction:column;gap:4px;margin:0;font:600 .85rem/1.2 system-ui}
-.platform-form input,.platform-form select{min-width:0;max-width:100%;margin:0;padding:8px 10px;min-height:40px;border:1px solid #ffffff45;border-radius:8px;font:inherit;background:#101016;color:#f7f6f2}
-#platform-status{color:#ffcb98}
+.platform-form label{display:flex;flex-direction:column;gap:6px;margin:0;font:650 .9rem/1.2 var(--ui-body)}
+.platform-form input,.platform-form select{min-width:0;max-width:100%;margin:0;padding:8px 14px;min-height:50px;border:0;border-radius:14px;font:inherit;background:var(--ui-raise);color:var(--ui-ink)}
+
 
 
 body[data-screen=frases] .room-actions{flex-wrap:wrap}
@@ -183,15 +193,17 @@ body[data-screen=frases] .room-code-line .hab-room-code{font-size:20px;font-fami
 .hab-avatar svg{width:54%;height:54%}
 .hab-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 
-.room-invite-dialog{width:min(calc(100vw - 24px),460px)}
-.room-invite-dialog p{color:#c8c3d2;margin:5px 0 13px;font-size:.88rem}
+.room-invite-dialog p{margin:0 0 14px;color:var(--ui-dim);font-size:.95rem}
 .room-invite-dialog .room-invite-status:empty{display:none}
-.room-invite-list{margin:10px 0;padding:0;list-style:none;overflow:auto;max-height:min(46vh,400px)}
-.room-invite-list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 5px;border-bottom:1px solid #ffffff19}
-.room-invite-list li>div{min-width:0;overflow-wrap:anywhere}
-.room-invite-list small{display:block;color:#b9b6cb;font-size:.75rem}
-.room-invite-list button{white-space:nowrap;min-width:75px;border-color:transparent}
-.room-invite-list button:disabled{opacity:1;color:#d8fa65;border-color:transparent;background:#d8fa6512}
+.room-invite-list{margin:0 0 14px;padding:0;list-style:none;overflow:auto;max-height:min(46vh,400px)}
+.room-invite-list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0}
+.room-invite-list .hab-avatar{width:44px;height:44px;margin:4px}
+.room-invite-list li>div{min-width:0;overflow-wrap:anywhere;line-height:1.3}
+.room-invite-list small{display:block;color:var(--ui-dim);font-size:.85rem}
+.hab-platform-dialog .room-invite-list button{min-width:88px;background:var(--ui-go);color:var(--ui-on-go);white-space:nowrap}
+.hab-platform-dialog .room-invite-list button:disabled{opacity:1;background:var(--ui-raise);color:var(--ui-dim)}
+.hab-dialog-foot{display:grid;gap:8px}
+@media(hover:hover){.hab-platform-dialog .room-invite-list button:not(:disabled):hover{background:color-mix(in srgb,var(--ui-go),var(--ui-bg) 16%);color:var(--ui-on-go)}}
 body .hab-room-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 body .hab-room-toolbar{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px;min-width:0}
 body .hab-room-toolbar button{flex:none;display:inline-flex;justify-content:center;align-items:center;gap:6px;min-height:44px;padding:8px 11px;border-radius:10px;white-space:normal;line-height:1.15;text-align:center;font-size:.81rem}
@@ -338,21 +350,25 @@ body[data-screen=lobby] .logo .logo-icon {
   height: clamp(32px, 8.5vw, 39px);
 }
 /* Jugadores, reportes y bloqueos (AUDITORIA.md L-40). */
-.hab-players-dialog,.hab-moderation-dialog{max-width:26rem}
-.hab-players-dialog h2,.hab-moderation-dialog h2{margin:0 0 12px;font-size:1.2rem}
-.hab-players-list{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
-.hab-players-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:12px;background:#ffffff0d}
-.hab-players-list li span{overflow-wrap:anywhere}
-.hab-players-dialog button,.hab-moderation-dialog button{font:600 .92rem system-ui;padding:9px 14px;border-radius:12px;border:1px solid #ffffff3d;background:#ffffff14;color:inherit;cursor:pointer;min-height:44px}
+.hab-person{display:flex;align-items:center;gap:14px;margin:0 0 18px}
+.hab-person .hab-avatar{width:60px;height:60px;margin:4px;font-size:21px}
+.hab-person h2{margin:0;overflow-wrap:anywhere}
+.hab-players-list{list-style:none;margin:12px 0 14px;padding:0}
+.hab-players-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}
+.hab-players-list li span{overflow-wrap:anywhere;font-weight:650}
 #hab-moderation-title:focus{outline:none}
-.hab-moderation-body{display:grid;gap:8px;margin-bottom:12px}
-.hab-moderation-dialog .hab-danger{border-color:#ff6b81;color:#ffc2cc}
-.hab-report-form{display:grid;gap:10px}
-.hab-report-form label{display:grid;gap:6px;font:600 .88rem system-ui}
-.hab-report-form select,.hab-report-form textarea{font:16px system-ui;padding:8px 10px;border-radius:10px;border:1px solid #ffffff3d;background:#101016;color:inherit}
-.hab-report-form button[type=submit]{background:#baff39;color:#111;border-color:transparent}
+.hab-moderation-body{display:grid;gap:8px;margin-bottom:8px}
+.hab-moderation-dialog .hab-moderation-close,.hab-players-dialog>button,.room-invite-dialog>button{width:100%}
+.room-invite-dialog>button+button{margin-top:8px}
+.hab-platform-dialog .hab-friend{background:var(--ui-go);color:var(--ui-on-go)}
+.hab-platform-dialog .hab-danger{color:var(--ui-bad)}
+@media(hover:hover){.hab-platform-dialog .hab-friend:not(:disabled):hover{background:color-mix(in srgb,var(--ui-go),var(--ui-bg) 16%);color:var(--ui-on-go)}.hab-platform-dialog .hab-danger:not(:disabled):hover{background:var(--ui-bad-soft);color:var(--ui-bad)}}
+.hab-report-form{display:grid;gap:12px}
+.hab-report-form label{display:grid;gap:6px;font:650 .92rem var(--ui-body)}
+.hab-report-form select,.hab-report-form textarea{font:16px var(--ui-body);min-height:50px;padding:10px 14px;border-radius:14px;border:0;background:var(--ui-raise);color:inherit}
+.hab-platform-dialog .hab-report-form button[type=submit]{background:var(--ui-go);color:var(--ui-on-go)}
 .hab-moderation-status:empty{display:none}
-.hab-moderation-status{margin:0 0 12px;color:#dedce8}
+.hab-moderation-status{margin:0 0 12px;color:var(--ui-dim)}
 /* Accesibilidad (AUDITORIA.md L-43): se permite ampliar con dos dedos. El doble toque no amplía, para no
    molestar en los juegos rápidos, y en iOS los campos usan 16 px para que Safari no haga zoom al escribir. */
 html{touch-action:manipulation}
@@ -384,10 +400,9 @@ body:has(> .hab-game-frame[src*="/michi-club/"]) .hab-host-edge { width: 5px; }
   position:fixed; z-index:2147483640; inset:calc(16px + env(safe-area-inset-top)) 0 auto; margin:auto;
   width:fit-content;max-width:min(90%,400px);display:flex;align-items:center;gap:12px;
   padding:12px 19px;border-radius:20px;box-shadow:0 10px 40px #09051b77;
-  background:linear-gradient(125deg,#453024,#1f1b30);border:1px solid #ffc96a99;
-  font:700 .95rem/1.35 system-ui;color:#fff;pointer-events:none;
+  background:var(--ui-bg);border:0;font:700 1rem/1.35 var(--ui-body);color:var(--ui-ink);pointer-events:none;
 }
-.hab-reward strong {display:block;color:#ffdb80;letter-spacing:.07em;text-transform:uppercase;font-size:.67rem}
+.hab-reward strong {display:block;color:var(--ui-dim);font-size:.82rem;font-weight:600}
 @media(prefers-reduced-motion:no-preference){
  .hab-pet .pet-eyes {transform-origin:center 35px;animation:pet-blink 4s infinite}
  .hab-pet {animation:pet-float 4s ease-in-out infinite}
@@ -456,18 +471,23 @@ body:not([data-screen=lobby]) button[aria-busy=true] { cursor: progress; opacity
 .hab-invitation {
   position:fixed;z-index:3100;left:0;right:0;top:calc(66px + env(safe-area-inset-top,0px));margin:0 auto;
   width:min(430px,calc(100% - 24px));box-sizing:border-box;display:grid;grid-template-columns:1fr 1fr;gap:10px;
-  padding:16px;border:0;border-radius:24px;background:#fff;color:#17171f;box-shadow:0 6px 0 #c9d6d0,0 24px 50px #0009;
-  font:650 1rem/1.4 'DM Sans',system-ui,sans-serif;letter-spacing:0;text-align:left
+  padding:16px;border:0;border-radius:24px;background:var(--ui-bg);color:var(--ui-ink);box-shadow:0 18px 50px #0007;
+  font:650 1rem/1.4 var(--ui-body);letter-spacing:0;text-align:left
 }
 .hab-invitation p {grid-column:1/-1;margin:0;color:inherit;font:inherit;overflow-wrap:anywhere}
 .hab-invitation button {
-  min-height:44px;width:100%;margin:0;padding:9px 12px;border:1px solid transparent;border-radius:13px;box-shadow:none;
-  font:750 14px/1.2 system-ui,sans-serif;letter-spacing:0;text-transform:none;transform:none;cursor:pointer;touch-action:manipulation
+  min-height:48px;width:100%;margin:0;padding:9px 12px;border:0;border-radius:14px;box-shadow:none;
+  font:750 .95rem/1.2 var(--ui-body);letter-spacing:0;text-transform:none;transform:none;cursor:pointer;touch-action:manipulation
 }
-.hab-invitation .hab-invitation-later {background:#ecebf1;color:#17171f}
-.hab-invitation .hab-invitation-join {background:#d8fa65;color:#171c0d}
+.hab-invitation .hab-invitation-later,.hab-invitation .hab-invitation-later:hover {background:var(--ui-raise);color:var(--ui-ink)}
+.hab-invitation .hab-invitation-join,.hab-invitation .hab-invitation-join:hover {background:var(--ui-go);color:var(--ui-on-go)}
 .hab-invitation button:disabled {opacity:.6}
-.hab-invitation button:focus-visible {outline:2px solid #fff;outline-offset:3px}
+.hab-invitation button:focus-visible {outline:3px solid var(--ui-ink);outline-offset:2px}
+.hab-toast {
+  position:fixed;z-index:3200;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));translate:-50% 0;width:max-content;max-width:calc(100% - 28px);box-sizing:border-box;
+  padding:13px 20px;border-radius:99px;background:var(--ui-ink);color:var(--ui-bg);box-shadow:0 10px 30px #0006;font:650 .95rem/1.35 var(--ui-body);text-align:center;pointer-events:none;animation:hab-toast-in .3s cubic-bezier(.2,.9,.25,1)
+}
+@keyframes hab-toast-in {from{opacity:0;transform:translateY(16px)}}
 @media (prefers-reduced-motion:no-preference) {
  .hab-invitation {animation:hab-invitation-in .22s cubic-bezier(.2,.8,.2,1) both}
  @keyframes hab-invitation-in {from{opacity:0;transform:translateY(-14px)}}

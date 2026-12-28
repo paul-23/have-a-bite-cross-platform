@@ -3,11 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0d4a39" />
+    <meta name="theme-color" content="#d8fa65" />
     <meta name="google-adsense-account" content="ca-pub-5410328670734652" />
     <title>Have a Bite — Juegos entre amigos</title>
-    <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="mobile.css" />
+    <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="party/art.css" />
     <link rel="stylesheet" href="account.css" />
     <link rel="stylesheet" href="admin.css" />
@@ -22,9 +22,6 @@
   <body data-screen="lobby">
     <header>
       <a class="logo" href="./" aria-label="Have a Bite, inicio"><span class="logo-icon">△</span><span class="logo-name">have a bite</span></a>
-      <button type="button" class="lobby-share" id="share-lobby" aria-label="Compartir Have a Bite" title="Compartir Have a Bite">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5m-4 4 4-4 4 4M7 11H5v9.5h14V11h-2"/></svg>
-      </button>
       <nav id="platform" class="lobby-nav" aria-label="Navegación" hidden>
         <button id="nav-play" type="button" aria-current="page">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5 5 6.4a1.8 1.8 0 0 0-1.3 2.2l2.6 10M10.3 3.5h8a1.8 1.8 0 0 1 1.8 1.8v13.4a1.8 1.8 0 0 1-1.8 1.8h-8a1.8 1.8 0 0 1-1.8-1.8V5.3a1.8 1.8 0 0 1 1.8-1.8Zm4 5.5 2.2 3-2.2 3-2.2-3Z"/></svg>
@@ -33,10 +30,6 @@
         <button id="open-friends" type="button">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 20v-1.5a4 4 0 0 0-4-4h-4a4 4 0 0 0-4 4V20M9.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7m11 9v-1.5a4 4 0 0 0-3-3.87M15.5 4.13a3.5 3.5 0 0 1 0 6.74"/></svg>
           <span>Amigos</span>
-        </button>
-        <button id="open-code" type="button">
-          <i aria-hidden="true"></i>
-          <span>Tengo un código</span>
         </button>
         <button id="open-notifications" type="button" aria-label="Notificaciones">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8.5a6 6 0 0 0-12 0c0 6-2 6.5-2 8.5h16c0-2-2-2.5-2-8.5m-8 11.5a2 2 0 0 0 4 0"/></svg>
@@ -48,43 +41,76 @@
           <span>Perfil</span>
         </button>
       </nav>
+      <button type="button" class="lobby-code" id="open-code">
+        <span>Tengo un código</span>
+      </button>
+      <button type="button" class="lobby-share" id="share-lobby" aria-label="Compartir Have a Bite" title="Compartir Have a Bite">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5m-4 4 4-4 4 4M7 11H5v9.5h14V11h-2"/></svg>
+      </button>
     </header>
     <main>
-      <section class="hero" aria-labelledby="welcome-title">
-        <div class="hero-ask">
-          <h1 id="welcome-title" class="ask"><span id="ask-lead">Somos</span> <button type="button" id="ask-count" class="ask-count" aria-expanded="false" aria-controls="ask-tray">4</button> <span id="ask-link">y nos apetece</span> <button type="button" id="ask-mood" class="ask-mood" aria-expanded="false" aria-controls="ask-tray">lo que sea</button></h1>
-          <div id="ask-tray" class="ask-tray" role="radiogroup" hidden></div>
-          <p class="hero-intro">Elegid juego, compartid el código y cada uno juega desde su móvil.</p>
-          <section id="recovery" class="platform-recovery" hidden aria-labelledby="recovery-title">
-            <h2 id="recovery-title">Tenéis la mesa puesta</h2>
-            <div id="recovery-list" class="recovery-grid"></div>
-          </section>
-        </div>
-        <section class="hand" aria-labelledby="hand-title">
-          <ul id="hand" class="hand-cards"></ul>
-          <div class="hand-foot">
-            <h2 id="hand-title" role="status"></h2>
-            <button type="button" id="hand-shuffle" class="hand-shuffle">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c5 0 6 10 11 10H21m0 0-3-3m3 3-3 3M3 17h3.5c1.6 0 2.8-1 3.8-2.4M21 7h-3.5c-1.6 0-2.8 1-3.8 2.4M21 7l-3-3m3 3-3 3"/></svg>
-              <span>Repartir otra vez</span>
-            </button>
-          </div>
+      <section class="hello" aria-labelledby="welcome-title">
+        <h1 id="welcome-title">¿A qué jugamos hoy?</h1>
+        <button type="button" id="nacho" class="nacho-buddy" aria-label="Otra frase">
+          <svg viewBox="0 0 160 170" aria-hidden="true">
+            <path class="nacho-leg" d="M62 140v20h-11"/><path class="nacho-leg" d="M98 140v20h11"/>
+            <path class="nacho-arm nacho-arm-a" d="M37 86Q13 86 9 62"/><path class="nacho-arm nacho-arm-b" d="M123 86q24 0 28-24"/>
+            <g class="nacho-body">
+              <path class="nacho-chip" d="M67.5 22.5Q80 3 92.5 22.5L145 118Q155 140 131 141H29Q5 140 15 118Z"/>
+              <path class="nacho-toast" d="M77 27l8 1M46 86l5-8M112 80l5 9M40 124l10 2M108 125l11-3M70 131l9 1M97 52l3 6"/>
+              <g class="nacho-eyes"><circle cx="62" cy="82" r="14"/><circle cx="98" cy="82" r="14"/><g class="nacho-look"><circle cx="62" cy="82" r="6.5"/><circle cx="98" cy="82" r="6.5"/></g></g>
+              <path class="nacho-mouth" d="M66 106q14 15 28 0Z"/>
+            </g>
+          </svg>
+        </button>
+        <section id="crew" class="crew" aria-labelledby="crew-title" hidden>
+          <div class="crew-copy"><h2 id="crew-title">Juega con tus amigos</h2><p id="crew-text"></p></div>
+          <ul id="crew-list" class="crew-list"></ul>
         </section>
       </section>
       <p id="server-waking" class="server-waking" role="status" hidden>Despertando el servidor… La primera conexión puede tardar hasta un minuto.</p>
       <p id="share-lobby-status" class="lobby-share-status" role="status" hidden></p>
-      <section aria-labelledby="games-title">
-        <div class="section-head">
-          <h2 id="games-title">Toda la carta</h2>
-          <div class="tasting"><p id="tasting-text"></p><div id="tasting-bites" class="tasting-bites" aria-hidden="true"></div></div>
+      <section id="recovery" class="platform-recovery" hidden aria-labelledby="recovery-title">
+        <h2 id="recovery-title">Sigue donde lo dejaste</h2>
+        <div id="recovery-list" class="recovery-grid"></div>
+      </section>
+      <section class="menu" aria-labelledby="games-title">
+        <div class="menu-head">
+          <h2 id="games-title">Juegos</h2>
+          <button type="button" id="pick" class="pick">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/></svg>
+            <span>Elige por mí</span>
+          </button>
         </div>
+        <div class="filters">
+          <div class="people">
+            <span id="people-label">¿Cuántos sois?</span>
+            <div id="people" class="pawns" role="radiogroup" aria-labelledby="people-label"></div>
+            <output id="people-count" for="people"></output>
+          </div>
+          <div id="moods" class="moods" role="radiogroup" aria-label="¿Qué os apetece?"></div>
+        </div>
+        <p id="menu-status" class="menu-status" role="status" hidden></p>
         <div class="games">
           <!-- lobby-games -->
         </div>
       </section>
       <!-- seo-about -->
-      <p class="lobby-legal"><a href="privacidad.html">Privacidad y cookies</a></p>
+      <p class="lobby-legal"><button type="button" id="share-foot">Compartir Have a Bite</button><a href="privacidad.html">Privacidad y cookies</a></p>
     </main>
+    <div id="crew-bar" class="crew-bar" role="status" hidden>
+      <span id="crew-faces" class="crew-faces" aria-hidden="true"></span>
+      <p id="crew-names"></p>
+      <button type="button" id="crew-clear" aria-label="Quitar la selección"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </div>
+    <dialog id="pick-dialog" class="pick-dialog" aria-labelledby="pick-title">
+      <h2 id="pick-title">Os ha tocado…</h2>
+      <div class="pick-window"><div id="pick-reel" class="pick-reel"></div></div>
+      <div class="pick-actions">
+        <button type="button" id="pick-again" class="pick-again">Elige otro</button>
+        <button type="button" id="pick-play" class="pick-play">Jugar</button>
+      </div>
+    </dialog>
     <dialog id="code-dialog" class="code-dialog" aria-labelledby="code-title">
       <form id="code-form" method="dialog">
         <button type="button" id="code-close" class="code-close" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>

@@ -32,6 +32,7 @@ await cp(at('src', 'ads.css'), at('www', 'ads.css'));
 await buildAppIcons(at('src'), at('www'));
 await cp(at('src','mobile.css'),at('www','mobile.css'));
 await cp(at('src','rooms.css'),at('www','rooms.css'));
+await cp(at('src','look.js'),at('www','look.js'));
 // El panel de administración se abre dentro del lobby, en la web y en las apps.
 await cp(at('src','admin','admin.css'),at('www','admin.css'));
 const sourceConfig=await readFile(at('src','config.js'),'utf8');
@@ -64,7 +65,7 @@ const previewVersions = Object.fromEntries(await Promise.all(['lobby', ...games,
   return [id, createHash('sha256').update(asset).digest('hex').slice(0, 12)];
 })));
 // Cambiar de página sin corte. Va dentro del HTML: desde una hoja aparte el navegador llega tarde a leerlo y lo descarta.
-const travel = '<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>';
+const travel = depth => `<script src="${depth}look.js"></script>` + '<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>';
 
 // Cada página existe en castellano, catalán e inglés con ?lang= (el servidor traduce la cabecera y el cliente el
 // resto). La dirección sin parámetro detecta el idioma del dispositivo: es la versión x-default.
@@ -197,7 +198,7 @@ await Promise.all([...games, ...partyIds].map(async id => {
   const html = await readFile(page, 'utf8');
   await Promise.all([
     writeFile(page, withSeoTitle(withShareMetadata(html, shareMetadata(id, title, description)), id)
-      .replace('<link rel="stylesheet"', travel + '<link rel="stylesheet"').replace('</head>', '<link rel="stylesheet" href="../rooms.css"></head>').replace('<body ', `<body data-min="${gameSeo[id].min}" data-max="${gameSeo[id].max}" `)),
+      .replace('<link rel="stylesheet"', travel('../') + '<link rel="stylesheet"').replace('</head>', '<link rel="stylesheet" href="../rooms.css"></head>').replace('<body ', `<body data-min="${gameSeo[id].min}" data-max="${gameSeo[id].max}" `)),
     writeFile(at('www', `invite-${id}.html`), invitePage(id, title, description))
   ]);
 }));
@@ -221,7 +222,7 @@ const lobbyCard = id => {
 };
 // Orden de partida. La administración puede cambiarlo desde su panel.
 const lobbyOrder = ['frases', 'organos', 'simbolos', 'secuencia', 'ultima', ...tableIds, 'stop', ...partyIds.filter(id => id !== 'ultima' && !tableIds.includes(id))];
-const lobbyHtml = (await readFile(lobbyIndex, 'utf8')).replace('<link rel="stylesheet"', travel + '<link rel="stylesheet"');
+const lobbyHtml = (await readFile(lobbyIndex, 'utf8')).replace('<link rel="stylesheet"', travel('') + '<link rel="stylesheet"');
 await writeFile(lobbyIndex, withSeoTitle(withShareMetadata(lobbyHtml, shareMetadata('lobby', lobbyShareTitle, lobbyShareDescription)), 'lobby')
   .replace('<!-- seo-about -->', `<section class="lobby-about" aria-labelledby="about-title">
         <h2 id="about-title">Juegos de mesa online para jugar con amigos</h2>
@@ -245,8 +246,8 @@ await Promise.all(pages.map(async page => {
   const file = at('www', page);
   const html = await readFile(file, 'utf8');
   const src = page.includes('/') ? '../language.js' : 'language.js';
-  // Antes del primer script ejecutable: los datos estructurados (ld+json) no cuentan.
-  const insert = html.search(/<script(?![^>]*application\/ld\+json)/);
+  // Antes del primer script ejecutable: los datos estructurados (ld+json) y el tema (look.js) no cuentan.
+  const insert = html.search(/<script(?![^>]*(?:application\/ld\+json|look\.js))/);
   if (insert === -1) throw Error('Missing entry script in ' + page);
   const defer = insert < html.indexOf('<body') ? ' defer' : '';
   await writeFile(file, html.slice(0, insert) + `<script${defer} src="${src}"></script>` + html.slice(insert));

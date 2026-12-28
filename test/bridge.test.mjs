@@ -33,7 +33,7 @@ function setup(game,{rejectShare=false,ack=true,started=false,platform='android'
   window.HAB_SERVER_ORIGIN='https://have-a-bite.onrender.com';
   window.HAB_MOBILE_BUILD={enabled:true,bundleId:'a'.repeat(64)};
   context.Capacitor.isPluginAvailable=()=>true;
-  context.platformClient=()=>({get:()=>null});
+  context.platformClient=()=>({get:()=>null,session:()=>null,rooms:()=>[]});
   context.createFeedback=()=>({});
   context.createInvitationBanner=()=>({show(){},dismiss(){}});
   context.listenForPush=()=>{};
@@ -53,6 +53,15 @@ test('confirmación de salida: cancelar conserva la sesión y aceptar avisa al s
  const f=setup('organos');f.socket.connect();let cleared=false;
  const first=f.mobile.leaveToLobby(f.socket,true,'leave',()=>{cleared=true});assert.equal(f.active().children[1].textContent,'¿Salir del juego?');f.appEvents.backButton();await first;assert.equal(cleared,false);assert.deepEqual(f.emits,[]);
  const second=f.mobile.leaveToLobby(f.socket,true,'leave',()=>{cleared=true});f.active().children.at(-1).children[1].onclick();await second;assert.equal(cleared,true);assert.deepEqual(f.emits,['leave']);assert.equal(f.socket.connected,false);assert.equal(f.paths[0],'https://localhost/index.html');
+});
+
+test('al salir se puede guardar el sitio: no avisa al servidor de que se abandona ni olvida la sala',async()=>{
+ const f=setup('organos',{ota:{plugin:{},request:async()=>null}});f.socket.connect();let cleared=false;
+ const leaving=f.mobile.leaveToLobby(f.socket,true,'leave',()=>{cleared=true});
+ const [stay,later,leave]=f.active().children.at(-1).children;
+ assert.equal(stay.textContent,'Seguir jugando');assert.match(leave.textContent,/^Abandonar/);
+ later.onclick();await leaving;
+ assert.equal(cleared,false);assert.deepEqual(f.emits,[]);assert.equal(f.socket.connected,false);assert.equal(f.paths[0],'https://localhost/index.html');
 });
 
 test('la capa de transición nunca muestra el logotipo central',()=>{
@@ -200,7 +209,7 @@ test('Android: botón de sistema vuelve al lobby persistente',async()=>{
  assert.equal(frame.isConnected,false);assert.equal(child.socket.connected,false);assert.deepEqual(lobby.paths,[]);
 });
 
-test('Android ajusta el contraste de la barra de estado al juego y al regresar',async()=>{const lobby=setup(null,{platform:'android',started:true,safeTop:24});assert.equal(lobby.barStyles.at(-1),'DARK');const {child}=embedGame(lobby,'stop');assert.equal(lobby.barStyles.at(-1),'LIGHT');await child.win.returnToLobby();assert.equal(lobby.barStyles.at(-1),'DARK');});
+test('Android ajusta el contraste de la barra de estado al juego y al regresar',async()=>{const lobby=setup(null,{platform:'android',started:true,safeTop:24});assert.equal(lobby.barStyles.at(-1),'LIGHT','la cabecera del lobby es lima: iconos oscuros');const {child}=embedGame(lobby,'orbit');assert.equal(lobby.barStyles.at(-1),'DARK');await child.win.returnToLobby();assert.equal(lobby.barStyles.at(-1),'LIGHT');});
 test('la cabecera del lobby iOS ocupa el ancho completo sin márgenes automáticos',()=>{const css=readFileSync(new URL('mobile.css',src),'utf8');assert.match(css,/html\.hab-ios body\[data-screen=lobby\] \.hab-screen>header\{width:100%;max-width:none;align-self:stretch;margin:0;/);});
 
 test('Android mantiene iconos claros cuando el WebView no ocupa la barra nativa',async()=>{const lobby=setup(null,{platform:'android',started:true});const {child}=embedGame(lobby,'stop');assert.equal(lobby.barStyles.at(-1),'DARK');await child.win.returnToLobby();assert.equal(lobby.barStyles.at(-1),'DARK');});

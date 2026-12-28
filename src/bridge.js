@@ -66,7 +66,7 @@ const syncStatusBar=screenName=>{
  statusScreen=screenName;
  const probe=document.createElement('div');probe.className='hab-safe-probe';document.body.append(probe);
  const top=parseFloat(getComputedStyle(probe).getPropertyValue('padding-top'))||0;probe.remove();
- const style=screenName==='stop'&&top>0?SystemBarsStyle.Light:SystemBarsStyle.Dark;
+ const style=(screenName==='stop'||!screenName)&&top>0?SystemBarsStyle.Light:SystemBarsStyle.Dark;
  if(statusStyle===style)return;
  statusStyle=style;
  try{void SystemBars.setStyle({bar:SystemBarType.StatusBar,style}).catch(()=>{if(statusStyle===style)statusStyle=null;});}catch{statusStyle=null;}
@@ -282,7 +282,7 @@ if(persistent&&!host&&!game&&!sessionStorage.getItem(frameFallbackKey)){
  window.addEventListener('resize',syncInsets,{passive:true});window.addEventListener('orientationchange',syncInsets,{passive:true});
 }
 if(host)host.insets(window);
-function ask({title,message,accept=tr('Salir del juego'),cancel=tr('Seguir jugando'),danger=false}){
+function ask({title,message,accept=tr('Salir del juego'),cancel=tr('Seguir jugando'),danger=false,later}){
  if(dialogPromise)return Promise.resolve(false);
  const previous=document.activeElement,dialog=document.createElement('dialog');dialog.className='hab-dialog';dialog.setAttribute('aria-labelledby','hab-dialog-title');dialog.setAttribute('aria-describedby','hab-dialog-message');
  const icon=document.createElement('div');icon.className='hab-dialog-icon';icon.textContent=danger?'↗':'↪';icon.setAttribute('aria-hidden','true');
@@ -291,9 +291,16 @@ function ask({title,message,accept=tr('Salir del juego'),cancel=tr('Seguir jugan
  const actions=document.createElement('div');actions.className='hab-dialog-actions';
  const no=document.createElement('button');no.type='button';no.className='hab-dialog-cancel';no.textContent=cancel;
  const yes=document.createElement('button');yes.type='button';yes.className='hab-dialog-accept';yes.textContent=accept;
- actions.append(no,yes);dialog.append(icon,h,p,actions);document.body.append(dialog);
+ // Con «later» hay tres salidas: seguir, irse guardando el sitio o abandonar.
+ if(later){
+  const pause=document.createElement('button'),note=document.createElement('small');
+  pause.type='button';pause.className='hab-dialog-cancel';pause.textContent=later.text;note.textContent=later.note;pause.append(note);pause.onclick=()=>dialog.close('later');
+  no.className='hab-dialog-accept';yes.className='hab-dialog-danger';actions.className='hab-dialog-actions is-list';
+  actions.append(no,pause,yes);
+ }else actions.append(no,yes);
+ dialog.append(icon,h,p,actions);document.body.append(dialog);
  dialogPromise=new Promise(resolve=>{
-  let done=false,legacy=false;const finish=()=>{if(done)return;done=true;const accepted=dialog.returnValue==='accept';if(legacy&&screen!==document.body)screen.inert=false;dialog.remove();dialogPromise=null;if(previous?.isConnected&&!accepted)previous.focus({preventScroll:true});resolve(accepted);};
+  let done=false,legacy=false;const finish=()=>{if(done)return;done=true;const accepted=dialog.returnValue==='later'?'later':dialog.returnValue==='accept';if(legacy&&screen!==document.body)screen.inert=false;dialog.remove();dialogPromise=null;if(previous?.isConnected&&!accepted)previous.focus({preventScroll:true});resolve(accepted);};
   no.onclick=()=>dialog.close('cancel');yes.onclick=()=>dialog.close('accept');dialog.addEventListener('cancel',e=>{e.preventDefault();dialog.close('cancel');});dialog.addEventListener('close',finish,{once:true});
   dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close('cancel');}});
   try{dialog.showModal();}catch{legacy=true;if(screen!==document.body)screen.inert=true;dialog.setAttribute('open','');dialog.classList.add('hab-dialog-legacy');dialog.setAttribute('aria-modal','true');dialog.close=value=>{dialog.returnValue=value;finish();};}no.focus({preventScroll:true});
@@ -311,7 +318,7 @@ function shareSheet({title,message,url,code,payload}){
  const room=document.createElement('div');room.className='hab-share-code';room.hidden=!code;room.textContent=code||'';room.setAttribute('aria-label',tr('Código de sala')+' '+(code||''));
  const actions=document.createElement('div');actions.className='hab-dialog-actions hab-share-actions';
  const canShare=native||!!navigator.share;
- const button=document.createElement('button');button.type='button';button.className='hab-dialog-accept';button.textContent=canShare?tr('Compartir'):tr('Copiar enlace');
+ const button=document.createElement('button');button.type='button';button.className='hab-dialog-accept';button.textContent=canShare?tr('Compartir enlace'):tr('Copiar enlace');
  actions.append(button);dialog.append(close,h,p,card,room,actions);document.body.append(dialog);
  return new Promise(resolve=>{
   let result,legacy=false;
@@ -334,6 +341,7 @@ function shareSheet({title,message,url,code,payload}){
   button.focus({preventScroll:true});
  });
 }
+const askExit=()=>ask({title:tr('¿Te vas?'),message:tr('Puedes volver más tarde a esta misma sala o dejarla del todo.'),cancel:tr('Seguir jugando'),later:{text:tr('Volver más tarde'),note:tr('Te guardamos el sitio')},accept:tr('Abandonar la sala'),danger:true});
 const confirmExit=(toLobby=true)=>ask({title:toLobby?tr('¿Salir del juego?'):tr('¿Salir de la sala?'),message:toLobby?tr('Abandonarás la sala actual y volverás a Have a Bite. Si la partida está en curso, podrías perder tu progreso.'):tr('Abandonarás la sala actual. Podrás crear otra o unirte a una nueva.'),accept:toLobby?tr('Salir del juego'):tr('Salir de la sala'),cancel:tr('Seguir jugando'),danger:true});
 function setStatus(status){const el=document.querySelector('[data-hab-connection]');if(!el)return;el.dataset.status=status;el.textContent=connectionLabel(status);}
 function enterRoom(socket, event, data, enter, problem) {
@@ -591,7 +599,7 @@ window.mobile={
  },
  disposeGame(){leaving=true;roomEntry?.cancel();stopListening?.();gameSocket?.disconnect();gameInbox?.disconnect();},
  bindGame(socket,back){
-  gameSocket=socket;bindRoomCode();if(!review)dressDoor();
+  gameSocket=socket;bindRoomCode();if(!review)dressDoor({profile:client?.get('profile'),avatar:profile=>avatarNode(profile,central),crew:readCrew()});
   if(review){setStatus('online');return socket.start();}
   document.querySelectorAll('[data-portal-back]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();back();}));
   const valid=!!validBase();monitor(socket,valid);
@@ -633,7 +641,10 @@ window.mobile={
  async leaveToLobby(socket,session,event,clear){
   if(leaving||navigating)return;leaving=true;
   try{
-   if(session&&!await confirmExit(true)){if(offset)await settle();return;}
+   const answer=!session||await(client?askExit():confirmExit(true));
+   if(!answer){if(offset)await settle();return;}
+   // La plaza sigue siendo suya: la partida queda en «Sigue donde lo dejaste».
+   if(answer==='later'){roomEntry?.cancel();socket.disconnect();await navigate('../index.html',true);return;}
    const confirmed=!session||socket.connected&&await new Promise(resolve=>
     socket.timeout(4000).emit(event,{},(err,res)=>resolve(!err&&!!res?.ok)));
    if(!confirmed&&socket.connected&&!await ask({title:tr('Salida sin confirmar'),message:tr('No hemos recibido respuesta del servidor. Puedes esperar o volver al inicio; la sala procesará tu desconexión.'),accept:tr('Volver al inicio'),cancel:tr('Esperar'),danger:true}))return;
@@ -867,7 +878,17 @@ async function confirmAdult(){
 
 // Reportar, bloquear y expulsar (AUDITORIA.md L-40). Lo usan el lobby y la barra de todas las salas.
 const reportReasons=[['harassment',tr('Acoso o insultos')],['hate',tr('Odio o discriminación')],['sexual',tr('Contenido sexual')],['name',tr('Nombre inapropiado')],['photo',tr('Foto de perfil inapropiada')],['cheating',tr('Trampas')],['spam',tr('Spam')],['other',tr('Otro motivo')]];
-function moderate(target,{socket,canKick=false}={}){
+const crewKey='hab:crew';
+function readCrew(){try{const people=JSON.parse(sessionStorage.getItem(crewKey));return client?.get('profile')?.token&&Array.isArray(people)?people:[];}catch{return [];}}
+let toastTimer;
+// A quién ya se le ha pedido amistad o es amigo, para no volver a ofrecerlo.
+const friendOf=new Set();
+function toast(text){
+ document.querySelector('.hab-toast')?.remove();clearTimeout(toastTimer);
+ const box=document.createElement('p');box.className='hab-toast';box.setAttribute('role','status');box.textContent=text;document.body.append(box);
+ toastTimer=setTimeout(()=>box.remove(),4200);
+}
+function moderate(target,{socket,canKick=false,face=target.face}={}){
  if(document.querySelector('dialog.hab-moderation-dialog'))return;
  const me=client?.get('profile');
  const dialog=document.createElement('dialog');dialog.className='hab-platform-dialog hab-moderation-dialog';dialog.setAttribute('aria-labelledby','hab-moderation-title');
@@ -876,7 +897,8 @@ function moderate(target,{socket,canKick=false}={}){
  const body=document.createElement('div');body.className='hab-moderation-body';
  const note=document.createElement('p');note.className='hab-moderation-status';note.setAttribute('role','status');
  const close=document.createElement('button');close.type='button';close.className='hab-moderation-close';close.textContent=tr('Cerrar');close.onclick=()=>dialog.close();
- dialog.append(title,body,note,close);document.body.append(dialog);
+ const person=document.createElement('div');person.className='hab-person';if(face)person.append(avatarNode(face,central));person.append(title);
+ dialog.append(person,body,note,close);document.body.append(dialog);
  // Only dismiss a whole tap on the backdrop, never a drag from the form.
  const outside=event=>{
   if(event.target!==dialog)return false;
@@ -895,12 +917,25 @@ function moderate(target,{socket,canKick=false}={}){
  const action=(text,run,danger=false)=>{const b=document.createElement('button');b.type='button';b.textContent=text;if(danger)b.className='hab-danger';b.onclick=async()=>{b.disabled=true;try{await run();}catch(e){note.textContent=e.message;}finally{b.disabled=false;}};return b;};
  function menu(){
   const actions=[action(tr('Reportar'),async()=>reportForm())];
+  if(socket&&client&&me?.token&&target.profile&&target.profile!==me.id&&!friendOf.has(target.profile)&&!(client.get('crew')||[]).some(friend=>friend.id===target.profile)){
+   const add=action(tr('Añadir a mis amigos'),async()=>{
+    await client.api('/friends','POST',{code:target.profile});
+    friendOf.add(target.profile);
+    add.remove();note.textContent=tr('Solicitud enviada.');
+   });
+   add.className='hab-friend';actions.unshift(add);
+  }
   if(client&&me?.token&&target.profile&&target.profile!==me.id)actions.push(action(tr('Bloquear'),async()=>{
    if(!await ask({title:tr('¿Bloquear a ')+target.name+'?',message:tr('Dejaréis de ser amigos y no podrá enviarte solicitudes, invitarte ni entrar en salas donde estés.'),accept:tr('Bloquear'),cancel:tr('Cancelar'),danger:true}))return;
    await client.api('/blocks','POST',{profile:target.profile});
-   body.replaceChildren();note.textContent=tr('Has bloqueado a esta persona. Puedes desbloquearla desde Perfil → Amigos.');
+   body.replaceChildren();note.textContent=tr('Has bloqueado a esta persona. Puedes desbloquearla desde Amigos.');
    target.onBlocked?.();
   },true));
+  if(target.onRemove)actions.push(action(tr('Quitar de mis amigos'),async()=>{
+   if(!await ask({title:tr('¿Quitar a {name} de tus amigos?').replace('{name}',target.name),message:tr('Tendréis que volver a añadiros para invitaros.'),accept:tr('Quitar'),cancel:tr('Cancelar'),danger:true}))return;
+   await target.onRemove();
+   dialog.close();
+  }));
   if(canKick&&socket&&target.player)actions.push(action(tr('Expulsar de la sala'),async()=>{
    if(!await ask({title:tr('¿Expulsar a ')+target.name+'?',message:tr('Saldrá de la sala y no podrá volver a entrar con su perfil.'),accept:tr('Expulsar'),cancel:tr('Cancelar'),danger:true}))return;
    await emit('kickPlayer',{player:target.player});
@@ -938,7 +973,7 @@ function moderate(target,{socket,canKick=false}={}){
 function bindRoomTools(socket,profile) {
  const share=document.querySelector('#share, #share-room');
  if(!share)return;
- const toolbar=share.parentElement;
+ const toolbar=share.parentElement,invite={click(){}};
  if(game!=='frases'){
   toolbar.classList.add('hab-room-toolbar');
   toolbar.parentElement.classList.add('hab-room-heading');
@@ -948,7 +983,7 @@ function bindRoomTools(socket,profile) {
   const leave=toolbar.querySelector('#leave');
   if(leave)leave.dataset.roomAction='leave';
  }else{
-  share.textContent=tr('Compartir');
+  share.textContent=tr('Compartir');share.dataset.roomAction='share';
   const leave=toolbar.querySelector('#leave-room');
   if(leave)leave.textContent=tr('Salir');
  }
@@ -960,24 +995,13 @@ function bindRoomTools(socket,profile) {
   if(share.hidden!==compact)share.hidden=compact;
   heading.classList.toggle('hab-compact',compact);
  });
- const pause=document.createElement('button');
- pause.type='button';
- pause.className=share.className;
- pause.textContent=tr('Guardar y volver');
- pause.dataset.roomAction='save';
- pause.addEventListener('click',()=>{
-  leaving=true;
-  socket.disconnect();
-  navigate('../index.html',true);
- });
- share.after(pause);
  const seats=document.createElement('button');
  seats.type='button';
  seats.className=share.className;
  seats.textContent=tr('Plazas inactivas');
  seats.dataset.roomAction='seats';
  seats.hidden=true;
- pause.after(seats);
+ share.after(seats);
  let latest;
  function releasable(){
   if(!latest)return [];
@@ -1007,18 +1031,22 @@ function bindRoomTools(socket,profile) {
  people.dataset.roomAction='players';
  people.hidden=true;
  seats.after(people);
- const paintRoom=createWaitingRoom({avatar:player=>avatarNode(player,central),share,people});
+ const actingId=()=>{
+  const host=latest.players.find(p=>p.id===(latest.host??latest.hostId));
+  return (host?.online||host?.releaseAt>Date.now()?host:latest.players.find(p=>p.online))?.id;
+ };
+ // Cada silla abre a quien la ocupa; la libre, la lista de amigos.
+ const openPlayer=player=>{if(!document.querySelector('dialog[open]'))moderate({name:player.name,player:player.id,profile:player.profile?.id},{socket,canKick:actingId()===(latest.me??latest.myId),face:player.profile||{id:player.id,name:player.name}});};
+ const paintRoom=createWaitingRoom({avatar:player=>avatarNode(player,central),invite:()=>profile?.token?invite.click():share.click(),openPlayer});
  socket.on('state',paintRoom);
  // Keep each localized action name available when only its icon is visible.
  for(const action of toolbar.querySelectorAll('[data-room-action]')){
   if(!action.title)action.title=action.textContent;
  }
- socket.on('state',state=>{people.hidden=!(state.players?.length>1);});
+ socket.on('state',state=>{people.hidden=state.phase==='lobby'||!(state.players?.length>1);});
  people.addEventListener('click',()=>{
   if(!latest||document.querySelector('dialog[open]'))return;
   const hostId=latest.host??latest.hostId,myId=latest.me??latest.myId;
-  const host=latest.players.find(p=>p.id===hostId),now=Date.now();
-  const acting=host?.online||host?.releaseAt>now?host:latest.players.find(p=>p.online);
   const dialog=document.createElement('dialog');dialog.className='hab-platform-dialog hab-players-dialog';dialog.setAttribute('aria-labelledby','hab-players-title');
   const title=document.createElement('h2');title.id='hab-players-title';title.textContent=tr('Jugadores de la sala');
   const list=document.createElement('ul');list.className='hab-players-list';
@@ -1027,7 +1055,7 @@ function bindRoomTools(socket,profile) {
    const name=document.createElement('span');name.textContent=player.name+(player.id===hostId?' ♛':'');
    const more=document.createElement('button');more.type='button';more.textContent=tr('Opciones');
    more.setAttribute('aria-label',tr('Opciones para ')+player.name);
-   more.onclick=()=>{dialog.close();moderate({name:player.name,player:player.id,profile:player.profile?.id},{socket,canKick:acting?.id===myId});};
+   more.onclick=()=>{dialog.close();openPlayer(player);};
    item.append(name,more);list.append(item);
   }
   const close=document.createElement('button');close.type='button';close.textContent=tr('Cerrar');close.onclick=()=>dialog.close();
@@ -1044,14 +1072,6 @@ function bindRoomTools(socket,profile) {
   });
  };
  if(!profile)return;
- const button=document.createElement('button');
- button.type='button';
- button.className=share.className;
- button.textContent=tr('Invitar amigos');
- button.dataset.roomAction='invite';
- button.hidden=true;
- share.after(button);
- socket.on('state',state=>{button.hidden=!allowsShare(state);});
  let sentRoom, refreshInvites;
  const sent=new Set(), present=new Set(), sentAt=new Map(), resendMs=30000;
  socket.on('state',state=>{
@@ -1062,7 +1082,7 @@ function bindRoomTools(socket,profile) {
   for(const player of state.players||[])if(player.profile?.id)present.add(player.profile.id);
   refreshInvites?.();
  });
- button.addEventListener('click',async()=>{
+ invite.click=async()=>{
   if(document.querySelector('dialog[open]'))return;
   const dialog=document.createElement('dialog');
   dialog.className='hab-platform-dialog room-invite-dialog';
@@ -1081,7 +1101,11 @@ function bindRoomTools(socket,profile) {
   close.type='button';
   close.textContent=tr('Cerrar');
   close.onclick=()=>dialog.close();
-  dialog.append(title,intro,list,status,close);
+  const link=document.createElement('button');
+  link.type='button';
+  link.textContent=tr('Compartir enlace o QR');
+  link.onclick=()=>{dialog.close();share.click();};
+  dialog.append(title,intro,list,status,link,close);
   document.body.append(dialog);
   const rows=[];
   refreshInvites=()=>rows.forEach(mark=>mark());
@@ -1136,6 +1160,24 @@ function bindRoomTools(socket,profile) {
     list.append(row);
    }
   }catch(error){status.textContent=error.message;}
+ };
+ // Los amigos marcados en el lobby reciben la invitación en cuanto existe la sala.
+ const crew=readCrew();
+ if(!crew.length)return;
+ let called=false;
+ socket.on('state',state=>{
+  if(called||state.phase!=='lobby'||!allowsShare(state)||(state.host??state.hostId)!==(state.me??state.myId))return;
+  called=true;
+  try{sessionStorage.removeItem(crewKey);}catch{}
+  const waiting=crew.filter(friend=>!present.has(friend.id)&&!sent.has(friend.id));
+  void Promise.all(waiting.map(friend=>new Promise(resolve=>socket.timeout(10000).emit('inviteFriend',{friend:friend.id},(error,result)=>{
+   if(result?.ok){sent.add(friend.id);sentAt.set(friend.id,Date.now());}
+   resolve(result?.ok?friend.name:null);
+  })))).then(names=>{
+   const told=names.filter(Boolean);
+   if(told.length)toast(tr('Hemos avisado a {names}').replace('{names}',told.join(', '))+'.');
+   if(told.length<waiting.length)toast(tr('No se pudo avisar a todos. Prueba desde la silla libre.'));
+  });
  });
 }
 
