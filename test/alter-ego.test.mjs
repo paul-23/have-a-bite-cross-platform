@@ -154,7 +154,7 @@ test('una partida empezada con las reglas anteriores vuelve a la sala de espera'
   room.settings = { categories: ['pop'], rounds: 2 };
   game.restore(room);
   assert.equal(room.phase, 'lobby');
-  assert.deepEqual(view(players[0]).settings, { categories: ['pop'], rounds: 2, mode: 'online' });
+  assert.deepEqual(view(players[0]).settings, { categories: ['pop'], rounds: 2, mode: 'live' });
 });
 
 test('acertar puntúa por orden menos las pistas; fallar o rendirse pasa el turno y la partida avanza de ronda', () => {

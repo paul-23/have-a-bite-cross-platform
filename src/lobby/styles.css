@@ -7,7 +7,7 @@
 html:root { background: var(--ui-bg); }
 .hab-wait body[data-screen=lobby]::before { content: ''; position: absolute; inset: 0 0 auto; height: 432px; border-radius: 0 0 30px 30px; background: var(--stage); }
 body[data-screen=lobby] {
-  --hab-bar: var(--stage); --hab-ink: #fff; --side: max(var(--gutter), calc((100% - 1360px) / 2 + var(--gutter)));
+  --hab-bar: var(--stage); --hab-ink: #fff; --side: max(var(--gutter), calc((100vw - 1360px) / 2 + var(--gutter)));
   position: relative; min-height: 100dvh; background: var(--ui-bg); color: var(--ui-ink); font: 450 1rem/1.5 var(--ui-body);
 }
 a { color: inherit; text-decoration: none; }

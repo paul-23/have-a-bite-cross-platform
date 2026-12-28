@@ -155,7 +155,10 @@ body[data-room=waiting] #controls:has(> .primary:only-child:enabled) { position:
 /* Los ajustes de cada juego, en una misma superficie sin marcos. */
 body[data-room=waiting] :is(.game-panel, .mc-setup, .game-setup) { border: 0; border-radius: 26px; background: #0000002b; box-shadow: none; }
 body[data-room=waiting] :is(.game-panel, .mc-setup, .game-setup) :is(h2, h3) { font-family: var(--ui-title); font-weight: 900; font-stretch: 94%; letter-spacing: 0; }
-body[data-room=waiting] .mc-setup { padding: 18px 16px 16px; }
+body[data-room=waiting][data-screen] #content .panel { border: 0; border-radius: 26px; box-shadow: none; }
+body[data-room=waiting]:is([data-screen=simbolos], [data-screen=secuencia]) #content .panel { padding: 22px 16px 16px; background: #0000002b; }
+body[data-room=waiting] #controls > button:not(.primary) { flex: 1 1 100%; min-height: 54px; border: 0; border-radius: 18px; background: var(--room-veil); box-shadow: none; color: inherit; font: 700 1rem/1.2 var(--ui-body); letter-spacing: 0; }
+body[data-room=waiting] .mc-setup { width: 100%; max-width: none; padding: 18px 16px 16px; }
 body[data-room=waiting] .mc-sizes button { border-radius: 14px; }
 /* Bite Party y Bite Chaos: una línea por ajuste, el nombre a la izquierda y el valor a la derecha. */
 body[data-room=waiting] :is(.party-settings, .chaos-setup) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
@@ -196,6 +199,7 @@ body[data-screen=frases][data-room=waiting] #lobby .btn:not(#start-game) { min-h
   :is(body .hab-door-who, body .hab-door-switch, #home .hab-door form .ah-solo-start, body[data-room=waiting] .hab-room-code):not(:disabled):hover { background: var(--room-veil-2); color: inherit; transform: none; }
   body[data-room=waiting] :is(.hab-room-toolbar, .room-actions) button:not(:disabled):hover { background: var(--room-veil-2); color: inherit; transform: none; }
   #home .hab-door .stepper button:hover { background: color-mix(in srgb, currentColor 26%, transparent); color: inherit; transform: none; }
+  body[data-room=waiting] #controls > button:not(.primary, :disabled):hover { background: var(--room-veil-2); color: inherit; transform: none; }
   body[data-screen=bite-party]:not([data-room=playing]) button.party-mode:hover { background: var(--room-veil-2); transform: none; }
   body[data-screen=frases]:not([data-room=playing]) .categories .category-tile:not(:has(input:checked)):hover { background: #17171f24; }
   body[data-screen=frases]:not([data-room=playing]) .categories .category-tile:has(input:checked):hover { background: #34343f; }

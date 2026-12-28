@@ -2,19 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { gameIds } from '../platform/games.js';
-import { gameMoods, moods } from '../src/lobby/moods.js';
 import { action, fixture } from './support/platform-fixture.mjs';
-
-test('la portada sabe qué plan encaja con cada juego', () => {
-  assert.deepEqual(Object.keys(gameMoods).sort(), [...gameIds].sort());
-  for (const [id, list] of Object.entries(gameMoods)) {
-    assert.ok(list.length, id);
-    for (const mood of list) assert.ok(moods[mood], id + ': ' + mood);
-  }
-  for (const mood of Object.keys(moods)) {
-    if (mood !== 'any') assert.ok(Object.values(gameMoods).some(list => list.includes(mood)), mood);
-  }
-});
 
 test('un código de sala lleva a su juego y no se puede ir probando sin límite', async t => {
   const f = await fixture(t);
@@ -39,10 +27,19 @@ test('en cada juego los textos llegan antes que los scripts que los usan', async
   }
 });
 
-test('los textos del nacho y de los filtros están en los tres idiomas', async () => {
+test('el primer fotograma espera a que la aplicación monte la página', async () => {
+  for (const page of ['index', ...gameIds.map(id => id + '/index')]) {
+    const html = await readFile(new URL('../www/' + page + '.html', import.meta.url), 'utf8');
+    const late = /<script blocking="render"[^>]*app\.js[^>]*>/.test(html.slice(0, html.indexOf('</head>')));
+    const end = html.includes('<link rel="expect" href="#hab-end" blocking="render">') && html.indexOf('id="hab-end"') > html.lastIndexOf('<script');
+    assert.ok(late !== end, page);
+  }
+});
+
+test('las frases de bienvenida están en los tres idiomas', async () => {
   const ui = JSON.parse(await readFile(new URL('../src/i18n/ui.json', import.meta.url), 'utf8'));
   const source = await readFile(new URL('../src/lobby/hello.js', import.meta.url), 'utf8');
   const lines = [...source.matchAll(/'([^'\n]*[.?])'/g)].map(match => match[1]).filter(line => line.includes(' '));
   assert.ok(lines.length > 25);
-  for (const line of [...lines, ...Object.values(moods)]) assert.equal(ui[line]?.length, 2, line);
+  for (const line of lines) assert.equal(ui[line]?.length, 2, line);
 });

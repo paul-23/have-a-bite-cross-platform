@@ -28,7 +28,7 @@ function setup(game,{rejectShare=false,ack=true,started=false,platform='android'
  window.parent=parentHost?{habIOSHost:parentHost}:window;
  const localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};const sessionStorage={getItem:k=>session.get(k)||null,setItem:(k,v)=>session.set(k,v)};
  const socketEvents=emitter(),manager=emitter();const socket={connected:false,io:manager,on:socketEvents.on,connect(){socket.connected=true;socketEvents.fire('connect');return socket},disconnect(){socket.connected=false;socketEvents.fire('disconnect');return socket},timeout(){return socket},emit(name,data,done){emits.push(name);done(null,{ok:ack});return socket}};
- const context={dressDoor(){},createWaitingRoom:()=>()=>{},reviewData:()=>review,prepareReview(){},reviewSocket,canonicalOrigin,sameService,classicTitles,window,document,location,navigator,localStorage,sessionStorage,URL,Event,innerWidth:390,matchMedia:()=>({matches:reducedMotion}),getComputedStyle:()=>({getPropertyValue:key=>key==='padding-top'?`${safeTop}px`:'0px'}),performance,setTimeout,clearTimeout,requestAnimationFrame:fn=>setTimeout(fn,0),cancelAnimationFrame:clearTimeout,Capacitor:{isNativePlatform:()=>true,getPlatform:()=>platform},SystemBars:{setStyle:async value=>{barStyles.push(value.style)}},SystemBarsStyle:{Light:'LIGHT',Dark:'DARK'},SystemBarType:{StatusBar:'StatusBar'},App:{addListener:(name,fn)=>{appEvents[name]=fn;return Promise.resolve()},getLaunchUrl:()=>Promise.resolve(null),exitApp(){}},Browser:{open:async({url})=>{browserUrls.push(url)}},Share:{share:async data=>{shares.push(data);if(rejectShare)throw Error('Share canceled')}},SplashScreen:{hide:async()=>{}},qrImage:url=>'data:image/svg+xml,'+encodeURIComponent(url),Clipboard:{write:async()=>{}},io:()=>socket};
+ const context={dressDoor(){},createWaitingRoom:()=>()=>{},dressSelect(){},reviewData:()=>review,prepareReview(){},reviewSocket,canonicalOrigin,sameService,classicTitles,window,document,location,navigator,localStorage,sessionStorage,URL,Event,innerWidth:390,matchMedia:()=>({matches:reducedMotion}),getComputedStyle:()=>({getPropertyValue:key=>key==='padding-top'?`${safeTop}px`:'0px'}),performance,setTimeout,clearTimeout,requestAnimationFrame:fn=>setTimeout(fn,0),cancelAnimationFrame:clearTimeout,Capacitor:{isNativePlatform:()=>true,getPlatform:()=>platform},SystemBars:{setStyle:async value=>{barStyles.push(value.style)}},SystemBarsStyle:{Light:'LIGHT',Dark:'DARK'},SystemBarType:{StatusBar:'StatusBar'},App:{addListener:(name,fn)=>{appEvents[name]=fn;return Promise.resolve()},getLaunchUrl:()=>Promise.resolve(null),exitApp(){}},Browser:{open:async({url})=>{browserUrls.push(url)}},Share:{share:async data=>{shares.push(data);if(rejectShare)throw Error('Share canceled')}},SplashScreen:{hide:async()=>{}},qrImage:url=>'data:image/svg+xml,'+encodeURIComponent(url),Clipboard:{write:async()=>{}},io:()=>socket};
  if(ota){
   window.HAB_SERVER_ORIGIN='https://have-a-bite.onrender.com';
   window.HAB_MOBILE_BUILD={enabled:true,bundleId:'a'.repeat(64)};
@@ -40,7 +40,7 @@ function setup(game,{rejectShare=false,ack=true,started=false,platform='android'
   context.LiveUpdate=ota.plugin;
   context.createMobileUpdates=options=>createMobileUpdates({...options,request:ota.request});
  }
- vm.runInNewContext(source,context);return {mobile:window.mobile,socket,status,navigator,winEvents,socketEvents,manager,shares,emits,paths,appEvents,active,body,storage,session,docEvents,win:window,html,platform,barStyles,browserUrls};
+ vm.runInNewContext(source,context);return {mobile:window.mobile,socket,status,navigator,winEvents,socketEvents,manager,shares,emits,paths,appEvents,active,body,storage,session,docEvents,win:window,document,html,platform,barStyles,browserUrls};
 }
 for(const game of Object.keys(games))test(`bridge ${game}: conexión y menú nativo de invitación`,async()=>{
  const f=setup(game);if(game==='frases')f.storage.set('hab:adult','1');f.mobile.bindGame(f.mobile.connect(),()=>{});assert.equal(f.status.textContent,'En línea');assert.equal(f.status.dataset.status,'online');
@@ -169,6 +169,14 @@ test(`${platform} desliza el marco desde el lobby real y cancela o confirma sin 
  edge.fire('pointerdown',pointer(8));edge.fire('pointermove',pointer(210));edge.fire('pointerup',pointer(210));await new Promise(r=>setTimeout(r,5));
  assert.equal(frame.isConnected,false);assert.equal(child.socket.connected,false);assert.deepEqual(lobby.paths,[]);
 });
+test(`${platform} vuelve deslizando aunque el pulgar haga un arco o el teclado siga abierto`,async()=>{
+ const lobby=setup(null,{platform,started:true,reducedMotion:false});const {frame,child}=embedGame(lobby,'simbolos');
+ const edge=lobby.body.children.find(e=>e.className==='hab-edge');
+ let typing=true;child.document.activeElement={matches:selector=>selector.includes('input'),blur(){typing=false;child.document.activeElement=null;}};
+ const pointer=(x,y=150)=>({isPrimary:true,button:0,pointerId:1,clientX:x,clientY:y});
+ edge.fire('pointerdown',pointer(18));edge.fire('pointermove',pointer(30,160));edge.fire('pointermove',pointer(120,195));edge.fire('pointermove',pointer(180,220));edge.fire('pointerup',pointer(180,220));await new Promise(r=>setTimeout(r,5));
+ assert.equal(typing,false);assert.equal(frame.isConnected,false);
+});
 test(`${platform} cancelar la salida de una sala conserva marco, sesión y WebSocket`,async()=>{
  const lobby=setup(null,{platform,started:true});const {frame,child}=embedGame(lobby,'organos');
  child.storage.set('organos-session',JSON.stringify({code:'ABC234',token:'t'}));
@@ -209,7 +217,7 @@ test('Android: botón de sistema vuelve al lobby persistente',async()=>{
  assert.equal(frame.isConnected,false);assert.equal(child.socket.connected,false);assert.deepEqual(lobby.paths,[]);
 });
 
-test('Android ajusta el contraste de la barra de estado al juego y al regresar',async()=>{const lobby=setup(null,{platform:'android',started:true,safeTop:24});assert.equal(lobby.barStyles.at(-1),'LIGHT','la cabecera del lobby es lima: iconos oscuros');const {child}=embedGame(lobby,'orbit');assert.equal(lobby.barStyles.at(-1),'DARK');await child.win.returnToLobby();assert.equal(lobby.barStyles.at(-1),'LIGHT');});
+test('Android ajusta el contraste de la barra de estado al juego y al regresar',async()=>{const lobby=setup(null,{platform:'android',started:true,safeTop:24});assert.equal(lobby.barStyles.at(-1),'DARK','la cabecera del lobby es oscura: iconos claros');const {child}=embedGame(lobby,'stop');assert.equal(lobby.barStyles.at(-1),'LIGHT');await child.win.returnToLobby();assert.equal(lobby.barStyles.at(-1),'DARK');});
 test('la cabecera del lobby iOS ocupa el ancho completo sin márgenes automáticos',()=>{const css=readFileSync(new URL('mobile.css',src),'utf8');assert.match(css,/html\.hab-ios body\[data-screen=lobby\] \.hab-screen>header\{width:100%;max-width:none;align-self:stretch;margin:0;/);});
 
 test('Android mantiene iconos claros cuando el WebView no ocupa la barra nativa',async()=>{const lobby=setup(null,{platform:'android',started:true});const {child}=embedGame(lobby,'stop');assert.equal(lobby.barStyles.at(-1),'DARK');await child.win.returnToLobby();assert.equal(lobby.barStyles.at(-1),'DARK');});

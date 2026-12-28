@@ -56,8 +56,9 @@ function revealInLobby(card) {
 
 function startLobby() {
   const games = document.querySelector('.games');
-  const columns = getComputedStyle(games).gridTemplateColumns.split(' ').length;
-  const card = games.children[columns === 1 ? 2 : Math.ceil(6 / columns) * columns - 1];
+  // Tras unas dos filas y siempre al final de una: la carta del día ocupa más y no vale con contar columnas.
+  const cards = [...games.children], single = getComputedStyle(games).gridTemplateColumns.split(' ').length === 1;
+  const card = single ? cards[2] : cards.find((item, i) => i >= 4 && cards[i + 1]?.offsetTop > item.offsetTop) ?? cards.at(-1);
   card.after(slot);
   const near = new IntersectionObserver(([entry]) => {
     if (!entry.isIntersecting) return;
