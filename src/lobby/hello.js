@@ -1,4 +1,4 @@
-// El nacho recibe con una frase distinta cada vez. Sabe qué hora y qué día es, y no repite hasta haberlas dicho todas.
+// La portada recibe con una frase distinta cada vez. Sabe qué hora y qué día es, y no repite hasta haberlas dicho todas.
 import { season as currentSeason } from '../seasons.js';
 
 const always = [
@@ -34,9 +34,8 @@ const moments = [
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 export function greet({ mobile, client, tr }) {
-  const title = document.getElementById('welcome-title'), nacho = document.getElementById('nacho'), pupils = nacho.querySelector('.nacho-look');
+  const title = document.getElementById('welcome-title'), again = document.getElementById('hello-next');
   const season = client?.get('events', true) === false ? null : currentSeason(client)?.id;
-  nacho.dataset.season = season || '';
 
   function next() {
     const now = new Date(), moment = { hour: now.getHours(), day: now.getDay(), season };
@@ -55,28 +54,15 @@ export function greet({ mobile, client, tr }) {
     title.textContent = line;
   }
   next();
-  nacho.addEventListener('click', () => {
-    next();
+  // La frase nueva empuja a la anterior; el botón solo gira.
+  async function change() {
     mobile.feedback?.('ah-hit');
-    if (still.matches) return;
-    title.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
-    nacho.classList.remove('is-hopping');
-    void nacho.offsetWidth;
-    nacho.classList.add('is-hopping');
-  });
-  nacho.addEventListener('animationend', event => { if (event.animationName === 'nacho-hop') nacho.classList.remove('is-hopping'); });
-
-  // Mira hacia donde se mueve el ratón o se acaba de tocar.
-  let frame, at;
-  const look = event => {
-    at = event;
-    frame ??= requestAnimationFrame(() => {
-      frame = null;
-      const box = nacho.getBoundingClientRect();
-      if (box.bottom < 0) return;
-      const dx = at.clientX - box.left - box.width / 2, dy = at.clientY - box.top - box.height / 2, far = Math.hypot(dx, dy) || 1, reach = Math.min(1, far / 160);
-      pupils.style.transform = `translate(${(dx / far * 6 * reach).toFixed(1)}px, ${(dy / far * 6 * reach).toFixed(1)}px)`;
-    });
-  };
-  if (!still.matches) for (const name of ['pointermove', 'pointerdown']) addEventListener(name, look, { passive: true });
+    if (still.matches) return next();
+    again.querySelector('svg').animate([{ rotate: '0deg' }, { rotate: '360deg' }], { duration: 520, easing: 'cubic-bezier(.3,.7,.2,1)' });
+    for (const motion of title.getAnimations()) motion.cancel();
+    try { await title.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-10px)' }], { duration: 120, easing: 'ease-in' }).finished; } catch { return; }
+    next();
+    title.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  }
+  again.addEventListener('click', change);
 }

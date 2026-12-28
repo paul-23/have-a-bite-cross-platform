@@ -74,7 +74,7 @@ function playSolo(options) {
 }
 const menu = soloMenu(socket, toast, playSolo, sizes);
 const solo = menu.panel;
-document.querySelector('#home .game-hero').append(solo);
+$('create').parentElement.append(solo);
 const roomCode = document.querySelector('[data-room-code]');
 const soloLabel = node('div', undefined, 'mc-stage');
 document.querySelector('.room-heading').prepend(soloLabel);
@@ -106,11 +106,7 @@ for (const event of ['create', 'join']) $(event).onsubmit = submission => {
 };
 $('share').onclick = () => mobile.shareRoom(state?.code);
 $('leave').onclick = async () => {
-  const quit = session?.solo ? state?.phase === 'finished' || await mobile.ask({
-    title: tr('¿Dejar el tablero?'), message: tr('El intento cuenta. Para continuar más tarde, elige Guardar y volver.'),
-    accept: tr('Salir'), cancel: tr('Seguir jugando'), danger: true
-  }) : await mobile.confirmExit(false);
-  if (quit) send('leave', {}, reset);
+  if (await mobile.confirmExit(false)) send('leave', {}, reset);
 };
 mobile.bindResume(socket, 'resume', enter, reset, toast);
 socket.on('closed', reason => { reset(); toast(reason); });
@@ -247,8 +243,6 @@ socket.on('state', s => {
   const single = !waiting && s.rounds === 1;
   const mode = s.solo || { mode: 'free', size: s.n };
   roomCode.closest('.room-heading > div').hidden = single;
-  const save = document.querySelector('[data-room-action=save]');
-  if (save) save.hidden = single && s.phase === 'finished';
   roomCode.textContent = single ? '' : s.code;
   soloLabel.hidden = !single;
   if (single) {

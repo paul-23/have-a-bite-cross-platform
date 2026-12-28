@@ -1,5 +1,5 @@
 // Ajustes que comparten el servidor y la pantalla.
-export const dreamModes = ['online', 'live'];
+export const dreamModes = ['live', 'online'];
 export const lapOptions = [1, 2, 3];
 export const handSize = 6;
 export const clueLimit = 80;

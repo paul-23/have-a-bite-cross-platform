@@ -1,4 +1,5 @@
 import { createWaitingRoom, dressDoor } from './room-shell.js';
+import { dressSelect } from './select.js';
 import { createRoomEntry } from './room-entry.js';
 import { createInvitationBanner } from './invitation-banner.js';
 import { installAppIcons } from './app-icons.js';
@@ -66,7 +67,7 @@ const syncStatusBar=screenName=>{
  statusScreen=screenName;
  const probe=document.createElement('div');probe.className='hab-safe-probe';document.body.append(probe);
  const top=parseFloat(getComputedStyle(probe).getPropertyValue('padding-top'))||0;probe.remove();
- const style=(screenName==='stop'||!screenName)&&top>0?SystemBarsStyle.Light:SystemBarsStyle.Dark;
+ const style=screenName==='stop'&&top>0?SystemBarsStyle.Light:SystemBarsStyle.Dark;
  if(statusStyle===style)return;
  statusStyle=style;
  try{void SystemBars.setStyle({bar:SystemBarType.StatusBar,style}).catch(()=>{if(statusStyle===style)statusStyle=null;});}catch{statusStyle=null;}
@@ -310,35 +311,42 @@ function ask({title,message,accept=tr('Salir del juego'),cancel=tr('Seguir jugan
 // donde no lo hay). Cancelar el menú deja el QR a la vista; compartir con éxito cierra la hoja.
 function shareSheet({title,message,url,code,payload}){
  const previous=document.activeElement,dialog=document.createElement('dialog');dialog.className='hab-dialog hab-share';dialog.setAttribute('aria-labelledby','hab-share-title');
- const close=document.createElement('button');close.type='button';close.className='hab-share-close';close.textContent='×';close.setAttribute('aria-label',tr('Cerrar'));
+ const close=document.createElement('button');close.type='button';close.className='hab-share-close';close.setAttribute('aria-label',tr('Cerrar'));
  const h=document.createElement('h2');h.id='hab-share-title';h.textContent=title;
  const p=document.createElement('p');p.textContent=message;
  const card=document.createElement('div');card.className='hab-share-qr';
  const image=document.createElement('img');image.alt=tr('Código QR de la invitación');image.width=232;image.height=232;image.src=qrImage(url,image.alt);card.append(image);
  const room=document.createElement('div');room.className='hab-share-code';room.hidden=!code;room.textContent=code||'';room.setAttribute('aria-label',tr('Código de sala')+' '+(code||''));
  const actions=document.createElement('div');actions.className='hab-dialog-actions hab-share-actions';
- const canShare=native||!!navigator.share;
- const button=document.createElement('button');button.type='button';button.className='hab-dialog-accept';button.textContent=canShare?tr('Compartir enlace'):tr('Copiar enlace');
- actions.append(button);dialog.append(close,h,p,card,room,actions);document.body.append(dialog);
+ const button=document.createElement('button');button.type='button';button.className='hab-dialog-accept';button.textContent=tr('Compartir');
+ const copy=document.createElement('button');copy.type='button';copy.className='hab-dialog-cancel';copy.textContent=tr('Copiar enlace');
+ // Donde el navegador no tiene menú de compartir, los destinos de siempre.
+ const ways=document.createElement('div');ways.className='hab-share-ways';
+ const text=[payload.text,payload.url].filter(Boolean).join('\n');
+ for(const [name,href] of [['WhatsApp','https://wa.me/?text='+encodeURIComponent(text)],['Telegram','https://t.me/share/url?url='+encodeURIComponent(payload.url)+'&text='+encodeURIComponent(payload.text||payload.title)],[tr('Correo'),'mailto:?subject='+encodeURIComponent(payload.title)+'&body='+encodeURIComponent(text)]]){
+  const way=document.createElement('a');way.href=href;way.target='_blank';way.rel='noopener noreferrer';way.textContent=name;ways.append(way);
+ }
+ const withoutMenu=()=>{button.hidden=true;ways.hidden=false;copy.className='hab-dialog-accept';};
+ ways.hidden=true;if(!native&&!navigator.share)withoutMenu();
+ actions.append(button,ways,copy);dialog.append(close,h,p,card,room,actions);document.body.append(dialog);
  return new Promise(resolve=>{
   let result,legacy=false;
   const finish=()=>{if(legacy&&screen!==document.body)screen.inert=false;dialog.remove();if(previous?.isConnected)previous.focus({preventScroll:true});resolve(result);};
-  const copied=async()=>{if(!await window.mobile.copy(url))return false;result='copied';button.textContent=tr('Enlace copiado ✓');return true;};
+  copy.onclick=async()=>{if(!await window.mobile.copy(url)){p.textContent=url;return;}result='copied';copy.textContent=tr('Enlace copiado ✓');};
   button.onclick=async()=>{
    if(button.disabled)return;button.disabled=true;
    try{
     if(native)await nativeAPI.Share.share(payload);
-    else if(navigator.share)await navigator.share({title:payload.title,text:payload.text,url:payload.url});
-    else{if(!await copied())p.textContent=url;return;}
+    else await navigator.share({title:payload.title,text:payload.text,url:payload.url});
     result='shared';dialog.close('shared');
-   }catch(e){if(e?.name==='AbortError'||/cancel/i.test(e?.message||''))return;if(!await copied())p.textContent=url;}
+   }catch(e){if(e?.name==='AbortError'||/cancel/i.test(e?.message||''))return;withoutMenu();}
    finally{button.disabled=false;}
   };
   close.onclick=()=>dialog.close('cancel');
   dialog.addEventListener('cancel',e=>{e.preventDefault();dialog.close('cancel');});dialog.addEventListener('close',finish,{once:true});
   dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close('cancel');}});
   try{dialog.showModal();}catch{legacy=true;if(screen!==document.body)screen.inert=true;dialog.setAttribute('open','');dialog.classList.add('hab-dialog-legacy');dialog.setAttribute('aria-modal','true');dialog.close=value=>{dialog.returnValue=value;finish();};}
-  button.focus({preventScroll:true});
+  (button.hidden?copy:button).focus({preventScroll:true});
  });
 }
 const askExit=()=>ask({title:tr('¿Te vas?'),message:tr('Puedes volver más tarde a esta misma sala o dejarla del todo.'),cancel:tr('Seguir jugando'),later:{text:tr('Volver más tarde'),note:tr('Te guardamos el sitio')},accept:tr('Abandonar la sala'),danger:true});
@@ -549,7 +557,7 @@ window.mobile={
  disableNotices:()=>disablePush(client,native),
  dismissInvitationNotice:id=>{if(!native)void dismissInvitationNotice(id).catch(()=>{});},
  dismissResolvedInvitations:(ids,requestedAt)=>{if(!native)void dismissResolvedInvitations(ids,requestedAt).catch(()=>{});},
- embedded:!!host,routeInvitation,handleBack,hasSession:()=>!!window.mobile.savedRoom(),gestureBlocked:()=>navigating||leaving||!!dialogPromise||!!document.querySelector('dialog[open]')||!!document.activeElement?.matches('input,textarea,[contenteditable=true]'),navigate,lobby:()=>navigate('../index.html',true),confirmExit,ask,
+ embedded:!!host,routeInvitation,handleBack,hasSession:()=>!!window.mobile.savedRoom(),gestureBlocked:()=>navigating||leaving||!!dialogPromise||!!document.querySelector('dialog[open]'),stopTyping,navigate,lobby:()=>navigate('../index.html',true),confirmExit,ask,
  parseInvite:value=>{const parsed=parseDeepLink(value,inviteOrigin,games);return parsed?.game===game?parsed.code:roomCodeFromUrl(value,base);},
  connect(){
   if(review)return reviewSocket(review);
@@ -589,7 +597,7 @@ window.mobile={
   if(!native)return location.assign(url);
   if(!followAppLink(new URL(url,location.href)))await nativeAPI.Browser.open({url});
  },
- moderate,confirmAdult,adultConfirmed,adultAllowed,
+ dressSelect,moderate,confirmAdult,adultConfirmed,adultAllowed,
  // Guarda un archivo de texto: descarga en la web y hoja de compartir en las apps (exportación de datos).
  async saveFile(name,text,type='application/json'){
   if(native){await nativeAPI.Share.share({title:name,text});return 'shared';}
@@ -598,8 +606,12 @@ window.mobile={
   setTimeout(()=>URL.revokeObjectURL(url),2000);return 'downloaded';
  },
  disposeGame(){leaving=true;roomEntry?.cancel();stopListening?.();gameSocket?.disconnect();gameInbox?.disconnect();},
+ // La página ya está montada: se destapa lo que look.js dejó en espera.
+ pageReady,
  bindGame(socket,back){
+  if(storedRoom||resumeProfile){document.documentElement.classList.add('hab-resume');socket.on('state',()=>requestAnimationFrame(pageReady));for(const event of ['closed','connect_error'])socket.on(event,pageReady);}
   gameSocket=socket;bindRoomCode();if(!review)dressDoor({profile:client?.get('profile'),avatar:profile=>avatarNode(profile,central),crew:readCrew()});
+  if(!storedRoom&&!resumeProfile)pageReady();
   if(review){setStatus('online');return socket.start();}
   document.querySelectorAll('[data-portal-back]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();back();}));
   const valid=!!validBase();monitor(socket,valid);
@@ -655,6 +667,9 @@ window.mobile={
   }finally{leaving=false;}
  }
 };
+// Con el teclado abierto, deslizar es volver: se cierra y no hace falta un segundo gesto.
+function stopTyping(){const focused=document.activeElement;if(focused?.matches?.('input,textarea,[contenteditable=true]'))focused.blur();}
+function pageReady(){document.documentElement.classList.remove('hab-wait');}
 function handleBack(){
  if(shell?.pending)return;if(shell?.current)return shell.current.handleBack();
  // El diálogo abierto más reciente es el que está encima.
@@ -678,24 +693,33 @@ if(updater){
  document.addEventListener('visibilitychange',()=>checkMobileUpdate());
  document.addEventListener('close',()=>Promise.resolve().then(()=>checkMobileUpdate()),true);
 }
+// La franja del gesto tapa el borde de la página: un toque sin arrastre pasa a lo que haya debajo.
+function tapUnderEdge(event,start){
+ if(performance.now()-start.time>500||!document.elementFromPoint)return;
+ edge.style.pointerEvents='none';
+ let target=document.elementFromPoint(event.clientX,event.clientY);
+ edge.style.pointerEvents='';
+ if(target?.tagName==='IFRAME')try{const box=target.getBoundingClientRect();target=target.contentDocument.elementFromPoint(event.clientX-box.left,event.clientY-box.top);}catch{return;}
+ target?.closest?.('button,a,summary,label,input,select,textarea,[role=button]')?.click();
+}
 if(edge){
  const cancel=()=>{if(!gesture)return;gesture=null;stopFrame();settle();};
  edge.addEventListener('pointerdown',e=>{
-  if(!e.isPrimary||e.button!==0||navigating||leaving||animation||(shell&&!shell.current)||shell?.pending||shell?.current?.gestureBlocked()||dialogPromise||document.querySelector('dialog[open]')||document.activeElement?.matches('input,textarea,[contenteditable=true]'))return;
+  if(!e.isPrimary||e.button!==0||navigating||leaving||animation||(shell&&!shell.current)||shell?.pending||shell?.current?.gestureBlocked()||dialogPromise||document.querySelector('dialog[open]'))return;
   gesture={id:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now(),width:screen.clientWidth||innerWidth,drag:false,lastX:e.clientX,lastT:performance.now(),velocity:0};
   try{edge.setPointerCapture(e.pointerId);}catch{gesture=null;}
  },{passive:true});
  edge.addEventListener('pointermove',e=>{
   const g=gesture;if(!g||g.id!==e.pointerId)return;const x=e.clientX-g.x,y=Math.abs(e.clientY-g.y),now=performance.now();
-  if(!g.drag){if(x< -8||y>12&&y>Math.max(0,x)*.8){cancel();return;}if(x<7)return;g.drag=true;screen.classList.add('hab-moving');if(shell?.current)shell.freezeActive(true);if(!shell?.current&&(!ios||host))showUnderlay(true);}
+  if(!g.drag){if(x< -10||y>16&&y>Math.max(0,x)*1.3){cancel();return;}if(x<7)return;g.drag=true;(shell?.current||window.mobile).stopTyping?.();screen.classList.add('hab-moving');if(shell?.current)shell.freezeActive(true);if(!shell?.current&&(!ios||host))showUnderlay(true);}
   const dt=now-g.lastT;if(dt>0)g.velocity=(e.clientX-g.lastX)/dt;g.lastX=e.clientX;g.lastT=now;
   if(motion()&&(!ios||host||shell?.current))queuePosition(Math.max(0,Math.min(g.width,x)));
  },{passive:true});
  edge.addEventListener('pointercancel',cancel,{passive:true});edge.addEventListener('lostpointercapture',cancel,{passive:true});
  edge.addEventListener('pointerup',async e=>{
   const g=gesture;if(!g||g.id!==e.pointerId)return;gesture=null;stopFrame();
-  if(!g.drag){clearMotion();return;}
-  const end={x:e.clientX,y:e.clientY,time:performance.now(),velocity:performance.now()-g.lastT>100?0:g.velocity};
+  if(!g.drag){clearMotion();tapUnderEdge(e,g);return;}
+  const end={x:e.clientX,y:e.clientY,time:performance.now(),velocity:performance.now()-g.lastT>100?0:Math.max(g.velocity,(e.clientX-g.x)/Math.max(1,performance.now()-g.time))};
   const accepted=shouldCommitSwipe(g,end,g.width);
   if(motion()&&(!ios||host||shell?.current))writePosition(Math.max(0,Math.min(g.width,e.clientX-g.x)));
   if(!accepted){await settle();return;}
@@ -948,7 +972,7 @@ function moderate(target,{socket,canKick=false,face=target.face}={}){
   const reasonLabel=document.createElement('label');reasonLabel.textContent=tr('Motivo');
   const reason=document.createElement('select');reason.name='reason';reason.required=true;
   for(const [value,text] of reportReasons)reason.append(new Option(text,value));
-  reasonLabel.append(reason);
+  reasonLabel.append(reason);dressSelect(reason,tr('Motivo'));
   const detailsLabel=document.createElement('label');detailsLabel.textContent=tr('Cuéntanos qué ha pasado (opcional)');
   const details=document.createElement('textarea');details.name='details';details.maxLength=500;details.rows=3;
   detailsLabel.append(details);
@@ -980,12 +1004,8 @@ function bindRoomTools(socket,profile) {
   share.textContent=tr('Compartir');
   share.setAttribute('aria-label',tr('Compartir enlace de la sala'));
   share.dataset.roomAction='share';
-  const leave=toolbar.querySelector('#leave');
-  if(leave)leave.dataset.roomAction='leave';
  }else{
   share.textContent=tr('Compartir');share.dataset.roomAction='share';
-  const leave=toolbar.querySelector('#leave-room');
-  if(leave)leave.textContent=tr('Salir');
  }
  share.hidden=true;
  const allowsShare=state=>state.canInvite??(state.phase==='lobby'||game==='secuencia'&&state.phase==='lost');
@@ -995,13 +1015,14 @@ function bindRoomTools(socket,profile) {
   if(share.hidden!==compact)share.hidden=compact;
   heading.classList.toggle('hab-compact',compact);
  });
- const seats=document.createElement('button');
+ // Quien se fue y ya ha agotado su espera deja una fila bajo la barra para liberar su sitio.
+ const gone=document.createElement('div'),goneText=document.createElement('span'),seats=document.createElement('button');
+ gone.className='hab-gone';gone.hidden=true;gone.setAttribute('role','status');
  seats.type='button';
- seats.className=share.className;
- seats.textContent=tr('Plazas inactivas');
+ seats.textContent=tr('Liberar su sitio');
  seats.dataset.roomAction='seats';
- seats.hidden=true;
- share.after(seats);
+ gone.append(goneText,seats);
+ heading.after(gone);
  let latest;
  function releasable(){
   if(!latest)return [];
@@ -1013,7 +1034,9 @@ function bindRoomTools(socket,profile) {
  }
  let timer;
  function updateSeats(){
-  seats.hidden=!releasable().length;
+  const [away]=releasable();
+  gone.hidden=!away;
+  if(away)goneText.textContent=tr('{name} se ha ido.').replace('{name}',away.name);
   clearTimeout(timer);
   const now=Date.now();
   const next=latest?.players.filter(p=>p.releaseAt>now).map(p=>p.releaseAt)??[];
@@ -1030,7 +1053,7 @@ function bindRoomTools(socket,profile) {
  people.textContent=tr('Jugadores');
  people.dataset.roomAction='players';
  people.hidden=true;
- seats.after(people);
+ share.after(people);
  const actingId=()=>{
   const host=latest.players.find(p=>p.id===(latest.host??latest.hostId));
   return (host?.online||host?.releaseAt>Date.now()?host:latest.players.find(p=>p.online))?.id;
@@ -1050,17 +1073,21 @@ function bindRoomTools(socket,profile) {
   const dialog=document.createElement('dialog');dialog.className='hab-platform-dialog hab-players-dialog';dialog.setAttribute('aria-labelledby','hab-players-title');
   const title=document.createElement('h2');title.id='hab-players-title';title.textContent=tr('Jugadores de la sala');
   const list=document.createElement('ul');list.className='hab-players-list';
-  for(const player of latest.players.filter(p=>p.id!==myId)){
-   const item=document.createElement('li');
-   const name=document.createElement('span');name.textContent=player.name+(player.id===hostId?' ♛':'');
-   const more=document.createElement('button');more.type='button';more.textContent=tr('Opciones');
-   more.setAttribute('aria-label',tr('Opciones para ')+player.name);
-   more.onclick=()=>{dialog.close();openPlayer(player);};
-   item.append(name,more);list.append(item);
+  for(const player of latest.players){
+   const item=document.createElement('li'),row=document.createElement('button'),name=document.createElement('strong'),detail=document.createElement('small');
+   row.type='button';row.disabled=player.id===myId;
+   name.textContent=player.name;
+   detail.textContent=[player.id===myId&&tr('Tú'),player.id===hostId&&tr('Anfitrión'),player.online===false&&tr('Sin conexión')].filter(Boolean).join(', ');
+   name.append(detail);
+   row.append(avatarNode(player.profile||{id:player.id,name:player.name},central),name);
+   if(player.online===false)item.className='is-away';
+   if(!row.disabled){row.setAttribute('aria-label',tr('Opciones para ')+player.name);row.onclick=()=>{dialog.close();openPlayer(player);};}
+   item.append(row);list.append(item);
   }
   const close=document.createElement('button');close.type='button';close.textContent=tr('Cerrar');close.onclick=()=>dialog.close();
   dialog.append(title,list,close);document.body.append(dialog);
   dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}});
   try{dialog.showModal();}catch{dialog.setAttribute('open','');}
  });
  seats.onclick=async()=>{

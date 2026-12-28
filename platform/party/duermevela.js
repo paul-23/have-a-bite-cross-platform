@@ -6,7 +6,7 @@ import { clueLimit, dreamModes, handSize, lapOptions, offersFor, points } from '
 
 // Quien pierde la conexión tiene un margen para volver, medido en pulsos: así no cuenta el tiempo con la sala vacía.
 const minPlayers = 3, pulseMs = 2000, restMs = 60_000, dreamerPulses = 22, awayPulses = 10;
-const settingsOf = room => ({ mode: dreamModes.includes(room.settings?.mode) ? room.settings.mode : 'online', laps: lapOptions.includes(room.settings?.laps) ? room.settings.laps : 1 });
+const settingsOf = room => ({ mode: dreamModes.includes(room.settings?.mode) ? room.settings.mode : 'live', laps: lapOptions.includes(room.settings?.laps) ? room.settings.laps : 1 });
 const playing = room => ['dream', 'offer', 'vote'].includes(room.phase);
 const guessers = room => room.players.filter(player => player.id !== room.dreamer);
 const own = (store, id) => Object.hasOwn(store, id);

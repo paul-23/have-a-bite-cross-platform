@@ -90,7 +90,7 @@ button.party-mode[aria-pressed=true] {
   gap: 9px;
   margin-top: 15px;
 }
-[data-screen=bite-party] :is(select,textarea) {
+[data-screen=bite-party] textarea {
   display: block;
   width: 100%;
   min-width: 0;
@@ -102,8 +102,8 @@ button.party-mode[aria-pressed=true] {
   color: var(--ink);
   font: inherit;
   font-size: 1rem;
+  resize: vertical;
 }
-[data-screen=bite-party] textarea { resize: vertical; }
 .party-setup-footer {
   display: flex;
   flex-wrap: wrap;

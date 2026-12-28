@@ -8,6 +8,7 @@
 ::view-transition-group(hab-game) { animation-duration: .4s; animation-timing-function: cubic-bezier(.2, .9, .25, 1); }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .24s; }
 [hidden]:not([hidden="until-found"]){display:none!important}
+.hab-wait :is(body[data-screen=lobby] main,#home>:not(.hero,.game-hero)),.hab-wait.hab-resume main{visibility:hidden}
 html{-webkit-text-size-adjust:100%;touch-action:pan-x pan-y;overscroll-behavior-y:none;scroll-padding-top:80px}
 body{margin:0;min-height:100vh;min-height:100dvh;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);-webkit-user-select:none;user-select:none;overscroll-behavior-y:none}
 button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-action:pan-x pan-y}
@@ -51,7 +52,7 @@ html.hab-native body{height:100%;min-height:0;padding:0;overflow:hidden;overscro
 .hab-moving #toast{visibility:hidden}
 .hab-moving .orb,.hab-moving .art *,.hab-moving .preview *,.hab-moving .hero-art *,.hab-moving .orbit{animation-play-state:paused!important}
 .hab-underlay{position:fixed;inset:0;z-index:0;background:#101016;color:#f7f6f2;pointer-events:none}
-.hab-edge{position:fixed;top:calc(56px + env(safe-area-inset-top,0px));bottom:env(safe-area-inset-bottom,0px);left:0;width:14px;touch-action:pan-y;z-index:25;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.hab-edge{position:fixed;top:calc(56px + env(safe-area-inset-top,0px));bottom:env(safe-area-inset-bottom,0px);left:0;width:22px;touch-action:pan-y;z-index:25;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .hab-edge:active{cursor:grabbing}
 .hab-underlay[hidden]{display:none!important}
 :is(body,.hab-screen)>header [data-hab-connection]{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:flex-end;gap:6px;max-width:none;white-space:nowrap;font:650 clamp(10px,2.7vw,12px)/1.2 system-ui,sans-serif;letter-spacing:0;text-transform:none;color:inherit;opacity:.9;min-height:26px;margin-left:auto}
@@ -103,8 +104,12 @@ body:not([data-screen=lobby]) :is(header .logo,header .brand){overflow:hidden;te
 body:not([data-screen=lobby]) header [data-hab-connection]{flex-shrink:0}
 .hab-share{width:min(360px,calc(100% - 28px));padding:22px 22px 20px;text-align:center}
 .hab-share h2{margin:0 40px 6px}.hab-share p{margin:0 auto 18px;max-width:30ch}
-.hab-share-close{position:absolute;top:14px;right:14px;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;background:var(--ui-raise);color:var(--ui-ink);font:400 24px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.hab-share-close{position:absolute;top:14px;right:14px;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;background:var(--ui-raise);color:var(--ui-ink);cursor:pointer;touch-action:manipulation}
+.hab-share-close::before,.hab-share-close::after{content:'';position:absolute;inset:0;width:17px;height:2px;margin:auto;border-radius:2px;background:currentColor;rotate:45deg}.hab-share-close::after{rotate:-45deg}
 .hab-share-close:is(:hover,:active){background:var(--ui-press);color:var(--ui-ink);transform:none}.hab-share-close:focus-visible{outline:3px solid var(--ui-ink);outline-offset:2px}
+.hab-share-ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.hab-share [hidden]{display:none!important}
+.hab-share-ways a{display:grid;place-items:center;min-height:52px;padding:4px;border-radius:16px;background:var(--ui-raise);color:var(--ui-ink);font:700 .95rem/1.2 var(--ui-body);text-decoration:none}
+@media(hover:hover){.hab-share-ways a:hover{background:var(--ui-press)}}
 .hab-share-qr{width:min(224px,100%);aspect-ratio:1;margin:0 auto;padding:10px;box-sizing:content-box;border-radius:22px;background:#fff}
 .hab-share-qr img{display:block;width:100%;height:100%;border-radius:16px;-webkit-user-drag:none;user-select:none}
 .hab-share-code{width:max-content;margin:14px auto 0;font:900 1.35rem/1.3 var(--ui-title);letter-spacing:.2em;text-indent:.2em;user-select:all;-webkit-user-select:all}
@@ -204,6 +209,11 @@ body[data-screen=frases] .room-code-line .hab-room-code{font-size:20px;font-fami
 .hab-platform-dialog .room-invite-list button:disabled{opacity:1;background:var(--ui-raise);color:var(--ui-dim)}
 .hab-dialog-foot{display:grid;gap:8px}
 @media(hover:hover){.hab-platform-dialog .room-invite-list button:not(:disabled):hover{background:color-mix(in srgb,var(--ui-go),var(--ui-bg) 16%);color:var(--ui-on-go)}}
+/* Quien se ha ido y el botón para liberar su sitio. */
+body .hab-gone{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 14px;padding:6px 6px 6px 16px;border-radius:99px;background:color-mix(in srgb,currentColor 11%,transparent);font:600 .95rem/1.3 var(--ui-body)}
+body .hab-gone[hidden]{display:none}.hab-gone span{min-width:0;overflow-wrap:anywhere}
+body .hab-gone button{flex:none;width:auto;min-height:44px;margin:0;padding:4px 18px;border:0;border-radius:99px;background:var(--brand);box-shadow:none;color:var(--on-brand);font:700 .95rem/1.2 var(--ui-body);letter-spacing:0;text-transform:none;transform:none;cursor:pointer}
+@media(hover:hover){body .hab-gone button:hover{background:#e6ff8c;color:var(--on-brand);transform:none}}
 body .hab-room-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 body .hab-room-toolbar{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px;min-width:0}
 body .hab-room-toolbar button{flex:none;display:inline-flex;justify-content:center;align-items:center;gap:6px;min-height:44px;padding:8px 11px;border-radius:10px;white-space:normal;line-height:1.15;text-align:center;font-size:.81rem}
@@ -218,15 +228,12 @@ body [data-room-action][hidden],body #share[hidden],body #share-room[hidden]{dis
   .hab-copy-status:not(:empty){animation:none}
   body .hab-room-toolbar button:hover{transform:none}
 }
-body .hab-room-toolbar [data-room-action=leave]{opacity:.85}
-.room-actions [data-room-action=leave]{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+/* Se sale con la flecha de la cabecera, que pregunta si guardar el sitio o abandonar. */
+body :is(.hab-room-toolbar,.room-actions) :is(#leave,#leave-room){display:none}
 :is(.hab-room-toolbar,.room-actions) [data-room-action]::before{content:'';flex:none;width:15px;height:15px;background:currentColor;-webkit-mask:var(--room-action-icon) center/contain no-repeat;mask:var(--room-action-icon) center/contain no-repeat}
-body [data-room-action=seats]::before,.room-actions [data-room-action]:not([data-room-action=leave])::before{display:none}
+.room-actions [data-room-action]::before{display:none}
 [data-room-action=share]{--room-action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V3m-4 4 4-4 4 4M5 12v8h14v-8'/%3E%3C/svg%3E")}
-[data-room-action=invite]{--room-action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='9' cy='8' r='3'/%3E%3Cpath d='M3 19v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m4-8v6m-3-3h6'/%3E%3C/svg%3E")}
 [data-room-action=players]{--room-action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='9' cy='8' r='3'/%3E%3Ccircle cx='17' cy='9' r='2.5'/%3E%3Cpath d='M3 19v-1a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v1m2-5h1a3 3 0 0 1 3 3v2'/%3E%3C/svg%3E")}
-[data-room-action=save]{--room-action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 3h12l3 3v15H4V3zm3 0v7h8V3m-8 18v-6h8v6'/%3E%3C/svg%3E")}
-[data-room-action=leave]{--room-action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 5H5v14h6m-1-7h11m-4-4 4 4-4 4'/%3E%3C/svg%3E")}
 @media(max-width:620px){
   body .hab-room-heading{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
   body .hab-room-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
@@ -249,9 +256,6 @@ body [data-room-action=seats]::before,.room-actions [data-room-action]:not([data
     width:auto;
     gap:6px;
     margin-inline-start:auto;
-  }
-  .hab-compact [data-room-action=seats] {
-    --room-action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='9' cy='8' r='3'/%3E%3Cpath d='M3 19v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m1-9h6'/%3E%3C/svg%3E");
   }
   .hab-compact :is(.hab-room-toolbar,.room-actions) button[data-room-action]:not([hidden]) {
     display:inline-flex;
@@ -353,9 +357,15 @@ body[data-screen=lobby] .logo .logo-icon {
 .hab-person{display:flex;align-items:center;gap:14px;margin:0 0 18px}
 .hab-person .hab-avatar{width:60px;height:60px;margin:4px;font-size:21px}
 .hab-person h2{margin:0;overflow-wrap:anywhere}
-.hab-players-list{list-style:none;margin:12px 0 14px;padding:0}
-.hab-players-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}
-.hab-players-list li span{overflow-wrap:anywhere;font-weight:650}
+.hab-players-list{list-style:none;margin:12px -8px 14px;padding:0;max-height:min(56vh,440px);overflow:auto}
+.hab-platform-dialog .hab-players-list button{display:flex;align-items:center;gap:14px;width:100%;min-height:62px;padding:6px 10px;border-radius:18px;background:none;text-align:left}
+.hab-platform-dialog .hab-players-list button:disabled{opacity:1;cursor:default}
+.hab-players-list .hab-avatar{width:44px;height:44px;margin:3px}
+.hab-players-list strong{flex:1;min-width:0;overflow-wrap:anywhere;font-size:1.02rem;font-weight:700}
+.hab-players-list small{display:block;color:var(--ui-dim);font-size:.87rem;font-weight:500}
+.hab-players-list button:not(:disabled)::after{content:'';flex:none;width:8px;height:8px;margin-right:4px;border:solid var(--ui-dim);border-width:2px 2px 0 0;rotate:45deg}
+.hab-players-list .is-away :is(.hab-avatar,strong){opacity:.6}
+@media(hover:hover){.hab-platform-dialog .hab-players-list button:not(:disabled):hover{background:var(--ui-raise)}.hab-platform-dialog .hab-players-list button:disabled:hover{background:none}}
 #hab-moderation-title:focus{outline:none}
 .hab-moderation-body{display:grid;gap:8px;margin-bottom:8px}
 .hab-moderation-dialog .hab-moderation-close,.hab-players-dialog>button,.room-invite-dialog>button{width:100%}
@@ -365,6 +375,19 @@ body[data-screen=lobby] .logo .logo-icon {
 @media(hover:hover){.hab-platform-dialog .hab-friend:not(:disabled):hover{background:color-mix(in srgb,var(--ui-go),var(--ui-bg) 16%);color:var(--ui-on-go)}.hab-platform-dialog .hab-danger:not(:disabled):hover{background:var(--ui-bad-soft);color:var(--ui-bad)}}
 .hab-report-form{display:grid;gap:12px}
 .hab-report-form label{display:grid;gap:6px;font:650 .92rem var(--ui-body)}
+/* Desplegables de la app (select.js) */
+.hab-select-native{display:none!important}
+body .hab-select{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-width:0;min-height:50px;margin:0;padding:8px 16px;border:0;border-radius:16px;background:color-mix(in srgb,currentColor 11%,transparent);box-shadow:none;color:inherit;font:650 1rem/1.25 var(--ui-body);letter-spacing:0;text-align:left;text-transform:none;transform:none;cursor:pointer;transition:background-color .16s}
+.hab-select span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hab-select::after{content:'';flex:none;width:8px;height:8px;margin:-4px 2px 0 0;border:solid currentColor;border-width:0 2px 2px 0;rotate:45deg}
+.hab-options{position:fixed;inset:auto;box-sizing:border-box;margin:0;padding:6px;overflow:auto;border:0;border-radius:20px;background:var(--ui-bg);box-shadow:0 0 0 1px var(--ui-line),0 18px 50px #0007;color:var(--ui-ink);color-scheme:var(--ui-scheme);overscroll-behavior:contain}
+.hab-options::backdrop{background:none}
+.hab-options button{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:46px;margin:0;padding:8px 14px;border:0;border-radius:14px;background:none;box-shadow:none;color:inherit;font:600 1rem/1.25 var(--ui-body);letter-spacing:0;text-align:left;text-transform:none;transform:none;cursor:pointer}
+.hab-options button[aria-selected=true]{background:var(--ui-raise);font-weight:750}
+.hab-options button[aria-selected=true]::after{content:'';flex:none;width:6px;height:11px;margin:-3px 3px 0 0;border:solid currentColor;border-width:0 2.2px 2.2px 0;rotate:45deg}
+.hab-options button:focus-visible{outline:2.5px solid var(--ui-ink);outline-offset:-3px}
+@media(hover:hover){body .hab-select:hover{background:color-mix(in srgb,currentColor 18%,transparent);color:inherit;transform:none}.hab-options button:hover{background:var(--ui-raise);color:inherit;transform:none}}
+@media(prefers-reduced-motion:no-preference){.hab-options{animation:hab-options .18s cubic-bezier(.2,.8,.2,1)}@keyframes hab-options{from{opacity:0;transform:scale(.94)}}}
 .hab-report-form select,.hab-report-form textarea{font:16px var(--ui-body);min-height:50px;padding:10px 14px;border-radius:14px;border:0;background:var(--ui-raise);color:inherit}
 .hab-platform-dialog .hab-report-form button[type=submit]{background:var(--ui-go);color:var(--ui-on-go)}
 .hab-moderation-status:empty{display:none}
@@ -375,7 +398,7 @@ html{touch-action:manipulation}
 @supports (-webkit-touch-callout:none){input,select,textarea{font-size:max(16px,1em)}}
 /* Reserve the outer gutter for back navigation without covering the first column. */
 body[data-screen=michi-club]:has(.mc-live:not([hidden])) .hab-edge,
-body:has(> .hab-game-frame[src*="/michi-club/"]) .hab-host-edge { width: 5px; }
+body:has(> .hab-game-frame[src*="/michi-club/"]) .hab-host-edge { width: 8px; }
 
 
 .hab-avatar .hab-pet {width:88%;height:88%}
@@ -418,30 +441,21 @@ body:has(> .hab-game-frame[src*="/michi-club/"]) .hab-host-edge { width: 5px; }
 .hab-confetti i {position:absolute;top:66%;font:900 20px/1 system-ui}
 .hab-confetti i:empty {width:8px;height:13px;border-radius:3px;background:currentColor}
 .hab-arrival {
-  position:fixed;z-index:3000;left:50%;top:calc(68px + env(safe-area-inset-top,0px));
-  transform:translateX(-50%);display:flex;align-items:center;gap:14px;max-width:90%;width:max-content;
-  border:1px solid var(--arrival);border-radius:20px;box-shadow:0 12px 32px #0007;
-  padding:12px 22px 12px 14px;background:#151623;color:var(--arrival);
-  font:650 .83rem/1.32 system-ui;pointer-events:none;box-sizing:border-box
+  position:fixed;z-index:3000;left:0;right:0;top:calc(66px + var(--hab-safe-top,env(safe-area-inset-top,0px)));width:max-content;max-width:calc(100% - 28px);margin-inline:auto;
+  display:flex;align-items:center;gap:12px;box-sizing:border-box;padding:7px 22px 7px 8px;border-radius:99px;background:#1a1b21;box-shadow:0 0 0 1px #ffffff1f,0 10px 30px #0006;
+  color:#c9cad3;font:500 .88rem/1.3 var(--ui-body);pointer-events:none
 }
+.hab-arrival .hab-avatar {width:40px;height:40px;margin:3px}
 .hab-arrival>div {min-width:0}
-.hab-arrival strong {display:block;color:white;font-size:1.04rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hab-arrival::after {content:'✦';font-size:1.4rem}
+.hab-arrival strong {display:block;overflow:hidden;color:#fff;font-size:1.02rem;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
 @media (prefers-reduced-motion:no-preference) {
- .hab-arrival {animation:hab-guest 2.55s both}
- .hab-arrival::after {animation:hab-star .9s ease-out}
- .hab-arriving {animation:hab-chair 1.35s var(--elapsed) both!important}
- .hab-arriving .hab-avatar {animation:hab-star .8s var(--elapsed) both}
- @keyframes hab-chair {
-   0% {transform:translateY(26px) scale(.76);opacity:.2}
-   28% {transform:translateY(-3px) scale(1.025);opacity:1;box-shadow:0 0 0 2px var(--arrival),0 0 20px var(--arrival)}
-   44%,72% {transform:none;box-shadow:0 0 0 2px var(--arrival)}
- }
- @keyframes hab-star {0%{transform:rotate(-60deg) scale(0)}60%{transform:rotate(14deg) scale(1.25)}}
+ .hab-arrival {animation:hab-guest 2.6s cubic-bezier(.2,.8,.2,1) both}
+ .hab-arrival .hab-avatar {animation:hab-wave .55s .16s cubic-bezier(.3,1.5,.5,1) both}
+ @keyframes hab-wave {from{opacity:0;transform:rotate(-40deg) scale(.3)}}
  @keyframes hab-guest {
-   0%,100% {opacity:0;transform:translate(-50%,-24px) scale(.8)}
-   13% {opacity:1;transform:translate(-50%,5px) scale(1.04)}
-   20%,85% {opacity:1;transform:translate(-50%,0)}
+   0% {opacity:0;transform:translateY(-34px) scale(.86)}
+   14%,88% {opacity:1;transform:none}
+   100% {opacity:0;transform:translateY(-22px) scale(.94)}
  }
 }
 

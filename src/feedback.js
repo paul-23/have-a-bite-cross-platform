@@ -131,7 +131,7 @@ export function createFeedback(client, native, host) {
       socket.on('state', state => {
         const last = previous;
         previous = state;
-        if (document.body) rosterArrival(game, state, last);
+        if (document.body) rosterArrival(state, last);
         if (!last || last.code !== state.code) return;
         const ended = phase => ['finished','lost','won'].includes(phase);
         if (ended(state.phase) && !ended(last.phase) && !state.matchClosed) {

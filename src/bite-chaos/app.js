@@ -98,6 +98,7 @@ function lobby(s) {
     mode.onchange = () => { selectedMinutes = Number(mode.value); };
     const label = node('label', tr('Duración'));
     label.append(mode);
+    mobile.dressSelect(mode, tr('Duración'));
     const start = button(tr('Empezar partida'), () => send('start', { minutes: selectedMinutes }), 'primary');
     start.id = 'chaos-start';
     start.disabled = !canStart(s);

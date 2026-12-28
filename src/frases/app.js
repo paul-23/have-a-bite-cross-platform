@@ -328,6 +328,8 @@ function categoryLabel(id){if(id==="*")return "☕ "+tr("Clásica");const c=cate
 function selectedCategories(id){return [...$(id).querySelectorAll("input:checked")].map(c=>c.value);}
 function renderCategories(id,selected){$(id).replaceChildren(...categoryMeta.map(c=>{const label=document.createElement("label");label.className="category-tile";const input=document.createElement("input");input.type="checkbox";input.value=c.id;input.checked=selected.includes(c.id);const icon=document.createElement("span");icon.className="category-icon";icon.textContent=c.emoji;const name=document.createElement("span");name.textContent=c.name;label.append(input,icon,name);return label;}));}
 renderCategories("create-categories",categoryMeta.map(c=>c.id));
+window.mobile.dressSelect($("custom-kind"),tr("Añadir carta personalizada"));
+window.mobile.dressSelect($("custom-category"),tr("Categoría"));
 
 window.returnToLobby=()=>window.mobile.leaveToLobby(socket,roomCode||window.mobile.savedRoom(),"leaveRoom",()=>window.mobile.saveRoom(null));
 $("portal-back").addEventListener("click",e=>{e.preventDefault();window.returnToLobby();});

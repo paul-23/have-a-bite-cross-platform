@@ -67,6 +67,11 @@ const previewVersions = Object.fromEntries(await Promise.all(['lobby', ...games,
 // Cambiar de página sin corte. Va dentro del HTML: desde una hoja aparte el navegador llega tarde a leerlo y lo descarta.
 const travel = depth => `<script src="${depth}look.js"></script>` + '<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>';
 
+// El primer fotograma espera a que la aplicación haya montado la página (donde el navegador lo permite): sin saltos ni destellos.
+const settled = html => /<script(?=[^>]*\sdefer\b)[^>]*app\.js"/.test(html)
+  ? html.replace(/<script(?=[^>]*app\.js")/, '<script blocking="render"')
+  : html.replace('</head>', '<link rel="expect" href="#hab-end" blocking="render"></head>').replace('</body>', '<i id="hab-end" hidden></i></body>');
+
 // Cada página existe en castellano, catalán e inglés con ?lang= (el servidor traduce la cabecera y el cliente el
 // resto). La dirección sin parámetro detecta el idioma del dispositivo: es la versión x-default.
 const pagePath = id => id === 'lobby' ? '/' : `/${id}/`;
@@ -197,7 +202,7 @@ await Promise.all([...games, ...partyIds].map(async id => {
   const page = at('www', id, 'index.html');
   const html = await readFile(page, 'utf8');
   await Promise.all([
-    writeFile(page, withSeoTitle(withShareMetadata(html, shareMetadata(id, title, description)), id)
+    writeFile(page, withSeoTitle(withShareMetadata(settled(html), shareMetadata(id, title, description)), id)
       .replace('<link rel="stylesheet"', travel('../') + '<link rel="stylesheet"').replace('</head>', '<link rel="stylesheet" href="../rooms.css"></head>').replace('<body ', `<body data-min="${gameSeo[id].min}" data-max="${gameSeo[id].max}" `)),
     writeFile(at('www', `invite-${id}.html`), invitePage(id, title, description))
   ]);
@@ -222,7 +227,7 @@ const lobbyCard = id => {
 };
 // Orden de partida. La administración puede cambiarlo desde su panel.
 const lobbyOrder = ['frases', 'organos', 'simbolos', 'secuencia', 'ultima', ...tableIds, 'stop', ...partyIds.filter(id => id !== 'ultima' && !tableIds.includes(id))];
-const lobbyHtml = (await readFile(lobbyIndex, 'utf8')).replace('<link rel="stylesheet"', travel('') + '<link rel="stylesheet"');
+const lobbyHtml = settled(await readFile(lobbyIndex, 'utf8')).replace('<link rel="stylesheet"', travel('') + '<link rel="stylesheet"');
 await writeFile(lobbyIndex, withSeoTitle(withShareMetadata(lobbyHtml, shareMetadata('lobby', lobbyShareTitle, lobbyShareDescription)), 'lobby')
   .replace('<!-- seo-about -->', `<section class="lobby-about" aria-labelledby="about-title">
         <h2 id="about-title">Juegos de mesa online para jugar con amigos</h2>

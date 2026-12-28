@@ -1,8 +1,7 @@
 // La puerta y la sala de espera, iguales en todos los juegos: con un toque se crea la sala y, ya dentro, mandan las personas:
-// cada silla es alguien y la libre sirve para invitar. Se monta sobre el HTML de cada juego sin tocar sus reglas ni su mesa.
+// el botón de invitar primero y, a su lado, todo el que ha llegado. Se monta sobre el HTML de cada juego sin tocar sus reglas ni su mesa.
 import { tr } from './mobile-utils.js';
 
-const crown = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7.5 4.6 3.8L12 4l4.4 7.3L21 7.5 19.3 19H4.7Z"/></svg>';
 const add = (tag, className, text) => {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -65,7 +64,9 @@ export function dressDoor({ profile, avatar, crew = [] } = {}) {
     if (joining) join.querySelector('.hab-room-input')?.focus({ preventScroll: true });
   });
   show('create');
-  door.append(change);
+  // Michi Club añade debajo sus partidas en solitario.
+  const solo = door.querySelector('.mc-solo');
+  if (solo) solo.before(change); else door.append(change);
 }
 
 export function createWaitingRoom({ avatar, invite, openPlayer }) {
@@ -75,9 +76,20 @@ export function createWaitingRoom({ avatar, invite, openPlayer }) {
   const room = add('section', 'hab-seats'), head = add('div', 'hab-seats-head'), title = add('h3', '', tr('En la mesa')), total = add('span'), list = add('ul');
   room.setAttribute('aria-label', tr('Jugadores'));
   head.append(title, total);
-  room.append(head, list);
+  room.append(head);
   heading.after(room);
-  const seats = new Map();
+  const seats = new Map(), online = new Map();
+  let roomCode;
+
+  // Invitar se queda fijo al principio; lo que se desliza es la gente.
+  const row = add('div', 'hab-seats-row'), free = add('div', 'hab-seat is-free'), call = add('button');
+  call.type = 'button';
+  call.append(add('span', 'hab-seat-face', '+'), add('strong', '', tr('Invitar')));
+  call.addEventListener('click', () => invite());
+  free.append(call);
+  row.append(free, list);
+  room.append(row);
+  list.addEventListener('scroll', () => list.classList.toggle('is-moved', list.scrollLeft > 4), { passive: true });
 
   function seat(player, me) {
     let item = seats.get(player.id);
@@ -89,6 +101,7 @@ export function createWaitingRoom({ avatar, invite, openPlayer }) {
       if (player.id === me) button.disabled = true;
       else button.addEventListener('click', () => openPlayer(item.player));
       item.append(button);
+      item.addEventListener('animationend', event => { if (event.animationName === 'hab-ring') item.classList.remove('hab-arriving'); });
       seats.set(player.id, item);
     }
     item.player = player;
@@ -96,31 +109,31 @@ export function createWaitingRoom({ avatar, invite, openPlayer }) {
   }
   function paint(state) {
     const host = state.host ?? state.hostId, me = state.me ?? state.myId, { players } = state;
-    for (const id of seats.keys()) if (!players.some(player => player.id === id)) seats.delete(id);
+    // Al entrar ya están todos sentados; se anima a quien llega o vuelve después.
+    const first = roomCode !== state.code;
+    if (first) { seats.clear(); online.clear(); roomCode = state.code; }
+    for (const id of seats.keys()) if (!players.some(player => player.id === id)) { seats.delete(id); online.delete(id); }
+    let arrived;
     const nodes = players.map(player => {
-      const item = seat(player, me), [face, name, detail] = item.firstElementChild.children;
+      const item = seat(player, me), [face, name, detail] = item.firstElementChild.children, here = player.online !== false;
       const look = JSON.stringify([player.profile, player.name, player.id === host]);
       if (face.dataset.look !== look) {
         face.dataset.look = look;
         face.replaceChildren(avatar(player.profile || { id: player.id, name: player.name }));
-        if (player.id === host) face.insertAdjacentHTML('beforeend', crown);
+        if (player.id === host) face.append(add('i', 'hab-host', tr('Anfitrión')));
       }
       name.textContent = player.name;
-      detail.textContent = player.online === false ? tr('Sin conexión') : player.id === me ? tr('Tú') : player.id === host ? tr('Anfitrión') : '';
-      item.classList.toggle('is-away', player.online === false);
+      detail.textContent = !here ? tr('Sin conexión') : player.id === me ? tr('Tú') : '';
+      item.classList.toggle('is-away', !here);
+      if (!first && here && !online.get(player.id)) { item.classList.add('hab-arriving'); arrived = item; }
+      online.set(player.id, here);
       return item;
     });
-    // Siempre queda una silla libre a la vista; las que hacen falta para empezar, todas.
-    const missing = Math.max(least - players.length, 0), free = Math.min(most - players.length, Math.max(missing, 1));
-    for (let i = 0; i < free; i++) {
-      const item = add('li', 'hab-seat is-free'), button = add('button');
-      button.type = 'button';
-      button.append(add('span', 'hab-seat-face', '+'), add('strong', '', tr('Invitar')));
-      button.addEventListener('click', () => invite());
-      item.append(button);
-      nodes.push(item);
-    }
-    list.replaceChildren(...nodes);
+    free.hidden = players.length >= most;
+    // Recolocar una silla reiniciaría su animación: solo se toca la fila si cambia.
+    if (nodes.length !== list.children.length || nodes.some((node, i) => list.children[i] !== node)) list.replaceChildren(...nodes);
+    if (arrived && list.scrollWidth > list.clientWidth) list.scrollTo?.({ left: arrived.offsetLeft - list.clientWidth / 2, behavior: 'smooth' });
+    const missing = Math.max(least - players.length, 0);
     // Muchos juegos ya dicen cuánta gente falta; aquí, solo donde no lo hacen.
     const told = document.querySelector('#game-status')?.checkVisibility?.();
     total.textContent = told ? players.length + ' / ' + most : missing === 1 ? tr('Falta 1 persona para empezar') : missing ? tr('Faltan {n} personas para empezar').replace('{n}', missing) : players.length + ' / ' + most;

@@ -44,8 +44,6 @@ shareLobby.addEventListener('click', async () => {
   }
 });
 
-document.getElementById('share-foot').addEventListener('click', () => shareLobby.click());
-
 // Arranque en frío del servidor (AUDITORIA.md R-01): aviso mientras las lecturas se reintentan.
 const serverWaking = document.getElementById('server-waking');
 addEventListener('hab-waking', () => { serverWaking.hidden = false; });
@@ -164,15 +162,18 @@ if (client) {
   scroller.addEventListener('scroll', syncDivider, { passive: true });
   const tabs = $('platform-tabs'), tabFrame = $('platform-tab-frame');
   const panes = new Map(), scrollPositions = new WeakMap();
-  const titles = { profile: tr('Perfil'), friends: tr('Amigos'), notifications: tr('Notificaciones') };
+  const titles = { profile: tr('Perfil'), notifications: tr('Notificaciones') };
   const sections = {
-    profile: { activity: tr('Actividad'), account: tr('Cuenta'), preferences: tr('Ajustes') }
+    profile: { activity: tr('Actividad'), friends: tr('Amigos'), account: tr('Cuenta'), preferences: tr('Ajustes') }
   };
   let currentTab, view, socket, inbox = [], accountRooms = [];
   let inboxRevision = 0, inboxRequest = 0;
   let renderId = 0, panelToken, panelName, tabKey, marker;
   let tabDrag;
   let account = client.get('profile');
+  // Las salas de la última visita salen ya en su sitio; el servidor las confirma al momento.
+  const lastRooms = client.get('lastRooms');
+  if (account && lastRooms?.id === account.id) accountRooms = lastRooms.rooms.filter(room => Object.hasOwn(games, room.game));
   let deviceCode, googleFlow;
   const setup = client.api('/config').catch(() => null);
   // Orden del lobby y aviso global: se guardan para el siguiente arranque y se aplican al recibirse,
@@ -251,7 +252,6 @@ if (client) {
     check: 'm5 12 4 4L19 6',
     trash: 'M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7',
     arrow: 'm9 6 6 6-6 6',
-    people: 'M15.5 20v-1.5a4 4 0 0 0-4-4h-4a4 4 0 0 0-4 4V20M9.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7m11 9v-1.5a4 4 0 0 0-3-3.87M15.5 4.13a3.5 3.5 0 0 1 0 6.74',
     mail: 'M4 5.5h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1Zm-.5 1.5 8.5 6 8.5-6',
     phone: 'M8 2.5h8a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2Zm3 16h2',
     download: 'M12 4v11m-4-4 4 4 4-4M5 20h14',
@@ -393,6 +393,8 @@ if (client) {
     mobile.icons?.refresh();
     refreshSeason();
     $('profile-face').replaceChildren(mobile.avatar(account));
+    $('profile-name').textContent = account ? account.name : tr('Entrar');
+    $('open-profile').classList.toggle('is-guest', !account);
     showRecovery();
     crew.show(account);
   }
@@ -402,7 +404,10 @@ if (client) {
     $('notice-count').textContent = count > 9 ? '9+' : count;
     $('open-notifications').setAttribute('aria-label', count ? tr('Notificaciones, ') + count + tr(' sin leer') : tr('Notificaciones'));
   }
-  const crew = createCrew({ mobile, client, tr, openFriends: () => $('open-friends').click(), openProfile: () => { welcomeMode = 'register'; $('open-profile').click(); } });
+  const crew = createCrew({ mobile, client, tr, openFriends: () => run(async () => {
+    openPanel();
+    await render('profile', account ? 'friends' : 'activity');
+  }), openProfile: () => { welcomeMode = 'register'; $('open-profile').click(); } });
   const refreshCrew = () => void crew.refresh().catch(() => {});
   let welcomeMode = 'login';
   const accountEditors = new WeakMap();
@@ -422,6 +427,7 @@ if (client) {
     const profile = await client.api('/profile');
     if (account?.token !== token) return null;
     accountRooms = profile.rooms.filter(room => Object.hasOwn(games, room.game));
+    client.set('lastRooms', { id: profile.id, rooms: accountRooms.map(({ game, code, activity, solo }) => ({ game, code, activity, solo })) });
     const { rooms, stats, adultConfirmed, ...summary } = profile;
     // A GET started before a save must not restore the previous frame or photo.
     if (revision === appearanceRevision) remember(summary);
@@ -522,7 +528,7 @@ if (client) {
   async function entered(data) {
     remember(data);
     connectInbox();
-    await (pendingFriend ? render('friends', 'friends') : render('profile', 'activity'));
+    await (pendingFriend ? render('profile', 'friends') : render('profile', 'activity'));
   }
   // Acceso con Google o con Apple (AUDITORIA.md T-10): el mismo flujo con ticket para los dos proveedores.
   const providerLabels = {
@@ -657,17 +663,12 @@ if (client) {
     start.prepend(mark);
     parent.append(start);
   }
-  // El nacho de la bienvenida, quieto, para los paneles vacíos.
-  function nachoFace() {
-    const art = document.querySelector('#nacho svg').cloneNode(true);
-    art.setAttribute('class', 'nacho-face nacho-buddy');
-    return art;
-  }
   function showWelcome(parent) {
     let mode = welcomeMode;
     welcomeMode = 'login';
     const intro = element('div', undefined, 'profile-welcome');
-    const badge = nachoFace();
+    const badge = element('span', undefined, 'empty-mark');
+    badge.append(icon('person'));
     const title = element('h3');
     const caption = element('p');
     intro.append(badge, title, caption);
@@ -931,6 +932,7 @@ if (client) {
     disconnectInbox();
     for (const id of Object.keys(games)) client.forgetProfileRooms(id, account.id);
     account = null; inbox = []; accountRooms = [];
+    client.set('lastRooms', null);
     client.set('profile', null);
     client.set('push', null);
     updateHeader();
@@ -987,10 +989,10 @@ if (client) {
   // Reportar o bloquear a otra cuenta desde el lobby (AUDITORIA.md L-40).
   function moderationButton(friend) {
     const options = button(tr('Opciones'), () => mobile.moderate({
-      name: friend.name, profile: friend.id, face: friend, onBlocked: () => void render('friends', 'friends').catch(() => {}),
+      name: friend.name, profile: friend.id, face: friend, onBlocked: () => void render('profile', 'friends').catch(() => {}),
       onRemove: async () => {
         await client.api('/friends/' + friend.id, 'DELETE');
-        await render('friends', 'friends');
+        await render('profile', 'friends');
       }
     }), 'account-text-button');
     // Give the nested dialog a neutral return target on touch and mouse.
@@ -1161,7 +1163,7 @@ if (client) {
       parent.append(entry);
     }
     const { names, selected, locale, change } = window.habLocale;
-    const language = group(tr('Idioma'), segmented(tr('Idioma'), [['auto', tr('Automático')], ...Object.entries(names)], selected, value => {
+    const language = group(tr('Idioma'), segmented(tr('Idioma'), [['auto', tr('Auto')], ...Object.entries(names)], selected, value => {
       try { change(value); }
       catch {
         status(tr('No se pudo guardar el idioma en este dispositivo.'));
@@ -1170,7 +1172,7 @@ if (client) {
     }));
     for (const item of language.querySelectorAll('[data-value]')) if (item.dataset.value !== 'auto') item.lang = item.dataset.value;
     language.append(element('p', selected === 'auto' ? tr('Ahora: {language}. Las salas que crees usarán este idioma para las cartas.').replace('{language}', names[locale]) : tr('Las salas que crees usarán este idioma para las cartas.'), 'set-note'));
-    const looks = group(tr('Aspecto'), segmented(tr('Aspecto'), [['auto', tr('Automático')], ['light', tr('Claro')], ['dark', tr('Oscuro')]], document.documentElement.dataset.look || 'auto', value => {
+    const looks = group(tr('Aspecto'), segmented(tr('Aspecto'), [['auto', tr('Auto')], ['light', tr('Claro')], ['dark', tr('Oscuro')]], document.documentElement.dataset.look || 'auto', value => {
       if (value === 'auto') delete document.documentElement.dataset.look;
       else document.documentElement.dataset.look = value;
       try {
@@ -1250,8 +1252,9 @@ if (client) {
 
   const noticeTime = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: 'medium', timeStyle: 'short' });
   function inboxEmpty(parent, title, text) {
-    const empty = element('div', undefined, 'inbox-empty');
-    empty.append(nachoFace(), element('h3', title), element('p', text));
+    const empty = element('div', undefined, 'inbox-empty'), mark = element('span', undefined, 'empty-mark');
+    mark.append(icon('bell'));
+    empty.append(mark, element('h3', title), element('p', text));
     parent.append(empty);
     return empty;
   }
@@ -1556,7 +1559,7 @@ if (client) {
     if (changed) {
       panelName = dialog.dataset.panel = name;
       $('platform-title').textContent = titles[name];
-      $('platform-emblem').replaceChildren(icon({ profile: 'person', friends: 'people', notifications: 'bell' }[name]));
+      $('platform-emblem').replaceChildren(icon(name === 'profile' ? 'person' : 'bell'));
     }
     syncTabs(name, tab);
     if (reuse && panes.has(tab)) {
@@ -1634,13 +1637,6 @@ if (client) {
       await render(name, tab);
     }));
   }
-  $('open-friends').addEventListener('click', () => run(async () => {
-    openPanel();
-    await render('friends', 'friends');
-  }));
-  $('nav-play').addEventListener('click', () => {
-    page().scrollTo({ top: 0, behavior: motionOff.matches ? 'instant' : 'smooth' });
-  });
   createCodeEntry({ dialog: $('code-dialog'), trigger: $('open-code'), mobile, client, tr, title: id => games[id]?.[0] ?? id });
   // Todo lo que se pulsa responde: el hundido lo pone la hoja de estilo y aquí va el toque en la mano.
   document.addEventListener('pointerdown', event => {
@@ -1732,7 +1728,7 @@ if (client) {
   }
   if (pendingFriend && !deviceCode && !dialog.open) {
     openPanel();
-    void run(() => render('friends', 'friends'));
+    void run(() => render('profile', account ? 'friends' : 'activity'));
   }
   window.addEventListener('storage', event => {
     const saved = client.get('profile');
@@ -1764,4 +1760,5 @@ if (client) {
 }
 
 returnToSpot();
+mobile.pageReady();
 mobile.readyLobby?.();

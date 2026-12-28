@@ -9,7 +9,7 @@ const byId = new Map(characters.map(card => [card.id, card]));
 const counts = Object.fromEntries(categoryIds.map(id => [id, characters.filter(card => card.cat === id).length]));
 const answers = new Set(['yes', 'no', 'maybe']);
 const hintVoteMs = 30_000;
-const settingsOf = room => ({ categories: [...categoryIds], rounds: 1, mode: 'online', ...room.settings });
+const settingsOf = room => ({ categories: [...categoryIds], rounds: 1, mode: 'live', ...room.settings });
 const isLive = room => room.settings?.mode === 'live';
 const languageOf = room => ['ca', 'en'].includes(room.language) ? room.language : 'es';
 

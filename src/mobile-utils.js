@@ -83,7 +83,7 @@ export function appInvitationUrl(origin, game, code, games) {
 
 export function shouldCommitSwipe(start,end,width){
  const dx=end.x-start.x,dy=Math.abs(end.y-start.y);
- return start.x>=0&&start.x<=28&&dx>0&&dy<=dx*.6&&(dx>=Math.max(80,width*.32)||(dx>=45&&end.velocity>=.55));
+ return start.x>=0&&start.x<=28&&dx>0&&dy<=dx*.8&&(dx>=Math.max(80,width*.3)||(dx>=45&&end.velocity>=.45));
 }
 const shareInfo=Object.freeze({
  frases:['🃏',classicTitles.frases,tr('¡Únete a mi partida de Lengua Suelta!'),tr('Completa las frases más absurdas y vota la mejor respuesta.')],

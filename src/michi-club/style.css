@@ -390,28 +390,26 @@ body[data-screen=michi-club] {
 .mc-large .mc-tools { grid-template-columns: 1fr 1.36fr .88fr 44px; }
 .mc-tools .mc-zoom { font-size: 1.35rem; }
 .mc-zoom[aria-pressed=true] { color: var(--accent); border-color: currentColor; }
-.mc-solo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-width: 370px; width: 100%; }
-.mc-solo > small, .mc-solo .mc-links { grid-column: 1 / -1; }
-.mc-kicker { text-transform: uppercase; letter-spacing: .16em; font-weight: 800; font-size: .7rem; color: var(--accent); }
+.mc-solo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; max-width: none; margin-top: 14px; }
+.mc-solo > :is(h3, small), .mc-solo .mc-links { grid-column: 1 / -1; }
+.mc-solo > h3 { margin: 0; font: 900 1.25rem/1.1 var(--ui-title); font-stretch: 94%; letter-spacing: 0; }
+.mc-solo button { border: 0; border-radius: 18px; background: var(--room-veil); box-shadow: none; color: inherit; font-family: var(--ui-body); letter-spacing: 0; transform: none; transition: background-color .16s, scale .16s; }
+.mc-solo button:active { scale: .97; }
 .mc-campaign, .mc-daily {
-  display: grid; align-items: center; grid-template-columns: 19px minmax(0, 1fr);
-  text-align: left; border-radius: 14px; padding: 8px 11px; gap: 2px 9px;
-  min-height: 54px; font-size: .89rem; line-height: 1.15; box-shadow: inset 0 1px #ffffff28;
+  display: grid; align-items: center; grid-template-columns: 24px minmax(0, 1fr);
+  text-align: left; padding: 10px 16px; gap: 1px 12px; min-height: 64px; font-size: 1rem; line-height: 1.2;
 }
-.mc-campaign svg, .mc-daily svg { grid-row: 1 / 3; width: 19px; height: 19px; }
-.mc-campaign span, .mc-daily span { font-size: .73rem; font-weight: 640; opacity: .83; }
-.mc-daily { background: linear-gradient(110deg, #564675, #3c3254); border-color: #c3adff5e; }
-.mc-daily span, .mc-daily svg { color: #ebe2ff; }
+.mc-campaign svg, .mc-daily svg { grid-row: 1 / 3; width: 24px; height: 24px; color: var(--accent); }
+.mc-campaign span, .mc-daily span { font-size: .85rem; font-weight: 500; opacity: .8; }
+.mc-solo .mc-links { gap: 10px; }
+.mc-solo .mc-links button { border-radius: 16px; background: var(--room-veil); display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 6px 8px; font-size: .92rem; font-weight: 650; }
+@media (hover: hover) { .mc-solo button:hover { background: var(--room-veil-2); transform: none; } }
 @media (max-width: 760px) {
   #home .game-hero-art { width: min(45vw, 178px); margin-bottom: 4px; }
   #home h1 { font-size: 39px; margin-bottom: 8px; }
   #home .game-hero p { font-size: .85rem; }
-  .mc-solo { margin-block: 12px 0; }
 }
-@media (max-width: 368px) {
-  .mc-campaign, .mc-daily { grid-template-columns: 1fr; text-align: center; padding-inline: 5px; font-size: .82rem; }
-  .mc-campaign svg, .mc-daily svg { display: none; }
-}
+@media (max-width: 368px) { .mc-campaign, .mc-daily { grid-template-columns: 20px minmax(0, 1fr); padding-inline: 11px; gap: 1px 9px; } }
 .mc-links { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
 .mc-links button {
   display: flex; padding: 6px 3px; align-items: center; justify-content: center; gap: 6px;

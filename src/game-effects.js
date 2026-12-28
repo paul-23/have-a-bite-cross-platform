@@ -41,75 +41,43 @@ function confetti(game, event) {
   setTimeout(() => layer.remove(),2100);
 }
 
-const entrances = new Map();
 let notice;
-export function rosterArrival(game, state, last) {
+// La llegada se anuncia aquí; su silla la anima la sala de espera (room-shell.js).
+export function rosterArrival(state, last) {
   const waiting = state.phase === 'lobby';
   const same = last?.code === state.code && last?.phase === 'lobby';
   if (!waiting || !same) {
-    entrances.clear();
     notice?.remove();
     notice = null;
   }
   if (!waiting) {
     if (same && !reduced()) requestAnimationFrame(() => {
       document.querySelector('main')?.animate?.([
-        {opacity:.28,transform:'translateY(25px) scale(.975)'}, {opacity:1,transform:'none'}
+        {opacity:.6,transform:'translateY(18px) scale(.985)'}, {opacity:1,transform:'none'}
       ],{duration:450,easing:'cubic-bezier(.16,.85,.25,1)'});
     });
     return;
   }
-  if (!state.players?.length) return;
-  const previous = new Map((same ? last.players : []).map(p => [p.id,p]));
+  if (!same || !state.players?.length) return;
+  const previous = new Map(last.players.map(p => [p.id,p]));
   const arrivals = state.players.filter(p => p.online !== false && (!previous.has(p.id) || previous.get(p.id).online === false));
-  const color = (palettes[game] || palettes.frases)[0];
-  const now = performance.now();
-  for (const p of arrivals) entrances.set(p.id, now);
-  // Los juegos reconstruyen la lista al recibir otro estado. Mantener el
-  // tiempo por jugador permite terminar la animación en el nodo nuevo.
-  for (const [id,start] of entrances) {
-    if (now-start > 1350 || !state.players.some(p=>p.id === id && p.online !== false)) entrances.delete(id);
-  }
-  if (same && arrivals.length) {
-    const guest = arrivals.at(-1);
-    notice?.remove();
-    const card = document.createElement('div');
-    notice = card;
-    card.className = 'hab-arrival';
-    card.style.setProperty('--arrival',color);
-    card.setAttribute('role','status');
-    const info = document.createElement('div');
-    const name = document.createElement('strong');
-    name.textContent = arrivals.map(p => p.name).join(' · ');
-    const label = previous.has(guest.id) ? 'De vuelta en la sala' : 'Se une a la sala';
-    info.append(name,document.createTextNode(tr(label)));
-    card.append(window.mobile.avatar(guest.profile || guest),info);
-    document.body.append(card);
-    setTimeout(() => card.remove(),2550);
-  }
-  if (!entrances.size || reduced()) return;
-  requestAnimationFrame(() => {
-    const list = document.getElementById(({ frases:'lobby-players', organos:'table' })[game] || 'players');
-    if (!list) return;
-    const order = game === 'simbolos' ? [...state.players].sort((a,b)=>b.score-a.score) : state.players;
-    order.forEach((p,i) => {
-      const row = list.children[i];
-      if (!row || !entrances.has(p.id) || row.classList.contains('hab-arriving')) return;
-      row.style.setProperty('--arrival',color);
-      row.style.setProperty('--elapsed',Math.min(0,entrances.get(p.id)-performance.now())+'ms');
-      row.classList.add('hab-arriving');
-      row.addEventListener('animationend',e=>{ if(e.animationName==='hab-chair') row.classList.remove('hab-arriving'); });
-    });
-  });
+  if (!arrivals.length) return;
+  const guest = arrivals.at(-1), card = document.createElement('div'), info = document.createElement('div'), name = document.createElement('strong');
+  notice?.remove();
+  notice = card;
+  card.className = 'hab-arrival';
+  card.setAttribute('role','status');
+  name.textContent = arrivals.map(p => p.name).join(', ');
+  info.append(name,document.createTextNode(tr(previous.has(guest.id) ? 'De vuelta en la sala' : 'Se une a la sala')));
+  card.append(window.mobile.avatar(guest.profile || guest),info);
+  document.body.append(card);
+  setTimeout(() => card.remove(),2600);
 }
 export function completeGame(client, game, state) {
   const event = client.get('events',true) ? season(client) : null;
   if (state.won) confetti(game,event);
   try {
     trackFestival(client,game,event,state.won);
-    // El lobby deja mordidas las cartas de los juegos que ya se han probado.
-    const tasted = client.get('tasted') || [];
-    if (!tasted.includes(game)) client.set('tasted', [...tasted, game]);
   } catch { /* Almacenamiento privado. */ }
   if (client.get('profile')?.token) {
     void client.api('/profile').then(profile => celebrate(client,profile,true)).catch(() => {});

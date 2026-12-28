@@ -31,7 +31,7 @@ export function soloMenu(socket, toast, play, sizes) {
   function render() {
     const { level, levels, daily, special } = info;
     const total = levels.reduce((sum, r) => sum + (r.points || 0), 0);
-    const campaign = button(undefined, () => launch('level'), 'primary mc-campaign');
+    const campaign = button(undefined, () => launch('level'), 'mc-campaign');
     campaign.append(icon('levels'), node('strong', tr('Jugar')), node('span', levelLabel(level) + ' · ' + dimensions(info.size)));
     const dailyButton = button(undefined, () => special?.points ? records('daily') : launch('daily'), 'mc-daily');
     dailyButton.append(icon('daily'), node('strong', tr('Reto diario')),
@@ -47,7 +47,7 @@ export function soloMenu(socket, toast, play, sizes) {
       link.append(icon(id), node('span', label));
       links.append(link);
     }
-    panel.replaceChildren(node('small', tr('Solitario'), 'mc-kicker'), campaign, dailyButton, links);
+    panel.replaceChildren(node('h3', tr('En solitario')), campaign, dailyButton, links);
   }
 
   function refresh() {

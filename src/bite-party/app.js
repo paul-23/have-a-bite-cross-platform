@@ -105,6 +105,7 @@ function selectedItem(label, text, properties) {
   select.value = String(text);
   const field = node('label', label);
   field.append(select);
+  mobile.dressSelect(select);
   return { field, select };
 }
 
@@ -131,7 +132,8 @@ function modeTile(id, s) {
 
 function catalog(s) {
   const list = node('div', undefined, 'party-library');
-  if (s) list.append(modeTile('mix', s));
+  // La mezcla elegida ya encabeza los ajustes.
+  if (s && s.settings.mode !== 'mix') list.append(modeTile('mix', s));
   for (const group of modeGroups) {
     const section = node('section', undefined, 'party-group');
     const cards = node('div', undefined, 'party-mode-grid');
@@ -198,9 +200,10 @@ function lobby(s) {
     options.append(categories.field, intensity.field);
   }
   const footer = node('div', undefined, 'party-setup-footer');
-  footer.append(node('span', readiness), action(tr('Empezar partida'), 'start', undefined, true, !!missing || disconnected));
-  panel.append(options, footer);
-  setup.append(panel, catalog(s));
+  if (missing || disconnected) footer.append(node('span', readiness));
+  footer.append(action(tr('Empezar partida'), 'start', undefined, true, !!missing || disconnected));
+  panel.append(options);
+  setup.append(panel, catalog(s), footer);
   return setup;
 }
 
