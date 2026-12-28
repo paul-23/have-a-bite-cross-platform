@@ -15,7 +15,7 @@ const always = [
   ['dice', 'Nadie quiere empezar. Empieza tú.'],
   ['clock', 'Prometido: cinco minutos. Realidad: dos horas.'],
   ['phone', 'Sin tablero, sin piezas perdidas, sin excusas.'],
-  ['whistle', 'Calienta, que sales.'],
+  ['weight', 'Calienta, que sales.'],
   ['phone', 'El wifi ya está. Faltáis vosotros.'],
   ['clover', 'No es mala suerte: es que juegas fatal.'],
   ['trophy', 'Hoy ganas tú. Lo dices siempre.'],

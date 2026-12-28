@@ -11,7 +11,7 @@ const papers = {
   bubble: ['#0d9a5e', '#037a4b'],
   dice: ['#2583fa', '#0f63df'],
   phone: ['#4a55ff', '#2f35e0'],
-  whistle: ['#f7503b', '#df3326'],
+  weight: ['#f7503b', '#df3326'],
   clover: ['#129457', '#04713f'],
   coffee: ['#f7571f', '#e24212'],
   moon: ['#3a2f8a', '#211a5c'],
