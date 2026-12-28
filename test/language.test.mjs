@@ -19,7 +19,7 @@ test('el idioma manual prevalece sobre la región y el automático usa castellan
     assert.equal(resolveLanguage('invalid', device), locale);
     for (const saved of ['es', 'ca', 'en']) assert.equal(resolveLanguage(saved, device), saved);
   }
-  assert.equal(ui('ca')('  Ajustes '), '  Configuració ');
+  assert.equal(ui('ca')('  Ajustes '), '  Ajustos ');
   assert.equal(ui('en')('Unknown'), 'Unknown');
   assert.equal(noticeText('Perfil te invita a Órbita', ui('en')), 'Perfil invited you to play Órbita');
   assert.equal(noticeText('Amigos quiere añadirte como amigo.', ui('ca')), 'Amigos et vol afegir com a amic.');

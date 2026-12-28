@@ -44,6 +44,8 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 #platform-tabs { overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-y; }
 #platform-tabs::-webkit-scrollbar { display: none; }
 #platform-dialog :is(#platform-tabs, .segmented) button { position: relative; z-index: 1; flex: 1 0 auto; min-height: 42px; padding: 6px 10px; border-radius: 99px; background: none; color: var(--ui-dim); font-size: .95rem; white-space: nowrap; }
+@media (max-width: 385px) { #platform-dialog #platform-tabs button { padding-inline: 7px; font-size: .9rem; } }
+@media (max-width: 345px) { #platform-dialog #platform-tabs button { padding-inline: 4px; font-size: .84rem; } }
 #platform-dialog #platform-tabs button[aria-selected=true], #platform-content .segmented.segmented button[aria-checked=true] { color: var(--ui-ink); }
 #platform-dialog #platform-content .segmented button[aria-checked=true] { background: var(--ui-pill); box-shadow: 0 1px 4px #0002; }
 #platform-dialog #platform-tabs button:focus:not(:focus-visible) { outline: none; }
@@ -119,6 +121,7 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 .profile-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 18px 0; }
 .profile-metrics div { display: flex; flex-direction: column-reverse; min-width: 0; text-align: center; }
 .profile-metrics dt { color: var(--ui-dim); font-size: .86rem; }
+@media (max-width: 345px) { .profile-metrics dt { font-size: .8rem; letter-spacing: -.01em; } }
 .profile-metrics dd { margin: 0; font: 900 clamp(1.5rem, 7.4vw, 2rem)/1.15 var(--ui-title); font-stretch: 88%; font-variant-numeric: tabular-nums; }
 .profile-game-list, .profile-notices { margin: 0; padding: 0; list-style: none; }
 .profile-game-list li { display: flex; align-items: center; gap: 12px; padding: 9px 0; }
@@ -280,6 +283,7 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 .medal-panel[open] summary::after { rotate: 225deg; }
 .medal-row { display: flex; margin-left: auto; }
 .medal-row .hab-medal { width: 27px; height: 29px; }
+@media (max-width: 345px) { .medal-panel summary { gap: 6px; padding-inline: 13px; } .medal-panel summary strong { font-size: .92rem; } .medal-row .hab-medal { width: 24px; height: 26px; } }
 .medal-item { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; margin: 0 16px; padding: 12px 0; border-top: 1px solid var(--ui-line); font-size: .95rem; }
 .medal-item b { font-size: .88rem; }
 .medal-item small, .wardrobe small { display: block; color: var(--ui-dim); font-size: .86rem; }

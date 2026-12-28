@@ -17,7 +17,8 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 const at=(...parts)=>path.join(root,...parts);
 await rm(at('www'),{recursive:true,force:true});
 await mkdir(at('www'),{recursive:true});
-await cp(at('src','lobby'),at('www'),{recursive:true});
+// De los módulos del lobby solo se publica app.js, que ya los lleva dentro.
+await cp(at('src','lobby'),at('www'),{recursive:true,filter:file=>!file.endsWith('.js')});
 const games=['frases','organos','simbolos','secuencia','stop'];
 for(const game of games)await cp(at('src',game),at('www',game),{recursive:true});
 // El formato de cartas lo comparten el motor del servidor y el cliente: una sola copia.
@@ -35,6 +36,13 @@ await cp(at('src','rooms.css'),at('www','rooms.css'));
 await cp(at('src','look.js'),at('www','look.js'));
 // El panel de administración se abre dentro del lobby, en la web y en las apps.
 await cp(at('src','admin','admin.css'),at('www','admin.css'));
+// Las fuentes van dentro de cada hoja: con @import el navegador las descubre tarde y retrasa lo primero que se ve.
+const fontFaces = (await readFile(at('src', 'fonts', 'fonts.css'), 'utf8')).replaceAll('url(./', 'url(fonts/');
+await Promise.all(['styles.css', 'rooms.css', 'admin.css'].map(async file => {
+  const css = await readFile(at('www', file), 'utf8'), link = '@import url("fonts/fonts.css");';
+  if (!css.includes(link)) throw Error('Faltan las fuentes en ' + file);
+  await writeFile(at('www', file), css.replace(link, () => fontFaces));
+}));
 const sourceConfig=await readFile(at('src','config.js'),'utf8');
 const origin = buildOrigin(process.env.HAB_PUBLIC_ORIGIN);
 const config = sourceConfig.replaceAll(siteOrigin, origin.origin);
