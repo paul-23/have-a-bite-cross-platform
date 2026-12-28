@@ -105,7 +105,7 @@ export function greet({ mobile, client, tr }) {
     face.append(ruler);
     const table = widths.map(stretch => {
       ruler.style.fontStretch = stretch + '%';
-      return [...ruler.children].map(part => part.getBoundingClientRect().width / 100);
+      return [...ruler.children].map(part => part.offsetWidth / 100);
     });
     ruler.remove();
     return { words: words.map((_, i) => table.map(row => row[i])), space: table.map(row => row[words.length] - row[words.length + 1]) };

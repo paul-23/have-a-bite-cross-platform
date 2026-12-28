@@ -51,7 +51,7 @@ body[data-screen=lobby] main { overflow-x: clip; padding: 0 max(var(--side), env
 body[data-screen=lobby] #hello-text { display: block; width: 100%; padding: 0; border: 0; background: none; color: var(--tint); font: 900 3rem/.93 var(--ui-title); font-stretch: 100%; letter-spacing: 0; text-align: left; transition: color .3s, scale .16s; }
 #hello-text:active { scale: .97; }
 .hello-line { display: block; width: max-content; transform-origin: 0 60%; white-space: nowrap; }
-.hello-ruler { position: absolute; visibility: hidden; font-size: 100px; white-space: pre; }
+.hello-ruler { position: fixed; top: 0; left: 0; visibility: hidden; font-size: 100px; white-space: pre; overflow-anchor: none; }
 .hello-ruler > span { display: inline-block; }
 .hello h1 { --tint: #6a3fe4; }
 .hello h1[data-tint='1'] { --tint: #e23d28; } .hello h1[data-tint='2'] { --tint: #0c8a55; } .hello h1[data-tint='3'] { --tint: #1c6be2; } .hello h1[data-tint='4'] { --tint: #d4267f; } .hello h1[data-tint='5'] { --tint: #c25500; }
