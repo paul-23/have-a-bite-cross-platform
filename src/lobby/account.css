@@ -10,7 +10,7 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 
 #platform-dialog {
   --account-padding: clamp(16px, 4vw, 26px);
-  --account-height: calc(100dvh - 24px);
+  --account-height: calc(100dvh - 24px - var(--hab-view-bottom, 0px));
   --account-enter-time: .32s;
   width: min(520px, calc(100vw - 24px)); max-width: none; height: var(--account-height); max-height: var(--account-height);
   margin: 12px 12px 12px auto; padding: 0; border-radius: 30px; overflow: hidden;
@@ -31,7 +31,7 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 .account-heading { min-width: 0; }
 .account-heading h2 { margin: 0; font-size: clamp(1.6rem, 6.8vw, 1.95rem); font-stretch: 96%; }
 #platform-emblem { display: none; }
-#platform-dialog :is(#platform-close, .account-icon-button, .set-row, .set-list summary, .notice-request-icon, .photo-tools) svg { flex: none; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#platform-dialog :is(#platform-close, .account-icon-button, .set-row, .set-list summary, .photo-tools) svg { flex: none; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #platform-dialog button:where(#platform-close, .account-icon-button) { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; }
 #platform-dialog .profile-primary { background: var(--ui-go); color: var(--ui-on-go); }
 #platform-dialog .profile-primary:disabled { opacity: .35; }
@@ -120,7 +120,7 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 #platform-dialog .set-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; margin: 0; padding: 9px 16px; border-radius: 0; background: none; color: inherit; font: 450 1rem/1.35 var(--ui-body); text-align: left; cursor: pointer; }
 #platform-dialog div.set-row { cursor: default; }
 #platform-dialog .set-row[hidden] { display: none; }
-#platform-dialog button.set-row:active { scale: 1; background: var(--ui-press); }
+#platform-dialog :is(button.set-row, summary.set-row):active, :is(.medal-panel, .set-more) > summary:active { scale: 1; background: var(--ui-press); }
 .set-list > * + *:not([hidden]) { box-shadow: 0 -1px 0 var(--ui-line); }
 .set-text { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
 .set-text strong { display: block; font-weight: 600; }
@@ -139,7 +139,7 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 .set-slot button::before, .set-slot button span { display: none !important; }
 .is-danger > summary { color: var(--ui-bad) !important; }
 .set-more { grid-column: 1 / -1; border-radius: 16px; background: var(--ui-raise); }
-.set-more > summary { display: flex; align-items: center; justify-content: space-between; min-height: 54px; padding: 0 16px; font-weight: 650; cursor: pointer; list-style: none; }
+.set-more > summary { border-radius: 16px; transition: background-color .16s; display: flex; align-items: center; justify-content: space-between; min-height: 54px; padding: 0 16px; font-weight: 650; cursor: pointer; list-style: none; }
 .set-more > summary::-webkit-details-marker { display: none; }
 .set-more > summary::after { content: ''; width: 9px; height: 9px; margin: -4px 3px 0; border: solid var(--ui-dim); border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate .2s; }
 .set-more[open] > summary::after { rotate: 225deg; }
@@ -159,13 +159,8 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 .haptic-test input { all: revert; flex: none; }
 .preferences-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 #platform-dialog .preferences-actions button { border-radius: 99px; }
-#platform-dialog .admin-entry { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border-radius: 20px; background: var(--ui-go); color: var(--ui-on-go); text-align: left; }
-.admin-entry + .set-group { margin-top: 22px; }
-.admin-entry svg { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.admin-entry svg:last-child { width: 18px; }
-.admin-entry span { flex: 1; min-width: 0; }
-.admin-entry strong { display: block; font-size: 1rem; }
-.admin-entry small { display: block; font-size: .86rem; font-weight: 450; opacity: .8; }
+#platform-dialog #platform-content .admin-entry > svg:first-child { width: 42px; height: 42px; padding: 9px; border-radius: 13px; background: var(--brand); color: var(--on-brand); }
+#platform-dialog .admin-entry { min-height: 72px; }
 
 /* Amigos */
 .profile-friend-code { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px; border-radius: 22px; background: var(--ui-raise); }
@@ -174,7 +169,7 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 .profile-friend-code button { flex: 1 1 auto; }
 .profile-friend-result:not(:empty) { margin-bottom: 8px; padding: 4px 14px; border-radius: 20px; background: var(--ui-raise); }
 [data-tab=friends] .platform-form { grid-template-columns: minmax(0, 1fr) auto; }
-#platform-dialog .profile-game-list button { flex: none; padding-inline: 14px; }
+#platform-dialog .profile-game-list button:not(.account-icon-button) { flex: none; padding-inline: 14px; }
 .profile-details { margin: 22px 0 0; font-size: .95rem; }
 .profile-details summary { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--ui-dim); font-weight: 650; cursor: pointer; list-style: none; }
 .profile-details summary::-webkit-details-marker { display: none; }
@@ -184,24 +179,33 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 /* Avisos */
 .inbox-tools { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px; }
 .inbox-count { color: var(--ui-dim); font-size: .95rem; font-weight: 600; }
-.inbox-actions, .notice-row-actions { display: flex; align-items: center; gap: 6px; }
+.inbox-actions { display: flex; align-items: center; gap: 6px; }
 #platform-dialog .inbox-actions button { display: inline-flex; width: auto; gap: 7px; padding: 0 14px; border-radius: 99px; font-size: .9rem; }
 #platform-dialog .inbox-actions svg { width: 17px; height: 17px; }
-.account-view .inbox-section-title { margin: 24px 0 4px; }
-.notice-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding: 14px 0; }
-.notice-row + .notice-row { border-top: 1px solid var(--ui-line); }
-.notice-request-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--ui-raise); }
-.notice-detail { min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
-.notice-detail strong { font-weight: 500; }
-.notice-unread .notice-detail strong { font-weight: 700; }
-.notice-detail small { margin-top: 2px; }
-.notice-unread-dot { display: inline-block; width: 8px; height: 8px; margin-inline-end: 8px; border-radius: 50%; background: #e0312f; vertical-align: 1px; }
-#platform-dialog .notice-row .account-icon-button { background: none; color: var(--ui-dim); }
-.notice-request { grid-template-columns: auto minmax(0, 1fr); }
-.notice-request .notice-row-actions { grid-column: 2; margin-top: 8px; flex-wrap: wrap; }
-#platform-dialog .notice-request .notice-row-actions button { min-height: 44px; padding-inline: 16px; border-radius: 99px; }
-#platform-dialog .notice-request .account-text-button { order: 3; padding-inline: 8px; }
-#platform-dialog .notice-request .profile-primary { order: -1; }
+.account-view .inbox-section-title { margin: 22px 2px 10px; }
+.profile-notices { display: grid; gap: 8px; }
+.notice-row { display: flex; flex-wrap: wrap; align-items: center; border-radius: 22px; }
+.notice-unread { background: var(--ui-raise); }
+.notice-row:not(.notice-unread) { box-shadow: inset 0 0 0 1.5px var(--ui-line); }
+#platform-dialog .notice-main { display: flex; flex: 1; align-items: center; gap: 13px; min-width: 0; min-height: 72px; margin: 0; padding: 12px 4px 12px 13px; border-radius: 22px; background: none; color: inherit; font: 450 .95rem/1.38 var(--ui-body); text-align: left; }
+.notice-main > .profile-game-mark, .notice-mark { flex: none; width: 46px; height: 46px; border-radius: 14px; }
+.notice-mark { display: grid; place-items: center; background: #6a3fe4; color: #fff; }
+.notice-mark.is-megaphone, .notice-mark.is-bell { background: var(--brand); color: var(--on-brand); }
+.notice-mark.is-flag { background: #d9303f; }
+#platform-dialog .notice-row svg:not(.profile-game-mark svg) { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+#platform-dialog #platform-content :is(.notice-more, .profile-game-list .account-icon-button) svg { stroke-width: 3.2; }
+.notice-detail { flex: 1; min-width: 0; }
+.notice-head { display: flex; align-items: center; gap: 8px; }
+.notice-head strong { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.01rem; font-weight: 700; }
+.notice-head time { flex: none; color: var(--ui-dim); font-size: .84rem; }
+.notice-new { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #f0403c; }
+.notice-text { display: block; margin-top: 1px; color: var(--ui-dim); overflow-wrap: anywhere; }
+.notice-unread .notice-text { color: inherit; }
+#platform-dialog .notice-more { background: none; color: var(--ui-ink); margin-right: 5px; }
+.notice-answers { display: flex; gap: 8px; width: 100%; padding: 0 13px 13px; }
+#platform-dialog .notice-answers button:not(.notice-more) { flex: 1; min-width: 0; min-height: 46px; padding-inline: 10px; border-radius: 99px; background: var(--ui-press); }
+#platform-dialog .notice-answers button.profile-primary:not(.notice-more) { background: var(--ui-go); color: var(--ui-on-go); }
+#platform-dialog .notice-answers .notice-more { width: 46px; height: 46px; margin: 0; background: var(--ui-press); color: inherit; }
 .inbox-empty { display: grid; justify-items: center; gap: 8px; padding: 40px 14px; text-align: center; }
 .inbox-empty :is(h3, p) { margin: 0; }
 .inbox-empty h3 { font-size: 1.35rem; font-stretch: 92%; }
@@ -217,24 +221,25 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
   #platform-dialog .profile-primary:not(:disabled):hover { background: color-mix(in srgb, var(--ui-go), var(--ui-bg) 16%); color: var(--ui-on-go); }
   #platform-dialog :is(#platform-tabs button, .segmented button:not([aria-checked=true])):not(:disabled):hover { background: none; color: var(--ui-ink); }
   #platform-dialog #platform-content .segmented button[aria-checked=true]:hover { background: var(--ui-pill); }
-  #platform-dialog :is(.account-text-button, .notice-row .account-icon-button):not(:disabled):hover { background: var(--ui-raise); color: var(--ui-ink); }
+  #platform-dialog .account-text-button:not(:disabled):hover { background: var(--ui-raise); color: var(--ui-ink); }
+  #platform-dialog :is(button.notice-main, .notice-more):not(:disabled):hover { background: var(--ui-press); color: var(--ui-ink); }
+  #platform-dialog .notice-answers button:not(.profile-primary, :disabled):hover { background: color-mix(in srgb, var(--ui-press), var(--ui-ink) 10%); }
+  .medal-panel > summary:hover, .set-more > summary:hover { background: var(--ui-press); }
+  .profile-details > summary:hover { color: var(--ui-ink); }
   #platform-dialog button.notice-delete:not(:disabled):hover { background: var(--ui-bad-soft); color: var(--ui-bad); }
   #platform-dialog .profile-identity button:not(:disabled):hover { background: #ffffff42; color: #fff; }
   #platform-dialog :is(button.set-row, summary.set-row):not(:disabled):hover { background: var(--ui-press); }
   #platform-dialog .is-danger > summary.set-row:hover { background: var(--ui-bad-soft); }
   #platform-dialog :is(.set-body > button, .set-slot button):not(:disabled):hover { background: color-mix(in srgb, var(--ui-press), var(--ui-ink) 10%); }
   #platform-dialog .profile-danger:not(:disabled):hover { background: #bf2432; color: #fff; }
-  #platform-dialog .admin-entry:hover { background: color-mix(in srgb, var(--ui-go), var(--ui-bg) 16%); color: var(--ui-on-go); }
 }
 @media (max-width: 859px) {
   #platform-dialog {
-    --account-height: min(820px, calc(100dvh - 34px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
+    --account-height: min(820px, calc(100dvh - 34px - var(--hab-view-bottom, 0px) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
     --account-padding: 16px; --account-enter-y: calc(100% + 24px + env(safe-area-inset-bottom, 0px)); --account-enter-x: 0; --account-enter-time: .34s;
     width: calc(100vw - 16px); margin: auto auto calc(8px + env(safe-area-inset-bottom, 0px)); border-radius: 30px;
   }
   .account-scroll { padding-bottom: 24px; }
-  .notice-row:not(.notice-request) { grid-template-columns: auto minmax(0, 1fr); }
-  .notice-row:not(.notice-request) .notice-row-actions { grid-column: 2; margin-left: -12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #platform-dialog, #platform-dialog button, .account-tab-marker { transition: none; }
@@ -248,7 +253,7 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 
 
 .medal-panel { margin: 0; border-radius: 20px; background: var(--ui-raise); }
-.medal-panel summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; min-height: 60px; padding: 10px 16px; cursor: pointer; list-style: none; }
+.medal-panel summary { border-radius: 20px; transition: background-color .16s; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; min-height: 60px; padding: 10px 16px; cursor: pointer; list-style: none; }
 .medal-panel summary::-webkit-details-marker { display: none; }
 .medal-panel summary::after { content: ''; width: 9px; height: 9px; margin: -4px 3px 0; border: solid var(--ui-dim); border-width: 0 2px 2px 0; rotate: 45deg; transition: rotate .2s; }
 .medal-panel[open] summary::after { rotate: 225deg; }

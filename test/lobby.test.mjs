@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { gameIds } from '../platform/games.js';
+import { compose } from '../src/lobby/hello.js';
+import { rotatingGame, todaysGame } from '../src/lobby/today.js';
 import { action, fixture } from './support/platform-fixture.mjs';
 
 test('un código de sala lleva a su juego y no se puede ir probando sin límite', async t => {
@@ -42,4 +44,34 @@ test('las frases de bienvenida están en los tres idiomas', async () => {
   const lines = [...source.matchAll(/'([^'\n]*[.?])'/g)].map(match => match[1]).filter(line => line.includes(' '));
   assert.ok(lines.length > 25);
   for (const line of lines) assert.equal(ui[line]?.length, 2, line);
+});
+
+test('«El de hoy» pasa por todos los juegos antes de repetir y la administración puede elegirlo', () => {
+  const day = 86_400_000, start = Date.UTC(2026, 11, 28, 12);
+  for (const count of [2, 3, 7, 8, 14, 15, 21, 22]) {
+    const ids = ['frases', ...Array.from({ length: count - 1 }, (_, i) => 'juego-' + i)];
+    const seen = new Set(Array.from({ length: count - 1 }, (_, i) => rotatingGame(ids, start + i * day)));
+    assert.equal(seen.size, count - 1, String(count));
+    assert.ok(!seen.has('frases'));
+  }
+  const ids = [...gameIds];
+  assert.equal(todaysGame(ids, { game: 'orbit', until: null }, start), 'orbit');
+  assert.equal(todaysGame(ids, { game: 'orbit', until: start + 1 }, start), 'orbit');
+  assert.equal(todaysGame(ids, { game: 'orbit', until: start }, start), rotatingGame(ids, start), 'caducado');
+  assert.equal(todaysGame(ids.filter(id => id !== 'orbit'), { game: 'orbit', until: null }, start), rotatingGame(ids.filter(id => id !== 'orbit'), start), 'oculto');
+});
+
+test('la frase del cartel cabe siempre en su hueco y conserva el orden de las palabras', () => {
+  // Letras de medio cuadratín a la anchura normal; la mitad de estrechas y vez y media de anchas.
+  const table = word => [.3, .45, .6, .75, .9].map(width => width * word.length), space = [.15, .2, .25, .3, .35];
+  for (const line of ['Calienta, que sales.', 'Alguien va a hacer trampas. Mira a tu derecha.', 'Hola']) for (const [width, height] of [[284, 176], [354, 210], [780, 300]]) {
+    const words = line.split(' '), { size, lines } = compose(words.map(table), space, width, height, 128);
+    assert.equal(lines.map(({ from, to }) => words.slice(from, to).join(' ')).join(' '), line);
+    assert.ok(size > 0 && lines.length * size * .93 <= height + .01, line);
+    for (const { from, to, stretch } of lines) {
+      const at = (stretch - 50) / 25, low = Math.floor(at), high = Math.min(4, low + 1);
+      const long = i => words.slice(from, to).reduce((sum, word) => sum + table(word)[i], space[i] * (to - from - 1));
+      assert.ok((long(low) + (long(high) - long(low)) * (at - low)) * size <= width + .5, line);
+    }
+  }
 });

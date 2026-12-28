@@ -164,7 +164,7 @@ test('el panel de administración ordena y oculta juegos, publica avisos y gesti
   const overview = await f.api('/admin/overview', 'GET', undefined, admin.token);
   assert.equal(overview.counts.profiles, 2);
   assert.ok(overview.games.includes('ultima'));
-  assert.deepEqual(overview.lobby, { order: [], hidden: [] });
+  assert.deepEqual(overview.lobby, { order: [], hidden: [], today: null });
 
   // Las apps nativas envían el PUT desde otro origen: la comprobación previa tiene que permitirlo.
   const preflight = await f.page('/api/admin/lobby', { method: 'OPTIONS', headers: { Origin: 'capacitor://localhost', 'Access-Control-Request-Method': 'PUT' } });
@@ -174,9 +174,15 @@ test('el panel de administración ordena y oculta juegos, publica avisos y gesti
   const lobby = await f.peer('lobby');
   const live = once(lobby, 'hab:config');
   await f.api('/admin/lobby', 'PUT', { order: ['ultima', 'frases'], hidden: ['organos'] }, admin.token);
-  assert.deepEqual((await live)[0].lobby, { order: ['ultima', 'frases'], hidden: ['organos'] });
+  assert.deepEqual((await live)[0].lobby, { order: ['ultima', 'frases'], hidden: ['organos'], today: null });
   const config = await f.api('/config');
-  assert.deepEqual(config.lobby, { order: ['ultima', 'frases'], hidden: ['organos'] });
+  assert.deepEqual(config.lobby, { order: ['ultima', 'frases'], hidden: ['organos'], today: null });
+  // «El de hoy»: se valida, llega a todos y un cambio de orden de una versión anterior del panel no lo borra.
+  const until = Date.now() + 3_600_000;
+  for (const today of [{ game: 'inventado', until: null }, { game: 'stop' }, { game: 'stop', until: 'siempre' }, 'stop']) await f.api('/admin/lobby', 'PUT', { ...config.lobby, today }, admin.token, 400);
+  await f.api('/admin/lobby', 'PUT', { ...config.lobby, today: { game: 'stop', until } }, admin.token);
+  await f.api('/admin/lobby', 'PUT', { order: ['ultima', 'frases'], hidden: ['organos'] }, admin.token);
+  assert.deepEqual((await f.api('/config')).lobby.today, { game: 'stop', until });
   const host = await f.peer('organos', player);
   const refused = await action(host, 'create', { name: 'Pepa' }, false);
   assert.match(refused.error, /desactivado/);
@@ -221,7 +227,7 @@ test('el panel de administración ordena y oculta juegos, publica avisos y gesti
   assert.equal(typeof system.push.web, 'boolean');
   assert.deepEqual(system.loaded, { rooms: 0, seats: 0 });
   assert.deepEqual(system.log.map(entry => entry.action),
-    ['unsuspend', 'suspend', 'notice-removed', 'notice', 'lobby']);
+    ['unsuspend', 'suspend', 'notice-removed', 'notice', 'lobby', 'lobby', 'lobby']);
   assert.equal(system.log[0].targetName, 'Pepa Molona');
   assert.equal(system.log[0].adminName, 'Moderación');
 });

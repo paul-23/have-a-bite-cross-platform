@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#1a1b21" />
     <meta name="google-adsense-account" content="ca-pub-5410328670734652" />
     <title>Have a Bite — Juegos entre amigos</title>
+    <link rel="preload" href="fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="mobile.css" />
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="party/art.css" />
@@ -32,20 +33,17 @@
     </header>
     <main>
       <section class="hello" aria-labelledby="welcome-title">
-        <h1 id="welcome-title">¿A qué jugamos hoy?</h1>
+        <h1 id="welcome-title"><button type="button" id="hello-text">¿A qué jugamos hoy?</button></h1>
         <div class="hello-actions">
-          <button type="button" class="lobby-code" id="open-code">Tengo un código</button>
-          <button type="button" class="hello-next" id="hello-next" aria-label="Otra frase" title="Otra frase">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.7M20 4v4.7h-4.7"/></svg>
+          <button type="button" class="lobby-code" id="open-code">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 5.5h.01M12 5.5h.01M18.5 5.5h.01M5.5 12h.01M12 12h.01M18.5 12h.01M5.5 18.5h.01M12 18.5h.01M18.5 18.5h.01"/></svg>
+            <span>Tengo un código</span>
           </button>
-          <button type="button" class="lobby-share" id="share-lobby" aria-label="Compartir Have a Bite" title="Compartir Have a Bite">
+          <button type="button" class="lobby-share" id="share-lobby" title="Compartir Have a Bite">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5m-4 4 4-4 4 4M7 11H5v9.5h14V11h-2"/></svg>
+            <span>Compartir</span>
           </button>
         </div>
-        <section id="crew" class="crew" aria-labelledby="crew-title" hidden>
-          <div class="crew-copy"><h2 id="crew-title">Juega con tus amigos</h2><p id="crew-text"></p></div>
-          <ul id="crew-list" class="crew-list"></ul>
-        </section>
       </section>
       <p id="server-waking" class="server-waking" role="status" hidden>Despertando el servidor… La primera conexión puede tardar hasta un minuto.</p>
       <p id="share-lobby-status" class="lobby-share-status" role="status" hidden></p>
@@ -68,11 +66,6 @@
       <!-- seo-about -->
       <p class="lobby-legal"><a href="privacidad.html">Privacidad y cookies</a></p>
     </main>
-    <div id="crew-bar" class="crew-bar" role="status" hidden>
-      <span id="crew-faces" class="crew-faces" aria-hidden="true"></span>
-      <p id="crew-names"></p>
-      <button type="button" id="crew-clear" aria-label="Quitar la selección"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
-    </div>
     <dialog id="pick-dialog" class="pick-dialog" aria-labelledby="pick-title">
       <h2 id="pick-title">Os ha tocado…</h2>
       <div class="pick-window"><div id="pick-reel" class="pick-reel"></div></div>

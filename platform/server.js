@@ -164,12 +164,12 @@ export async function createPlatform({
   }
 
   // Lo que la administración decide para toda la app: orden y juegos ocultos del lobby, aviso general, logotipo y temporadas.
-  const appConfig = { lobby: { order: [], hidden: [] }, notice: null, brand: readBrand(null) };
+  const appConfig = { lobby: { order: [], hidden: [], today: null }, notice: null, brand: readBrand(null) };
   try {
-    const { order = [], hidden = [] } = await store.setting('lobby') ?? {};
+    const { order = [], hidden = [], today = null } = await store.setting('lobby') ?? {};
     // Un juego renombrado conserva su sitio y su visibilidad.
     const current = ids => [...new Set(ids.map(id => legacyGameIds[id] ?? id))];
-    appConfig.lobby = { order: current(order), hidden: current(hidden) };
+    appConfig.lobby = { order: current(order), hidden: current(hidden), today: today && { ...today, game: current([today.game])[0] } };
     appConfig.notice = await store.setting('notice');
     appConfig.brand = readBrand(await store.setting('brand'));
   } catch { console.warn('No se pudieron leer los ajustes de la app; se usa el orden por defecto.'); }
@@ -548,10 +548,12 @@ export async function createPlatform({
     });
   }));
   api.put('/admin/lobby', requireAdmin, asynchronous(async (req, res) => {
-    const { order, hidden } = req.body || {};
+    const { order, hidden, today = appConfig.lobby.today } = req.body || {};
     const valid = list => Array.isArray(list) && list.every(id => gameIds.includes(id)) && new Set(list).size === list.length;
     if (!valid(order) || !valid(hidden)) return res.status(400).json({ error: 'Lista de juegos no válida.' });
-    const next = { order, hidden };
+    // «El de hoy»: un juego elegido a mano, hasta una hora o hasta que se cambie. Sin él, rota solo.
+    if (today !== null && !(gameIds.includes(today?.game) && (today.until === null || Number.isSafeInteger(today.until)))) return res.status(400).json({ error: 'Elige un juego para hoy.' });
+    const next = { order, hidden, today: today && { game: today.game, until: today.until } };
     await store.saveSetting('lobby', next);
     appConfig.lobby = next;
     announceConfig();

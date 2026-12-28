@@ -1,4 +1,6 @@
 // La lista de juegos: uno distinto cada día sale destacado y, si nadie se decide, se elige al azar.
+import { todaysGame } from './today.js';
+
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 export function createMenu({ mobile, tr, open }) {
@@ -38,12 +40,10 @@ export function createMenu({ mobile, tr, open }) {
 
   return {
     // Las tarjetas visibles, en el orden que haya puesto la administración.
-    show(cards) {
+    show(cards, chosen) {
       games = cards.map(node => ({ node, id: node.querySelector('[data-game]').dataset.game }));
       $('pick').hidden = games.length < 2;
-      const days = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000);
-      const candidates = games.filter(game => game.id !== 'frases').sort((a, b) => a.id < b.id ? -1 : 1);
-      const today = candidates[days * 7 % candidates.length];
+      const id = todaysGame(games.map(game => game.id), chosen), today = games.find(game => game.id === id);
       for (const game of games) game.node.classList.toggle('is-today', game === today);
       if (today) today.node.querySelector('.content').dataset.today = tr('El de hoy');
     }

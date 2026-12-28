@@ -42,7 +42,6 @@ body .hab-door-who { display: flex; align-items: center; gap: 12px; width: 100%;
 .hab-door-who strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 .hab-door-who b { opacity: .8; font-size: .9rem; font-weight: 600; }
 :is(body .hab-door-switch, #home .hab-door form .ah-solo-start) { width: 100%; min-height: 54px; margin: 0; padding: 8px 18px; border: 0; border-radius: 18px; background: var(--room-veil); box-shadow: none; color: inherit; font: 700 1rem/1.2 var(--ui-body); letter-spacing: 0; text-transform: none; transform: none; cursor: pointer; transition: background-color .16s, scale .16s; }
-.hab-door-crew { margin: 0; opacity: .85; font: 550 .92rem/1.4 var(--ui-body); text-align: center; }
 .hab-door-more { border-radius: 18px; background: var(--room-veil); }
 .hab-door-more > summary { display: flex; align-items: center; justify-content: space-between; min-height: 54px; padding: 0 18px; font: 650 1rem var(--ui-body); cursor: pointer; list-style: none; }
 .hab-door-more > summary::-webkit-details-marker { display: none; }
@@ -62,7 +61,7 @@ body[data-screen=frases]:not([data-room=playing]) .shell .categories .category-t
 body[data-screen=frases]:not([data-room=playing]) .categories .category-tile input:checked { border-color: var(--accent); background: var(--accent); }
 .category-tile input::before { content: ''; width: 5px; height: 9px; margin-top: -2px; border: solid #17171f; border-width: 0 2.2px 2.2px 0; rotate: 45deg; opacity: 0; }
 .category-tile input:checked::before { opacity: 1; }
-body[data-screen=frases]:not([data-room=playing]) .categories .category-tile:has(input:focus-visible) { outline: 3px solid #17171f; outline-offset: 2px; }
+.hab-keys body[data-screen=frases]:not([data-room=playing]) .categories .category-tile:has(input:focus-visible) { outline: 3px solid #17171f; outline-offset: 2px; }
 .category-tile input:focus-visible { outline: 0; }
 
 #home > :is(.game-hero, .hero) { view-transition-name: hab-game; }
@@ -105,7 +104,7 @@ body[data-room=waiting] .hab-seats { display: block; margin: 0 0 20px; font-fami
 .hab-seats-head span { opacity: .8; font-size: .95rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 /* Una sola fila: invitar, siempre a mano, y la gente. Si no cabe se desliza, y el borde difuminado dice que sigue. */
 .hab-seats-row { display: flex; margin: 0 -14px 0 -5px; }
-.hab-seats ul { --before: 0px; display: flex; flex: 1; gap: 2px; min-width: 0; margin: 0; padding: 0 12px 0 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; list-style: none; -webkit-mask: linear-gradient(90deg, #0000, #000 var(--before) calc(100% - 26px), #0000); mask: linear-gradient(90deg, #0000, #000 var(--before) calc(100% - 26px), #0000); }
+.hab-seats ul { --before: 0px; display: flex; flex: 1; gap: 2px; min-width: 0; margin: -18px 0 -14px; padding: 18px 12px 14px 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; list-style: none; -webkit-mask: linear-gradient(90deg, #0000, #000 var(--before) calc(100% - 26px), #0000); mask: linear-gradient(90deg, #0000, #000 var(--before) calc(100% - 26px), #0000); }
 .hab-seats ul.is-moved { --before: 22px; }
 .hab-seats ul::-webkit-scrollbar { display: none; }
 .hab-seat { flex: 0 0 72px; min-width: 0; }
@@ -122,7 +121,7 @@ body .hab-seat button:disabled { cursor: default; }
 .hab-seat.is-free .hab-seat-face { width: 50px; height: 50px; margin: 2px 2px 9px; border-radius: 50%; background: var(--room-veil-2); font: 400 1.75rem/1 var(--ui-body); }
 @media (min-width: 640px) {
   .hab-seats-row { margin-inline: -8px; }
-  .hab-seats ul { flex-wrap: wrap; row-gap: 6px; padding: 0; overflow: visible; -webkit-mask: none; mask: none; }
+  .hab-seats ul { flex-wrap: wrap; row-gap: 6px; margin: 0; padding: 0; overflow: visible; -webkit-mask: none; mask: none; }
   .hab-seat { flex-basis: 82px; }
 }
 @media (prefers-reduced-motion: no-preference) {

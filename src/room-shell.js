@@ -9,7 +9,7 @@ const add = (tag, className, text) => {
   return node;
 };
 
-export function dressDoor({ profile, avatar, crew = [] } = {}) {
+export function dressDoor({ profile, avatar } = {}) {
   const create = document.querySelector('form#create, form#create-form'), join = document.querySelector('form#join, form#join-form');
   const door = create?.parentElement;
   if (!join || door !== join.parentElement) return;
@@ -50,7 +50,6 @@ export function dressDoor({ profile, avatar, crew = [] } = {}) {
     more.append(add('summary', '', tr('Ajustar la partida')), ...settings);
     submit.before(more);
   }
-  if (crew.length) submit.after(add('p', 'hab-door-crew', tr('Al crearla avisaremos a {names}.').replace('{names}', crew.map(friend => friend.name).join(', '))));
 
   const change = add('button', 'hab-door-switch');
   change.type = 'button';

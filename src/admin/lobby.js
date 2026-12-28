@@ -1,6 +1,7 @@
 // Lobby: orden y visibilidad de los juegos, y el aviso que ve todo el mundo.
 import { gameIcon } from '../game-icons.js';
 import { noticeBody, noticeGlyph, noticeIcon, noticeIcons, noticeLink, toneIcons } from '../notice-icons.js';
+import { isPicked, rotatingGame } from '../lobby/today.js';
 import { h, icon, tr, fill, count, stamp, ago, skeleton, failure, action, segmented } from './kit.js';
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -21,10 +22,11 @@ export function gamesPage({ api, title, toast, overview, applyConfig, mobile }) 
     paint(true);
   });
   const save = action(tr('Guardar'), async () => {
-    const next = { order: order.slice(), hidden: order.filter(id => hidden.has(id)) };
+    const next = { order: order.slice(), hidden: order.filter(id => hidden.has(id)), today };
     try {
       const lobby = await api('/lobby', 'PUT', next);
       saved = { order: lobby.order.slice(), hidden: lobby.hidden.slice() };
+      paintToday();
       applyConfig({ lobby });
       void overview(true).catch(() => {});
       paint();
@@ -33,8 +35,42 @@ export function gamesPage({ api, title, toast, overview, applyConfig, mobile }) 
       toast(error.message, 'error');
     }
   }, { kind: 'is-primary', glyph: 'check' });
+  // «El de hoy» se guarda al elegirlo y no toca un orden que esté a medio cambiar.
+  let today = null, onlyToday = true;
+  const todayNote = h('p.adm-help');
+  const todayMark = h('span.adm-today-mark');
+  const todayChoice = h('select.adm-select', { 'aria-label': tr('El de hoy'), onchange: () => void setToday() });
+  const todayLength = segmented(tr('Hasta cuándo'), [['day', tr('Solo hoy')], ['always', tr('Hasta que lo cambie')]], 'day', value => {
+    onlyToday = value === 'day';
+    if (todayChoice.value) void setToday();
+  });
+  async function setToday() {
+    const next = todayChoice.value ? { game: todayChoice.value, until: onlyToday ? new Date().setHours(24, 0, 0, 0) : null } : null;
+    try {
+      const lobby = await api('/lobby', 'PUT', { ...saved, today: next });
+      today = lobby.today;
+      applyConfig({ lobby });
+      void overview(true).catch(() => {});
+      toast(next ? fill('{game} es el de hoy para todo el mundo.', { game: title(next.game) }) : tr('El de hoy vuelve a cambiar solo cada día.'));
+    } catch (error) {
+      toast(error.message, 'error');
+    }
+    paintToday();
+  }
+  function paintToday() {
+    const visible = saved.order.filter(id => !saved.hidden.includes(id)), picked = isPicked(today, visible), current = picked ? today.game : rotatingGame(visible);
+    todayChoice.replaceChildren(new Option(tr('Automático'), ''), ...visible.map(id => new Option(title(id), id)));
+    todayChoice.value = picked ? today.game : '';
+    if (picked) onlyToday = !!today.until;
+    todayLength.set(onlyToday ? 'day' : 'always');
+    todayLength.node.hidden = !picked;
+    todayMark.replaceChildren(...(current ? [gameIcon(current)] : []));
+    todayNote.textContent = !picked ? fill('Hoy toca {game}. Cambia solo cada día y no se repite hasta que han salido todos.', { game: title(current) })
+      : today.until ? tr('Mañana volverá a cambiar solo.') : tr('Se queda fijo hasta que elijas otro o vuelvas a Automático.');
+  }
   const savebar = h('div.adm-savebar', { 'aria-hidden': 'true' }, h('span', tr('Cambios sin guardar')), discard, save);
   const body = h('div.adm-stack', { hidden: true },
+    h('section.adm-card.adm-today-card', todayMark, h('div', h('h3', tr('El de hoy')), todayNote), todayChoice, todayLength.node),
     h('div.adm-toolbar', summary, reset),
     h('p.adm-help', tr('Arrastra desde el asa para ordenar. Los juegos ocultos desaparecen del lobby y no admiten salas nuevas; las partidas en curso siguen.')),
     list, savebar);
@@ -230,6 +266,8 @@ export function gamesPage({ api, title, toast, overview, applyConfig, mobile }) 
         hidden = new Set(data.lobby.hidden.filter(id => known.has(id)));
         saved = { order: order.slice(), hidden: order.filter(id => hidden.has(id)) };
       }
+      today = data.lobby.today ?? null;
+      paintToday();
       ready = true;
       status.hidden = true;
       body.hidden = false;

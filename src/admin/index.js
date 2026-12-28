@@ -104,6 +104,10 @@ export function createAdmin({ client, mobile, games, applyConfig, beforeOpen }) 
         tabbar),
       toastBox);
     dialog.addEventListener('close', finish);
+    // Los desplegables, como los del resto de la app.
+    new MutationObserver(() => {
+      for (const select of dialog.querySelectorAll('select.adm-select:not(.hab-select-native)')) mobile.dressSelect(select);
+    }).observe(dialog, { childList: true, subtree: true });
     // Escritorio: 1–6 cambian de sección y R actualiza, salvo mientras se escribe.
     dialog.addEventListener('keydown', event => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest('input, textarea, select, [contenteditable]')) return;

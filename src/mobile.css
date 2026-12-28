@@ -14,6 +14,14 @@ body{margin:0;min-height:100vh;min-height:100dvh;padding:env(safe-area-inset-top
 button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;touch-action:pan-x pan-y}
 input,textarea,select,[contenteditable]{font-size:max(16px,1em);-webkit-user-select:text;user-select:text}
 button:focus-visible,a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+/* El marco de foco solo sale para quien se mueve con el tabulador (page-feel.js); con el dedo o el ratón, nunca. */
+html:not(.hab-keys) :is(button,a,summary,label,img,div,span,li,h1,h2,h3,section,article,main,dialog,[tabindex],[role],input:is([type=checkbox],[type=radio],[type=range],[type=button],[type=submit])):is(:focus,:focus-visible){outline:none!important}
+html{-webkit-tap-highlight-color:transparent}
+/* Todo lo que se pulsa cede un poco. Sin especificidad: quien ya tiene su respuesta se queda con la suya, y las mesas de juego no cambian. */
+:where(body:not([data-room=playing]) :is(button,[role=button],summary),.hab-share-ways a,dialog button){transition:scale .16s,background-color .16s,color .16s,filter .16s}
+:where(body:not([data-room=playing]) :is(button,[role=button]),.hab-room-toolbar button,.room-actions button,.hab-back,dialog button):where(:active:not(:disabled)){scale:.96}
+/* Mientras se cierra un desplegable, su flecha ya vuelve. */
+[data-closing]>summary::after{rotate:45deg!important}[data-closing]>summary>svg:last-child{rotate:0deg!important}
 :is(body,.hab-screen)>header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:58px;height:auto;padding:7px clamp(14px,4vw,36px);max-width:none;letter-spacing:0;border-bottom:1px solid #8883;box-shadow:none;background:var(--hab-bar,#101016);color:var(--hab-ink,#fff)}
 body[data-screen=frases]{--hab-bar:#111;--hab-ink:#fff}
 body[data-screen=organos]{--hab-bar:#101822}
@@ -102,11 +110,13 @@ body[data-screen=stop] [data-hab-connection][data-status=offline]::before{backgr
 
 body:not([data-screen=lobby]) :is(header .logo,header .brand){overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
 body:not([data-screen=lobby]) header [data-hab-connection]{flex-shrink:0}
+.hab-dialog,.hab-platform-dialog{top:var(--hab-view-top,0px);bottom:var(--hab-view-bottom,0px)}
+html.hab-typing #home{padding-bottom:calc(var(--hab-view-bottom,0px) + 24px)}
 .hab-share{width:min(360px,calc(100% - 28px));padding:22px 22px 20px;text-align:center}
 .hab-share h2{margin:0 44px 6px;font-size:1.25rem;text-wrap:balance}.hab-share p{margin:0 auto 18px;max-width:30ch}
 .hab-share-close{position:absolute;top:14px;right:14px;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;background:var(--ui-raise);color:var(--ui-ink);cursor:pointer;touch-action:manipulation}
 .hab-share-close::before,.hab-share-close::after{content:'';position:absolute;inset:0;width:17px;height:2px;margin:auto;border-radius:2px;background:currentColor;rotate:45deg}.hab-share-close::after{rotate:-45deg}
-.hab-share-close:is(:hover,:active){background:var(--ui-press);color:var(--ui-ink);transform:none}.hab-share-close:focus-visible{outline:3px solid var(--ui-ink);outline-offset:2px}
+.hab-share-close:is(:hover,:active){background:var(--ui-press);color:var(--ui-ink);transform:none}
 .hab-share-ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.hab-share [hidden]{display:none!important}
 .hab-share-ways a{display:grid;place-items:center;min-height:52px;padding:4px;border-radius:16px;background:var(--ui-raise);color:var(--ui-ink);font:700 .95rem/1.2 var(--ui-body);text-decoration:none}
 @media(hover:hover){.hab-share-ways a:hover{background:var(--ui-press)}}
@@ -386,6 +396,7 @@ body .hab-select{display:flex;align-items:center;justify-content:space-between;g
 .hab-options button[aria-selected=true]{background:var(--ui-raise);font-weight:750}
 .hab-options button[aria-selected=true]::after{content:'';flex:none;width:6px;height:11px;margin:-3px 3px 0 0;border:solid currentColor;border-width:0 2.2px 2.2px 0;rotate:45deg}
 .hab-options button:focus-visible{outline:2.5px solid var(--ui-ink);outline-offset:-3px}
+.hab-options [role=menuitem]{justify-content:flex-start;gap:12px}.hab-options svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.hab-options .is-danger{color:var(--ui-bad)}.hab-options button:active{background:var(--ui-press)}
 @media(hover:hover){body .hab-select:hover{background:color-mix(in srgb,currentColor 18%,transparent);color:inherit;transform:none}.hab-options button:hover{background:var(--ui-raise);color:inherit;transform:none}}
 @media(prefers-reduced-motion:no-preference){.hab-options{animation:hab-options .18s cubic-bezier(.2,.8,.2,1)}@keyframes hab-options{from{opacity:0;transform:scale(.94)}}}
 .hab-report-form select,.hab-report-form textarea{font:16px var(--ui-body);min-height:50px;padding:10px 14px;border-radius:14px;border:0;background:var(--ui-raise);color:inherit}
@@ -497,10 +508,6 @@ body:not([data-screen=lobby]) button[aria-busy=true] { cursor: progress; opacity
 .hab-invitation .hab-invitation-join,.hab-invitation .hab-invitation-join:hover {background:var(--ui-go);color:var(--ui-on-go)}
 .hab-invitation button:disabled {opacity:.6}
 .hab-invitation button:focus-visible {outline:3px solid var(--ui-ink);outline-offset:2px}
-.hab-toast {
-  position:fixed;z-index:3200;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));translate:-50% 0;width:max-content;max-width:calc(100% - 28px);box-sizing:border-box;
-  padding:13px 20px;border-radius:99px;background:var(--ui-ink);color:var(--ui-bg);box-shadow:0 10px 30px #0006;font:650 .95rem/1.35 var(--ui-body);text-align:center;pointer-events:none;animation:hab-toast-in .3s cubic-bezier(.2,.9,.25,1)
-}
 @keyframes hab-toast-in {from{opacity:0;transform:translateY(16px)}}
 @media (prefers-reduced-motion:no-preference) {
  .hab-invitation {animation:hab-invitation-in .22s cubic-bezier(.2,.8,.2,1) both}

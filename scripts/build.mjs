@@ -215,7 +215,7 @@ const lobbyCard = id => {
   return `<article class="game ${id}${classicCards[id] ? '' : ' party-preview'}" data-min="${min}" data-max="${max}">
     <div class="game-face">
       <div class="art" aria-hidden="true">${art}</div>
-      <p class="game-seats"><span>${seats}</span><i aria-hidden="true"></i></p>${id === 'frases' ? '<p class="game-adult">+18</p>' : ''}
+      <p class="game-tags"><span class="game-seats">${seats}</span>${id === 'frases' ? '<span class="game-adult">+18</span>' : ''}</p>
       <div class="content">
         <h3 id="game-${id}">${escape(title)}</h3>
         <p class="game-genre">${escape(genre)}</p>

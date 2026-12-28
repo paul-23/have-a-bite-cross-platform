@@ -14,7 +14,7 @@ import { classicTitles } from '../game-titles.js';
 import { createAdmin } from '../admin/index.js';
 import { createMenu } from './menu.js';
 import { createCodeEntry } from './code.js';
-import { createCrew } from './crew.js';
+import { createFlip } from './flip.js';
 import { greet } from './hello.js';
 
 const mobile = window.mobile;
@@ -70,7 +70,7 @@ function restoreCatalog() {
 // La administración puede reordenar el lobby y ocultar juegos; se aplica en cuanto se conoce.
 const allCards = [...cards];
 const cardGame = card => card.querySelector('[data-game]')?.dataset.game;
-function arrangeCatalog({ order = [], hidden = [] } = {}, animate = false) {
+function arrangeCatalog({ order = [], hidden = [], today } = {}, animate = false) {
   // Un cambio en directo se anima: cada tarjeta se desliza a su nuevo sitio en vez de saltar.
   const motion = animate && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   const before = motion ? new Map(cards.map(card => [card, card.getBoundingClientRect()])) : null;
@@ -81,8 +81,9 @@ function arrangeCatalog({ order = [], hidden = [] } = {}, animate = false) {
   const shown = allCards.filter(card => !hidden.includes(cardGame(card))).sort((a, b) => rank(a) - rank(b));
   for (const card of allCards) if (!shown.includes(card)) card.remove();
   cards.splice(0, cards.length, ...shown);
+  flip.reset();
   restoreCatalog();
-  menu.show(cards);
+  menu.show(cards, today);
   if (!before) return;
   for (const card of cards) {
     const from = before.get(card);
@@ -115,7 +116,9 @@ function openGame(card) {
   } catch { /* Se volverá arriba. */ }
   travel(card);
   mobile.feedback?.('bite');
-  mobile.navigate(link.href);
+  // Con una partida a medias también se entra a empezar otra: a la de antes se vuelve desde «Sigue donde lo dejaste».
+  const waiting = mobile.savedRooms?.().some(room => room.game === link.dataset.game);
+  mobile.navigate(link.href + (waiting ? '?new=1' : ''));
 }
 for (const card of allCards) {
   const link = card.querySelector('.play');
@@ -126,6 +129,8 @@ for (const card of allCards) {
     openGame(card);
   });
 }
+const flip = createFlip({ mobile, tr, open: openGame });
+for (const card of allCards) flip.add(card);
 const page = () => mobile.isNative ? document.querySelector('main') : document.scrollingElement;
 // Quien entra a mirar un juego y vuelve sigue donde estaba; quien ha jugado empieza por arriba.
 function returnToSpot() {
@@ -143,10 +148,13 @@ function returnToSpot() {
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 const menu = createMenu({ mobile, tr, open: openGame });
 if (!client) menu.show(cards);
-greet({ mobile, client, tr });
-for (const name of ['hab-resume', 'pageshow']) window.addEventListener(name, () => {
+const hello = greet({ mobile, client, tr });
+for (const name of ['hab-resume', 'pageshow']) window.addEventListener(name, event => {
+  flip.reset();
   restoreCatalog();
   returnToSpot();
+  // Volver al lobby también cuenta como entrar: toca otra frase.
+  if (name === 'hab-resume' || event.persisted) hello.next();
 });
 if (client) {
   const $ = id => document.getElementById(id);
@@ -259,7 +267,10 @@ if (client) {
     camera: 'M4 8h3.5L9 5.5h6L16.5 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Zm8 8.5a3.3 3.3 0 1 0 0-6.6 3.3 3.3 0 0 0 0 6.6',
     share: 'M12 15V3.5m-4 4 4-4 4 4M7 11H5v9.5h14V11h-2',
     shield: 'M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z m-3 9 2 2 4-4',
-    play: 'm6 5 12 7-12 7z'
+    play: 'm6 5 12 7-12 7z',
+    flag: 'M5.5 21V4m0 .5c4-2 7 2 13 0v9c-6 2-9-2-13 0',
+    megaphone: 'M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1m12-2a5 5 0 0 1 0 8m2.5-10.5a9 9 0 0 1 0 13',
+    more: 'M5.5 12h.01M12 12h.01M18.5 12h.01'
   };
   function icon(name) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -396,7 +407,6 @@ if (client) {
     $('profile-name').textContent = account ? account.name : tr('Entrar');
     $('open-profile').classList.toggle('is-guest', !account);
     showRecovery();
-    crew.show(account);
   }
   function showCount() {
     const count = inbox.filter(notice => !notice.read).length;
@@ -404,11 +414,9 @@ if (client) {
     $('notice-count').textContent = count > 9 ? '9+' : count;
     $('open-notifications').setAttribute('aria-label', count ? tr('Notificaciones, ') + count + tr(' sin leer') : tr('Notificaciones'));
   }
-  const crew = createCrew({ mobile, client, tr, openFriends: () => run(async () => {
-    openPanel();
-    await render('profile', account ? 'friends' : 'activity');
-  }), openProfile: () => { welcomeMode = 'register'; $('open-profile').click(); } });
-  const refreshCrew = () => void crew.refresh().catch(() => {});
+  // Quiénes son amigos, para que una sala no ofrezca añadir a quien ya lo es.
+  const knowFriends = friends => client.set('friendIds', friends.map(friend => friend.id));
+  const refreshFriends = () => { if (account?.token) void client.api('/friends').then(knowFriends).catch(() => {}); };
   let welcomeMode = 'login';
   const accountEditors = new WeakMap();
   let profileRequest, appearanceRevision = 0;
@@ -464,7 +472,7 @@ if (client) {
     socket = mobile.platformSocket();
     socket.on('connect', () => {
       void loadProfile().catch(() => {});
-      refreshCrew();
+      refreshFriends();
       void loadInbox().then(refreshVisibleInbox).catch(() => {});
     });
     socket.on('profileChanged', profile => {
@@ -988,13 +996,13 @@ if (client) {
   }
   // Reportar o bloquear a otra cuenta desde el lobby (AUDITORIA.md L-40).
   function moderationButton(friend) {
-    const options = button(tr('Opciones'), () => mobile.moderate({
+    const options = iconButton(tr('Opciones para ') + friend.name, 'more', () => mobile.moderate({
       name: friend.name, profile: friend.id, face: friend, onBlocked: () => void render('profile', 'friends').catch(() => {}),
       onRemove: async () => {
         await client.api('/friends/' + friend.id, 'DELETE');
         await render('profile', 'friends');
       }
-    }), 'account-text-button');
+    }));
     // Give the nested dialog a neutral return target on touch and mouse.
     // Keyboard users return to their own Options button.
     options.addEventListener('click', event => {
@@ -1072,10 +1080,12 @@ if (client) {
     }), found);
     if (!friends.length) parent.append(element('p', tr('Envía una solicitud a alguien para empezar tu lista de amigos.'), 'profile-empty'));
     const list = element('ul', undefined, 'profile-game-list');
-    for (const friend of friends) list.append(friendEntry(friend, tr('Jugar'), () => {
-      crew.choose(friend.id);
-      closePanel();
-    }, [moderationButton(friend)]));
+    knowFriends(friends);
+    for (const friend of friends) {
+      const entry = friendEntry(friend, tr('Opciones'), () => {});
+      entry.lastElementChild.replaceWith(moderationButton(friend));
+      list.append(entry);
+    }
     if (friends.length) parent.append(element('h3', tr('Tus amigos') + ' · ' + friends.length));
     parent.append(list);
     const blocked = element('ul', undefined, 'profile-game-list profile-blocked-list');
@@ -1156,11 +1166,9 @@ if (client) {
 
   function showPreferences(parent) {
     if (account?.admin) {
-      const entry = button(undefined, () => admin.open(), 'admin-entry');
-      const text = element('span');
-      text.append(element('strong', tr('Panel de administrador')), element('small', tr('Estadísticas, reportes, usuarios, temporadas, avisos y logotipo.')));
-      entry.append(icon('shield'), text, icon('arrow'));
-      parent.append(entry);
+      const entry = action('shield', tr('Panel de administrador'), () => admin.open(), 'admin-entry');
+      entry.querySelector('.set-text').replaceChildren(element('strong', tr('Panel de administrador')), element('small', tr('Estadísticas, reportes, usuarios y todo lo del lobby.')));
+      parent.append(group(null, entry));
     }
     const { names, selected, locale, change } = window.habLocale;
     const language = group(tr('Idioma'), segmented(tr('Idioma'), [['auto', tr('Auto')], ...Object.entries(names)], selected, value => {
@@ -1251,6 +1259,17 @@ if (client) {
   }
 
   const noticeTime = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: 'medium', timeStyle: 'short' });
+  const ago = new Intl.RelativeTimeFormat(document.documentElement.lang, { style: 'narrow', numeric: 'always' });
+  const clock = new Intl.DateTimeFormat(document.documentElement.lang, { timeStyle: 'short' }), dayMonth = new Intl.DateTimeFormat(document.documentElement.lang, { day: 'numeric', month: 'short' });
+  // Cuanto más reciente, más concreto: minutos, la hora de hoy, ayer o el día.
+  function noticeWhen(created) {
+    const minutes = Math.floor((Date.now() - created) / 60_000), midnight = new Date().setHours(0, 0, 0, 0);
+    if (minutes < 1) return tr('Ahora');
+    if (minutes < 60) return ago.format(-minutes, 'minute');
+    if (created >= midnight) return clock.format(created);
+    if (created >= midnight - 86_400_000) return tr('Ayer');
+    return dayMonth.format(created);
+  }
   function inboxEmpty(parent, title, text) {
     const empty = element('div', undefined, 'inbox-empty'), mark = element('span', undefined, 'empty-mark');
     mark.append(icon('bell'));
@@ -1265,8 +1284,6 @@ if (client) {
         .append(button(tr('Abrir perfil'), () => render('profile', 'activity'), 'profile-primary'));
       return;
     }
-    const requests = inbox.filter(notice => notice.type === 'friend_request');
-    const invitations = inbox.filter(notice => notice.type === 'invite');
     const ordinary = inbox.filter(notice => !isActionable(notice));
     const tools = element('div', undefined, 'inbox-tools');
     const unread = inbox.filter(notice => !notice.read).length;
@@ -1292,91 +1309,104 @@ if (client) {
     if (inbox.length) parent.append(tools);
     else inboxEmpty(parent, tr('Todo al día'), tr('Las invitaciones y los avisos de tus partidas aparecerán aquí.'));
 
+    // Cada aviso es una ficha: de qué es, qué ha pasado y cuándo. Lo que se puede abrir se abre tocándola; el resto, en los tres puntos.
     function noticeRow(notice) {
-      const isRequest = notice.type === 'friend_request';
+      const isRequest = notice.type === 'friend_request', game = games[notice.game]?.[0];
       const row = element('li', undefined, 'notice-row' + (notice.read ? '' : ' notice-unread'));
-      const badge = isRequest
-        ? element('span', undefined, 'notice-request-icon')
-        : games[notice.game] ? gameIcon(notice.game) : element('span', undefined, 'notice-request-icon');
-      if (!badge.firstChild) badge.append(icon(isRequest ? 'person' : 'bell'));
-      const detail = element('div', undefined, 'notice-detail');
+      const kind = { friend_request: ['person', tr('Solicitud de amistad')], report: ['flag', tr('Reporte')], admin: ['megaphone', 'Have a Bite'] }[notice.type] ?? ['bell', tr('Aviso')];
+      const badge = game ? gameIcon(notice.game) : element('span', undefined, 'notice-mark is-' + kind[0]);
+      if (!game) badge.append(icon(kind[0]));
+      const detail = element('span', undefined, 'notice-detail'), head = element('span', undefined, 'notice-head'), when = element('time', noticeWhen(notice.created));
+      when.dateTime = new Date(notice.created).toISOString();
+      when.title = noticeTime.format(notice.created);
+      head.append(element('strong', game ?? kind[1]), when);
       if (!notice.read) {
-        const dot = element('span', undefined, 'notice-unread-dot');
+        const dot = element('i', undefined, 'notice-new');
+        dot.setAttribute('role', 'img');
         dot.setAttribute('aria-label', tr('Sin leer'));
-        detail.append(dot);
+        head.append(dot);
       }
-      detail.append(element('strong', noticeText(notice.text, window.habLocale.t)), element('small', noticeTime.format(notice.created)));
-      const actions = element('div', undefined, 'notice-row-actions');
-      if (isActionable(notice)) {
-        if (isRequest && notice.sender) {
-          actions.append(button(tr('Opciones'), () => mobile.moderate({
-            name: notice.text.replace(/ quiere añadirte como amigo\.$/, ''), profile: notice.sender,
-            onBlocked: () => void loadInbox().then(() => showInbox(parent)).catch(() => {})
-          }), 'account-text-button'));
-        }
-        for (const [text, accept] of [[tr('Rechazar'), false], [tr('Aceptar'), true]]) {
-          actions.append(button(text, async () => {
-            const buttons = actions.querySelectorAll('button');
-            buttons.forEach(control => { control.disabled = true; });
-            try {
-              if (isRequest) {
-                await client.api('/friends/requests/' + notice.id, 'POST', { accept });
-                discardPane('friends');
-              } else {
-                const room = await client.api('/notifications/' + notice.id + '/respond', 'POST', { accept });
-                if (accept) {
-                  dialog.close();
-                  mobile.openRoom(room.game, room.room, false, true);
-                  return;
-                }
-              }
-              await loadInbox();
-              showInbox(parent);
-              done(isRequest ? (accept ? tr('Solicitud aceptada.') : tr('Solicitud rechazada.')) : tr('Invitación rechazada.'));
-            } catch (error) {
-              if (!isRequest) await loadInbox().then(refreshVisibleInbox).catch(() => {});
-              throw error;
-            } finally {
-              buttons.forEach(control => { control.disabled = false; });
-            }
-          }, accept ? 'profile-primary' : ''));
-        }
-      } else {
-        if (notice.type === 'report') {
-          actions.append(iconButton(tr('Revisar reportes'), 'arrow', () => admin.open('reports'), 'notice-open'));
-        } else if (games[notice.game] && (notice.type !== 'finish' || mobile.savedRooms().some(room => room.game === notice.game && room.code === notice.room))) {
-          actions.append(iconButton(tr('Abrir partida'), 'arrow', () => {
+      detail.append(head, element('span', noticeText(notice.text, window.habLocale.t), 'notice-text'));
+
+      const menu = [];
+      let open;
+      if (!isActionable(notice)) {
+        if (notice.type === 'report') open = [tr('Revisar reportes'), () => admin.open('reports')];
+        else if (game && (notice.type !== 'finish' || mobile.savedRooms().some(room => room.game === notice.game && room.code === notice.room))) {
+          open = [tr('Abrir partida'), () => {
             void client.api('/notifications/' + notice.id + '/read', 'POST').catch(() => {});
             // En las apps el lobby sigue vivo debajo de la partida.
             notice.read = 1;
             showCount();
             dialog.close();
             mobile.openRoom(notice.game, notice.room);
-          }, 'notice-open'));
+          }];
         }
-        if (!notice.read) actions.append(iconButton(tr('Marcar como leído'), 'check', async () => {
+        if (open) menu.push({ label: open[0], icon: icon('arrow'), action: open[1] });
+        if (!notice.read) menu.push({ label: tr('Marcar como leído'), icon: icon('check'), action: () => run(async () => {
           await client.api('/notifications/' + notice.id + '/read', 'POST');
           notice.read = 1;
           showCount();
           showInbox(parent);
-        }));
-        actions.append(iconButton(tr('Eliminar aviso'), 'trash', async () => {
+        }) });
+        menu.push({ label: tr('Eliminar aviso'), icon: icon('trash'), danger: true, action: () => run(async () => {
           await client.api('/notifications/' + notice.id, 'DELETE');
           inbox = inbox.filter(item => item.id !== notice.id);
           showCount();
           showInbox(parent);
-        }, 'notice-delete'));
+        }) });
       }
-      if (isActionable(notice)) row.classList.add('notice-request');
-      row.append(badge, detail, actions);
+      const body = open ? button(undefined, open[1], 'notice-main') : element('div', undefined, 'notice-main');
+      body.append(badge, detail);
+      row.append(body);
+      const more = action => iconButton(tr('Más opciones'), 'more', action, 'notice-more');
+      if (menu.length) {
+        const trigger = more(() => mobile.openMenu(trigger, menu, { name: tr('Más opciones') }));
+        row.append(trigger);
+      }
+      if (!isActionable(notice)) return row;
+
+      const actions = element('div', undefined, 'notice-answers');
+      for (const [text, accept] of [[tr('Aceptar'), true], [tr('Rechazar'), false]]) {
+        actions.append(button(text, async () => {
+          const buttons = actions.querySelectorAll('button');
+          buttons.forEach(control => { control.disabled = true; });
+          try {
+            if (isRequest) {
+              await client.api('/friends/requests/' + notice.id, 'POST', { accept });
+              discardPane('friends');
+            } else {
+              const room = await client.api('/notifications/' + notice.id + '/respond', 'POST', { accept });
+              if (accept) {
+                dialog.close();
+                mobile.openRoom(room.game, room.room, false, true);
+                return;
+              }
+            }
+            await loadInbox();
+            showInbox(parent);
+            done(isRequest ? (accept ? tr('Solicitud aceptada.') : tr('Solicitud rechazada.')) : tr('Invitación rechazada.'));
+          } catch (error) {
+            if (!isRequest) await loadInbox().then(refreshVisibleInbox).catch(() => {});
+            throw error;
+          } finally {
+            buttons.forEach(control => { control.disabled = false; });
+          }
+        }, accept ? 'profile-primary' : ''));
+      }
+      if (isRequest && notice.sender) actions.append(more(() => mobile.moderate({
+        name: notice.text.replace(/ quiere añadirte como amigo\.$/, ''), profile: notice.sender,
+        onBlocked: () => void loadInbox().then(() => showInbox(parent)).catch(() => {})
+      })));
+      row.append(actions);
       return row;
     }
-    for (const [title, notices] of [[tr('Solicitudes de amistad'), requests], [tr('Invitaciones a partidas'), invitations], [tr('Mensajes de Have a Bite'), ordinary.filter(notice => notice.type === 'admin')], [tr('Avisos de partidas'), ordinary.filter(notice => notice.type !== 'admin')]]) {
+    const waiting = inbox.filter(isActionable);
+    for (const [title, notices] of [[tr('Por responder'), waiting], [tr('Nuevas'), ordinary.filter(notice => !notice.read)], [tr('Anteriores'), ordinary.filter(notice => notice.read)]]) {
       if (!notices.length) continue;
-      const heading = element('h3', title, 'inbox-section-title');
       const list = element('ul', undefined, 'profile-notices');
       list.append(...notices.map(noticeRow));
-      parent.append(heading, list);
+      parent.append(element('h3', title, 'inbox-section-title'), list);
     }
   }
 
@@ -1512,7 +1542,7 @@ if (client) {
     $('platform-tab-' + target).focus({ preventScroll: true });
     void run(() => render('profile', target, { reuse: true }));
   });
-  new ResizeObserver(() => positionMarker()).observe(tabs);
+  new ResizeObserver(() => requestAnimationFrame(() => positionMarker())).observe(tabs);
 
   function mountPane(section, direction = 0) {
     if (section === view) return;
@@ -1627,7 +1657,6 @@ if (client) {
     panes.clear();
     panelName = view = undefined;
     content.replaceChildren();
-    refreshCrew();
     setBusy(false);
   });
 
@@ -1676,7 +1705,6 @@ if (client) {
   const refreshRecovery = () => {
     if (!dialog.open) discardPane('activity');
     showRecovery();
-    crew.forget();
     void loadProfile().catch(() => {});
   };
   async function claimDevice() {

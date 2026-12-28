@@ -39,21 +39,32 @@ export function dressSelect(select, name = select.getAttribute('aria-label') || 
 }
 
 function open(select, button, name) {
-  const menu = add('dialog', 'hab-options'), list = add('div', '');
-  list.setAttribute('role', 'listbox');
-  list.setAttribute('aria-label', name);
-  const options = [...select.options].filter(option => !option.hidden).map(option => {
-    const item = add('button', '');
-    item.type = 'button';
-    item.setAttribute('role', 'option');
-    item.setAttribute('aria-selected', String(option.selected));
-    item.textContent = option.textContent;
-    item.disabled = option.disabled;
-    item.addEventListener('click', () => {
-      menu.close();
+  openMenu(button, [...select.options].filter(option => !option.hidden).map(option => ({
+    label: option.textContent, selected: option.selected, disabled: option.disabled,
+    action() {
       if (select.value === option.value) return;
       select.value = option.value;
       for (const type of ['input', 'change']) select.dispatchEvent(new Event(type, { bubbles: true }));
+    }
+  })), { name, choice: true });
+}
+
+// Un menú pegado a su botón: opciones que elegir (con su marca) o acciones, con icono y color de peligro si hace falta.
+export function openMenu(button, items, { name = '', choice = false } = {}) {
+  const menu = add('dialog', 'hab-options'), list = add('div', '');
+  list.setAttribute('role', choice ? 'listbox' : 'menu');
+  list.setAttribute('aria-label', name);
+  const options = items.map(entry => {
+    const item = add('button', entry.danger ? 'is-danger' : '');
+    item.type = 'button';
+    item.setAttribute('role', choice ? 'option' : 'menuitem');
+    if (choice) item.setAttribute('aria-selected', String(!!entry.selected));
+    if (entry.icon) item.append(entry.icon);
+    item.append(entry.label);
+    item.disabled = !!entry.disabled;
+    item.addEventListener('click', () => {
+      menu.close();
+      entry.action();
     });
     return item;
   });
@@ -82,7 +93,7 @@ function open(select, button, name) {
   // Junto al botón: debajo si cabe y, si no, hacia el lado con más sitio.
   const edge = 10, box = button.getBoundingClientRect(), wide = document.documentElement.clientWidth, tall = innerHeight;
   const below = tall - box.bottom - edge * 2, above = box.top - edge * 2, height = Math.min(menu.scrollHeight, 360), down = below >= height || below >= above;
-  const width = Math.min(Math.max(box.width, menu.offsetWidth, 180), wide - edge * 2);
+  const width = Math.min(Math.max(choice ? box.width : 0, menu.offsetWidth, 180), wide - edge * 2);
   menu.style.width = width + 'px';
   menu.style.maxHeight = Math.min(down ? below : above, 360) + 'px';
   menu.style.left = Math.max(edge, Math.min(box.right - width, wide - width - edge)) + 'px';

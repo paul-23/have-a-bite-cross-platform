@@ -1,5 +1,6 @@
 import { createWaitingRoom, dressDoor } from './room-shell.js';
-import { dressSelect } from './select.js';
+import { dressSelect, openMenu } from './select.js';
+import { animateDetails, followKeyboard, markKeyboardUse } from './page-feel.js';
 import { createRoomEntry } from './room-entry.js';
 import { createInvitationBanner } from './invitation-banner.js';
 import { installAppIcons } from './app-icons.js';
@@ -146,7 +147,9 @@ function deviceId(){
 }
 const readSession=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const invitedCode=params.get('room')?.toUpperCase();
-let storedRoom=review ? {code:review.state.code,token:'review'} : client&&game ? client.session(game,invitedCode) : readSession(keys[game]);
+// Desde la ficha de un juego se entra a empezar otra (?new=1): lo que hay a medias se queda en «Sigue donde lo dejaste».
+const startsFresh=!!game&&!invitedCode&&params.get('new')==='1';
+let storedRoom=review ? {code:review.state.code,token:'review'} : startsFresh ? null : client&&game ? client.session(game,invitedCode) : readSession(keys[game]);
 if(invitedCode&&storedRoom?.code!==invitedCode)storedRoom=null;
 let resumeProfile=!!(client?.get('profile')&&game&&invitedCode&&params.get('resume')==='1');
 let transferred;
@@ -155,6 +158,7 @@ function saveRoom(room){
  resumeProfile=false;
  const oldCode=storedRoom?.code;
  storedRoom=room;
+ if(room&&startsFresh&&new URL(location.href).searchParams.has('new')){const url=new URL(location.href);url.searchParams.delete('new');history.replaceState(history.state,'',url);}
  const keep=transferred && transferred===oldCode && !room;
  transferred=null;
  if(keep)return;
@@ -206,6 +210,9 @@ function navigate(url,back=false){
  if(shell&&shell.accepts(target)){shell.open(target);navigating=false;return;}
  location.replace(target.href);
 }
+markKeyboardUse();animateDetails();
+// Dentro de la app cada juego es un marco: el teclado lo ve la ventana de fuera.
+followKeyboard((host?window.parent:window).visualViewport);
 window.addEventListener('pageshow',e=>{if(e.persisted){navigating=false;leaving=false;clearMotion();}});
 if(native){
  document.documentElement.classList.add('hab-native');
@@ -597,7 +604,7 @@ window.mobile={
   if(!native)return location.assign(url);
   if(!followAppLink(new URL(url,location.href)))await nativeAPI.Browser.open({url});
  },
- dressSelect,moderate,confirmAdult,adultConfirmed,adultAllowed,
+ dressSelect,openMenu,moderate,confirmAdult,adultConfirmed,adultAllowed,
  // Guarda un archivo de texto: descarga en la web y hoja de compartir en las apps (exportación de datos).
  async saveFile(name,text,type='application/json'){
   if(native){await nativeAPI.Share.share({title:name,text});return 'shared';}
@@ -610,7 +617,7 @@ window.mobile={
  pageReady,
  bindGame(socket,back){
   if(storedRoom||resumeProfile){document.documentElement.classList.add('hab-resume');socket.on('state',()=>requestAnimationFrame(pageReady));for(const event of ['closed','connect_error'])socket.on(event,pageReady);}
-  gameSocket=socket;bindRoomCode();if(!review)dressDoor({profile:client?.get('profile'),avatar:profile=>avatarNode(profile,central),crew:readCrew()});
+  gameSocket=socket;bindRoomCode();if(!review)dressDoor({profile:client?.get('profile'),avatar:profile=>avatarNode(profile,central)});
   if(!storedRoom&&!resumeProfile)pageReady();
   if(review){setStatus('online');return socket.start();}
   document.querySelectorAll('[data-portal-back]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();back();}));
@@ -902,16 +909,8 @@ async function confirmAdult(){
 
 // Reportar, bloquear y expulsar (AUDITORIA.md L-40). Lo usan el lobby y la barra de todas las salas.
 const reportReasons=[['harassment',tr('Acoso o insultos')],['hate',tr('Odio o discriminación')],['sexual',tr('Contenido sexual')],['name',tr('Nombre inapropiado')],['photo',tr('Foto de perfil inapropiada')],['cheating',tr('Trampas')],['spam',tr('Spam')],['other',tr('Otro motivo')]];
-const crewKey='hab:crew';
-function readCrew(){try{const people=JSON.parse(sessionStorage.getItem(crewKey));return client?.get('profile')?.token&&Array.isArray(people)?people:[];}catch{return [];}}
-let toastTimer;
 // A quién ya se le ha pedido amistad o es amigo, para no volver a ofrecerlo.
 const friendOf=new Set();
-function toast(text){
- document.querySelector('.hab-toast')?.remove();clearTimeout(toastTimer);
- const box=document.createElement('p');box.className='hab-toast';box.setAttribute('role','status');box.textContent=text;document.body.append(box);
- toastTimer=setTimeout(()=>box.remove(),4200);
-}
 function moderate(target,{socket,canKick=false,face=target.face}={}){
  if(document.querySelector('dialog.hab-moderation-dialog'))return;
  const me=client?.get('profile');
@@ -941,7 +940,7 @@ function moderate(target,{socket,canKick=false,face=target.face}={}){
  const action=(text,run,danger=false)=>{const b=document.createElement('button');b.type='button';b.textContent=text;if(danger)b.className='hab-danger';b.onclick=async()=>{b.disabled=true;try{await run();}catch(e){note.textContent=e.message;}finally{b.disabled=false;}};return b;};
  function menu(){
   const actions=[action(tr('Reportar'),async()=>reportForm())];
-  if(socket&&client&&me?.token&&target.profile&&target.profile!==me.id&&!friendOf.has(target.profile)&&!(client.get('crew')||[]).some(friend=>friend.id===target.profile)){
+  if(socket&&client&&me?.token&&target.profile&&target.profile!==me.id&&!friendOf.has(target.profile)&&!(client.get('friendIds')||[]).includes(target.profile)){
    const add=action(tr('Añadir a mis amigos'),async()=>{
     await client.api('/friends','POST',{code:target.profile});
     friendOf.add(target.profile);
@@ -1188,24 +1187,6 @@ function bindRoomTools(socket,profile) {
    }
   }catch(error){status.textContent=error.message;}
  };
- // Los amigos marcados en el lobby reciben la invitación en cuanto existe la sala.
- const crew=readCrew();
- if(!crew.length)return;
- let called=false;
- socket.on('state',state=>{
-  if(called||state.phase!=='lobby'||!allowsShare(state)||(state.host??state.hostId)!==(state.me??state.myId))return;
-  called=true;
-  try{sessionStorage.removeItem(crewKey);}catch{}
-  const waiting=crew.filter(friend=>!present.has(friend.id)&&!sent.has(friend.id));
-  void Promise.all(waiting.map(friend=>new Promise(resolve=>socket.timeout(10000).emit('inviteFriend',{friend:friend.id},(error,result)=>{
-   if(result?.ok){sent.add(friend.id);sentAt.set(friend.id,Date.now());}
-   resolve(result?.ok?friend.name:null);
-  })))).then(names=>{
-   const told=names.filter(Boolean);
-   if(told.length)toast(tr('Hemos avisado a {names}').replace('{names}',told.join(', '))+'.');
-   if(told.length<waiting.length)toast(tr('No se pudo avisar a todos. Prueba desde la silla libre.'));
-  });
- });
 }
 
 function bindRoomCode(){
