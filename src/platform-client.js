@@ -23,6 +23,10 @@ export function migrateNativeStorage(storage) {
   storage.setItem(prefix + 'migrated', '1');
 }
 
+// «Sigue donde lo dejaste» solo enseña lo reciente. La plaza se conserva dos días por si alguien vuelve con el enlace.
+const hour = 3_600_000, keptMs = 48 * hour;
+export const isRecent = (room, now = Date.now()) => now - room.activity < (room.solo ? 24 : 6) * hour;
+
 // El texto del navegador ("Load failed", "Failed to fetch"…) no le dice nada a quien juega.
 const unreachable = cause => Object.assign(Error(tr('No se pudo conectar con Have a Bite.'), { cause }), { unreachable: true });
 
@@ -79,7 +83,20 @@ export function platformClient(endpoint, native = false) {
     },
     session(game, code) {
       const sessions = get('rooms:' + game, []);
-      return (code ? sessions.find(room => room.code === code) : sessions[0]) || null;
+      return (code ? sessions.find(room => room.code === code) : sessions.find(room => isRecent(room))) || null;
+    },
+    // Lo que este dispositivo tiene a medias en un juego, sin lo que ya ha caducado del todo.
+    sessions(game) {
+      const all = get('rooms:' + game, []), kept = all.filter(room => Date.now() - room.activity < keptMs);
+      if (kept.length < all.length) set('rooms:' + game, kept.length ? kept : null);
+      return kept;
+    },
+    // Mientras se juega cuenta como actividad; con una vez por minuto basta.
+    touchSession(game, code) {
+      const sessions = get('rooms:' + game, []), room = sessions.find(room => room.code === code);
+      if (!room || Date.now() - room.activity < 60_000) return;
+      room.activity = Date.now();
+      set('rooms:' + game, sessions);
     },
     forgetProfileRooms(game, profile) {
       const key = 'rooms:' + game;

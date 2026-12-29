@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { platformClient } from '../src/platform-client.js';
+import { isRecent, platformClient } from '../src/platform-client.js';
 
 function browser(t, fetch) {
   const events = [];
@@ -33,4 +33,22 @@ test('Un rechazo del servidor conserva su explicación', async t => {
     assert.equal(error.unreachable, undefined);
     return true;
   });
+});
+
+test('Lo de hace horas deja de estar a medias, pero su enlace sigue abriendo la plaza dos días', t => {
+  browser(t, async () => Response.json({}));
+  const saved = new Map(), hour = 3_600_000, now = Date.now();
+  Object.assign(localStorage, { getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value), removeItem: key => saved.delete(key) });
+  const client = platformClient('https://example.test');
+  client.set('rooms:orbit', [{ code: 'OLD', activity: now - 50 * hour }, { code: 'NIGHT', activity: now - 7 * hour }, { code: 'NOW', activity: now - 2 * hour }, { code: 'LEGACY' }]);
+  assert.equal(client.session('orbit').code, 'NOW');
+  assert.equal(client.session('orbit', 'NIGHT').code, 'NIGHT');
+  assert.deepEqual(client.sessions('orbit').map(room => room.code), ['NIGHT', 'NOW']);
+  assert.equal(client.session('orbit', 'OLD'), null);
+  client.touchSession('orbit', 'NIGHT');
+  assert.equal(client.session('orbit').code, 'NIGHT');
+  assert.ok(isRecent({ activity: now - 20 * hour, solo: { mode: 'level' } }) && !isRecent({ activity: now - 20 * hour }));
+  client.set('rooms:orbit', [{ code: 'OLD', activity: now - 50 * hour }]);
+  assert.deepEqual(client.sessions('orbit'), []);
+  assert.equal(client.get('rooms:orbit'), null);
 });

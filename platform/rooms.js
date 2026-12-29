@@ -10,6 +10,7 @@ import { activeChallenge, prepareSolo, progress, today } from './michi-club/solo
 import { adultGames, createGames, legacyGameIds, legacyTitles, roomCode, titles } from './games.js';
 import { maskFields, offensiveCode, requireCleanName } from './moderation.js';
 import { createTrail } from './trail.js';
+import { agreed, backEvent, castVote, nextGames, playAgain, rememberStart, seat, votesOf } from './rematch.js';
 import { createLimiter, deviceKey, socketAddress } from './limits.js';
 
 class ExpiredSession extends Error {}
@@ -33,7 +34,7 @@ const clip = (value, length) => typeof value === 'string' ? value.trim().slice(0
 export async function mountRooms(io, store, notify, {
   retentionMs = 48 * 3_600_000, seatGraceMs = 90_000, tournamentsEnabled = false, onStorageFailure = () => {},
   onProfileChange = () => {}, onResults = () => {}, removeNotice = () => {}, onReport = () => {}, adultContentInApps = process.env.HAB_APP_ADULT_CONTENT !== '0',
-  analytics, allowConnection = () => true, isVisible = () => false, gameEnabled = () => true, isBarred = () => false
+  analytics, allowConnection = () => true, isVisible = () => false, gameEnabled = () => true, gameOrder = () => [], isBarred = () => false
 } = {}) {
   // Crear salas sin límite permitiría llenar el servidor (AUDITORIA.md M-01): 10 cada 10 minutos por juego y perfil (o IP).
   const creations = createLimiter({ windowMs: 600_000, max: 10 });
@@ -95,7 +96,8 @@ export async function mountRooms(io, store, notify, {
       if (!index?.size) byProfile.delete(id);
     }
     members.delete(room);
-    if (deleted || !codePattern.test(room.code)) return;
+    // La mesa que ha pasado a otro juego ya se encuentra por su sala nueva.
+    if (deleted || room.next || !codePattern.test(room.code)) return;
     const ids = room.players.map(p => p.profile).filter(Boolean);
     members.set(room, ids);
     const summary = { game, code: room.code, phase: room.phase, activity: room.activity,
@@ -213,6 +215,21 @@ export async function mountRooms(io, store, notify, {
     }, () => {});
   }
 
+  // La sala a la que ha pasado esta mesa, mientras siga existiendo.
+  const movedTo = room => room.next && games[room.next.game]?.rooms.get(room.next.code);
+  function againView(gameId, room) {
+    const present = room.players.filter(p => p.online), peers = present.map(p => sockets.get(p.id)).filter(Boolean);
+    // Las apps que aún no saben cambiar de juego se quedarían atrás: con alguna en la mesa solo se ofrece la revancha.
+    const able = peers.length > 0 && peers.every(peer => peer.data.moves);
+    const adult = present.every(p => p.adult) && (adultContentInApps || peers.every(peer => !peer.data.app));
+    return { votes: votesOf(room), room: !!backEvent(gameId, games[gameId]),
+      games: able ? nextGames(gameId, present.length, { enabled: gameEnabled, order: gameOrder(), adult }) : [] };
+  }
+  // Quien no estaba mirando cuando la mesa cambió de juego la sigue al volver.
+  function follow(room, player, socket) {
+    if (movedTo(room)) socket.emit('hab:next', { game: room.next.game, code: room.next.code, token: room.next.seats[player.id] ?? null });
+  }
+
   // Lo que ve una persona de su mesa: es lo que recibe su pantalla y lo que se guarda en un reporte.
   function viewOf(gameId, room, player, language) {
     const roster = new Map(room.players.map(p => [p.id, p]));
@@ -230,7 +247,8 @@ export async function mountRooms(io, store, notify, {
       if (offlineAt) publicPlayer.releaseAt = offlineAt + seatGraceMs;
     }
     const winners = endings.has(room.phase) && room.match?.outcome !== 'closed' ? games[gameId].winners(room) : [];
-    return { ...state, tournament: tournamentsEnabled ? room.tournament || null : null, match: room.match?.id, invitationWindow: room.invitationWindow,
+    return { ...state, ...(endings.has(room.phase) && !room.solo && !movedTo(room) ? { again: againView(gameId, room) } : {}),
+      tournament: tournamentsEnabled ? room.tournament || null : null, match: room.match?.id, invitationWindow: room.invitationWindow,
       canInvite: allowsInvitations(gameId, room.phase), invitedFriends: room.invitations?.[player.profile] || [],
       matchClosed: room.match?.outcome === 'closed', won: winners.includes(player.id) };
   }
@@ -322,6 +340,55 @@ export async function mountRooms(io, store, notify, {
     if (!options?.deleted) emitState(gameId, room);
   }
 
+  // Una sala recién creada: código limpio y textos en el idioma de quien la abre.
+  function prepareRoom(gameId, room, language) {
+    const { rooms } = games[gameId];
+    if (offensiveCode(room.code)) {
+      rooms.delete(room.code);
+      room.code = roomCode(code => rooms.has(code));
+      rooms.set(room.code, room);
+    }
+    room.language = language;
+    if (gameId === 'stop') room.settings.categories = room.settings.categories.map(ui(language));
+  }
+
+  // La mesa cambia de juego: sala nueva con la misma gente y cada pantalla salta sola a la suya.
+  function moveTable(gameId, room, target, reserve) {
+    const game = games[target], leader = actingHost(room), now = Date.now();
+    const here = room.players.filter(p => sockets.get(p.id)?.connected).sort((a, b) => (b === leader) - (a === leader));
+    if (!leader || !nextGames(gameId, here.length, { enabled: gameEnabled, adult: true }).includes(target)) throw Error('Ese juego no está disponible para esta mesa.');
+    if (game.rooms.size >= 1000) throw Error('Servidor ocupado.');
+    if (!creations.take(target + ':' + (leader.profile ?? leader.device ?? leader.id))) throw Error('Has creado muchas salas seguidas. Espera unos minutos.');
+    const seats = {};
+    let next;
+    try {
+      for (const player of here) {
+        const { r, p } = seat(name => next ? game.joinRoom(next, { name }) : game.newRoom({ name }), player.name);
+        if (!next) {
+          next = r;
+          prepareRoom(target, next, room.language || 'es');
+          reserve(next);
+        }
+        // Su sitio está guardado; cuenta como presente cuando su pantalla llega.
+        Object.assign(p, { online: false, offlineAt: now, device: player.device, adult: player.adult });
+        if (player.profile) p.profile = player.profile;
+        seats[player.id] = p.token;
+        trail.add(next, p, next.players.length === 1 ? 'create' : 'join');
+      }
+    } catch (error) {
+      if (next) game.rooms.delete(next.code);
+      throw error;
+    }
+    next.activity = room.activity = now;
+    if (room.tournament) next.tournament = room.tournament;
+    if (room.kicked) next.kicked = [...room.kicked];
+    room.next = { game: target, code: next.code, seats };
+    delete room.again;
+    save(target, next, {}, 0);
+    save(gameId, room, {}, 0);
+    for (const player of here) follow(room, player, sockets.get(player.id));
+  }
+
   function closePeer(game, socket, message) {
     message = ui(socket.data.language)(message);
     if (socket.data.player) cancelDisconnect(socket.data.player.id);
@@ -388,6 +455,7 @@ export async function mountRooms(io, store, notify, {
         const caller = profile?.id ?? socketAddress(socket);
         const language = languageOf(socket.handshake.auth.language);
         socket.data.language = language;
+        socket.data.moves = socket.handshake.auth.moves === true;
         const device = socket.data.device = deviceKey(socket.handshake.auth.device);
         const t = ui(language);
         const selected = tournamentsEnabled ? socket.handshake.auth.tournament : null;
@@ -411,7 +479,7 @@ export async function mountRooms(io, store, notify, {
           }).catch(report);
         });
         const maxActions = { frases: 45, organos: 45, simbolos: 150, secuencia: 65, stop: 150, 'bite-escape': 150 }[gameId] ?? 60;
-        const events = [game.create, game.join, game.resume, game.leave, 'inviteFriend', 'releaseSeat', 'kickPlayer', 'reportPlayer',
+        const events = [game.create, game.join, game.resume, game.leave, 'inviteFriend', 'releaseSeat', 'kickPlayer', 'reportPlayer', 'again', 'playAgain',
           'confirmAdult', ...Object.keys(game.actions)];
         if (gameId === 'michi-club') events.push('progress', 'ranking');
         const adultContentAllowed = () => adultContentInApps || !socket.data.app;
@@ -462,6 +530,7 @@ export async function mountRooms(io, store, notify, {
                 if (player && event === game.resume && room.code === code && authorized(player)) {
                   ack({ ok: true, code, token: player.token });
                   emitState(gameId, room, player);
+                  follow(room, player, socket);
                   return;
                 }
                 if (player) throw Error('Sal primero de la sala.');
@@ -508,15 +577,7 @@ export async function mountRooms(io, store, notify, {
                     ? await prepareSolo(store, profile, data, receivedAt) : null;
                   const result = event === game.create ? game.newRoom(data) : game.joinRoom(room, data);
                   room = result.r;
-                  if (event === game.create && offensiveCode(room.code)) {
-                    game.rooms.delete(room.code);
-                    room.code = roomCode(code => game.rooms.has(code));
-                    game.rooms.set(room.code, room);
-                  }
-                  if (event === game.create) {
-                    room.language = language;
-                    if (gameId === 'stop') room.settings.categories = room.settings.categories.map(t);
-                  }
+                  if (event === game.create) prepareRoom(gameId, room, language);
                   player = result.p;
                   if (profile) player.profile = profile.id;
                   if (solo) room.solo = solo;
@@ -565,6 +626,7 @@ export async function mountRooms(io, store, notify, {
                 if (event !== game.resume) trail.add(room, player, event === game.create ? 'create' : 'join');
                 ack({ ok: true, code: room.code, token: player.token });
                 emitState(gameId, room);
+                follow(room, player, socket);
                 if (!complete) void faces.then(() => { if (game.rooms.get(room.code) === room) emitState(gameId, room); }).catch(report);
                 return;
               }
@@ -638,6 +700,40 @@ export async function mountRooms(io, store, notify, {
                 return;
               }
 
+              if (event === 'again' || event === 'playAgain') {
+                if (!endings.has(room.phase) || movedTo(room)) throw Error('Esa acción ya no está disponible.');
+                delete room.next;
+                const choice = typeof data.game === 'string' ? data.game : null;
+                if (choice !== null && choice !== gameId && !againView(gameId, room).games.includes(choice)) {
+                  throw Error('Ese juego no está disponible para esta mesa.');
+                }
+                let chosen = choice;
+                if (event === 'again') {
+                  castVote(room, player, choice);
+                  chosen = agreed(room);
+                } else if (actingHost(room) !== player || !choice) throw Error('Solo el anfitrión puede hacerlo.');
+                room.activity = Date.now();
+                if (chosen && chosen !== gameId) {
+                  moveTable(gameId, room, chosen, reserve);
+                  ack({ ok: true });
+                  return;
+                }
+                if (!chosen) {
+                  save(gameId, room);
+                  ack({ ok: true });
+                  emitState(gameId, room);
+                  return;
+                }
+                const ended = room.phase;
+                const done = playAgain(gameId, game, room, receivedAt);
+                delete room.again;
+                trail.add(room, player, done, undefined, receivedAt);
+                const options = await transition(gameId, room, done, ended, player);
+                ack({ ok: true });
+                publish(gameId, room, options);
+                return;
+              }
+
               let previousPhase = room.phase;
               const previousTurn = turnPlayer(gameId, room)?.id;
               let departed, kicked;
@@ -669,6 +765,7 @@ export async function mountRooms(io, store, notify, {
                 // Los textos libres pasan por el filtro de palabras (en los juegos +18 solo se tapa el odio).
                 const done = trail.read(room, player, data);
                 game.actions[event](room, player, maskFields(data, { adult: adultGames.has(gameId) }), receivedAt);
+                if (event === 'start') rememberStart(room, data);
                 trail.add(room, player, event, done, receivedAt);
               }
               if (departed) trail.add(room, departed, kicked ? 'kicked' : 'leave');
@@ -782,7 +879,7 @@ export async function mountRooms(io, store, notify, {
     if (failed || maintenance) return;
     const now = Date.now();
     const stale = room => now - room.activity >= retentionMs ||
-      (room.phase === 'lobby' && now - room.activity >= 2 * 3_600_000 && room.players.every(p => !p.online));
+      ((room.phase === 'lobby' || room.next) && now - room.activity >= 2 * 3_600_000 && room.players.every(p => !p.online));
     const tasks = [];
     for (const [gameId, game] of Object.entries(games)) {
       for (const room of game.rooms.values()) {
@@ -939,6 +1036,16 @@ export async function mountRooms(io, store, notify, {
       const found = Object.entries(games).find(([, game]) => game.rooms.has(code));
       if (!found) invalidRooms.take(caller);
       return found?.[0] ?? null;
+    },
+    // De las partidas que un dispositivo recuerda, cuáles ya no tienen su sitio. Hace falta la llave de la plaza: sin ella
+    // la respuesta es la misma exista o no la sala, así que no sirve para buscar códigos.
+    goneRooms(list) {
+      if (failed || stopping) return [];
+      const now = Date.now();
+      return list.filter(({ game, code, token }) => {
+        const room = Object.hasOwn(games, game) && games[game].rooms.get(code);
+        return !room || now - room.activity >= retentionMs || !room.players.some(player => player.token === token);
+      }).map(({ game, code }) => ({ game, code }));
     },
     async activeRooms(id) {
       const now = Date.now();

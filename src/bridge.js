@@ -1,4 +1,5 @@
 import { createWaitingRoom, dressDoor } from './room-shell.js';
+import { createAgain } from './again.js';
 import { dressSelect, openMenu } from './select.js';
 import { animateDetails, followKeyboard, markKeyboardUse } from './page-feel.js';
 import { createRoomEntry } from './room-entry.js';
@@ -14,7 +15,7 @@ import { SplashScreen } from '@capacitor/splash-screen';
 import { Clipboard } from '@capacitor/clipboard';
 import { LiveUpdate } from '@capawesome/capacitor-live-update';
 import { io, Manager } from 'socket.io-client';
-import { platformClient } from './platform-client.js';
+import { isRecent, platformClient } from './platform-client.js';
 import { classicTitles } from './game-titles.js';
 import { createMobileUpdates } from './mobile-update.js';
 import { createFeedback } from './feedback.js';
@@ -528,7 +529,16 @@ window.mobile={
   socket.on('hab:resync',resume);
   socket.on('hab:handoff',code=>{transferred=code;});
  },
- savedRooms:()=>client?Object.keys(games).flatMap(id=>client.get('rooms:'+id,[]).map(room=>({game:id,code:room.code,activity:room.activity,...(room.solo?{solo:room.solo}:{})}))).sort((a,b)=>b.activity-a.activity):[],
+ savedRooms:()=>client?Object.keys(games).flatMap(id=>client.sessions(id).filter(room=>isRecent(room)).map(room=>({game:id,code:room.code,activity:room.activity,...(room.solo?{solo:room.solo}:{})}))).sort((a,b)=>b.activity-a.activity):[],
+ // Pregunta al servidor qué partidas guardadas ya no existen y las olvida. Devuelve si ha cambiado algo.
+ async forgetGoneRooms(){
+  if(!client)return false;
+  const rooms=Object.keys(games).flatMap(id=>client.sessions(id).filter(room=>room.token).map(room=>({game:id,code:room.code,token:room.token}))).slice(0,40);
+  if(!rooms.length)return false;
+  const {gone}=await client.api('/rooms/gone','POST',{rooms});
+  for(const {game:id,code} of gone)client.saveSession(id,null,code);
+  return gone.length>0;
+ },
  openRoom(id,code,byProfile=false,join=false){
   if(Object.hasOwn(games,id)&&/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test(code)){
    navigate(new URL('/'+id+'/index.html?room='+code+(byProfile?'&resume=1':'')+(join?'&join=1':''),location.href).href);
@@ -570,7 +580,7 @@ window.mobile={
   if(review)return reviewSocket(review);
   const url=validBase();
   const account=client?.get('profile');
-  const auth=client?{profileToken:account?.token,device:deviceId(),language:window.habLocale?.locale,adult:adultConfirmed(),platform,page:pageInfo()}:undefined;
+  const auth=client?{profileToken:account?.token,device:deviceId(),language:window.habLocale?.locale,adult:adultConfirmed(),platform,moves:true,page:pageInfo()}:undefined;
   return client&&host?.channel?host.channel('/'+game,auth,window):io(url||location.origin,{...options,auth});
  },
  async copy(text){
@@ -629,7 +639,7 @@ window.mobile={
    }
    feedback.bind(game,socket);
    let players = [];
-   socket.on('state', state => { players = state.players || []; });
+   socket.on('state', state => { players = state.players || []; client.touchSession(game,state.code); });
    socket.on('hab:appearance', view => {
     for (const player of players) {
      if (player.profile?.id === view.id) player.profile = view;
@@ -639,6 +649,7 @@ window.mobile={
     }
    });
    bindRoomTools(socket,profile);
+   bindAgain(socket);
    if(profile)bindGameNotices();
   }
   watchConnection(socket,valid);
@@ -880,6 +891,32 @@ function takeSeat(){
  if(params.get('join')!=='1'||!invitedCode||storedRoom||!client?.get('profile'))return;
  const form=document.querySelector('input[name=code], input#room-code, input#code')?.form;
  if(form)setTimeout(()=>{if(!window.mobile.savedRoom()&&!leaving&&!navigating)form.requestSubmit();},0);
+}
+
+// La barra del final y el salto de toda la mesa a otro juego.
+function bindAgain(socket){
+ const problem=error=>error?tr('Sin respuesta del servidor.'):'';
+ const send=(event,data)=>new Promise(resolve=>{
+  if(!socket.connected)return resolve(tr('Sin conexión.'));
+  socket.timeout(6000).emit(event,data,(error,result)=>resolve(problem(error)||(result?.ok?'':result?.error||tr('No se recibió una respuesta.'))));
+ });
+ const again=createAgain({socket,game,title:id=>titles[id]||id,avatar:face=>avatarNode(face,central),send});
+ socket.on('hab:next',next=>{
+  if(!Object.hasOwn(games,next?.game)||!/^[A-HJ-NP-Z2-9]{6}$/.test(next.code||'')||navigating||leaving)return;
+  leaving=true;
+  if(next.token)client.saveSession(next.game,{code:next.code,token:next.token});
+  if(storedRoom)client.saveSession(game,null,storedRoom.code);
+  storedRoom=null;
+  again.leaving(next.game);
+  const target=new URL('../'+next.game+'/index.html?room='+next.code+(next.token?'':'&join=1'),location.href);
+  setTimeout(()=>{
+   roomEntry?.cancel();
+   if(host){host.open(target);return;}
+   navigating=true;
+   sessionStorage.setItem('hab-started','1');
+   location.replace(target.href);
+  },motion()?700:250);
+ });
 }
 
 function bindGameNotices(){

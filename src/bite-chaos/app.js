@@ -411,7 +411,7 @@ function render(s) {
     const controls = $('controls');
     controls.replaceChildren();
     if (s.phase === 'finished' && s.me === s.host) {
-      controls.append(button(tr('Volver a la sala'), () => send('reset'), 'primary'));
+      controls.append(button(tr('Volver a la sala'), () => send('reset'), 'primary hab-own-again'));
     }
     if (s.phase === 'play' && !s.matchClosed) {
       mobile.feedback('deal');

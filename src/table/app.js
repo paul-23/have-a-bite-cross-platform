@@ -373,7 +373,10 @@ function render(s) {
   if (s.matchClosed || s.phase === 'finished') {
     $('game-status').textContent = s.matchClosed ? tr('Partida cerrada') : tr('Partida terminada');
     $('scene').replaceChildren(s.matchClosed ? node('p', tr('Alguien salió de la mesa.'), 'game-panel') : scoreboard(s));
-    if (s.host === s.me) controls.append(action(tr('Volver a la sala'), 'reset', {}, true));
+    if (s.host === s.me) {
+      controls.append(action(tr('Volver a la sala'), 'reset', {}, true));
+      controls.lastChild.classList.add('hab-own-again');
+    }
     return;
   }
   const scene = playingDeal ? dealScene(s, send, previousState) : scenes[gameId](s);

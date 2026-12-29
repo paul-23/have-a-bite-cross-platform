@@ -210,3 +210,23 @@ test('El reparto y el resultado se anuncian una vez y cerrar una partida no cuen
   emit('finished', 'b', true);
   assert.deepEqual(cues, ['deal', 'result', 'deal']);
 });
+
+test('Lo que ya ha vibrado con algo propio no suma el toque de los botones', t => {
+  const pulses = [];
+  let now = 1000;
+  t.mock.method(performance, 'now', () => now);
+  globalThis.document = new EventTarget();
+  navigator.vibrate = pattern => pulses.push(pattern);
+  t.after(() => {
+    delete globalThis.document;
+    delete navigator.vibrate;
+  });
+  const feedback = createFeedback({ get: key => key === 'haptics' }, false);
+  feedback.play('deal');
+  feedback.play('select');
+  assert.equal(pulses.length, 1);
+  now += 200;
+  feedback.play('select');
+  feedback.play('select');
+  assert.equal(pulses.length, 3);
+});

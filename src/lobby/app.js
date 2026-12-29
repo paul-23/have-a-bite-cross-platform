@@ -1,4 +1,5 @@
 import { seasonalLobby } from '../seasons.js';
+import { isRecent } from '../platform-client.js';
 import { collection, paintBanner, wardrobe } from './wardrobe.js';
 import { celebrate } from '../medals.js';
 import { canonicalOrigin } from '../origins.js';
@@ -226,7 +227,7 @@ if (client) {
     // Un juego oculto no admite salas: su aviso se lee, pero no lleva a él.
     const open = Object.keys(games).filter(id => !appConfig.lobby?.hidden?.includes(id));
     box.append(...noticeBody({ ...notice, link: open.includes(notice.link) ? notice.link : null }, {
-      games: Object.keys(games), title: id => games[id][0], tr, open: href => mobile.navigate(href)
+      games: Object.keys(games), title: id => games[id][0], tr, locale: window.habLocale?.locale, open: href => mobile.navigate(href)
     }), close);
     catalog.before(box);
   }
@@ -362,7 +363,8 @@ if (client) {
   function showRecovery() {
     const local = mobile.savedRooms();
     const keys = new Set(local.map(room => room.game + ':' + room.code));
-    const rooms = [...local, ...accountRooms.filter(room => !keys.has(room.game + ':' + room.code))];
+    // A las pocas horas sin jugar deja de estar a medias.
+    const rooms = [...local, ...accountRooms.filter(room => isRecent(room) && !keys.has(room.game + ':' + room.code))];
     rooms.sort((a, b) => b.activity - a.activity);
     $('recovery').hidden = !rooms.length;
     // Mantener una entrada por juego a la vista, incluso con muchas salas del mismo título.
@@ -1676,10 +1678,13 @@ if (client) {
     }));
   }
   createCodeEntry({ dialog: $('code-dialog'), trigger: $('open-code'), mobile, client, tr, title: id => games[id]?.[0] ?? id });
-  // Todo lo que se pulsa responde: el hundido lo pone la hoja de estilo y aquí va el toque en la mano.
-  document.addEventListener('pointerdown', event => {
-    if (event.pointerType !== 'mouse' && event.target.closest('button, .play, summary') && !event.target.closest('.adm')) mobile.feedback?.('select');
-  }, { passive: true });
+  // Todo lo que se pulsa responde: el hundido lo pone la hoja de estilo y aquí va el toque en la mano. Se espera a que
+  // sea una pulsación de verdad: apoyar el dedo para deslizar la página no debe vibrar.
+  let finger = false;
+  document.addEventListener('pointerdown', event => { finger = event.pointerType !== 'mouse'; }, { passive: true, capture: true });
+  document.addEventListener('click', event => {
+    if (finger && event.detail && event.target.closest('button, .play, summary') && !event.target.closest('.adm')) mobile.feedback?.('select');
+  });
   $('platform-close').append(icon('close'));
   $('platform-close').onclick = closePanel;
   function openNotifications() {
@@ -1714,6 +1719,7 @@ if (client) {
   const refreshRecovery = () => {
     if (!dialog.open) discardPane('activity');
     showRecovery();
+    void mobile.forgetGoneRooms().then(changed => { if (changed) showRecovery(); }).catch(() => {});
     void loadProfile().catch(() => {});
   };
   async function claimDevice() {

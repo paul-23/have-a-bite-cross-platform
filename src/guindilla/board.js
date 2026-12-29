@@ -110,6 +110,7 @@ export function createBoard(send, mobile) {
     controls.replaceChildren();
     if (s.host === s.me && (lobby || finished)) {
       const start = button(lobby ? tr('Empezar partida') : tr('Volver a la sala'), 'primary', () => send(lobby ? 'start' : 'reset'));
+      start.classList.toggle('hab-own-again', finished);
       start.disabled = lobby && !(s.players.length >= 2 && s.players.every(player => player.online));
       controls.append(start);
     }

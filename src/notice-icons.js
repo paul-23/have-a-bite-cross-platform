@@ -50,13 +50,13 @@ export function noticeGlyph(icon) {
 
 // Cuerpo del aviso, idéntico en el lobby y en la vista previa del panel.
 // open: qué hacer al pulsarlo si enlaza con un juego. Sin él (vista previa), el botón es solo un dibujo.
-export function noticeBody(notice, { games, title, tr, open }) {
+export function noticeBody(notice, { games, title, tr, open, locale }) {
   const tone = Object.hasOwn(toneLabels, notice.tone) ? notice.tone : 'info';
   const text = document.createElement('div');
   const label = document.createElement('small');
   const message = document.createElement('p');
   label.textContent = tr(toneLabels[tone]);
-  message.textContent = notice.text;
+  message.textContent = notice.texts?.[locale] || tr(notice.text);
   text.append(label, message);
   const link = noticeLink(notice.link, games);
   if (link) {

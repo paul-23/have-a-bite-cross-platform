@@ -1,5 +1,6 @@
 import { versionPages } from './web-assets.mjs';
 import { buildOrigin, siteOrigin } from '../src/origins.js';
+import { names as languageNames, wordsFor } from '../src/i18n/language.js';
 import { buildAppIcons } from './app-icons.mjs';
 import { tableIds } from '../src/table/catalog.js';
 import { partyCatalog, partyIds } from '../src/party/catalog.js';
@@ -252,18 +253,24 @@ await build({ entryPoints: [at('src', 'ads.js')], outfile: at('www', 'ads.js'), 
 for(const file of [...games.map(g=>`${g}/app.js`),'frases/card-format.js','stop/categories.js','stop/words.js']){const target=at('www',file);const result=await transform(await readFile(target,'utf8'),{minify:true,target:'es2020',loader:'js'});await writeFile(target,result.code);}
 
 // Run after the static markup is parsed and before the first application script.
-await build({ entryPoints: [at('src', 'i18n', 'client.js')], outfile: at('www', 'language.js'),
-  bundle: true, minify: true, target: 'es2020', format: 'iife' });
+// Un archivo por idioma y un cargador mínimo que pide solo el del jugador.
+const phrases = JSON.parse(await readFile(at('src', 'i18n', 'ui.json'), 'utf8'));
+await build({ entryPoints: [at('src', 'i18n', 'loader.js')], outfile: at('www', 'language.js'), bundle: true, minify: true, target: 'es2020', format: 'iife' });
+await Promise.all(Object.keys(languageNames).map(locale => build({
+  stdin: { contents: `import { start } from './client.js';\nstart('${locale}', ${JSON.stringify(wordsFor(locale, phrases))});`, resolveDir: at('src', 'i18n') },
+  outfile: at('www', `language-${locale}.js`), bundle: true, minify: true, charset: 'utf8', target: 'es2020', format: 'iife' })));
 const pages = ['index.html', 'invite.html', ...[...games, ...partyIds].flatMap(id => [id + '/index.html', 'invite-' + id + '.html'])];
 await Promise.all(pages.map(async page => {
   const file = at('www', page);
   const html = await readFile(file, 'utf8');
-  const src = page.includes('/') ? '../language.js' : 'language.js';
+  const from = page.includes('/') ? '../' : '';
   // Antes del primer script ejecutable: los datos estructurados (ld+json) y el tema (look.js) no cuentan.
   const insert = html.search(/<script(?![^>]*(?:application\/ld\+json|look\.js))/);
   if (insert === -1) throw Error('Missing entry script in ' + page);
-  const defer = insert < html.indexOf('<body') ? ' defer' : '';
-  await writeFile(file, html.slice(0, insert) + `<script${defer} src="${src}"></script>` + html.slice(insert));
+  // Donde los demás scripts esperan al final de la página, los textos también.
+  const late = insert < html.indexOf('<body') ? ' data-late' : '';
+  const files = Object.keys(languageNames).map(locale => ` data-${locale}="${from}language-${locale}.js"`).join('');
+  await writeFile(file, html.slice(0, insert) + `<script src="${from}language.js"${late}${files}></script>` + html.slice(insert));
 }));
 
 // SEO (AUDITORIA.md Q-02): sitemap con las tres versiones de idioma de cada página y robots.txt.

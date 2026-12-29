@@ -425,7 +425,11 @@ function render(s) {
       $('game-status').textContent = (s.won ? tr('¡Objetivo cumplido!') : tr('Objetivo pendiente')) + ' · ' + s.points + '/' + s.goal + tr(' puntos');
     }
   }
-  if (s.phase === 'finished' && s.host === s.me) controls.push(action(tr('Volver a la sala'), 'reset', undefined, true));
+  if (s.phase === 'finished' && s.host === s.me) {
+    const back = action(tr('Volver a la sala'), 'reset', undefined, true);
+    back.classList.add('hab-own-again');
+    controls.push(back);
+  }
   renderHints(s);
   const nextResponse = game === 'clue' && s.phase === 'clue' && !s.matchClosed && s.me !== s.giver
     ? JSON.stringify([s.match, s.round, s.me, s.attempts]) : null;

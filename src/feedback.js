@@ -68,7 +68,7 @@ function attacked(before, after) {
 
 export function createFeedback(client, native, host) {
   const webHaptics = native ? null : createWebHaptics();
-  let audio;
+  let audio, felt = -Infinity;
   function enableAudio() {
     if (host?.feedback) return host.feedback.enableAudio();
     if (client.get('sound', true) === false) return;
@@ -103,6 +103,8 @@ export function createFeedback(client, native, host) {
     if (host?.feedback) return host.feedback.play(type);
     const release = type === 'michi-release';
     if (native && release) return;
+    // Lo que ya ha respondido a este toque con algo propio no suma además el de los botones.
+    if (type === 'select' && performance.now() - felt < 60) return;
     const michi = type.startsWith('michi-') && !release;
     // In browsers without programmable vibration, pair the visual tick
     // with the short percussive sound used when drawing multiple marks.
@@ -117,6 +119,7 @@ export function createFeedback(client, native, host) {
       });
     } else playTune(cue);
     if (!haptic) return;
+    if (type !== 'select') felt = performance.now();
     if (native) {
       const result = pattern !== 'success' && pattern !== 'warning'
         ? Haptics.impact({ style: pattern === 'medium' ? ImpactStyle.Medium : ImpactStyle.Light })

@@ -18,7 +18,7 @@ export async function versionPages(root, pages) {
   hashes.set('config.js',version);
   await Promise.all(pages.map(async page => {
     const path = join(root,page);
-    const html = (await readFile(path,'utf8')).replace(/\b(src|href)="([./\w-]+\.(?:css|js|webp|svg|png))"/gi, (original,attr,url) => {
+    const html = (await readFile(path,'utf8')).replace(/\b(src|href|data-(?:es|ca|en))="([./\w-]+\.(?:css|js|webp|svg|png))"/gi, (original,attr,url) => {
       const file = url.startsWith('/') ? url.slice(1) : posix.join(posix.dirname(page),url);
       const hash = hashes.get(file);
       return hash ? attr+'="'+url+'?v='+hash+'"' : original;

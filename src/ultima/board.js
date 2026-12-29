@@ -114,6 +114,7 @@ export function createBoard(send, mobile) {
       const ready = !lobby || s.players.length >= 2 && s.players.every(player => player.online);
       controls.append(button(lobby ? tr('Empezar partida') : tr('Volver a la sala'), 'primary',
         () => send(lobby ? 'start' : 'reset'), ready));
+      controls.lastChild.classList.toggle('hab-own-again', finished);
     }
     if (lobby || s.matchClosed) {
       table = null;

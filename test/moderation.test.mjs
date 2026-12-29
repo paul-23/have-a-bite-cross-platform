@@ -200,6 +200,11 @@ test('el panel de administración ordena y oculta juegos, publica avisos y gesti
   assert.equal((await f.api('/config')).notice.text, 'Mantenimiento a las 22:00', 'se conserva al reiniciar');
   assert.deepEqual((await f.api('/config')).lobby.hidden, ['organos']);
   assert.equal((await f.api('/config')).lobby.today, false, 'sigue apagado al reiniciar');
+  await f.api('/admin/notice', 'PUT', { text: 'Hola', texts: { ca: ' Bon   dia ', en: '', fr: 'Bonjour' } }, admin.token);
+  const translated = (await f.api('/config')).notice;
+  assert.deepEqual([translated.text, translated.texts], ['Hola', { ca: 'Bon dia' }]);
+  await f.api('/admin/notice', 'PUT', { text: 'Hola', texts: 'no' }, admin.token);
+  assert.equal((await f.api('/config')).notice.texts, undefined);
   await f.api('/admin/notice', 'PUT', { text: '' }, admin.token);
   assert.equal((await f.api('/config')).notice, null);
 
@@ -230,7 +235,7 @@ test('el panel de administración ordena y oculta juegos, publica avisos y gesti
   assert.equal(typeof system.push.web, 'boolean');
   assert.deepEqual(system.loaded, { rooms: 0, seats: 0 });
   assert.deepEqual(system.log.map(entry => entry.action),
-    ['unsuspend', 'suspend', 'notice-removed', 'notice', 'lobby', 'lobby', 'lobby', 'lobby']);
+    ['unsuspend', 'suspend', 'notice-removed', 'notice', 'notice', 'notice', 'lobby', 'lobby', 'lobby', 'lobby']);
   assert.equal(system.log[0].targetName, 'Pepa Molona');
   assert.equal(system.log[0].adminName, 'Moderación');
 });

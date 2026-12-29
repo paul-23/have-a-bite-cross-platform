@@ -270,6 +270,7 @@ function render() {
       ? '🏆 ' + state.players.filter(p => state.winners.includes(p.id)).map(playerName).join(tr(' y ')) + tr(' gana la partida')
       : (active ? tr('¡Tu turno!') : tr('Turno de ') + turn?.name) + ' · ' + log + tr(' · Mazo: ') + state.deck;
   $('start').hidden = state.host !== state.me || state.phase === 'play';
+  $('start').classList.toggle('hab-own-again', state.phase === 'finished');
   $('start').disabled = state.players.length < 2;
   $('start').textContent = state.phase === 'finished' ? tr('Volver a jugar') : tr('Empezar partida');
   const table = document.createDocumentFragment();

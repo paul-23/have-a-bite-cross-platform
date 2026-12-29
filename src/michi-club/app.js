@@ -169,7 +169,7 @@ function results(s) {
         panel.append(button(tr('Ranking mundial'), () => menu.records(mode === 'daily' ? 'daily' : 'world', s.solo.level)));
       }
       panel.append(button(tr('Volver al menú'), () => send('leave', {}, reset)));
-    } else panel.append(button(tr('Volver a la sala'), () => send('reset'), 'primary'));
+    } else panel.append(button(tr('Volver a la sala'), () => send('reset'), 'primary hab-own-again'));
   } else if (s.phase === 'result') {
     panel.append(node('p', tr('La siguiente ronda empieza en unos segundos.')));
   }
@@ -271,7 +271,7 @@ socket.on('state', s => {
       $('scene').replaceChildren(lobby(s));
     } else {
       $('scene').replaceChildren();
-      if (s.me === s.host) $('controls').append(button(tr('Volver a la sala'), () => send('reset'), 'primary'));
+      if (s.me === s.host) $('controls').append(button(tr('Volver a la sala'), () => send('reset'), 'primary hab-own-again'));
     }
     return;
   }

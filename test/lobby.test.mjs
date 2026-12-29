@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { gameIds } from '../platform/games.js';
 import { compose } from '../src/lobby/hello.js';
 import { summaries } from '../src/lobby/summaries.js';
+import { translator, wordsFor, wordsOf } from '../src/i18n/language.js';
 import { rotatingGame, todaysGame } from '../src/lobby/today.js';
 import { action, fixture } from './support/platform-fixture.mjs';
 
@@ -26,7 +27,25 @@ test('en cada juego los textos llegan antes que los scripts que los usan', async
     // El tema va el primero y sin esperar: si no, la página se ve un instante con el otro.
     assert.deepEqual([scripts.find(script => script.src === 'look.js')?.late, scripts.findIndex(script => script.src === 'look.js') < 2], [false, true], id);
     const language = scripts.findIndex(script => script.src === 'language.js'), first = scripts.findIndex(script => script.src === 'config.js');
-    assert.ok(language >= 0 && language < first && (!scripts[language].late || scripts[first].late), id);
+    // El cargador no espera y escribe detrás de sí los textos, que llegan antes que el primer script si esperan igual que él.
+    assert.ok(language >= 0 && language < first && !scripts[language].late, id);
+    const tag = html.match(/<script[^>]*language\.js[^>]*>/)[0];
+    assert.equal(/ data-late/.test(tag), scripts[first].late, id);
+    for (const locale of ['es', 'ca', 'en']) assert.match(tag, new RegExp(`data-${locale}="\\.\\./language-${locale}\\.js\\?v=[a-f0-9]{16}"`), id);
+  }
+});
+
+test('cada idioma descarga solo sus textos', async () => {
+  const phrases = JSON.parse(await readFile(new URL('../src/i18n/ui.json', import.meta.url), 'utf8'));
+  const [es, ca, en] = await Promise.all(['es', 'ca', 'en'].map(locale => readFile(new URL('../www/language-' + locale + '.js', import.meta.url), 'utf8')));
+  assert.ok(es.length < 4000);
+  const [catalan, english] = phrases['Volver a la sala'];
+  assert.ok(ca.includes(catalan) && !ca.includes(english) && en.includes(english) && !en.includes(catalan));
+  for (const [i, locale] of ['ca', 'en'].entries()) {
+    const words = wordsOf(wordsFor(locale, phrases)), full = translator(locale, phrases);
+    for (const key of Object.keys(phrases)) assert.equal(words(key), full(key));
+    assert.equal(words('  Volver a\n la sala '), '  ' + phrases['Volver a la sala'][i] + ' ');
+    assert.equal(words('Ana'), 'Ana');
   }
 });
 
@@ -86,4 +105,17 @@ test('cada juego tiene su resumen para el dorso, corto y traducido', async () =>
   const phrases = JSON.parse(await readFile(new URL('../src/i18n/ui.json', import.meta.url), 'utf8'));
   assert.deepEqual(Object.keys(summaries).sort(), [...gameIds].sort());
   for (const [id, text] of Object.entries(summaries)) for (const line of [text, ...phrases[text] ?? ['', '']]) assert.ok(line && line.length <= 72, id + ': ' + line);
+});
+
+test('un dispositivo pregunta por sus partidas guardadas sin poder adivinar las de otros', async t => {
+  const f = await fixture(t);
+  const host = await f.peer('orbit'), guest = await f.peer('orbit');
+  const { code, token } = await action(host, 'create', { name: 'Ana' });
+  const seat = await action(guest, 'join', { code, name: 'Pau' });
+  const gone = (rooms, expected = 200) => f.api('/rooms/gone', 'POST', { rooms }, undefined, expected);
+  assert.deepEqual(await gone([{ game: 'orbit', code, token }, { game: 'orbit', code, token: seat.token }, { game: 'orbit', code: 'ZZZZZZ', token }]), { gone: [{ game: 'orbit', code: 'ZZZZZZ' }] });
+  assert.deepEqual((await gone([{ game: 'orbit', code, token: 'x' }, { game: 'constructor', code, token }])).gone.length, 2);
+  await gone([{ game: 'orbit' }], 400);
+  await action(guest, 'leave');
+  assert.deepEqual((await gone([{ game: 'orbit', code, token: seat.token }])).gone.length, 1);
 });

@@ -156,7 +156,7 @@ function render() {
   );
   if (s.phase === 'level') controls.push(host ? button(tr('Siguiente nivel ↗'), 'next', {}, 'primary', !online || locked) : el('p', '', tr('Esperando al anfitrión…')));
   if (['won', 'lost'].includes(s.phase) && host) {
-    controls.push(button(tr('Nueva partida'), 'start', {}, 'secondary', !online || locked));
+    controls.push(button(tr('Nueva partida'), 'start', {}, 'secondary hab-own-again', !online || locked));
     if (s.phase === 'won' && !s.blind) controls.push(button(tr('Modo ciego ↗'), 'blind', {}, 'primary', !online || locked));
   }
   $('controls').replaceChildren(...controls);

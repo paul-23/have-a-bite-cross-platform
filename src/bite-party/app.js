@@ -670,10 +670,12 @@ function updateTimer(s) {
   renderTime();
 }
 
+// La barra de «¿Otra?» ya lleva este botón.
+const own = node => { node.classList.add('hab-own-again'); return node; };
 function controls(s) {
   if (!isHost(s)) return s.phase === 'result' ? [waiting(tr('El anfitrión abrirá la siguiente ronda.'))] : [];
   if (s.phase === 'result') return [action(tr('Siguiente ronda'), 'next', undefined, true)];
-  if (s.phase === 'finished') return [action(tr('Volver a la sala'), 'reset', undefined, true)];
+  if (s.phase === 'finished') return [own(action(tr('Volver a la sala'), 'reset', undefined, true))];
   if (s.phase === 'lobby') return [];
   return [button(tr('Saltar ronda'), async () => {
     const current = state;

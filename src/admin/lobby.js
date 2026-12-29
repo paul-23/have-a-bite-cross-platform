@@ -300,15 +300,35 @@ export function noticePage({ api, title, gameIds, toast, confirm, overview, appl
   const text = h('textarea.adm-input', { maxLength: 280, rows: 3, placeholder: tr('Ej.: Esta noche a las 22:00 actualizamos el servidor.'), 'aria-label': tr('Mensaje para todo el lobby') });
   const counter = h('small.adm-counter', '0/280');
   const draft = h('div.adm-draft');
+  // Un mismo aviso en tres idiomas: el cuadro enseña el elegido y los otros dos se quedan guardados.
+  const languages = [['es', 'Castellano'], ['ca', 'Català'], ['en', 'English']];
+  let language = 'es', words = { es: '', ca: '', en: '' };
+  const languageChoice = segmented(tr('Idioma del aviso'), languages, language, value => {
+    language = value;
+    text.value = words[value];
+    paintDraft();
+    text.focus();
+  });
+  const write = next => {
+    words = { es: '', ca: '', en: '', ...next };
+    language = 'es';
+    languageChoice.set(language);
+    text.value = words.es;
+  };
+  const missing = () => languages.filter(([id]) => id !== 'es' && !words[id].trim()).map(([, name]) => name);
   const paintDraft = () => {
     counter.textContent = text.value.length + '/280';
-    draft.replaceChildren(preview({ text: text.value.trim() || tr('Así se verá tu aviso en el lobby.'), tone, icon: glyph, link: link.value }));
+    for (const item of languageChoice.node.children) item.classList.toggle('is-written', !!words[item.dataset.value].trim());
+    draft.replaceChildren(preview({ text: words[language].trim() || words.es.trim() || tr('Así se verá tu aviso en el lobby.'), tone, icon: glyph, link: link.value }));
   };
   // A dónde lleva el aviso. Al elegir el icono de un juego se propone ese mismo juego, salvo que ya se haya decidido.
   let linked = false;
   const link = h('select.adm-select', { 'aria-label': tr('Al pulsar el aviso'), onchange: () => { linked = true; paintDraft(); } },
     new Option(tr('No abre nada'), ''), gameIds.map(id => new Option(title(id), id)));
-  text.addEventListener('input', paintDraft);
+  text.addEventListener('input', () => {
+    words[language] = text.value;
+    paintDraft();
+  });
   const setIcon = value => {
     glyph = value;
     for (const item of icons.querySelectorAll('button')) item.setAttribute('aria-pressed', String(item.dataset.icon === value));
@@ -330,17 +350,21 @@ export function noticePage({ api, title, gameIds, toast, confirm, overview, appl
   });
   const lengthChoice = segmented(tr('Duración'), lengths, hours, value => { hours = value; });
   const publish = action(tr('Publicar aviso'), async () => {
-    const message = text.value.trim();
+    const message = words.es.trim();
     if (!message) {
+      write(words);
+      paintDraft();
       text.focus();
-      return toast(tr('Escribe el mensaje del aviso.'), 'error');
+      return toast(tr('Escribe el mensaje del aviso en castellano.'), 'error');
     }
-    if (!await confirm({ title: tr('¿Publicar el aviso?'), message: tr('Aparecerá al momento en el lobby de todo el mundo, en la web y en las apps.'), accept: tr('Publicar') })) return;
+    const absent = missing();
+    if (!await confirm({ title: tr('¿Publicar el aviso?'), message: tr('Aparecerá al momento en el lobby de todo el mundo, en la web y en las apps.')
+      + (absent.length ? ' ' + fill('Sin texto en {languages}, ahí se verá en castellano.', { languages: absent.join(tr(' ni en ')) }) : ''), accept: tr('Publicar') })) return;
     try {
-      const { notice } = await api('/notice', 'PUT', { text: message, tone, icon: glyph, link: link.value, hours: Number(hours) });
+      const { notice } = await api('/notice', 'PUT', { text: message, texts: { ca: words.ca, en: words.en }, tone, icon: glyph, link: link.value, hours: Number(hours) });
       current = notice;
       applyConfig({ notice });
-      text.value = '';
+      write({});
       picked = linked = false;
       link.value = '';
       setIcon(toneIcons[tone]);
@@ -352,7 +376,8 @@ export function noticePage({ api, title, gameIds, toast, confirm, overview, appl
     }
   }, { kind: 'is-primary', glyph: 'notice' });
   const editor = h('section.adm-card.adm-editor',
-    h('div.adm-card-head', h('h3', tr('Nuevo aviso')), counter), text,
+    h('div.adm-card-head', h('h3', tr('Nuevo aviso')), counter), h('div.adm-notice-words', languageChoice.node, text,
+      h('p.adm-help', tr('Cada persona lo leerá en su idioma. Lo que dejes vacío sale en castellano.'))),
     h('div.adm-field', h('span.adm-eyebrow', tr('Tipo')), toneChoice.node),
     h('div.adm-field', h('span.adm-eyebrow', tr('Icono')), icons),
     h('div.adm-field', h('span.adm-eyebrow', tr('Al pulsar el aviso')), link, h('p.adm-help', tr('Quien lo toque irá directo a ese juego.'))),
@@ -381,7 +406,7 @@ export function noticePage({ api, title, gameIds, toast, confirm, overview, appl
       }
     }, { kind: 'is-danger' });
     const reuse = action(tr('Editar como nuevo'), () => {
-      text.value = active.text;
+      write({ es: active.text, ...active.texts });
       tone = active.tone;
       toneChoice.set(tone);
       picked = linked = true;
@@ -392,6 +417,9 @@ export function noticePage({ api, title, gameIds, toast, confirm, overview, appl
     live.replaceChildren(
       h('div.adm-card-head', h('h3', tr('Aviso publicado')), h('span.adm-chip.is-live', h('i'), tr('Visible ahora'))),
       preview(active),
+      h('p.adm-meta', active.texts?.ca || active.texts?.en
+        ? fill('También en {languages}', { languages: languages.filter(([id]) => active.texts?.[id]).map(([, name]) => name).join(' · ') })
+        : tr('Solo en castellano')),
       h('p.adm-meta', [fill('Publicado {when}', { when: ago(parseInt(active.id, 36)) }),
         active.until ? fill('Caduca el {date}', { date: stamp(active.until) }) : tr('Sin fecha de caducidad')].join(' · ')),
       h('div.adm-actions', reuse, remove));

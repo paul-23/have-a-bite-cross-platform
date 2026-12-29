@@ -188,7 +188,7 @@ export async function createPlatform({
     push = createPush(store);
     google = createGoogleAuth(store, googleOptions);
     apple = createAppleAuth(store, appleOptions);
-    rooms = await mountRooms(io, store, notify, { analytics, retentionMs, seatGraceMs, tournamentsEnabled, onStorageFailure, allowConnection, isVisible, gameEnabled, isBarred,
+    rooms = await mountRooms(io, store, notify, { analytics, retentionMs, seatGraceMs, tournamentsEnabled, onStorageFailure, allowConnection, isVisible, gameEnabled, gameOrder: () => appConfig.lobby.order, isBarred,
       onProfileChange: view => platform.to(view.id).emit('profileChanged', view),
       onResults: id => platform.to(id).emit('resultsChanged'),
       removeNotice: ({ id, profile }) => platform.to(profile).emit('notificationRemoved', id),
@@ -258,6 +258,11 @@ export async function createPlatform({
     try { game = /^[A-HJ-NP-Z2-9]{6}$/.test(code) ? rooms.findRoom(code, networkKey(req.ip)) : null; } catch (error) { return res.status(429).json({ error: error.message }); }
     if (!game) return res.status(404).json({ error: 'No hay ninguna mesa con ese código. Compruébalo con quien la creó.' });
     res.json({ game, code });
+  });
+  api.post('/rooms/gone', (req, res) => {
+    const list = Array.isArray(req.body?.rooms) ? req.body.rooms.slice(0, 40) : [];
+    if (!list.every(room => room && [room.game, room.code, room.token].every(value => typeof value === 'string'))) return res.status(400).json({ error: 'Solicitud no válida.' });
+    res.json({ gone: rooms.goneRooms(list) });
   });
   api.use(asynchronous(async (req, res, next) => {
     const token = req.get('Authorization')?.match(/^Bearer (.+)$/)?.[1];
@@ -563,9 +568,12 @@ export async function createPlatform({
   api.put('/admin/notice', requireAdmin, asynchronous(async (req, res) => {
     const { text, hours, icon, link } = req.body || {};
     const tone = Object.hasOwn(toneIcons, req.body?.tone ?? '') ? req.body.tone : 'info';
-    const message = typeof text === 'string' ? text.trim().replace(/\s+/g, ' ').slice(0, 280) : '';
+    const clean = value => typeof value === 'string' ? value.trim().replace(/\s+/g, ' ').slice(0, 280) : '';
+    const message = clean(text);
+    // El castellano va siempre en `text`, que es lo que leen las apps sin actualizar. Los demás idiomas son opcionales.
+    const texts = Object.fromEntries(['ca', 'en'].map(id => [id, clean(req.body?.texts?.[id])]).filter(([, value]) => value));
     const next = message ? {
-      id: Date.now().toString(36), text: message, tone, icon: noticeIcon(icon, tone, gameIds), link: noticeLink(link, gameIds),
+      id: Date.now().toString(36), text: message, ...(Object.keys(texts).length ? { texts } : {}), tone, icon: noticeIcon(icon, tone, gameIds), link: noticeLink(link, gameIds),
       until: Number.isFinite(hours) && hours > 0 ? Date.now() + Math.min(hours, 24 * 30) * 3_600_000 : null
     } : null;
     await store.saveSetting('notice', next);

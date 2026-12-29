@@ -641,3 +641,8 @@ textarea.adm-input { width: 100%; min-height: 96px; resize: vertical; line-heigh
 @media (prefers-reduced-motion: reduce) {
   .adm *, .adm *::before, .adm { animation: none !important; transition: none !important; }
 }
+.adm-notice-words { display: grid; gap: 10px; justify-items: start; }
+.adm-notice-words > .adm-input { width: 100%; }
+/* Un punto recuerda en qué idiomas ya hay texto. */
+.adm-notice-words .adm-segmented button.is-written::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 7px; border-radius: 50%; background: var(--adm-aqua); vertical-align: .12em; }
+@media (max-width: 620px) { .adm-notice-words { justify-items: stretch; } }

@@ -205,3 +205,36 @@ body[data-screen=frases][data-room=waiting] #lobby .btn:not(#start-game) { min-h
   body .hab-seat button:not(:disabled):hover { background: var(--room-veil); color: inherit; transform: none; }
   body .hab-seat button:disabled:hover { background: none; transform: none; }
 }
+
+/* Al terminar la partida: revancha o siguiente juego. Fija abajo, con los colores de los diálogos para leerse sobre cualquier juego. */
+html[data-ended] .hab-own-again { display: none !important; }
+html[data-ended] body main { padding-bottom: calc(var(--hab-again, 96px) + 34px + env(safe-area-inset-bottom, 0px)); }
+.hab-again { position: fixed; z-index: 48; left: 50%; bottom: max(12px, env(safe-area-inset-bottom, 0px)); display: grid; gap: 9px; width: min(440px, calc(100% - 24px)); box-sizing: border-box; padding: 12px; border: 0; border-radius: 26px; background: var(--ui-bg); box-shadow: 0 12px 44px #0007, 0 0 0 1px color-mix(in srgb, var(--ui-ink) 9%, transparent); color: var(--ui-ink); font: 450 1rem/1.3 var(--ui-body); translate: -50% 0; animation: hab-again-in .42s cubic-bezier(.2, .9, .25, 1) both; }
+@keyframes hab-again-in { from { opacity: 0; translate: -50% 40px; } }
+.hab-again [hidden] { display: none !important; }
+.hab-again .hab-again-note { margin: 3px 6px 0; color: var(--ui-dim); font: 550 .92rem/1.3 var(--ui-body); letter-spacing: 0; text-align: center; text-transform: none; overflow-wrap: anywhere; }
+.hab-again .hab-again-note:empty { display: none; }
+.hab-again-row { display: flex; gap: 9px; }
+.hab-again .hab-again-row button { position: relative; flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 9px; width: auto; min-width: 0; min-height: 54px; margin: 0; padding: 8px 14px; border: 0; border-radius: 17px; background: var(--ui-strong); box-shadow: none; color: var(--ui-ink); font: 750 1.04rem/1.15 var(--ui-body); letter-spacing: 0; text-transform: none; transform: none; cursor: pointer; transition: background-color .16s, scale .16s; }
+.hab-again .hab-again-row .hab-again-same { flex-grow: 1.35; background: var(--ui-go); color: var(--ui-on-go); }
+.hab-again .hab-again-row button[aria-pressed=true] { box-shadow: inset 0 0 0 2.5px var(--ui-ink); }
+.hab-again .hab-again-row button:disabled { opacity: .6; }
+.hab-again button:active:not(:disabled), .hab-next-game:active { scale: .97; }
+.hab-again .hab-again-room { justify-self: center; width: auto; min-height: 36px; margin: -2px 0 -4px; padding: 4px 16px; border: 0; border-radius: 99px; background: none; box-shadow: none; color: var(--ui-dim); font: 650 .94rem var(--ui-body); letter-spacing: 0; text-transform: none; transform: none; cursor: pointer; }
+.hab-again-faces { display: inline-flex; flex: none; font-style: normal; }
+.hab-again-faces:empty { display: none; }
+.hab-again-faces .hab-avatar { width: 26px; height: 26px; margin: 0; font-size: .66rem; animation: hab-again-face .3s cubic-bezier(.3, 1.5, .5, 1) both; }
+.hab-again-faces .hab-avatar + .hab-avatar { margin-left: -9px; }
+@keyframes hab-again-face { from { scale: .3; opacity: 0; } }
+.hab-next.hab-dialog { width: min(480px, calc(100% - 24px)); max-height: min(720px, calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))); padding: 24px 18px 18px; overflow: hidden; }
+.hab-next[open] { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.hab-next.hab-dialog p { margin: 0 0 14px; }
+.hab-next-games { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin: 0 -4px 14px; padding: 4px; overflow-y: auto; overscroll-behavior: contain; }
+.hab-next .hab-next-game { position: relative; display: grid; justify-items: center; align-content: start; gap: 7px; width: auto; min-width: 0; min-height: 104px; margin: 0; padding: 12px 4px 9px; border: 0; border-radius: 18px; background: var(--ui-raise); box-shadow: none; color: var(--ui-ink); font: 650 .86rem/1.15 var(--ui-body); letter-spacing: 0; text-align: center; text-transform: none; transform: none; cursor: pointer; transition: background-color .16s, scale .16s, box-shadow .16s; }
+.hab-next .hab-next-game[aria-pressed=true] { box-shadow: inset 0 0 0 2.5px var(--ui-go); }
+.hab-next-game .profile-game-mark { display: block; width: 50px; height: 50px; border-radius: 15px; overflow: hidden; }
+.hab-next-game .profile-game-mark svg { display: block; width: 100%; height: 100%; }
+.hab-next-game .hab-again-faces { position: absolute; top: 5px; right: 5px; }
+@media (hover: hover) { .hab-again .hab-again-row button:hover:not(:disabled) { filter: brightness(1.05); } .hab-again .hab-again-room:hover { color: var(--ui-ink); } .hab-next .hab-next-game:hover { background: var(--ui-strong); } }
+.hab-again :is(button):focus-visible, .hab-next-game:focus-visible { outline: 3px solid var(--ui-ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .hab-again, .hab-again-faces .hab-avatar { animation: none; } }
