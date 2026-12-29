@@ -35,6 +35,21 @@ test('en cada juego los textos llegan antes que los scripts que los usan', async
   }
 });
 
+test('el cargador pide el idioma del jugador y hereda la clave de las páginas con anuncios', async () => {
+  const code = await readFile(new URL('../www/language.js', import.meta.url), 'utf8');
+  const run = (script, { search = '', saved = null, device = 'es-ES' } = {}) => {
+    let written = '';
+    new Function('document', 'location', 'localStorage', 'navigator', code)({ currentScript: { nonce: '', ...script }, write: html => { written += html; } },
+      { search }, { getItem: () => saved }, { language: device });
+    return written;
+  };
+  const dataset = { es: '../language-es.js?v=1', ca: '../language-ca.js?v=2', en: '../language-en.js?v=3' }, src = 'https://example.test/language.js?v=9';
+  assert.equal(run({ dataset: { ...dataset, late: '' }, src, nonce: 'aB+/=' }, { device: 'ca' }), '<script defer nonce="aB+/=" src="../language-ca.js?v=2"></script>');
+  assert.equal(run({ dataset, src }, { saved: 'en' }), '<script src="../language-en.js?v=3"></script>');
+  assert.equal(run({ dataset, src }, { saved: 'en', search: '?lang=es' }), '<script src="../language-es.js?v=1"></script>');
+  assert.equal(run({ dataset: {}, src }, { device: 'fr' }), '<script src="https://example.test/language-es.js"></script>');
+});
+
 test('cada idioma descarga solo sus textos', async () => {
   const phrases = JSON.parse(await readFile(new URL('../src/i18n/ui.json', import.meta.url), 'utf8'));
   const [es, ca, en] = await Promise.all(['es', 'ca', 'en'].map(locale => readFile(new URL('../www/language-' + locale + '.js', import.meta.url), 'utf8')));
