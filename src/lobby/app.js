@@ -1387,7 +1387,7 @@ if (client) {
               await client.api('/friends/requests/' + notice.id, 'POST', { accept });
               discardPane('friends');
             } else {
-              const room = await client.api('/notifications/' + notice.id + '/respond', 'POST', { accept });
+              const room = accept ? await mobile.answerInvitation(notice) : await client.api('/notifications/' + notice.id + '/respond', 'POST', { accept });
               if (accept) {
                 dialog.close();
                 mobile.openRoom(room.game, room.room, false, true);

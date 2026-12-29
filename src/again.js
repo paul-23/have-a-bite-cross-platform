@@ -29,7 +29,11 @@ export function createAgain({ socket, game, title, avatar, send, delay = 1500 })
   const host = () => state.players.find(player => player.id === hostId() && player.online !== false) ?? state.players.find(player => player.online !== false);
   const leads = () => host()?.id === me();
   const people = choice => state.players.filter(player => state.again.votes[player.id] === choice);
-  const faces = (list, limit = 4) => list.slice(0, limit).map(player => avatar(player.profile || { id: player.id, name: player.name }));
+  // Si no caben todas las fotos, la última dice cuántas personas más hay.
+  const faces = (list, limit = 4) => [
+    ...list.slice(0, list.length > limit ? limit - 1 : limit).map(player => avatar(player.profile || { id: player.id, name: player.name })),
+    ...list.length > limit ? [add('b', '', '+' + (list.length - limit + 1))] : []
+  ];
   const names = list => list.map(player => player.name).join(', ').replace(/, ([^,]*)$/, ' ' + tr('y') + ' $1');
   // Lo más votado; con empate, lo que haya votado quien decide.
   function favourite() {

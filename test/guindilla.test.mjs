@@ -257,3 +257,14 @@ test('Guindilla: cada carta tiene su dibujo, sin identificadores repetidos, y su
     assert.deepEqual(parseDeepLink(origin + path + '?room=ABC234', origin, games), { game: 'guindilla', code: 'ABC234' }, path);
   }
 });
+
+test('Guindilla: ninguna carta repite número de una mano a la siguiente', () => {
+  const t = setup(3), before = new Set(everything(t.r).map(card => card.id));
+  const who = t.r.players[t.r.turn];
+  who.hand = [{ id: 9999, rank: 'pass' }];
+  t.act('play', { card: 9999 }, who);
+  assert.equal(t.r.phase, 'pause');
+  t.act('next', {}, t.p);
+  assert.equal(t.r.phase, 'play');
+  for (const card of everything(t.r)) assert.ok(!before.has(card.id), String(card.id));
+});

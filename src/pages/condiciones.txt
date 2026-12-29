@@ -1,6 +1,6 @@
 === es
 # Condiciones de uso de Have a Bite | Las normas para jugar en Have a Bite: qué puedes esperar del servicio, cómo comportarte en las salas, contenido para mayores de edad y cuentas.
-Al usar Have a Bite aceptas estas condiciones. Las hemos escrito cortas para que se lean.
+Al usar Have a Bite aceptas estas condiciones. Las hemos escrito cortas para que se lean. El titular de la web es Paul Alexandru Stanescu, y puedes escribirle a **{email}**.
 Última actualización: 29 de diciembre de 2026.
 ## 1. El servicio
 Have a Bite ofrece juegos gratuitos para jugar en grupo desde la web y las apps. Hacemos lo posible por que funcione siempre, pero puede haber cortes, cambios en las reglas o juegos que se retiren. Las salas son temporales: se borran 48 horas después de la última actividad.
@@ -25,7 +25,7 @@ Los juegos se ofrecen tal como están. Dentro de lo que permite la ley, no respo
 Si cambiamos algo importante lo anunciaremos en [novedades](news) y actualizaremos la fecha. Se aplica la ley española y, si eres consumidor, también las normas que te protegen en el país donde vives. Cualquier duda, por la página de [contacto](contact).
 === ca
 # Condicions d'ús de Have a Bite | Les normes per jugar a Have a Bite: què pots esperar del servei, com comportar-te a les sales, contingut per a majors d'edat i comptes.
-En fer servir Have a Bite acceptes aquestes condicions. Les hem escrit curtes perquè es llegeixin.
+En fer servir Have a Bite acceptes aquestes condicions. Les hem escrit curtes perquè es llegeixin. El titular del web és Paul Alexandru Stanescu, i li pots escriure a **{email}**.
 Última actualització: 29 de desembre de 2026.
 ## 1. El servei
 Have a Bite ofereix jocs gratuïts per jugar en grup des del web i les apps. Fem el possible perquè funcioni sempre, però hi pot haver talls, canvis en les regles o jocs que es retirin. Les sales són temporals: s'esborren 48 hores després de l'última activitat.
@@ -50,7 +50,7 @@ Els jocs s'ofereixen tal com estan. Dins del que permet la llei, no responem de 
 Si canviem alguna cosa important ho anunciarem a [novetats](news) i actualitzarem la data. S'hi aplica la llei espanyola i, si ets consumidor, també les normes que et protegeixen al país on vius. Qualsevol dubte, per la pàgina de [contacte](contact).
 === en
 # Have a Bite terms of use | The rules for playing on Have a Bite: what to expect from the service, how to behave in rooms, adult content and accounts.
-By using Have a Bite you accept these terms. We've kept them short so they get read.
+By using Have a Bite you accept these terms. We've kept them short so they get read. The owner of the site is Paul Alexandru Stanescu, who you can reach at **{email}**.
 Last updated: 29 December 2026.
 ## 1. The service
 Have a Bite offers free games to play in a group on the web and in the apps. We do what we can to keep it running at all times, but there may be outages, rule changes or games that are withdrawn. Rooms are temporary: they're deleted 48 hours after the last activity.

@@ -1,5 +1,5 @@
-// Un solo anuncio por página: entre los juegos del lobby o entre dos apartados
-// de una guía o un artículo. En los juegos y sus salas no hay ninguno.
+// Un solo anuncio por página: entre los juegos del lobby, entre dos apartados de una guía o un artículo o, en los
+// juegos, al pie de la entrada y de la sala de espera. Al empezar la partida se retira y no vuelve.
 const client = 'ca-pub-5410328670734652';
 const units = { lobby: '7549199714', article: '7017203907' };
 // Las guías son páginas estáticas, sin los textos de la aplicación.
@@ -27,11 +27,17 @@ function loadTag() {
   document.head.append(script);
 }
 
+// Ya se ha contestado al mensaje de consentimiento, o aquí no hace falta: los juegos pueden pedir anuncio sin que salga nada encima.
+const consentKey = 'hab:ads-asked';
+const answered = () => { try { localStorage.setItem(consentKey, '1'); } catch { /* Los juegos se quedan sin anuncio. */ } };
+const wasAsked = () => { try { return localStorage.getItem(consentKey) === '1'; } catch { return false; } };
+
 // El hueco no ocupa nada hasta que Google confirma que hay anuncio.
 function request(show) {
   const result = new MutationObserver(() => {
     if (!unit.dataset.adStatus) return;
     result.disconnect();
+    answered();
     if (unit.dataset.adStatus === 'filled') show();
     else slot.remove();
   });
@@ -88,10 +94,58 @@ function offerPreferences() {
   button.textContent = tr('Preferencias de anuncios');
   button.addEventListener('click', () => fc.callbackQueue.push(() => window.googlefc.showRevocationMessage()));
   fc.callbackQueue.push({ CONSENT_API_READY: () => window.__tcfapi?.('addEventListener', 2, (data, ok) => {
+    if (ok && (!data.gdprApplies || ['tcloaded', 'useractioncomplete'].includes(data.eventStatus))) answered();
     if (ok && data.gdprApplies) document.querySelector('.lobby-legal, .foot nav')?.append(button);
   }) });
 }
 
-const place = inLobby ? startLobby() : startArticle();
-if (place) whenNear(place);
-offerPreferences();
+// Los consejos vienen del servidor en el idioma de la dirección; si la persona usa otro, se toman de su guía.
+async function translateTips(tips) {
+  const language = window.habLocale?.locale;
+  if (!language || language === tips.lang) return;
+  try {
+    const page = new DOMParser().parseFromString(await (await fetch(`/guias/consejos/${tips.dataset.tips}/${language}`)).text(), 'text/html').querySelector('[data-tips]');
+    if (!page) return;
+    tips.lang = language;
+    tips.replaceChildren(...page.childNodes);
+  } catch { /* Sin conexión se quedan como estaban. */ }
+}
+
+function startGame(tips) {
+  const connection = document.querySelector('[data-hab-connection]');
+  let timer, requested = false;
+  const changes = new MutationObserver(update);
+  function update() {
+    clearTimeout(timer);
+    if (document.body.dataset.room === 'playing') {
+      slot.remove();
+      changes.disconnect();
+      return;
+    }
+    // Quien vuelve a una partida a medias o acaba de aceptar una invitación todavía está llegando.
+    if (requested || connection?.dataset.status !== 'online' || document.querySelector('.hab-entering')) return;
+    timer = setTimeout(() => {
+      requested = true;
+      tips.parentElement.append(slot);
+      const near = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        near.disconnect();
+        if (slot.isConnected) request(reveal);
+      }, { rootMargin: '300px 0px' });
+      near.observe(tips);
+    }, 1500);
+  }
+  changes.observe(document.body, { attributes: true, attributeFilter: ['data-room'], childList: true });
+  if (connection) changes.observe(connection, { attributes: true, attributeFilter: ['data-status'] });
+  update();
+}
+
+const tips = document.querySelector('[data-tips]');
+if (tips) {
+  void translateTips(tips);
+  if (wasAsked()) startGame(tips);
+} else {
+  const place = inLobby ? startLobby() : startArticle();
+  if (place) whenNear(place);
+  offerPreferences();
+}

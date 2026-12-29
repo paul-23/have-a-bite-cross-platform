@@ -5,6 +5,8 @@ Aquí apuntamos lo que cambia: juegos nuevos, reglas que ajustamos y arreglos qu
 - Guías de los 22 juegos, con reglas completas, consejos y preguntas frecuentes, en tres idiomas.
 - Revancha con un toque: al acabar una partida se puede repetir o votar el siguiente juego sin crear otra sala.
 - «Elige por mí» ahora es una ruleta de cartas.
+- [guindilla]: arreglado un fallo por el que, al repartir otra mano, algunas cartas conservaban el dibujo de la anterior.
+- Al aceptar una invitación se ve que estás entrando en la sala.
 - La web carga solo los textos de tu idioma, así que abre antes.
 ## 28 de diciembre de 2026
 - Juego nuevo: [guindilla]. Una olla que no puede pasar de 21, bombas y vasos de leche.
@@ -38,6 +40,8 @@ Aquí apuntem el que canvia: jocs nous, regles que ajustem i arranjaments que es
 - Guies dels 22 jocs, amb regles completes, consells i preguntes freqüents, en tres idiomes.
 - Revenja amb un toc: en acabar una partida es pot repetir o votar el joc següent sense crear una altra sala.
 - «Tria per mi» ara és una ruleta de cartes.
+- [guindilla]: arreglada una errada per la qual, en repartir una altra mà, algunes cartes conservaven el dibuix de l'anterior.
+- En acceptar una invitació es veu que estàs entrant a la sala.
 - El web carrega només els textos del teu idioma, així que obre abans.
 ## 28 de desembre de 2026
 - Joc nou: [guindilla]. Una olla que no pot passar de 21, bombes i gots de llet.
@@ -71,6 +75,8 @@ This is where we note what changes: new games, rules we adjust and fixes you'll 
 - Guides to all 22 games, with full rules, tips and common questions, in three languages.
 - One-tap rematch: when a game ends you can play again or vote for the next game without creating another room.
 - "Choose for me" is now a spinning wheel of cards.
+- [guindilla]: fixed a bug where some cards kept the picture from the previous hand after a new deal.
+- When you accept an invitation you can see that you're joining the room.
 - The site only loads the text in your language, so it opens faster.
 ## 28 December 2026
 - New game: [guindilla]. A pot that can't go over 21, bombs and glasses of milk.

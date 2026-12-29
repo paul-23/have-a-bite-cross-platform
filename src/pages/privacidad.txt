@@ -3,7 +3,7 @@
 T'expliquem quines dades tractem quan fas servir Have a Bite al web o a les apps, per a què, durant quant de temps i què hi pots fer. Si hi hagués cap diferència, val la [versió en castellà](/privacidad.html).
 Última actualització: 29 de desembre de 2026.
 ## 1. Responsable
-Have a Bite. Contacte: **{email}**.
+Paul Alexandru Stanescu, titular de Have a Bite. Contacte: **{email}**.
 ## 2. Quines dades tractem
 Pots jugar sense compte: en aquest cas només fem servir el sobrenom i el que escrius a cada sala, un identificador aleatori del dispositiu i les dades tècniques imprescindibles. Si crees un compte, tractem a més les d'aquesta taula. Les necessitem per donar-te el servei que demanes, tret que indiquem una altra cosa.
 | Dada | Per a què | Quant de temps
@@ -22,7 +22,7 @@ Pots jugar sense compte: en aquest cas només fem servir el sobrenom i el que es
 L'administració de Have a Bite pot consultar les dades del teu compte per ajudar-te i moderar. No veu la teva contrasenya ni el teu correu complet.
 També comptem l'ús de manera agregada: visites, partides i temps de joc per joc i hora, si es juga amb compte o sense, tipus de dispositiu, procedència i país aproximat. Són totals, sense cap identificador que permeti saber qui ets.
 ## 3. Anuncis
-El web mostra anuncis de Google AdSense a la portada i a les guies i articles. No apareixen durant les partides ni a les sales.
+El web mostra anuncis de Google AdSense a la portada, a les guies i articles, i al peu de l'entrada i de la sala d'espera dels jocs. No apareixen durant les partides.
 - Google i altres proveïdors poden fer servir galetes i identificadors semblants per mostrar anuncis, inclosos els basats en les teves visites anteriors a aquest o altres webs, i per mesurar-ne el rendiment.
 - Si ets a l'Espai Econòmic Europeu, el Regne Unit o Suïssa, un missatge t'ho pregunta abans. Rebutjar és tan fàcil com acceptar i pots jugar igual. En aquell missatge hi ha la llista de proveïdors.
 - Pots canviar la teva decisió quan vulguis amb «Preferències d'anuncis», al peu de la portada i de les guies.
@@ -46,7 +46,7 @@ Si canviem alguna cosa important, ho publicarem en aquesta pàgina amb la nova d
 Here's what data we process when you use Have a Bite on the web or in the apps, what for, for how long, and what you can do about it. If there were any difference, the [Spanish version](/privacidad.html) prevails.
 Last updated: 29 December 2026.
 ## 1. Who is responsible
-Have a Bite. Contact: **{email}**.
+Paul Alexandru Stanescu, owner of Have a Bite. Contact: **{email}**.
 ## 2. What data we process
 You can play without an account: in that case we only use your nickname and what you write in each room, a random device identifier and essential technical data. If you create an account, we also process the data in this table. We need it to provide the service you ask for, unless we say otherwise.
 | Data | What for | How long
@@ -65,7 +65,7 @@ You can play without an account: in that case we only use your nickname and what
 Have a Bite's administrators can look at your account data to help you and to moderate. They can't see your password or your full email address.
 We also count usage in aggregate: visits, games and playing time by game and hour, whether people play with or without an account, device type, source and approximate country. These are totals, with no identifier that could reveal who you are.
 ## 3. Ads
-The website shows Google AdSense ads on the home page and in the guides and articles. They don't appear during games or in rooms.
+The website shows Google AdSense ads on the home page, in the guides and articles, and at the foot of each game's entrance and waiting room. They don't appear during games.
 - Google and other vendors may use cookies and similar identifiers to show ads, including ads based on your previous visits to this or other websites, and to measure how they perform.
 - If you're in the European Economic Area, the United Kingdom or Switzerland, a message asks you first. Refusing is as easy as accepting, and you can play either way. That message contains the list of vendors.
 - You can change your decision whenever you like with "Ad preferences", at the foot of the home page and the guides.

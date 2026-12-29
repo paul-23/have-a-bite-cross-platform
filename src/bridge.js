@@ -4,6 +4,7 @@ import { dressSelect, openMenu } from './select.js';
 import { animateDetails, followKeyboard, markKeyboardUse } from './page-feel.js';
 import { createRoomEntry } from './room-entry.js';
 import { createInvitationBanner } from './invitation-banner.js';
+import { hideEntering, showEntering } from './entering.js';
 import { installAppIcons } from './app-icons.js';
 import { watchWebVersion } from './web-navigation.js';
 import { sameService, canonicalOrigin } from './origins.js';
@@ -215,7 +216,13 @@ function navigate(url,back=false){
 markKeyboardUse();animateDetails();
 // Dentro de la app cada juego es un marco: el teclado lo ve la ventana de fuera.
 followKeyboard((host?window.parent:window).visualViewport);
-window.addEventListener('pageshow',e=>{if(e.persisted){navigating=false;leaving=false;clearMotion();}});
+window.addEventListener('pageshow',e=>{if(e.persisted){navigating=false;leaving=false;hideEntering();clearMotion();}});
+// iOS amplía la página al tocar un campo y en la app ya no hay forma de volver. Con este tope no lo hace;
+// en Safari se puede seguir ampliando con dos dedos, que no hace caso del límite.
+if(/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1){
+ const view=document.querySelector('meta[name=viewport]');
+ if(view&&!view.content.includes('maximum-scale'))view.content+=', maximum-scale=1';
+}
 // Las guías y las páginas de información existen en cada idioma. En las apps no se enlazan.
 if(!native&&window.habLocale)for(const link of document.querySelectorAll('[data-site]'))link.href=sitePath(link.dataset.site,window.habLocale.locale);
 if(native){
@@ -252,14 +259,14 @@ if(persistent&&!host&&!game&&!sessionStorage.getItem(frameFallbackKey)){
  const ready=child=>{
   const f=opening;if(!f||f.contentWindow!==child)return;
   try{if(!child.mobile?.embedded||!child.mobile.initialized)return;}catch{return;}
-  clearTimeout(f.timer);copyInsets(child);const old=active;active=f;opening=null;disableLobby();syncStatusBar(new URL(f.src,location.href).pathname.split('/')[1]);
+  clearTimeout(f.timer);copyInsets(child);hideEntering();const old=active;active=f;opening=null;disableLobby();syncStatusBar(new URL(f.src,location.href).pathname.split('/')[1]);
   f.style.visibility='visible';if(old)dispose(old);
   flushInvite();
  };
  shell={
   api:nativeAPI,feedback,platform,accepts:validTarget,channel,
   open(target){
-   if(!validTarget(target)||opening)return;
+   if(!validTarget(target)||opening)return hideEntering();
    if(!active)returnFocus=document.activeElement;
    const f=document.createElement('iframe');f.className='hab-game-frame';f.title=titles[target.pathname.split('/')[1]]||tr('Juego');f.x=0;f.style.visibility='hidden';f.src=target.href;opening=f;
    f.addEventListener('load',()=>{if(opening===f)ready(f.contentWindow);});
@@ -378,7 +385,7 @@ function enterRoom(socket, event, data, enter, problem) {
      button.removeAttribute('aria-busy');
      button = null;
     }
-    if (!action) return;
+    if (!action) return seated();
     const id = action.startsWith('create') ? 'create' : 'join';
     button = document.querySelector('form#' + id + ' button:not([type=button]), #' + id + '-form button:not([type=button])');
     if (button?.disabled) button = null;
@@ -541,6 +548,13 @@ window.mobile={
   const {gone}=await client.api('/rooms/gone','POST',{rooms});
   for(const {game:id,code} of gone)client.saveSession(id,null,code);
   return gone.length>0;
+ },
+ // Acepta la invitación y deja a la vista que se está entrando.
+ async answerInvitation(notice){
+  const known=/^\/invite-([a-z0-9-]+)\.html/.exec(notice.path||'')?.[1]??notice.game;
+  showEntering(known,titles[known]);
+  try{return await client.api('/notifications/'+notice.id+'/respond','POST',{accept:true});}
+  catch(error){hideEntering();throw error;}
  },
  openRoom(id,code,byProfile=false,join=false){
   if(Object.hasOwn(games,id)&&/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/.test(code)){
@@ -883,17 +897,36 @@ function keepInbox(socket){
 }
 
 async function acceptInvitation(notice){
- const room=await client.api('/notifications/'+notice.id+'/respond','POST',{accept:true});
- invitations.dismiss(notice.id);
- await routeDestination(new URL('/invite-'+room.game+'.html?room='+room.room,central).href,{game:room.game,code:room.room,join:true});
+ try{
+  const room=await window.mobile.answerInvitation(notice);
+  invitations.dismiss(notice.id);
+  // Con otra partida a medias primero se pregunta: el cartel taparía la pregunta.
+  if(game&&window.mobile.savedRoom())hideEntering();
+  if(!await routeDestination(new URL('/invite-'+room.game+'.html?room='+room.room,central).href,{game:room.game,code:room.room,join:true}))hideEntering();
+ }catch(error){hideEntering();throw error;}
 }
 
 // Quien acepta la invitación de un amigo ya ha decidido entrar: no hace falta
 // que vuelva a confirmarlo. Si algo falla, el formulario queda listo para repetir.
+const invited=()=>params.get('join')==='1'&&!!invitedCode&&!storedRoom&&!!client?.get('profile');
 function takeSeat(){
- if(params.get('join')!=='1'||!invitedCode||storedRoom||!client?.get('profile'))return;
+ if(!invited())return;
  const form=document.querySelector('input[name=code], input#room-code, input#code')?.form;
- if(form)setTimeout(()=>{if(!window.mobile.savedRoom()&&!leaving&&!navigating)form.requestSubmit();},0);
+ if(!form)return hideEntering();
+ showEntering(game,titles[game]);
+ setTimeout(()=>{
+  if(window.mobile.savedRoom()||leaving||navigating)return hideEntering();
+  form.requestSubmit();
+  // Si al formulario le falta algo no llega a enviarse.
+  if(!roomEntry)hideEntering();
+ },0);
+}
+// La petición ha terminado: con sala se espera a verla; sin ella vuelve el formulario con su aviso.
+function seated(){
+ if(!document.querySelector('.hab-entering'))return;
+ const until=performance.now()+4000;
+ const look=()=>{if(document.body.dataset.room||!window.mobile.savedRoom()||performance.now()>until)hideEntering();else setTimeout(look,60);};
+ setTimeout(look,60);
 }
 
 // La barra del final y el salto de toda la mesa a otro juego.

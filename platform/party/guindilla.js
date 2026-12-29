@@ -15,12 +15,13 @@ const mix = [
 ];
 export const deckSize = players => mix.reduce((sum, [, count]) => sum + count, 0) * (players > 4 ? 2 : 1);
 
-function newDeck(players) {
+// Cada mano estrena números: si se repitieran, la pantalla tomaría una carta nueva por la que ya tenía dibujada.
+function newDeck(players, round) {
   const cards = [];
   for (let copy = 0; copy < (players > 4 ? 2 : 1); copy++) {
     for (const [rank, count] of mix) for (let i = 0; i < count; i++) cards.push(rank);
   }
-  return shuffled(cards).map((rank, id) => ({ id, rank }));
+  return shuffled(cards).map((rank, i) => ({ id: round * 1000 + i, rank }));
 }
 
 const settingsOf = room => ({ glasses: glassChoices.includes(room.settings?.glasses) ? room.settings.glasses : 5 });
@@ -82,7 +83,7 @@ function settle(room) {
 
 function beginHand(room, starter) {
   Object.assign(room, {
-    phase: 'play', deck: newDeck(room.players.length), used: [], pile: null,
+    phase: 'play', deck: newDeck(room.players.length, room.round + 1), used: [], pile: null,
     total: 0, direction: 1, waiting: [], deadline: null, closer: null, round: room.round + 1
   });
   for (const player of room.players) {

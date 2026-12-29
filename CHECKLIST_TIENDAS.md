@@ -129,7 +129,7 @@ Con anuncios hay ingresos, así que es una actividad económica. Puntos para hab
 - [x] Sitio verificado, `ads.txt` publicado y dos bloques de display: lobby (`7549199714`) y portada de juego (`7017203907`).
 - [x] Anuncios automáticos **desactivados**: con ellos Google podría poner anuncios en plena partida. No los actives.
 - [x] Mensaje de consentimiento europeo publicado para el dominio, con «No consentir» en la primera capa.
-- [x] Código: `platform/ads.js` añade la etiqueta solo al lobby, las guías y los artículos (`platform/site.js`), con una CSP de nonce. `src/ads.js` pide un anuncio por página. Los juegos, sus portadas, Lengua Suelta (+18) y las páginas de información no llevan anuncios.
+- [x] Código: `platform/ads.js` añade la etiqueta al lobby, las guías y los artículos (`platform/site.js`), y consejos con un anuncio al pie en la entrada y la sala de espera de cada juego, con una CSP de nonce. `src/ads.js` pide un anuncio por página, no lo pide en los juegos hasta que se ha contestado al consentimiento y lo retira al empezar la partida. Lengua Suelta (+18) y las páginas de información no llevan anuncios.
 - [ ] Revisión rechazada el 29-12-2026 por «Contenido de poco valor». Publicadas las guías (`src/guides`), los artículos y las páginas de información (`src/pages`); cuando Google las haya indexado, pedir otra revisión en AdSense > Sitios.
 - [ ] Al cambiar un juego, actualizar su guía en los tres idiomas y apuntarlo en `src/pages/novedades.txt`.
 - [x] Privacidad y cookies en `src/legal/privacidad.html`. Si cambian el responsable, el correo o los proveedores, actualízala.

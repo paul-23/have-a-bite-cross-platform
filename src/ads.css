@@ -12,3 +12,14 @@
 @media (prefers-reduced-motion: no-preference) {
   @keyframes hab-ad-in { from { opacity: 0 } }
 }
+/* Consejos en la entrada y en la sala de espera, con el color de cada juego. Con la partida en marcha no están. */
+.hab-tips { max-width: 640px; margin: 44px auto 0; font: 500 .98rem/1.55 var(--ui-body); text-align: left; }
+.hab-tips h2 { margin: 0 0 10px; color: inherit; font: 900 1.25rem/1.15 var(--ui-title); letter-spacing: 0; text-align: left; text-transform: none; }
+.hab-tips ul { margin: 0; padding: 0; list-style: none; }
+.hab-tips li { margin: 0; padding: 10px 0; border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent); opacity: .88; }
+.hab-tips p { margin: 10px 0; color: inherit; font: inherit; }
+.hab-tips table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.hab-tips :is(th, td) { padding: 10px 12px 10px 0; border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent); text-align: left; vertical-align: top; }
+.hab-tips th { border: 0; font-weight: 600; opacity: .75; }
+.hab-tips ~ .hab-ad.shown { max-width: 640px; margin: 52px auto 20px; }
+body[data-room=playing] :is(.hab-tips, .hab-ad) { display: none; }

@@ -5,7 +5,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { once } from 'node:events';
 import { fixture } from './support/platform-fixture.mjs';
 import { siteOrigin } from '../src/origins.js';
-import { isSitePath } from '../platform/site.js';
+import { gameIds } from '../platform/games.js';
+import { gameTips, isSitePath } from '../platform/site.js';
 import { createFront, contactOf } from '../platform/front.js';
 
 const built = existsSync(new URL('../www/ads.js', import.meta.url));
@@ -19,9 +20,9 @@ function get(base, path, headers = {}) {
   }).on('error', reject));
 }
 
-test('los anuncios solo llegan al lobby, las guías y los artículos, con un nonce distinto en cada visita', { skip: !built }, async t => {
+test('los anuncios llegan al lobby, las guías, los artículos y la entrada de los juegos, con un nonce distinto en cada visita', { skip: !built }, async t => {
   const f = await fixture(t);
-  const nonces = new Set(), paths = ['/', '/index.html', '/?lang=en', '/guias/ultima/', '/ca/guies/orbita/', '/en/guides/remote-game-night/'];
+  const nonces = new Set(), paths = ['/', '/index.html', '/?lang=en', '/guias/ultima/', '/ca/guies/orbita/', '/en/guides/remote-game-night/', '/ultima/', '/ultima/?room=ABC234', '/stop/index.html', '/orbit/?lang=ca'];
   for (const path of paths) {
     const { status, csp, body } = await get(f.url, path);
     assert.equal(status, 200, path);
@@ -29,12 +30,16 @@ test('los anuncios solo llegan al lobby, las guías y los artículos, con un non
     nonces.add(nonce);
     for (const tag of body.match(/<script\b[^>]*>/g)) assert.ok(tag.startsWith(`<script data-cfasync="false" nonce="${nonce}"`), path + ' ' + tag);
     assert.match(body, /src="\/ads\.js"/, path);
-    assert.match(body, /adsbygoogle\.js/, path);
+    // En los juegos la etiqueta de Google la pide ads.js cuando ya se ha contestado al consentimiento.
+    const game = /^\/(?:ultima|stop|orbit)\//.test(path);
+    assert.equal(/adsbygoogle\.js/.test(body), !game, path);
+    assert.equal(/class="hab-tips"/.test(body), game, path);
+    if (game) assert.ok(body.indexOf('class="hab-tips"') < body.lastIndexOf('</main>') && !/<a\b/.test(body.match(/<section class="hab-tips"[\s\S]*?<\/section>/)[0]), path);
   }
   assert.equal(nonces.size, paths.length);
 });
 
-test('los juegos, lo +18, las páginas de información, los enlaces privados y otros dominios no llevan anuncios', { skip: !built }, async t => {
+test('lo +18, las páginas de información, los enlaces privados y otros dominios no llevan anuncios', { skip: !built }, async t => {
   const f = await fixture(t);
   const clean = async (path, headers) => {
     const { status, csp, body } = await get(f.url, path, headers);
@@ -42,10 +47,25 @@ test('los juegos, lo +18, las páginas de información, los enlaces privados y o
     assert.match(csp, /script-src 'self'(;|$)/, path);
     assert.doesNotMatch(body, /ads\.js|adsbygoogle/, path);
   };
-  for (const path of ['/ultima/', '/ultima/?room=ABC234', '/stop/?lang=ca', '/frases/', '/guias/lengua-suelta/', '/guias/', '/contacto/', '/en/terms/', '/ca/privacitat/', '/privacidad.html', '/link-device.html', '/add-friend.html']) await clean(path);
+  for (const path of ['/frases/', '/frases/?room=ABC234', '/guias/lengua-suelta/', '/guias/', '/contacto/', '/en/terms/', '/ca/privacitat/', '/privacidad.html', '/link-device.html', '/add-friend.html']) await clean(path);
   await clean('/', { host: 'localhost' });
+  await clean('/ultima/', { host: 'localhost' });
+  await clean('/ultima/', { 'x-hab-relay': 'render' });
   await clean('/guias/ultima/', { 'x-hab-relay': 'render' });
   await clean('/guias/ultima/', { host: 'localhost' });
+});
+
+test('cada juego lleva sus consejos en los tres idiomas y Lengua Suelta no', async t => {
+  const f = await fixture(t);
+  for (const id of gameIds) for (const language of ['es', 'ca', 'en']) {
+    const html = gameTips(id, language);
+    if (id === 'frases') { assert.equal(html, ''); continue; }
+    assert.ok(html.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).length > 30, id + ' ' + language);
+    assert.doesNotMatch(html, /undefined|\*\*|<a\b/, id);
+  }
+  const answer = await get(f.url, '/guias/consejos/orbit/en');
+  assert.match(answer.body, /^<section class="hab-tips" data-tips="orbit" lang="en"><h2>Tips for Órbita/);
+  assert.equal((await get(f.url, '/guias/consejos/nada/en')).status, 404);
 });
 
 test('el HTML que se instala en las apps no incluye ninguna etiqueta de anuncios', { skip: !built }, () => {

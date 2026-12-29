@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { gameIds } from './games.js';
 import { siteOrigin } from '../src/origins.js';
 import { seoLanguages } from '../src/seo.js';
 import { localizeHead, pageLanguage } from './seo.js';
@@ -18,10 +19,11 @@ const policy = nonce => [
   "form-action 'self'", "object-src 'none'"
 ].join('; ');
 
-// Solo hay anuncios donde hay algo que leer: el lobby, las guías y los artículos (site.js). Ni en los juegos, ni en
-// sus portadas, ni en Lengua Suelta (+18), ni en las páginas de información.
+// Solo hay anuncios donde hay algo que leer: el lobby, las guías y los artículos (site.js) y, antes de la partida, al pie de
+// los consejos de cada juego. Ni durante la partida, ni en Lengua Suelta (+18), ni en las páginas de información.
 // Las apps usan su propia copia del HTML, así que nunca reciben esta etiqueta: AdSense no está permitido dentro de ellas.
-const dress = html => html.replace('</head>', tag + '<link rel="stylesheet" href="/ads.css"><script defer src="/ads.js"></script></head>');
+// En los juegos la etiqueta la pide ads.js, y solo si ya se contestó al mensaje de consentimiento: no debe salir al entrar en una sala.
+const dress = html => html.replace('</head>', (html.includes('data-tips=') ? '' : tag) + '<link rel="stylesheet" href="/ads.css"><script defer src="/ads.js"></script></head>');
 
 // Envía la página con anuncios y su nonce, o devuelve false si esta visita no los lleva.
 export function adSender() {
@@ -40,15 +42,22 @@ export function adSender() {
   };
 }
 
-export function adPages(www) {
-  const file = join(www, 'index.html'), send = adSender(), versions = {};
-  if (existsSync(file)) {
-    versions[''] = readFileSync(file, 'utf8');
+export function adPages(www, tips = () => '') {
+  const send = adSender(), pages = new Map();
+  function add(path, id) {
+    const file = join(www, id, 'index.html');
+    if (!existsSync(file)) return;
+    const html = readFileSync(file, 'utf8'), end = html.lastIndexOf('</main>');
+    const read = language => id ? html.slice(0, end) + tips(id, language) + html.slice(end) : html;
     // Una versión por idioma de buscador (?lang=), preparada al arrancar.
-    for (const language of seoLanguages) versions[language] = localizeHead(versions[''], language);
+    const versions = { '': read('es') };
+    for (const language of seoLanguages) versions[language] = localizeHead(read(language), language);
+    pages.set(path, versions).set(path + 'index.html', versions);
   }
+  add('/', '');
+  for (const id of gameIds) if (id !== 'frases') add(`/${id}/`, id);
   return (req, res, next) => {
-    const html = ['/', '/index.html'].includes(req.path) && versions[pageLanguage(req.query.lang) ?? ''];
+    const html = pages.get(req.path)?.[pageLanguage(req.query.lang) ?? ''];
     if (!html || !send(req, res, html)) next();
   };
 }

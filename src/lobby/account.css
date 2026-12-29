@@ -90,7 +90,7 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 /* Quién soy */
 .profile-identity { --profile-hero-bg: var(--ui-hero); position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 18px; border-radius: 24px; background: var(--profile-hero-bg); color: #fff; }
 .profile-identity > .hab-avatar { width: 72px; height: 72px; margin: 4px; font-size: 26px; }
-.profile-identity > .hab-avatar:not([data-rim]) { box-shadow: 0 0 0 3px #fff; }
+.profile-identity > .hab-avatar { box-shadow: 0 0 0 3px #fff; }
 .profile-identity > div { flex: 1; min-width: min(126px, 100%); }
 .profile-identity h3 { margin: 0; font: 900 clamp(1.35rem, 6vw, 1.7rem)/1.05 var(--ui-title); font-stretch: 88%; overflow-wrap: anywhere; }
 .profile-identity p { margin: 5px 0 0; color: #ffffffd6; font-size: .92rem; overflow-wrap: anywhere; }
@@ -297,7 +297,6 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 #platform-dialog .style-swatches button { display: grid; place-items: center; min-height: 48px; width: 48px; padding: 0; border-radius: 15px; background: none; }
 #platform-dialog .style-swatches button[aria-pressed=true] { background: var(--ui-press); box-shadow: inset 0 0 0 2.5px var(--ui-ink); }
 .style-swatches span { position: relative; display: grid; place-items: center; border-radius: 50%; width: 32px; height: 32px; }
-.style-swatches span[data-rim] { width: 24px; height: 24px; }
 .style-swatches [data-locked=true] span { opacity: .55; font-size: 0; }
 .style-swatches [data-locked=true] span:after {content:'';background:currentColor;width:10px;height:8px;border-radius:2px;box-shadow:0 -4px 0 -2px var(--ui-raise),0 -5px 0 -1px currentColor;position:absolute;inset:calc(50% - 2px) auto auto calc(50% - 5px)}
 .wardrobe fieldset:last-child .style-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 4px; }

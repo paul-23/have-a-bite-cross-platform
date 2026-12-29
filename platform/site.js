@@ -18,7 +18,7 @@ import { ui } from './language.js';
 import { adSender } from './ads.js';
 
 const source = fileURLToPath(new URL('../src/', import.meta.url));
-const email = 'correo.aleatorio.0023@gmail.com';
+const email = 'info@haveabiteplay.com';
 const published = '2026-12-29';
 const files = { about: 'sobre', contact: 'contacto', terms: 'condiciones', news: 'novedades', privacy: 'privacidad' };
 // Las guías se ordenan por lo que apetece jugar, no por el abecedario.
@@ -34,19 +34,19 @@ const words = {
   es: { play: 'Jugar', guides: 'Guías', news: 'Novedades', about: 'Sobre Have a Bite', contact: 'Contacto', terms: 'Condiciones de uso', privacy: 'Privacidad y cookies',
     players: 'Personas', kind: 'Tipo', price: 'Precio', free: 'Gratis, sin descargas', range: (a, b) => a === b ? String(a) : `De ${a} a ${b}`, adult: 'Solo mayores de 18 años',
     faq: 'Preguntas frecuentes', more: 'Otras guías', all: 'Todas las guías', read: 'Para organizar la partida', shot: title => `Una partida de ${title}`, playName: title => `Jugar a ${title}`, language: 'Idioma',
-    ads: 'Anuncios', preferences: 'Preferencias de anuncios', skip: 'Ir al contenido',
+    ads: 'Anuncios', preferences: 'Preferencias de anuncios', skip: 'Ir al contenido', tips: title => `Consejos para ${title}`,
     hub: ['Guías de juegos: reglas, trucos y dudas', 'Guías de los 22 juegos de Have a Bite: reglas completas, puntuación, casos dudosos y consejos para jugar mejor, además de ideas para organizar la partida.',
       'Las reglas completas de cada juego, lo que pasa en los casos raros y unos cuantos consejos para la siguiente partida. Si solo quieres empezar, abre el juego: se explica en un minuto.'] },
   ca: { play: 'Jugar', guides: 'Guies', news: 'Novetats', about: 'Sobre Have a Bite', contact: 'Contacte', terms: "Condicions d'ús", privacy: 'Privacitat i galetes',
     players: 'Persones', kind: 'Tipus', price: 'Preu', free: 'Gratis, sense descàrregues', range: (a, b) => a === b ? String(a) : `${a === 1 ? "D'" : 'De '}${a} a ${b}`, adult: 'Només majors de 18 anys',
     faq: 'Preguntes freqüents', more: 'Altres guies', all: 'Totes les guies', read: 'Per organitzar la partida', shot: title => `Una partida de ${title}`, playName: title => `Jugar a ${title}`, language: 'Idioma',
-    ads: 'Anuncis', preferences: "Preferències d'anuncis", skip: 'Ves al contingut',
+    ads: 'Anuncis', preferences: "Preferències d'anuncis", skip: 'Ves al contingut', tips: title => `Consells per a ${title}`,
     hub: ['Guies de jocs: regles, trucs i dubtes', "Guies dels 22 jocs de Have a Bite: regles completes, puntuació, casos dubtosos i consells per jugar millor, a més d'idees per organitzar la partida.",
       'Les regles completes de cada joc, el que passa en els casos estranys i uns quants consells per a la partida següent. Si només vols començar, obre el joc: s\'explica en un minut.'] },
   en: { play: 'Play', guides: 'Guides', news: "What's new", about: 'About Have a Bite', contact: 'Contact', terms: 'Terms of use', privacy: 'Privacy and cookies',
     players: 'Players', kind: 'Type', price: 'Price', free: 'Free, nothing to download', range: (a, b) => a === b ? String(a) : `${a} to ${b}`, adult: 'Adults only (18+)',
     faq: 'Common questions', more: 'More guides', all: 'All guides', read: 'Planning your game night', shot: title => `A game of ${title}`, playName: title => `Play ${title}`, language: 'Language',
-    ads: 'Ads', preferences: 'Ad preferences', skip: 'Skip to content',
+    ads: 'Ads', preferences: 'Ad preferences', skip: 'Skip to content', tips: title => `Tips for ${title}`,
     hub: ['Game guides: rules, tips and tricky cases', 'Guides to all 22 Have a Bite games: full rules, scoring, tricky cases and tips for playing better, plus ideas for planning your game night.',
       'The full rules for each game, what happens in the odd cases and a few tips for next time. If you just want to start, open the game: it explains itself in a minute.'] }
 };
@@ -174,6 +174,17 @@ const articleData = (page, path, language, image) => ({ '@type': 'Article', head
 
 const gameRow = (id, language) => `<li><a href="${guidePath(id, language)}"><span class="icon">${gameIcon(id)}</span><span class="row-text"><b>${escape(nameOf(id, language))}</b><span>${escape(ui(language)(gameSeo[id].description))}</span></span></a></li>`;
 
+// Los consejos de la guía, para leerlos en la entrada del juego y mientras llega la gente. Lengua Suelta (+18) no los lleva.
+export function gameTips(id, language) {
+  if (id === 'frases') return '';
+  const { blocks } = parsePage(readFileSync(join(source, `guides/${id}.txt`), 'utf8'))[language], t = words[language];
+  // El último apartado con una lista son los consejos; en dos guías lo que ayuda es una tabla.
+  const sections = blocks.reduce((all, block) => (block.type === 'heading' ? all.push([]) : all.at(-1)?.push(block), all), []);
+  const best = sections[{ 'espectro-7': 1, 'bite-party': 3 }[id]] ?? sections.findLast(section => section.some(block => block.type === 'list' && block.items.length > 2));
+  // Sin enlaces: tocar uno sin querer sacaría a la persona de la sala.
+  return `<section class="hab-tips" data-tips="${id}" lang="${language}"><h2>${escape(t.tips(nameOf(id, language)))}</h2>${render(best, language).replace(/<\/?a\b[^>]*>/g, '')}</section>`;
+}
+
 export function buildSite(read = file => readFileSync(join(source, file), 'utf8')) {
   const pages = new Map(), ordered = [];
   const add = (path, page) => { pages.set(path, page); ordered.push(path); };
@@ -265,6 +276,8 @@ export function mountSite(app) {
   app.use('/guias/a', express.static(join(source, 'site'), { index: false, setHeaders: (res, file) => res.set('Cache-Control', file.endsWith('.css') ? 'no-cache, must-revalidate' : 'public, max-age=86400') }), (_req, res) => res.status(404).end());
   app.use((req, res, next) => {
     if (!isSitePath(req.path) || !['GET', 'HEAD'].includes(req.method)) return next();
+    const tips = /^\/guias\/consejos\/([a-z0-9-]+)\/(es|ca|en)$/.exec(req.path);
+    if (tips) return gameIds.includes(tips[1]) ? res.set({ 'Cache-Control': 'public, max-age=3600', 'X-Robots-Tag': 'noindex' }).type('html').send(gameTips(tips[1], tips[2])) : res.status(404).end();
     if (req.path === '/sitemap-guias.xml') return res.set('Cache-Control', 'public, max-age=3600').type('application/xml').send(site.sitemap);
     const page = site.pages.get(req.path);
     if (!page) {

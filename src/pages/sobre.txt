@@ -11,11 +11,11 @@ Partimos de mecánicas de toda la vida, de esas que se explican en un minuto: va
 - Que se vea bien en un móvil pequeño y con mala cobertura.
 - Que un corte de conexión no arruine la partida.
 ## Cómo se paga
-Jugar es gratis y no se vende nada dentro de los juegos. El servidor se mantiene con anuncios en la portada de la web y en las guías. Nunca aparecen durante una partida, en las salas de espera ni en los contenidos para mayores de edad.
+Jugar es gratis y no se vende nada dentro de los juegos. El servidor se mantiene con anuncios en la web: en la portada, en las guías y al pie de la sala antes de empezar. Nunca aparecen durante una partida ni en los juegos para mayores de edad.
 ## Contenido para mayores
 [frases] es un juego de humor adulto y pide confirmar la edad antes de entrar. En [bite-party] las preguntas picantes están apagadas hasta que toda la mesa las acepta.
 ## Quién está detrás
-Have a Bite es un proyecto independiente. No pertenece a ninguna editorial de juegos ni tiene relación con las marcas de otros juegos de mesa. Si encuentras un fallo, una traducción rara o una regla que no se entiende, [escríbenos](contact). Lo que cambiamos queda apuntado en [novedades](news).
+Have a Bite es un proyecto independiente de Paul Alexandru Stanescu. No pertenece a ninguna editorial de juegos ni tiene relación con las marcas de otros juegos de mesa. Si encuentras un fallo, una traducción rara o una regla que no se entiende, [escríbenos](contact). Lo que cambiamos queda apuntado en [novedades](news).
 === ca
 # Sobre Have a Bite: què és, com es fa i com es paga | Have a Bite és un projecte independent amb 22 jocs de taula en línia gratuïts en castellà, català i anglès. T'expliquem com es fa i com es finança.
 Have a Bite és una taula de jocs que cap en un enllaç. Algú crea una sala, el comparteix i la resta hi entra des del mòbil o l'ordinador. Sense instal·lar res i sense obligar ningú a registrar-se.
@@ -29,11 +29,11 @@ Partim de mecàniques de tota la vida, d'aquelles que s'expliquen en un minut: b
 - Que es vegi bé en un mòbil petit i amb mala cobertura.
 - Que un tall de connexió no espatlli la partida.
 ## Com es paga
-Jugar és gratis i no es ven res dins dels jocs. El servidor es manté amb anuncis a la portada del web i a les guies. Mai no apareixen durant una partida, a les sales d'espera ni als continguts per a majors d'edat.
+Jugar és gratis i no es ven res dins dels jocs. El servidor es manté amb anuncis al web: a la portada, a les guies i al peu de la sala abans de començar. Mai no apareixen durant una partida ni als jocs per a majors d'edat.
 ## Contingut per a adults
 [frases] és un joc d'humor adult i demana confirmar l'edat abans d'entrar. A [bite-party] les preguntes picants estan apagades fins que tota la taula les accepta.
 ## Qui hi ha al darrere
-Have a Bite és un projecte independent. No pertany a cap editorial de jocs ni té relació amb les marques d'altres jocs de taula. Si trobes una errada, una traducció estranya o una regla que no s'entén, [escriu-nos](contact). El que canviem queda apuntat a [novetats](news).
+Have a Bite és un projecte independent de Paul Alexandru Stanescu. No pertany a cap editorial de jocs ni té relació amb les marques d'altres jocs de taula. Si trobes una errada, una traducció estranya o una regla que no s'entén, [escriu-nos](contact). El que canviem queda apuntat a [novetats](news).
 === en
 # About Have a Bite: what it is, how it's made and who pays | Have a Bite is an independent project with 22 free online tabletop games in Spanish, Catalan and English. Here's how it's made and how it's funded.
 Have a Bite is a games table that fits in a link. Someone creates a room, shares it, and everyone else joins from a phone or computer. Nothing to install, and nobody has to sign up.
@@ -47,8 +47,8 @@ We start from mechanics that have been around forever, the kind you can explain 
 - It has to look right on a small phone with poor signal.
 - A dropped connection shouldn't ruin the game.
 ## Who pays for it
-Playing is free and nothing is sold inside the games. Ads on the website's home page and in the guides pay for the server. They never appear during a game, in waiting rooms or next to adult content.
+Playing is free and nothing is sold inside the games. Ads on the website pay for the server: on the home page, in the guides and at the foot of the room before you start. They never appear during a game or in the games for adults.
 ## Adult content
 [frases] is an adult humour game and asks you to confirm your age before you go in. In [bite-party], the spicy questions stay off until the whole table accepts them.
 ## Who's behind it
-Have a Bite is an independent project. It doesn't belong to any games publisher and has no connection with other board game brands. If you find a bug, an odd translation or a rule that isn't clear, [write to us](contact). Whatever we change is listed in [what's new](news).
+Have a Bite is an independent project by Paul Alexandru Stanescu. It doesn't belong to any games publisher and has no connection with other board game brands. If you find a bug, an odd translation or a rule that isn't clear, [write to us](contact). Whatever we change is listed in [what's new](news).

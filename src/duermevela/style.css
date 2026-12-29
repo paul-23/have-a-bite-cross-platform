@@ -153,7 +153,7 @@ body[data-screen=duermevela] {
   background: radial-gradient(closest-side, #ffdc8c8c, #ffdc8c22 62%, transparent); animation: dv-halo 1s .8s both, dv-breathe 3s 1.8s ease-in-out infinite;
 }
 .is-dream .dv-tag { background: var(--accent); color: #2c2004; }
-.dv-votes { position: absolute; left: 0; right: 0; bottom: -8px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 5px; padding-inline: 4px; pointer-events: none; }
+.dv-votes { position: absolute; left: 0; right: 0; bottom: -8px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 9px; padding-inline: 4px; pointer-events: none; }
 .dv-vote { position: relative; display: grid; border-radius: 50%; box-shadow: 0 0 0 2px #17143a, 0 4px 9px #0008; animation: dv-pop .4s var(--bounce) .35s both; }
 .dv-vote .hab-avatar { width: 28px; height: 28px; font-size: .68rem; }
 .dv-vote.is-moon { box-shadow: 0 0 0 3px var(--accent), 0 0 16px var(--accent); }

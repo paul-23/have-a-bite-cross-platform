@@ -106,12 +106,15 @@ export function createTable(match, send, feedback) {
 
   function syncHand(s) {
     const cards = sorted(s.hand), ids = new Set(cards.map(card => card.id)), options = new Set(s.options);
+    // En cada reparto los números internos pueden volver a empezar: con otra carta detrás, la que había no vale.
+    for (const card of cards) if (held.has(card.id) && held.get(card.id).dataset.rank !== String(card.rank)) { held.get(card.id).remove(); held.delete(card.id); }
     for (const [id, item] of held) if (!ids.has(id)) { item.remove(); held.delete(id); explained = false; }
     cards.forEach((card, i) => {
       let item = held.get(card.id);
       if (!item) {
         item = button(undefined, 'gd-card', () => throwCard(card));
         item.setAttribute('aria-label', cardName(card) + (isSpecial(card) ? '. ' + cardEffect(card) : ''));
+        item.dataset.rank = card.rank;
         item.append(picture(card));
         handle(item, { root, target: vessel, drop: rect => throwCard(card, rect), explain: explain(card) });
         held.set(card.id, item);
@@ -125,11 +128,11 @@ export function createTable(match, send, feedback) {
 
   function syncPile(s) {
     if (!s.pile) slot.replaceChildren();
-    else if (slot.dataset.top !== String(s.pile.id) || !slot.firstChild) {
+    else if (slot.dataset.top !== s.pile.id + ' ' + s.pile.rank || !slot.firstChild) {
       slot.append(picture(s.pile));
       while (slot.children.length > 2) slot.firstChild.remove();
     }
-    slot.dataset.top = s.pile?.id ?? '';
+    slot.dataset.top = s.pile ? s.pile.id + ' ' + s.pile.rank : '';
     caption.textContent = s.pile ? cardName(s.pile) : '';
   }
 

@@ -1,6 +1,6 @@
 import { canonicalPage, createRenderRelay, isRenderRelay } from './domain-routing.js';
 import { localizedPages } from './seo.js';
-import { isSitePath, mountSite } from './site.js';
+import { gameTips, isSitePath, mountSite } from './site.js';
 import { siteOrigin } from '../src/origins.js';
 import { languageOf } from '../src/i18n/language.js';
 import { ui } from './language.js';
@@ -86,7 +86,7 @@ function createWebApp() {
 function mountPublicAssets(app) {
   // Only compress public assets, never private session or OAuth responses.
   app.use(compression({ threshold: 1024, level: 4 }));
-  app.use(adPages(join(root, 'www')));
+  app.use(adPages(join(root, 'www'), gameTips));
   mountSite(app);
   app.use(localizedPages(join(root, 'www'), ['/', '/privacidad.html', ...gameIds.map(id => `/${id}/`)]));
   app.use(express.static(join(root, 'www'), { setHeaders(res, filename) {
