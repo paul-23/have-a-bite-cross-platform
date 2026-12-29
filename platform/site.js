@@ -15,9 +15,10 @@ import { gameSeo, seoLanguages, seoLocales } from '../src/seo.js';
 import { siteOrigin } from '../src/origins.js';
 import { articles, info, roots, sitePath, slugOf } from '../src/site-links.js';
 import { ui } from './language.js';
-import { adSender } from './ads.js';
+import { adSender, stamped } from './ads.js';
 
 const source = fileURLToPath(new URL('../src/', import.meta.url));
+const style = stamped('/guias/a/site.css', join(source, 'site/site.css')), look = stamped('/look.js', join(source, '../www/look.js'));
 const email = 'info@haveabiteplay.com';
 const published = '2026-12-29';
 const files = { about: 'sobre', contact: 'contacto', terms: 'condiciones', news: 'novedades', privacy: 'privacidad' };
@@ -145,9 +146,9 @@ ${Object.entries(paths).map(([code, href]) => `<link rel="alternate" hreflang="$
 <link rel="apple-touch-icon" sizes="192x192" href="/app-icon.png">
 <link rel="preload" href="/fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts/fonts.css">
-<link rel="stylesheet" href="/guias/a/site.css">
+<link rel="stylesheet" href="${style}">
 <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': data }).replace(/</g, '\\u003c')}</script>
-<script data-cfasync="false" src="/look.js"></script>
+<script data-cfasync="false" src="${look}"></script>
 </head>
 <body data-screen="${ads ? 'article' : 'page'}">
 <a class="skip" href="#contenido">${t.skip}</a>

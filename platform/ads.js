@@ -1,6 +1,7 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { gameIds } from './games.js';
 import { siteOrigin } from '../src/origins.js';
 import { seoLanguages } from '../src/seo.js';
@@ -23,7 +24,10 @@ const policy = nonce => [
 // entrada y la sala de espera de cada juego, que llevan sus consejos. Ni durante la partida, ni en Lengua Suelta (+18), ni en las páginas de información.
 // Las apps usan su propia copia del HTML, así que nunca reciben esta etiqueta: AdSense no está permitido dentro de ellas.
 // En los juegos la etiqueta la pide ads.js: a quien vuelve a una partida en marcha no le debe salir el mensaje de consentimiento.
-const dress = html => html.replace('</head>', (html.includes('data-tips=') ? '' : tag) + '<link rel="stylesheet" href="/ads.css"><script defer src="/ads.js"></script></head>');
+// Cloudflare guarda los .js y .css durante horas aunque se le pida que no: la huella en la dirección hace que un cambio se vea al momento.
+export const stamped = (url, file) => existsSync(file) ? `${url}?v=${createHash('sha256').update(readFileSync(file)).digest('hex').slice(0, 16)}` : url;
+const [style, script] = ['css', 'js'].map(type => stamped(`/ads.${type}`, fileURLToPath(new URL(`../www/ads.${type}`, import.meta.url))));
+const dress = html => html.replace('</head>', (html.includes('data-tips=') ? '' : tag) + `<link rel="stylesheet" href="${style}"><script defer src="${script}"></script></head>`);
 
 // Envía la página con anuncios y su nonce, o devuelve false si esta visita no los lleva.
 export function adSender() {

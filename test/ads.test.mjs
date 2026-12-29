@@ -29,7 +29,8 @@ test('los anuncios llegan al lobby, las guías, los artículos y la entrada de l
     const [, nonce] = csp.match(/script-src 'nonce-([^']+)' 'strict-dynamic'/);
     nonces.add(nonce);
     for (const tag of body.match(/<script\b[^>]*>/g)) assert.ok(tag.startsWith(`<script data-cfasync="false" nonce="${nonce}"`), path + ' ' + tag);
-    assert.match(body, /src="\/ads\.js"/, path);
+    assert.match(body, /href="\/ads\.css\?v=[a-f0-9]{16}"/, path);
+    assert.match(body, /src="\/ads\.js\?v=[a-f0-9]{16}"/, path);
     // En los juegos la etiqueta de Google la pide ads.js, y nunca con una partida en marcha.
     const game = /^\/(?:ultima|stop|orbit)\//.test(path);
     assert.equal(/adsbygoogle\.js/.test(body), !game, path);
