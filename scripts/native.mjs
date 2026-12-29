@@ -17,6 +17,11 @@ if (liveUpdate && generatedConfig) {
  nativeConfig.plugins.LiveUpdate = liveUpdate;
  await put(generatedConfig, JSON.stringify(nativeConfig, null, 2) + '\n');
 }
+// Diseño propio de los anuncios pequeños. Si cambia la versión del complemento, hay que rehacer la copia de config/admob.
+const admob = 'node_modules/@capacitor-community/admob/', admobVersion = JSON.parse(await readFile(at(admob + 'package.json'), 'utf8')).version;
+if (admobVersion !== '8.5.1') throw Error('config/admob es para AdMob 8.5.1 y está instalada la ' + admobVersion + '.');
+await put(admob + (platform === 'ios' ? 'ios/Sources/AdMobPlugin/NativeAds/PluginNativeAdView.swift' : 'android/src/main/java/com/getcapacitor/community/admob/nativeads/PluginNativeAdView.kt'),
+  await readFile(at('config/admob/PluginNativeAdView.' + (platform === 'ios' ? 'swift' : 'kt'))));
 const origin = buildOrigin(process.env.HAB_PUBLIC_ORIGIN);
 const hosts = [origin.origin, ...(origin.origin === siteOrigin ? previousOrigins : [])].map(url => new URL(url).hostname);
 if (hosts.some(host => !/^[a-z0-9.-]+$/.test(host))) throw Error('Dominio de invitación no válido.');

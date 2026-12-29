@@ -2,14 +2,27 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- AUDITORIA.md MV-02. Si se añaden anuncios personalizados, NSPrivacyTracking pasa a true
-	     y hay que declarar los dominios de seguimiento y el dato NSPrivacyCollectedDataTypeAdvertisingData. -->
+	<!-- AUDITORIA.md MV-02. En iOS los anuncios nunca se personalizan (npa en src/app-ads.js) ni se pide permiso de rastreo.
+	     Si algún día se personalizan, NSPrivacyTracking pasa a true, con sus dominios y el aviso de App Tracking Transparency. -->
 	<key>NSPrivacyTracking</key>
 	<false/>
 	<key>NSPrivacyTrackingDomains</key>
 	<array/>
 	<key>NSPrivacyCollectedDataTypes</key>
 	<array>
+		<!-- Anuncios de AdMob sin personalizar -->
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeAdvertisingData</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeThirdPartyAdvertising</string>
+			</array>
+		</dict>
 		<!-- Nombre visible del perfil -->
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>

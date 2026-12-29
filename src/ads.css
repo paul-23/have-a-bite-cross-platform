@@ -3,6 +3,11 @@
 .hab-ad.shown { height: auto; margin-block: 30px; animation: hab-ad-in .3s ease-out; }
 .hab-ad small { display: block; margin-bottom: 6px; opacity: .65; font: 600 .7rem/1.4 system-ui, sans-serif; letter-spacing: .04em; }
 .hab-ad ins { display: block; width: 100%; max-width: 728px; height: 100px; margin-inline: auto; text-decoration: none; }
+/* En las apps el anuncio lo pinta el sistema encima de .hab-ad-unit. Cerrado se pide sin ocupar sitio. */
+.hab-ad-unit { width: 100%; max-width: 560px; height: 120px; margin-inline: auto; border-radius: 20px; }
+.hab-ad-app:not(.shown) { position: relative; overflow: visible; }
+.hab-ad-app:not(.shown) small { display: none; }
+.hab-ad-app:not(.shown) .hab-ad-unit { position: absolute; inset: 0 0 auto; pointer-events: none; }
 .hab-ad.is-new ins { pointer-events: none; }
 .ad-place .hab-ad.shown { margin-block: 48px 24px; }
 /* Cerrado queda fuera de la cuadrícula para no separar sus filas. */

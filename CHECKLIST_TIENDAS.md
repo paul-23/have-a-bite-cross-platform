@@ -136,9 +136,12 @@ Con anuncios hay ingresos, así que es una actividad económica. Puntos para hab
 - [ ] ⚖️ Que un abogado revise esa página y qué datos del titular deben figurar.
 
 **Apps (AdMob)**
-- [ ] Cuenta de AdMob y apps registradas; `app-ads.txt` en tu dominio.
-- [ ] Mensajes de consentimiento (UMP) en Privacidad y mensajes; en iOS, mensaje de App Tracking Transparency si hay anuncios personalizados.
-- [ ] Código: plugin de AdMob para Capacitor, UMP, ATT, anuncios no personalizados para las cuentas de menores de 18 (DSA art. 28) y `PrivacyInfo.xcprivacy` con `NSPrivacyTracking=true` si hay seguimiento. Declarar «Contiene anuncios» en Play y actualizar las etiquetas de privacidad.
+- [x] Cuenta de AdMob (misma que AdSense), apps de iOS y Android registradas y dos bloques nativos en cada una: Portada y Juegos.
+- [x] `app-ads.txt` en el dominio y mensaje de consentimiento europeo publicado para las dos apps.
+- [x] Código: `src/app-ads.js` pone los anuncios en los mismos sitios que la web (`src/ad-places.js`), con `@capacitor-community/admob`. Se retiran cuando algo tapa el hueco. En iOS nunca se personalizan, así que no hace falta el aviso de rastreo de Apple.
+- [ ] Publicar las apps en las tiendas y, en AdMob, añadir la tienda a cada app. Hasta entonces Google limita los anuncios y puede no servir ninguno.
+- [ ] Declarar «Contiene anuncios» en Play, el uso del identificador de publicidad y las etiquetas de privacidad de Apple (datos de publicidad, no vinculados).
+- [ ] Para probar sin riesgo, compilar con `HAB_ADS_TEST=1`: salen anuncios de ejemplo de Google. No pulses nunca los de verdad.
 
 ## 8. Textos para las tiendas (borrador)
 

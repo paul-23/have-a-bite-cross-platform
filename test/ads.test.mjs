@@ -82,5 +82,20 @@ test('las guías, la privacidad y ads.txt responden también durante el relevo d
   await once(front.server, 'listening');
   t.after(() => front.close());
   const origin = 'http://127.0.0.1:' + front.server.address().port;
-  for (const path of ['/privacidad.html', '/ads.txt', '/guias/', '/en/guides/ultima/', '/guias/a/site.css', '/sitemap-guias.xml']) assert.equal((await get(origin, path)).body, 'público', path);
+  for (const path of ['/privacidad.html', '/ads.txt', '/app-ads.txt', '/guias/', '/en/guides/ultima/', '/guias/a/site.css', '/sitemap-guias.xml']) assert.equal((await get(origin, path)).body, 'público', path);
+});
+
+test('las apps llevan AdMob con los datos de la cuenta y la web nunca carga su archivo', { skip: !built }, async t => {
+  const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+  const account = read('src/lobby/app-ads.txt').match(/pub-(\d+)/)[1], ads = read('src/app-ads.js');
+  assert.equal(read('src/lobby/app-ads.txt'), read('src/lobby/ads.txt'));
+  assert.ok(ads.includes(`ca-app-pub-${account}/`));
+  for (const file of ['ios/App/App/Info.plist', 'android/app/src/main/AndroidManifest.xml']) assert.match(read(file), new RegExp(`ca-app-pub-${account}~\\d{10}`), file);
+  // En iOS, sin permiso de rastreo, los anuncios no se personalizan.
+  assert.match(ads, /ios \? \{ npa: true/);
+  assert.match(read('ios/App/App/PrivacyInfo.xcprivacy'), /<key>NSPrivacyTracking<\/key>\s*<false\/>/);
+  assert.doesNotMatch(read('www/config.js'), /HAB_ADS_TEST/);
+  const f = await fixture(t);
+  for (const path of ['/', '/ultima/', '/guias/ultima/']) assert.doesNotMatch((await get(f.url, path)).body, /app-ads\.js/, path);
+  assert.match(read('www/bridge.js'), /isPluginAvailable\(["']AdMob["']\)/);
 });

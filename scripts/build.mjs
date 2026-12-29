@@ -49,7 +49,8 @@ const sourceConfig=await readFile(at('src','config.js'),'utf8');
 const origin = buildOrigin(process.env.HAB_PUBLIC_ORIGIN);
 const config = sourceConfig.replaceAll(siteOrigin, origin.origin);
 await import('./links.mjs');
-await writeFile(at('www','config.js'),config);
+// Con HAB_ADS_TEST=1 las apps piden los anuncios de ejemplo de Google. Nunca en una versión que se reparta.
+await writeFile(at('www','config.js'),config+(process.env.HAB_ADS_TEST==='1'?'\nwindow.HAB_ADS_TEST = true;\n':''));
 await cp(at('src','sw.js'),at('www','sw.js'));
 const partyDir = at('www', 'party');
 await mkdir(partyDir);
@@ -255,6 +256,7 @@ await build({entryPoints:[at('src','party','app.js')],outfile:at('www','party','
 await Promise.all(standalonePartyApps.map(id => build({entryPoints:[at('src',id,'app.js')],outfile:at('www',id,'app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'})));
 await build({entryPoints:[at('src','bridge.js')],outfile:at('www','bridge.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
 await build({entryPoints:[at('src','lobby','app.js')],outfile:at('www','app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
+await build({ entryPoints: [at('src', 'app-ads.js')], outfile: at('www', 'app-ads.js'), bundle: true, minify: true, legalComments: 'eof', target: 'es2020', format: 'iife' });
 await build({ entryPoints: [at('src', 'ads.js')], outfile: at('www', 'ads.js'), bundle: true, minify: true, target: 'es2020', format: 'iife' });
 for(const file of [...games.map(g=>`${g}/app.js`),'frases/card-format.js','stop/categories.js','stop/words.js']){const target=at('www',file);const result=await transform(await readFile(target,'utf8'),{minify:true,target:'es2020',loader:'js'});await writeFile(target,result.code);}
 

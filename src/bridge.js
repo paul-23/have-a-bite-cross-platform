@@ -835,6 +835,11 @@ if(native){
   void nativeAPI.Browser.open({url:url.href}).catch(()=>ask({title:tr('No se pudo abrir el enlace'),message:url.href,accept:tr('Cerrar'),cancel:tr('Volver')}));
  });
 }
+// Los anuncios de las apps van aparte y solo donde la versión instalada los admite. Un fallo suyo no toca el juego.
+if(native&&!host&&Capacitor.isPluginAvailable('AdMob')){
+ const load=()=>{const ads=document.createElement('script');ads.src='/app-ads.js';document.body.append(ads);};
+ if(document.readyState==='complete')load();else window.addEventListener('load',load,{once:true});
+}
 if(host){
  const ready=()=>host.ready(window);if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready,{once:true});else requestAnimationFrame(ready);}
 if(native&&!host){

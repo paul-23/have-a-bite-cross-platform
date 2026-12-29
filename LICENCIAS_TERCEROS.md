@@ -11,6 +11,7 @@ Estas bibliotecas se empaquetan en la web y en las apps. Las licencias MIT exige
 | Paquete | Versión | Licencia |
 | :-- | :-- | :-- |
 | `@capacitor/core` | 8.6.3 | MIT |
+| `@capacitor-community/admob` | 8.5.1 | MIT |
 | `@capacitor/app` | 8.1.2 | MIT |
 | `@capacitor/browser` | 8.0.5 | MIT |
 | `@capacitor/clipboard` | 8.0.1 | MIT |
