@@ -3669,7 +3669,7 @@
   "{names} quieren jugar a {game}": ["{names} volen jugar a {game}", "{names} want to play {game}"],
   "{names} quiere jugar a {game}": ["{names} vol jugar a {game}", "{names} wants to play {game}"],
   "¿A qué jugamos ahora?": ["A què juguem ara?", "What shall we play next?"],
-  "Vota con la mesa o decide tú. Seguís en la misma sala, sin repetir el código.": ["Vota amb la taula o decideix tu. Continueu junts, sense repetir el codi.", "Vote with the table or decide yourself. You all stay together, no new code needed."],
+  "Vota con la mesa o decide tú. Pasáis todos a la vez, sin repartir otro código.": ["Vota amb la taula o decideix tu. Hi passeu tots alhora, sense repartir un altre codi.", "Vote with the table or decide yourself. Everyone moves together, no new code to share."],
   "Empieza cuando coincidáis todos o cuando lo decida {name}.": ["Comença quan coincidiu tots o quan ho decideixi {name}.", "It starts when everyone agrees or when {name} decides."],
   "Jugar a {game}": ["Jugar a {game}", "Play {game}"],
   "Elegid un juego": ["Trieu un joc", "Pick a game"],

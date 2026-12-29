@@ -106,7 +106,7 @@ export function createAgain({ socket, game, title, avatar, send, delay = 1500 })
           card.lastChild.replaceChildren(...faces(people(id), 3));
         }
         const lead = leads(), chosen = best && best !== game ? best : null;
-        hint.textContent = note.textContent || (lead ? tr('Vota con la mesa o decide tú. Seguís en la misma sala, sin repetir el código.')
+        hint.textContent = note.textContent || (lead ? tr('Vota con la mesa o decide tú. Pasáis todos a la vez, sin repartir otro código.')
           : say('Empieza cuando coincidáis todos o cuando lo decida {name}.', { name: host()?.name ?? '' }));
         go.hidden = !lead;
         go.disabled = !chosen;
