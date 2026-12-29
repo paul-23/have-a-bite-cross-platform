@@ -19,10 +19,10 @@ const policy = nonce => [
   "form-action 'self'", "object-src 'none'"
 ].join('; ');
 
-// Solo hay anuncios donde hay algo que leer: el lobby, las guías y los artículos (site.js) y, antes de la partida, al pie de
-// los consejos de cada juego. Ni durante la partida, ni en Lengua Suelta (+18), ni en las páginas de información.
+// Solo hay anuncios donde hay algo que leer: el lobby, las guías y los artículos (site.js) y, antes de la partida, la
+// entrada y la sala de espera de cada juego, que llevan sus consejos. Ni durante la partida, ni en Lengua Suelta (+18), ni en las páginas de información.
 // Las apps usan su propia copia del HTML, así que nunca reciben esta etiqueta: AdSense no está permitido dentro de ellas.
-// En los juegos la etiqueta la pide ads.js, y solo si ya se contestó al mensaje de consentimiento: no debe salir al entrar en una sala.
+// En los juegos la etiqueta la pide ads.js: a quien vuelve a una partida en marcha no le debe salir el mensaje de consentimiento.
 const dress = html => html.replace('</head>', (html.includes('data-tips=') ? '' : tag) + '<link rel="stylesheet" href="/ads.css"><script defer src="/ads.js"></script></head>');
 
 // Envía la página con anuncios y su nonce, o devuelve false si esta visita no los lleva.

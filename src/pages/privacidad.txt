@@ -22,10 +22,10 @@ Pots jugar sense compte: en aquest cas només fem servir el sobrenom i el que es
 L'administració de Have a Bite pot consultar les dades del teu compte per ajudar-te i moderar. No veu la teva contrasenya ni el teu correu complet.
 També comptem l'ús de manera agregada: visites, partides i temps de joc per joc i hora, si es juga amb compte o sense, tipus de dispositiu, procedència i país aproximat. Són totals, sense cap identificador que permeti saber qui ets.
 ## 3. Anuncis
-El web mostra anuncis de Google AdSense a la portada, a les guies i articles, i al peu de l'entrada i de la sala d'espera dels jocs. No apareixen durant les partides.
+El web mostra anuncis de Google AdSense a la portada, a les guies i articles, i a l'entrada i la sala d'espera dels jocs. No apareixen durant les partides.
 - Google i altres proveïdors poden fer servir galetes i identificadors semblants per mostrar anuncis, inclosos els basats en les teves visites anteriors a aquest o altres webs, i per mesurar-ne el rendiment.
 - Si ets a l'Espai Econòmic Europeu, el Regne Unit o Suïssa, un missatge t'ho pregunta abans. Rebutjar és tan fàcil com acceptar i pots jugar igual. En aquell missatge hi ha la llista de proveïdors.
-- Pots canviar la teva decisió quan vulguis amb «Preferències d'anuncis», al peu de la portada i de les guies.
+- Pots canviar la teva decisió quan vulguis amb «Preferències d'anuncis», al peu de la portada, de les guies i de l'entrada de cada joc.
 - També pots desactivar els anuncis personalitzats de Google a [la seva configuració d'anuncis](https://adssettings.google.com) i els d'altres proveïdors a [youronlinechoices.eu](https://www.youronlinechoices.eu) o [aboutads.info](https://www.aboutads.info).
 - Google explica aquí [com fa servir les dades dels webs que mostren els seus anuncis](https://policies.google.com/technologies/partner-sites?hl=ca).
 ## 4. Què es desa al teu dispositiu
@@ -65,10 +65,10 @@ You can play without an account: in that case we only use your nickname and what
 Have a Bite's administrators can look at your account data to help you and to moderate. They can't see your password or your full email address.
 We also count usage in aggregate: visits, games and playing time by game and hour, whether people play with or without an account, device type, source and approximate country. These are totals, with no identifier that could reveal who you are.
 ## 3. Ads
-The website shows Google AdSense ads on the home page, in the guides and articles, and at the foot of each game's entrance and waiting room. They don't appear during games.
+The website shows Google AdSense ads on the home page, in the guides and articles, and on each game's entrance and waiting room. They don't appear during games.
 - Google and other vendors may use cookies and similar identifiers to show ads, including ads based on your previous visits to this or other websites, and to measure how they perform.
 - If you're in the European Economic Area, the United Kingdom or Switzerland, a message asks you first. Refusing is as easy as accepting, and you can play either way. That message contains the list of vendors.
-- You can change your decision whenever you like with "Ad preferences", at the foot of the home page and the guides.
+- You can change your decision whenever you like with "Ad preferences", at the foot of the home page, the guides and each game's entrance.
 - You can also turn off Google's personalised ads in [its ad settings](https://adssettings.google.com) and those of other vendors at [youronlinechoices.eu](https://www.youronlinechoices.eu) or [aboutads.info](https://www.aboutads.info).
 - Google explains [how it uses data from sites that show its ads](https://policies.google.com/technologies/partner-sites?hl=en).
 ## 4. What is stored on your device

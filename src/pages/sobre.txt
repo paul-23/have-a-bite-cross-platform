@@ -11,7 +11,7 @@ Partimos de mecánicas de toda la vida, de esas que se explican en un minuto: va
 - Que se vea bien en un móvil pequeño y con mala cobertura.
 - Que un corte de conexión no arruine la partida.
 ## Cómo se paga
-Jugar es gratis y no se vende nada dentro de los juegos. El servidor se mantiene con anuncios en la web: en la portada, en las guías y al pie de la sala antes de empezar. Nunca aparecen durante una partida ni en los juegos para mayores de edad.
+Jugar es gratis y no se vende nada dentro de los juegos. El servidor se mantiene con anuncios en la web: en la portada, en las guías y en la sala antes de empezar. Nunca aparecen durante una partida ni en los juegos para mayores de edad.
 ## Contenido para mayores
 [frases] es un juego de humor adulto y pide confirmar la edad antes de entrar. En [bite-party] las preguntas picantes están apagadas hasta que toda la mesa las acepta.
 ## Quién está detrás
@@ -29,7 +29,7 @@ Partim de mecàniques de tota la vida, d'aquelles que s'expliquen en un minut: b
 - Que es vegi bé en un mòbil petit i amb mala cobertura.
 - Que un tall de connexió no espatlli la partida.
 ## Com es paga
-Jugar és gratis i no es ven res dins dels jocs. El servidor es manté amb anuncis al web: a la portada, a les guies i al peu de la sala abans de començar. Mai no apareixen durant una partida ni als jocs per a majors d'edat.
+Jugar és gratis i no es ven res dins dels jocs. El servidor es manté amb anuncis al web: a la portada, a les guies i a la sala abans de començar. Mai no apareixen durant una partida ni als jocs per a majors d'edat.
 ## Contingut per a adults
 [frases] és un joc d'humor adult i demana confirmar l'edat abans d'entrar. A [bite-party] les preguntes picants estan apagades fins que tota la taula les accepta.
 ## Qui hi ha al darrere
@@ -47,7 +47,7 @@ We start from mechanics that have been around forever, the kind you can explain 
 - It has to look right on a small phone with poor signal.
 - A dropped connection shouldn't ruin the game.
 ## Who pays for it
-Playing is free and nothing is sold inside the games. Ads on the website pay for the server: on the home page, in the guides and at the foot of the room before you start. They never appear during a game or in the games for adults.
+Playing is free and nothing is sold inside the games. Ads on the website pay for the server: on the home page, in the guides and in the room before you start. They never appear during a game or in the games for adults.
 ## Adult content
 [frases] is an adult humour game and asks you to confirm your age before you go in. In [bite-party], the spicy questions stay off until the whole table accepts them.
 ## Who's behind it
