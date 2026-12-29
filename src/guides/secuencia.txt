@@ -1,0 +1,69 @@
+=== es
+# Cómo jugar a Sintonía: reglas, vidas, estrellas y modo ciego | Guía de Sintonía, el juego cooperativo de cartas en silencio: niveles, vidas, estrellas, premios y cómo encontrar el ritmo del grupo.
+Sintonía es un juego cooperativo que se explica en una frase: entre todos tenéis que poner cartas del 1 al 100 en orden ascendente, sin hablar y sin turnos. Conseguirlo es otra cosa.
+## Cómo se juega
+En el nivel 1 recibes una carta, en el 2 dos, y así hasta el final. Nadie enseña su mano. Cuando creas que tu carta más baja es también la más baja de la mesa, la juegas. Si tienes un 8, la echas casi al momento. Si tienes un 61, esperas. Cuánto esperas es el juego.
+## Si alguien se adelanta
+Supón que juegas el 34 y otra persona tenía el 29. El equipo pierde una vida, se retiran todas las cartas más bajas que el 34 que quedaran en las manos y se sigue desde ahí. No hay culpables: a veces es quien juega rápido, a veces es quien duda demasiado.
+## Vidas, estrellas y niveles
+| Personas | Niveles para ganar | Vidas al empezar
+| 2 | 12 | 2
+| 3 | 10 | 3
+| 4 | 8 | 4
+Empezáis con una estrella. Si todo el equipo acepta usarla, cada persona descarta su carta más baja y se ve cuáles eran. Es información y es un atajo. Superar los niveles 2, 5 y 8 da otra estrella, hasta tres; los niveles 3, 6 y 9 dan una vida, hasta cinco.
+## Cómo encontrar el ritmo
+- Al empezar cada nivel, parad un segundo y mirad vuestra carta más baja. Cuanto más baja, antes debería salir.
+- Cuando sale una carta, el reloj interno vuelve a empezar. Después de un 40, tu 43 es urgente aunque hace un momento no lo fuera.
+- Gastad la estrella cuando haya un silencio incómodo con muchas cartas en juego, no cuando quede una por persona.
+- En videollamada, silenciad los micrófonos. Se escapan más pistas de las que parece.
+## Modo ciego
+Después de ganar podéis probar el modo ciego: las cartas se juegan boca abajo y la pila solo se revela al acabar el nivel. No sabes si vas bien hasta el final. Es mucho más difícil, y perfecto para grupos que ya se conocen.
+## Preguntas frecuentes
+? ¿Se puede jugar con cinco personas? | No. Está pensado para dos, tres o cuatro. Con más gente las esperas dejan de tener sentido.
+? ¿Podemos hablar entre niveles? | Sí, y conviene. Lo que no vale es dar pistas de números o de cuánto pensáis esperar durante el nivel.
+=== ca
+# Com es juga a Sintonía: regles, vides, estrelles i mode cec | Guia de Sintonía, el joc cooperatiu de cartes en silenci: nivells, vides, estrelles, premis i com trobar el ritme del grup.
+Sintonía és un joc cooperatiu que s'explica en una frase: entre tots heu de posar cartes de l'1 al 100 en ordre ascendent, sense parlar i sense torns. Aconseguir-ho és una altra cosa.
+## Com es juga
+Al nivell 1 reps una carta, al 2 dues, i així fins al final. Ningú no ensenya la mà. Quan creguis que la teva carta més baixa és també la més baixa de la taula, la jugues. Si tens un 8, la tires gairebé a l'instant. Si tens un 61, esperes. Quant esperes és el joc.
+## Si algú s'avança
+Suposa que jugues el 34 i una altra persona tenia el 29. L'equip perd una vida, es retiren totes les cartes més baixes que el 34 que quedessin a les mans i se segueix des d'allà. No hi ha culpables: a vegades és qui juga ràpid, a vegades és qui dubta massa.
+## Vides, estrelles i nivells
+| Persones | Nivells per guanyar | Vides al començament
+| 2 | 12 | 2
+| 3 | 10 | 3
+| 4 | 8 | 4
+Comenceu amb una estrella. Si tot l'equip accepta fer-la servir, cada persona descarta la seva carta més baixa i es veu quines eren. És informació i és una drecera. Superar els nivells 2, 5 i 8 dona una altra estrella, fins a tres; els nivells 3, 6 i 9 donen una vida, fins a cinc.
+## Com trobar el ritme
+- En començar cada nivell, pareu un segon i mireu la vostra carta més baixa. Com més baixa, abans hauria de sortir.
+- Quan surt una carta, el rellotge intern torna a començar. Després d'un 40, el teu 43 és urgent encara que fa un moment no ho fos.
+- Gasteu l'estrella quan hi hagi un silenci incòmode amb moltes cartes en joc, no quan en quedi una per persona.
+- En videotrucada, silencieu els micròfons. S'escapen més pistes del que sembla.
+## Mode cec
+Després de guanyar podeu provar el mode cec: les cartes es juguen de cap per avall i la pila només es revela en acabar el nivell. No saps si vas bé fins al final. És molt més difícil, i perfecte per a grups que ja es coneixen.
+## Preguntes freqüents
+? Es pot jugar amb cinc persones? | No. Està pensat per a dues, tres o quatre. Amb més gent les esperes deixen de tenir sentit.
+? Podem parlar entre nivells? | Sí, i convé. El que no val és donar pistes de números o de quant penseu esperar durant el nivell.
+=== en
+# How to play Sintonía: rules, lives, stars and blind mode | A guide to Sintonía, the silent co-op card game: levels, lives, stars, rewards and how to find your group's rhythm.
+Sintonía is a co-op game you can explain in one sentence: together, play cards from 1 to 100 in ascending order, without talking and without turns. Pulling it off is another matter.
+## How it plays
+On level 1 you get one card, on level 2 you get two, and so on. Nobody shows their hand. When you believe your lowest card is also the lowest at the table, you play it. If you hold an 8, it goes down almost at once. If you hold a 61, you wait. How long you wait is the whole game.
+## When someone jumps ahead
+Say you play 34 and someone else was holding 29. The team loses a life, every card below 34 still in anyone's hand is removed, and you carry on from there. It's nobody's fault in particular: sometimes it's the person who rushes, sometimes it's the one who hesitates.
+## Lives, stars and levels
+| Players | Levels to win | Starting lives
+| 2 | 12 | 2
+| 3 | 10 | 3
+| 4 | 8 | 4
+You begin with one star. If the whole team agrees to use it, everyone discards their lowest card and you all see what they were. It's both information and a shortcut. Clearing levels 2, 5 and 8 earns another star, up to three; levels 3, 6 and 9 earn a life, up to five.
+## Finding the rhythm
+- Pause for a second at the start of each level and look at your lowest card. The lower it is, the sooner it should appear.
+- Each card played resets everyone's inner clock. After a 40, your 43 is urgent even if it wasn't a moment ago.
+- Spend a star when there's an awkward silence with lots of cards left, not when everyone is down to one.
+- On a video call, mute your microphones. More hints slip out than you'd think.
+## Blind mode
+Once you've won you can try blind mode: cards go face down and the pile is only revealed at the end of the level. You won't know whether you're on track until it's over. It's far harder, and great for groups that already know each other well.
+## Common questions
+? Can five of us play? | No. It's built for two, three or four. With more people the pauses stop meaning anything.
+? Can we talk between levels? | Yes, and you should. What isn't allowed is hinting at numbers, or at how long you plan to wait, while a level is running.

@@ -1,0 +1,66 @@
+=== es
+# Cómo jugar a Espectro 7: cuándo plantarse y cuándo pedir | Reglas de Espectro 7, probabilidades de repetir número, cómo se calculan los puntos y cuándo compensa pedir otra carta.
+Espectro 7 va de una decisión repetida muchas veces: ¿una carta más o me planto? Siete números distintos cierran la ronda por todo lo alto. Un número repetido lo borra todo.
+## La ronda
+Cada persona empieza con una carta a la vista. Por turnos, pides otra o te plantas. Si te sale un número que ya tienes, pierdes la ronda. Si reúnes siete distintos, la ronda termina al momento y sumas 15 puntos extra. Tienes 24 segundos para decidir; si se agotan, te plantas.
+Se juega a 200 puntos. Cuando alguien llega, gana la puntuación más alta al cerrar esa ronda.
+## Por qué los números altos son peligrosos
+En el mazo hay tantas copias de cada número como indica su valor: doce doces, once onces, un solo uno. Los altos dan más puntos y también son los que más se repiten.
+| Tienes | Copias que te eliminan al empezar
+| 1, 2 y 3 | 3 de las 93 cartas que quedan
+| 4, 7 y 9 | 17 de 93
+| 10, 11 y 12 | 30 de 93
+Con un 10, un 11 y un 12, casi una de cada tres cartas te elimina. Con 33 puntos en la mesa, plantarse suele ser lo sensato.
+## Cómo se cuentan los puntos
+Primero se suman los números, luego se aplica el ×2 y al final se añaden las sumas. Cada Eco repite tu número más alto. Por ejemplo: un 3 y un 10 son 13; con ×2, 26; con un +6, 32; con un Eco, que vale 10, 42.
+## Comodines
+Bloqueo planta a quien elijas. Roba tres le obliga a sacar tres cartas. Vida extra perdona un repetido. Se quedan en secreto en tu mano, incluso de una ronda a otra, y puedes usarlos fuera de tu turno. Bloqueo sirve para frenar a quien lleva seis números distintos; Roba tres hace más daño cuantos más números altos tenga la otra persona.
+## Modo Prisma
+Es una variante de nueve rondas en la que todos eligen a la vez y en secreto un color que les falte. Si dos personas eligen lo mismo, se anulan. Se parece más a leer la mente que a contar cartas.
+## Preguntas frecuentes
+? ¿Las cartas de suma cuentan para llegar a siete? | No. Solo los números.
+? ¿Cuántas personas pueden jugar? | De dos a seis. Con más gente la ronda dura más y hay más ocasiones de usar comodines.
+=== ca
+# Com es juga a Espectro 7: quan plantar-se i quan demanar | Regles d'Espectro 7, probabilitats de repetir número, com es calculen els punts i quan surt a compte demanar una altra carta.
+Espectro 7 va d'una decisió repetida moltes vegades: una carta més o em planto? Set números diferents tanquen la ronda per la porta gran. Un número repetit ho esborra tot.
+## La ronda
+Cada persona comença amb una carta a la vista. Per torns, en demanes una altra o et plantes. Si et surt un número que ja tens, perds la ronda. Si en reuneixes set de diferents, la ronda acaba a l'instant i sumes 15 punts extra. Tens 24 segons per decidir; si s'esgoten, et plantes.
+Es juga a 200 punts. Quan algú hi arriba, guanya la puntuació més alta en tancar aquella ronda.
+## Per què els números alts són perillosos
+A la baralla hi ha tantes còpies de cada número com indica el seu valor: dotze dotzes, onze onzes, un sol u. Els alts donen més punts i també són els que més es repeteixen.
+| Tens | Còpies que t'eliminen al començament
+| 1, 2 i 3 | 3 de les 93 cartes que queden
+| 4, 7 i 9 | 17 de 93
+| 10, 11 i 12 | 30 de 93
+Amb un 10, un 11 i un 12, gairebé una de cada tres cartes t'elimina. Amb 33 punts a la taula, plantar-se sol ser el més assenyat.
+## Com es compten els punts
+Primer se sumen els números, després s'aplica el ×2 i al final s'hi afegeixen les sumes. Cada Eco repeteix el teu número més alt. Per exemple: un 3 i un 10 són 13; amb ×2, 26; amb un +6, 32; amb un Eco, que val 10, 42.
+## Comodins
+Bloqueig planta qui triïs. Roba'n tres l'obliga a treure tres cartes. Vida extra perdona un repetit. Es queden en secret a la teva mà, fins i tot d'una ronda a l'altra, i els pots fer servir fora del teu torn. Bloqueig serveix per frenar qui porta sis números diferents; Roba'n tres fa més mal com més números alts tingui l'altra persona.
+## Mode Prisma
+És una variant de nou rondes en què tothom tria alhora i en secret un color que li falti. Si dues persones trien el mateix, s'anul·len. S'assembla més a llegir la ment que a comptar cartes.
+## Preguntes freqüents
+? Les cartes de suma compten per arribar a set? | No. Només els números.
+? Quantes persones poden jugar? | De dues a sis. Amb més gent la ronda dura més i hi ha més ocasions de fer servir comodins.
+=== en
+# How to play Espectro 7: when to stand and when to draw | Rules for Espectro 7, the odds of drawing a duplicate, how scoring works and when one more card is worth it.
+Espectro 7 is one decision asked over and over: one more card, or stop here? Seven different numbers end the round in style. One duplicate wipes out everything.
+## The round
+Everyone starts with one card face up. In turn, you draw another or stand. Draw a number you already have and you lose the round. Collect seven different ones and the round ends on the spot with 15 bonus points for you. You get 24 seconds to decide; run out and you stand.
+You play to 200 points. Once someone gets there, the highest score at the end of that round wins.
+## Why high numbers are dangerous
+The deck holds as many copies of each number as its value: twelve twelves, eleven elevens, a single one. High cards score more, and they're also the ones that come up again.
+| You hold | Copies that knock you out at the start
+| 1, 2 and 3 | 3 of the 93 cards left
+| 4, 7 and 9 | 17 of 93
+| 10, 11 and 12 | 30 of 93
+Holding 10, 11 and 12, nearly one card in three ends your round. With 33 points on the table, standing is usually the sensible move.
+## How scoring works
+Add your numbers, apply the ×2, then add the bonuses. Each Echo repeats your highest number. For example: a 3 and a 10 make 13; with ×2, 26; with a +6, 32; with an Echo, worth 10, 42.
+## Wild cards
+Freeze makes the player you choose stand. Draw three forces someone to take three cards. Extra life forgives one duplicate. They stay hidden in your hand, even between rounds, and you can use them outside your turn. Freeze is for stopping someone on six different numbers; Draw three hurts more the more high cards the other person holds.
+## Prism mode
+This is a nine-round variant where everybody secretly picks, at the same time, a colour they're missing. If two people pick the same, they cancel out. It's closer to mind-reading than to counting cards.
+## Common questions
+? Do bonus cards count towards the seven? | No. Only numbers do.
+? How many can play? | Two to six. With more people a round lasts longer and there are more chances to use wild cards.

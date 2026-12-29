@@ -1,5 +1,6 @@
 import { canonicalPage, createRenderRelay, isRenderRelay } from './domain-routing.js';
 import { localizedPages } from './seo.js';
+import { isSitePath, mountSite } from './site.js';
 import { siteOrigin } from '../src/origins.js';
 import { languageOf } from '../src/i18n/language.js';
 import { ui } from './language.js';
@@ -86,6 +87,7 @@ function mountPublicAssets(app) {
   // Only compress public assets, never private session or OAuth responses.
   app.use(compression({ threshold: 1024, level: 4 }));
   app.use(adPages(join(root, 'www')));
+  mountSite(app);
   app.use(localizedPages(join(root, 'www'), ['/', '/privacidad.html', ...gameIds.map(id => `/${id}/`)]));
   app.use(express.static(join(root, 'www'), { setHeaders(res, filename) {
     if (/\.html$/.test(filename)) res.set('Cache-Control', 'private, no-store');
@@ -1034,7 +1036,7 @@ export async function startService({
   mountPublicAssets(lobby);
   const contact = contactOf(port, publicOrigin || (databaseUrl ? siteOrigin : null), internalNetwork);
   let turn;
-  const front = createFront({ contact, lobby, publicGames: new Set(gameIds), log, standbyStatus: () => turn?.status() ?? { stage: 'opening' } });
+  const front = createFront({ contact, lobby, publicGames: new Set(gameIds), publicPage: isSitePath, log, standbyStatus: () => turn?.status() ?? { stage: 'opening' } });
   await new Promise((resolve, reject) => front.server.once('error', reject).listen(port, host, resolve));
   let lease;
   for (let attempt = 1; !lease; attempt++) {

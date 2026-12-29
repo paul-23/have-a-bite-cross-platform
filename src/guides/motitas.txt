@@ -1,0 +1,75 @@
+=== es
+# Cómo jugar a Motitas: reglas, familias y cuándo guardar | Reglas de Motitas y las cuentas de por qué conviene guardar a la cuarta carta: puntos, familias y riesgo de repetir.
+Motitas es el juego de arriesgar más pequeño de Have a Bite: un mazo, una decisión y cuatro rondas. Se aprende en veinte segundos y casi siempre acaba en «otra».
+## Las reglas
+En tu turno robas cartas de una en una. Cada una lleva un número del 1 al 8. Cuando quieras, guardas la suma de lo que tienes delante. Si sale un número repetido, pierdes todo lo de ese turno. Tras cuatro rondas gana quien haya guardado más.
+Hay tres familias de motitas. Si en el mismo turno reúnes al menos una de cada familia, sumas cinco puntos más. Tienes 24 segundos por turno: si se acaban, se guarda lo que lleves.
+## Las cuentas
+Cada turno empieza con un mazo recién barajado de 32 cartas: cuatro de cada número. Por eso el riesgo de repetir solo depende de cuántas llevas.
+| Cartas que tienes | Riesgo de repetir con la siguiente
+| 1 | 10 %
+| 2 | 20 %
+| 3 | 31 %
+| 4 | 43 %
+| 5 | 56 %
+De media, una carta nueva vale unos cuatro puntos y medio. Si ya llevas quince, arriesgar un 43 % para ganar cuatro o cinco no compensa. Si llevas seis, sí.
+## Cuándo saltarse las cuentas
+- Te falta una sola familia para el premio. Cinco puntos extra cambian la decisión con tres cartas, rara vez con cinco.
+- Es la última ronda y vas por detrás. Guardar poco es perder igual, así que sigue robando.
+- Vas en cabeza y juegas en último lugar. Guarda lo justo para ganar y no toques nada más.
+El orden rota en cada ronda, de modo que ir en último lugar, con la información de los demás, os toca a todos.
+## Para quién es
+Funciona con peques que ya suman, para esperar a alguien que llega tarde y para descansar entre dos juegos largos. De dos a seis personas.
+## Preguntas frecuentes
+? ¿Puedo guardar sin robar? | No. Hay que robar al menos una carta.
+? ¿Las cartas de otra persona afectan a mi mazo? | No. Cada turno se baraja un mazo completo.
+=== ca
+# Com es juga a Motitas: regles, famílies i quan guardar | Regles de Motitas i els números de per què convé guardar a la quarta carta: punts, famílies i risc de repetir.
+Motitas és el joc d'arriscar més petit de Have a Bite: una baralla, una decisió i quatre rondes. S'aprèn en vint segons i gairebé sempre acaba en «una altra».
+## Les regles
+Al teu torn robes cartes d'una en una. Cadascuna porta un número de l'1 al 8. Quan vulguis, guardes la suma del que tens al davant. Si surt un número repetit, perds tot el d'aquell torn. Després de quatre rondes guanya qui hagi guardat més.
+Hi ha tres famílies de motitas. Si en el mateix torn en reuneixes almenys una de cada família, sumes cinc punts més. Tens 24 segons per torn: si s'acaben, es guarda el que portis.
+## Els números
+Cada torn comença amb una baralla acabada de barrejar de 32 cartes: quatre de cada número. Per això el risc de repetir només depèn de quantes en portes.
+| Cartes que tens | Risc de repetir amb la següent
+| 1 | 10 %
+| 2 | 20 %
+| 3 | 31 %
+| 4 | 43 %
+| 5 | 56 %
+De mitjana, una carta nova val uns quatre punts i mig. Si ja en portes quinze, arriscar un 43 % per guanyar-ne quatre o cinc no surt a compte. Si en portes sis, sí.
+## Quan saltar-se els números
+- Et falta una sola família per al premi. Cinc punts extra canvien la decisió amb tres cartes, poques vegades amb cinc.
+- És l'última ronda i vas per darrere. Guardar poc és perdre igual, així que continua robant.
+- Vas al capdavant i jugues en últim lloc. Guarda el just per guanyar i no toquis res més.
+L'ordre rota a cada ronda, de manera que anar en últim lloc, amb la informació dels altres, us toca a tots.
+## Per a qui és
+Funciona amb menuts que ja sumen, per esperar algú que arriba tard i per descansar entre dos jocs llargs. De dues a sis persones.
+## Preguntes freqüents
+? Puc guardar sense robar? | No. Cal robar almenys una carta.
+? Les cartes d'una altra persona afecten la meva baralla? | No. A cada torn es barreja una baralla completa.
+=== en
+# How to play Motitas: rules, families and when to bank | Rules for Motitas, plus the maths behind banking on your fourth card: points, families and the odds of a duplicate.
+Motitas is the smallest push-your-luck game on Have a Bite: one deck, one decision and four rounds. It takes twenty seconds to learn and usually ends with "again".
+## The rules
+On your turn you draw cards one at a time, each numbered 1 to 8. Whenever you like, you bank the total in front of you. If a number comes up twice, you lose everything from that turn. After four rounds, whoever has banked the most wins.
+There are three families of fluffballs. Collect at least one from each in the same turn and you score five extra points. You have 24 seconds per turn; if time runs out, whatever you've collected is banked.
+## The maths
+Every turn starts with a freshly shuffled 32-card deck: four of each number. So the risk of a duplicate depends only on how many cards you have.
+| Cards you hold | Risk that the next one repeats
+| 1 | 10%
+| 2 | 20%
+| 3 | 31%
+| 4 | 43%
+| 5 | 56%
+On average a new card is worth about four and a half points. If you already have fifteen, risking 43% to gain four or five isn't worth it. If you have six, it is.
+## When to ignore the maths
+- You're one family short of the bonus. Five extra points change the decision with three cards, rarely with five.
+- It's the last round and you're behind. Banking a small amount loses just the same, so keep drawing.
+- You're in front and playing last. Bank just enough to win and leave it there.
+The order rotates every round, so everyone gets a go at playing last with the most information.
+## Who it's for
+It works with kids who can already add up, while you wait for someone who's late, and as a breather between two longer games. Two to six players.
+## Common questions
+? Can I bank without drawing? | No. You need to draw at least one card.
+? Do other people's cards affect my deck? | No. A complete deck is shuffled for every turn.

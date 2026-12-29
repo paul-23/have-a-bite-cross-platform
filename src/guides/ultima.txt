@@ -1,0 +1,87 @@
+=== es
+# Cómo jugar a Última: reglas, castigos y partida libre | Reglas de Última: colores, números, +2, +4, cambio de sentido, cómo cantar la última carta y qué cambia en la partida libre.
+Última es un juego de descartes de los de toda la vida: coincide en color o en número, suelta cartas, castiga a quien venga detrás y no te olvides de cantar cuando te quede una.
+## Tu turno
+Empiezas con siete cartas. Echa una que coincida con la de la mesa en color, número o símbolo. Si no tienes ninguna, o no quieres jugarla, robas una: si encaja puedes echarla en ese momento, y si no, pierdes el turno. Gana la primera persona que se queda sin cartas.
+## Las cartas con efecto
+| Carta | Efecto
+| Prohibido | La siguiente persona pierde el turno
+| Reversa | Cambia el sentido de la mesa
+| +2 | La siguiente persona roba dos y pierde el turno
+| Comodín | Vale siempre y eliges el color que sigue
+| +4 | Como el comodín, y además la siguiente persona roba cuatro
+En el mazo de 108 cartas hay dos de cada número por color (del 0 solo una), dos de cada carta con efecto y cuatro de cada comodín.
+## Cantar «¡Última!»
+Cuando te quede una sola carta, pulsa «¡Última!» enseguida. Durante un segundo solo puedes hacerlo tú. Después, cualquiera puede pulsar «¡Pillar!» y te tocará robar dos. Sin cantar tampoco puedes echar la carta final, así que no hay forma de ganar en silencio.
+## Partida libre
+Cada casa juega con sus normas. En la partida libre puedes activar por separado:
+- Echar varias iguales: soltar de golpe cartas del mismo número si la primera encaja.
+- Acumular +2: responder a un +2 con otro y pasar el castigo sumado.
+- Acumular +4: lo mismo con los +4. Sobre un +4, un +2 solo entra si es del color pedido.
+Quien no puede o no quiere seguir la cadena roba todo lo acumulado y pierde el turno. Cadenas de ocho o diez cartas no son raras.
+## Consejos
+- Guarda un comodín para el final. Una última carta que siempre encaja es media victoria.
+- Cambia al color del que más tengas, no al que más te guste.
+- Si alguien roba con frecuencia, fíjate en el color de la mesa: es el que le falta.
+- Con dos personas, Prohibido y Reversa te devuelven el turno. Encadenarlas puede vaciarte la mano.
+## Preguntas frecuentes
+? ¿Se puede echar un +4 aunque tenga el color? | Sí, siempre. No hay que justificarlo.
+? ¿Qué pasa cuando se acaba el mazo? | Se barajan los descartes y se sigue jugando.
+=== ca
+# Com es juga a Última: regles, càstigs i partida lliure | Regles d'Última: colors, números, +2, +4, canvi de sentit, com cantar l'última carta i què canvia a la partida lliure.
+Última és un joc de descarts dels de tota la vida: coincideix en color o en número, deixa anar cartes, castiga qui vingui darrere i no t'oblidis de cantar quan te'n quedi una.
+## El teu torn
+Comences amb set cartes. Tira'n una que coincideixi amb la de la taula en color, número o símbol. Si no en tens cap, o no la vols jugar, en robes una: si encaixa la pots tirar en aquell moment, i si no, perds el torn. Guanya la primera persona que es queda sense cartes.
+## Les cartes amb efecte
+| Carta | Efecte
+| Prohibit | La persona següent perd el torn
+| Reversa | Canvia el sentit de la taula
+| +2 | La persona següent en roba dues i perd el torn
+| Comodí | Val sempre i tries el color que segueix
+| +4 | Com el comodí, i a més la persona següent en roba quatre
+A la baralla de 108 cartes n'hi ha dues de cada número per color (del 0 només una), dues de cada carta amb efecte i quatre de cada comodí.
+## Cantar «Última!»
+Quan et quedi una sola carta, prem «Última!» de seguida. Durant un segon només ho pots fer tu. Després, qualsevol pot prémer «Enxampa'l!» i et tocarà robar-ne dues. Sense cantar tampoc no pots tirar la carta final, així que no hi ha manera de guanyar en silenci.
+## Partida lliure
+Cada casa juga amb les seves normes. A la partida lliure pots activar per separat:
+- Tirar-ne diverses d'iguals: deixar anar de cop cartes del mateix número si la primera encaixa.
+- Acumular +2: respondre a un +2 amb un altre i passar el càstig sumat.
+- Acumular +4: el mateix amb els +4. Sobre un +4, un +2 només entra si és del color demanat.
+Qui no pot o no vol seguir la cadena roba tot l'acumulat i perd el torn. Cadenes de vuit o deu cartes no són rares.
+## Consells
+- Guarda un comodí per al final. Una última carta que sempre encaixa és mitja victòria.
+- Canvia al color del qual en tinguis més, no al que més t'agradi.
+- Si algú roba sovint, fixa't en el color de la taula: és el que li falta.
+- Amb dues persones, Prohibit i Reversa et tornen el torn. Encadenar-les et pot buidar la mà.
+## Preguntes freqüents
+? Es pot tirar un +4 encara que tingui el color? | Sí, sempre. No cal justificar-ho.
+? Què passa quan s'acaba la baralla? | Es barregen els descarts i es continua jugant.
+=== en
+# How to play Última: rules, penalties and free play | Rules for Última: colours, numbers, +2, +4, changes of direction, how to call your last card and what changes in free play.
+Última is a classic shedding game: match the colour or the number, get rid of cards, punish whoever comes next and don't forget to call out when you're down to one.
+## Your turn
+You start with seven cards. Play one that matches the table card by colour, number or symbol. If you can't, or would rather not, draw one: if it fits you may play it straight away, otherwise your turn is over. The first person to empty their hand wins.
+## Cards with an effect
+| Card | Effect
+| Skip | The next person misses a turn
+| Reverse | Changes direction
+| +2 | The next person draws two and misses a turn
+| Wild | Always playable, and you choose the next colour
+| +4 | Like a wild, and the next person draws four
+The 108-card deck has two of each number per colour (only one zero), two of each effect card and four of each wild.
+## Calling "Última!"
+When you're down to a single card, press "Última!" right away. For one second only you can do it. After that, anyone can press "Catch!" and you'll draw two. You can't play your final card without calling it either, so there's no winning quietly.
+## Free play
+Every household has its own rules. In free play you can switch these on one by one:
+- Throw matching numbers: drop several cards of the same number at once if the first one fits.
+- Stack +2: answer a +2 with another and pass on the total.
+- Stack +4: the same with +4s. On top of a +4, a +2 only works in the chosen colour.
+Whoever can't or won't continue the chain draws everything that has piled up and misses a turn. Chains of eight or ten cards aren't unusual.
+## Tips
+- Keep a wild for the end. A last card that always fits is half the job done.
+- Switch to the colour you hold most of, not your favourite.
+- If someone keeps drawing, note the colour on the table: it's the one they're missing.
+- With two players, Skip and Reverse give the turn back to you. A run of them can empty your hand.
+## Common questions
+? Can I play a +4 if I have the colour? | Yes, always. You don't need to justify it.
+? What happens when the deck runs out? | The discards are shuffled and play goes on.

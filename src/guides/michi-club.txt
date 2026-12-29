@@ -1,0 +1,81 @@
+=== es
+# Cómo resolver Michi Club: reglas y técnicas paso a paso | Guía de Michi Club, el puzle de lógica de gatos: las tres reglas, cómo usar las cruces y cinco técnicas para resolver tableros grandes sin adivinar.
+Michi Club es un puzle de lógica con gatos escondidos. No hay que adivinar nunca: cada tablero tiene una única solución y siempre se puede llegar a ella razonando.
+## Las tres reglas
+- Hay un gato en cada fila y uno en cada columna.
+- Hay un gato en cada zona de color.
+- Dos gatos no se tocan, ni siquiera en diagonal.
+Un toque pone una cruz donde sabes que no hay gato. Dos toques seguidos buscan. Si te equivocas pierdes una de tus tres vidas.
+## Técnicas, de fácil a difícil
+- Zonas pequeñas. Una zona de una sola casilla ya es un gato. Con dos o tres casillas, tacha todo lo que toque a todas ellas.
+- Zonas en línea. Si todas las casillas libres de un color están en la misma fila, el gato de esa fila es de ese color. Tacha el resto de la fila.
+- Alrededor de un gato. Cada gato encontrado elimina su fila, su columna y las ocho casillas vecinas.
+- Dos zonas, dos filas. Si dos colores solo caben en las mismas dos filas, ningún otro color puede usar esas filas. Vale igual con columnas y con tres zonas en tres filas.
+- Y si… Imagina un gato en una casilla dudosa. Si con él alguna zona se queda sin sitio, esa casilla es una cruz.
+La cuarta es la que abre los tableros grandes. Cuando te atasques, no mires casillas: cuenta en cuántas filas cabe cada color.
+## Modos
+| Modo | Cómo es
+| Niveles | Sin reloj. El tablero crece cada tres niveles, hasta 10×10
+| Reto diario | El mismo tablero para todo el mundo, de 11×11 a 14×14. Cambia a medianoche UTC
+| Libre | Para practicar sin que cuente en tu clasificación
+| Con amigos | Tres rondas a la vez, el mismo tablero para todos
+Cada gato vale 10 puntos y completar el tablero, 20 más. En las carreras, las dos primeras personas suman 10 y 5 extra. Una pista te descubre un gato, pero sin sus puntos.
+## Un consejo para empezar
+Activa las cruces automáticas en los primeros tableros. Verás qué elimina cada gato y aprenderás el patrón. Cuando ya lo hagas de cabeza, apágalas: el juego gana mucho.
+## Preguntas frecuentes
+? ¿Todos los tableros tienen solución? | Sí, y solo una. Si te parece que hay dos, falta alguna cruz.
+? ¿Necesito cuenta? | Para jugar, no. Para entrar en la clasificación del reto diario, sí.
+=== ca
+# Com resoldre Michi Club: regles i tècniques pas a pas | Guia de Michi Club, el puzle de lògica de gats: les tres regles, com fer servir les creus i cinc tècniques per resoldre taulers grans sense endevinar.
+Michi Club és un puzle de lògica amb gats amagats. No cal endevinar mai: cada tauler té una única solució i sempre s'hi pot arribar raonant.
+## Les tres regles
+- Hi ha un gat a cada fila i un a cada columna.
+- Hi ha un gat a cada zona de color.
+- Dos gats no es toquen, ni tan sols en diagonal.
+Un toc posa una creu on saps que no hi ha gat. Dos tocs seguits busquen. Si t'equivoques perds una de les teves tres vides.
+## Tècniques, de fàcil a difícil
+- Zones petites. Una zona d'una sola casella ja és un gat. Amb dues o tres caselles, ratlla tot el que toqui a totes elles.
+- Zones en línia. Si totes les caselles lliures d'un color són a la mateixa fila, el gat d'aquella fila és d'aquell color. Ratlla la resta de la fila.
+- Al voltant d'un gat. Cada gat trobat elimina la seva fila, la seva columna i les vuit caselles veïnes.
+- Dues zones, dues files. Si dos colors només hi caben en les mateixes dues files, cap altre color no pot fer servir aquestes files. Val igual amb columnes i amb tres zones en tres files.
+- I si… Imagina un gat en una casella dubtosa. Si amb ell alguna zona es queda sense lloc, aquella casella és una creu.
+La quarta és la que obre els taulers grans. Quan t'encallis, no miris caselles: compta en quantes files cap cada color.
+## Modes
+| Mode | Com és
+| Nivells | Sense rellotge. El tauler creix cada tres nivells, fins a 10×10
+| Repte diari | El mateix tauler per a tothom, d'11×11 a 14×14. Canvia a mitjanit UTC
+| Lliure | Per practicar sense que compti a la teva classificació
+| Amb amics | Tres rondes alhora, el mateix tauler per a tots
+Cada gat val 10 punts i completar el tauler, 20 més. A les curses, les dues primeres persones sumen 10 i 5 extra. Una pista et descobreix un gat, però sense els seus punts.
+## Un consell per començar
+Activa les creus automàtiques als primers taulers. Veuràs què elimina cada gat i n'aprendràs el patró. Quan ja ho facis de cap, apaga-les: el joc hi guanya molt.
+## Preguntes freqüents
+? Tots els taulers tenen solució? | Sí, i només una. Si et sembla que n'hi ha dues, falta alguna creu.
+? Necessito un compte? | Per jugar, no. Per entrar a la classificació del repte diari, sí.
+=== en
+# How to solve Michi Club: rules and step-by-step techniques | A guide to Michi Club, the cat logic puzzle: the three rules, how to use crosses and five techniques for cracking big boards without guessing.
+Michi Club is a logic puzzle with hidden cats. You never have to guess: every board has exactly one solution, and you can always reason your way to it.
+## The three rules
+- There's one cat in every row and one in every column.
+- There's one cat in every coloured region.
+- No two cats touch, not even diagonally.
+One tap puts a cross where you know there's no cat. Two quick taps search the square. Get it wrong and you lose one of your three lives.
+## Techniques, from easy to hard
+- Small regions. A one-square region is already a cat. With two or three squares, cross out anything that touches all of them.
+- Regions in a line. If every free square of a colour lies in the same row, that row's cat belongs to that colour. Cross out the rest of the row.
+- Around a cat. Each cat you find rules out its row, its column and the eight squares next to it.
+- Two regions, two rows. If two colours only fit in the same two rows, no other colour can use those rows. It works for columns too, and for three regions in three rows.
+- What if… Picture a cat on a doubtful square. If that leaves some region with nowhere to go, the square is a cross.
+The fourth one unlocks big boards. When you're stuck, stop staring at squares and count how many rows each colour can fit in.
+## Modes
+| Mode | What it's like
+| Levels | No clock. The board grows every three levels, up to 10×10
+| Daily challenge | The same board for everybody, from 11×11 to 14×14. Changes at midnight UTC
+| Free play | Practise without it counting towards your ranking
+| With friends | Three rounds at once, the same board for all of you
+Each cat is worth 10 points and finishing the board 20 more. In races, the first two people get 10 and 5 extra. A hint reveals a cat, but without its points.
+## A tip for starting out
+Switch on auto-mark for your first boards. You'll see what each cat rules out and learn the pattern. Once you can do it in your head, turn it off: the game gets a lot better.
+## Common questions
+? Does every board have a solution? | Yes, and only one. If you think there are two, you're missing a cross somewhere.
+? Do I need an account? | Not to play. You do to appear in the daily challenge ranking.

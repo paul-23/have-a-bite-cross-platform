@@ -1,0 +1,84 @@
+=== es
+# Cómo jugar a Alto el Lápiz (Stop o Tutti Frutti): reglas y puntos | Reglas de Alto el Lápiz, el Stop o Tutti Frutti online: puntos, votaciones, 40 categorías y trucos para las letras difíciles.
+Lo has jugado mil veces en una hoja de papel, seguramente con otro nombre: Stop, Tutti Frutti, Basta, Bachillerato. Sale una letra, hay varias categorías y toca llenarlas todas antes que nadie. Alto el Lápiz es ese juego, con una sala compartida que reparte la letra, lleva el tiempo y suma los puntos.
+## Una ronda
+Aparece una letra y cada persona escribe una respuesta por categoría que empiece por ella. Cuando alguien las tiene todas, canta «¡alto!» y se acaba para todos. Si nadie llega, la ronda termina con el reloj. Lo que estuvieras escribiendo justo en ese instante todavía cuenta: hay un pequeño margen para que nadie pierda una palabra por medio segundo.
+Después se revisan las respuestas juntas. Si una no te convence, la marcas; se anula cuando la rechaza más de la mitad de los demás.
+## Puntos
+| Respuesta | Puntos
+| Válida y única | 10
+| Válida, pero repetida | 5
+| Única respuesta de la categoría, con la prima activada | 20
+| Vacía, con otra letra o rechazada | 0
+## Lo que puedes ajustar
+- De 3 a 12 categorías, elegidas entre 40 o inventadas por vosotros.
+- De 1 a 15 rondas.
+- De 20 segundos a 3 minutos por ronda, o sin reloj.
+- Una prima para quien sea la única persona en contestar una categoría.
+Las letras salen de un grupo de 21: no aparecen K, Ñ, Q, W, X ni Y, que casi siempre acaban en discusión. Ninguna se repite en la misma partida mientras queden letras por salir.
+## Trucos
+- Empieza por la categoría que menos te guste. Las fáciles salen solas al final, con prisa.
+- Huye de lo primero que se te ocurre. Si la letra es la M y piden animal, media mesa va a poner «mono».
+- Ten preparadas palabras comodín para «objeto» y «cosa de la cocina», que admiten casi todo.
+- Si vas por detrás, no cantes alto con respuestas repetidas: te quedarás en 5 por casilla.
+## Combinaciones de categorías que recomendamos
+Para una primera partida: nombre, animal, ciudad o país, comida y color. Para grupos que ya se lo saben: cosa que da miedo, personaje ficticio, regalo, cosa del baño y verbo. Con niños funcionan bien animal, postre, cosa del colegio, color y superhéroe.
+## Preguntas frecuentes
+? ¿Valen las tildes y las mayúsculas? | Da igual cómo lo escribas. «Árbol» vale para la A, y los signos no cuentan.
+? ¿Qué pasa si alguien no vota? | Si ha votado al menos la mitad y pasa un rato, quien ya ha votado puede cerrar la revisión y seguir.
+=== ca
+# Com es juga a Alto el Lápiz (Stop o Tutti Frutti): regles i punts | Regles d'Alto el Lápiz, l'Stop o Tutti Frutti en línia: punts, votacions, 40 categories i trucs per a les lletres difícils.
+Hi has jugat mil vegades en un full de paper, segurament amb un altre nom: Stop, Tutti Frutti, Basta. Surt una lletra, hi ha diverses categories i toca omplir-les totes abans que ningú. Alto el Lápiz és aquest joc, amb una sala compartida que reparteix la lletra, porta el temps i suma els punts.
+## Una ronda
+Apareix una lletra i cada persona escriu una resposta per categoria que hi comenci. Quan algú les té totes, canta «alto!» i s'acaba per a tothom. Si ningú no hi arriba, la ronda acaba amb el rellotge. El que estiguessis escrivint just en aquell instant encara compta: hi ha un petit marge perquè ningú no perdi una paraula per mig segon.
+Després es revisen les respostes juntes. Si una no et convenç, la marques; s'anul·la quan la rebutja més de la meitat dels altres.
+## Punts
+| Resposta | Punts
+| Vàlida i única | 10
+| Vàlida, però repetida | 5
+| Única resposta de la categoria, amb la prima activada | 20
+| Buida, amb una altra lletra o rebutjada | 0
+## El que pots ajustar
+- De 3 a 12 categories, triades entre 40 o inventades per vosaltres.
+- D'1 a 15 rondes.
+- De 20 segons a 3 minuts per ronda, o sense rellotge.
+- Una prima per a qui sigui l'única persona a contestar una categoria.
+Les lletres surten d'un grup de 21: no apareixen K, Ñ, Q, W, X ni Y, que gairebé sempre acaben en discussió. Cap es repeteix a la mateixa partida mentre en quedin per sortir.
+## Trucs
+- Comença per la categoria que menys t'agradi. Les fàcils surten soles al final, amb presses.
+- Fuig del primer que se t'acudeixi. Si la lletra és la G i demanen animal, mitja taula posarà «gat».
+- Tingues preparades paraules comodí per a «objecte» i «cosa de la cuina», que ho admeten gairebé tot.
+- Si vas per darrere, no cantis alto amb respostes repetides: et quedaràs en 5 per casella.
+## Combinacions de categories que recomanem
+Per a una primera partida: nom, animal, ciutat o país, menjar i color. Per a grups que ja se'l saben: cosa que fa por, personatge fictici, regal, cosa del bany i verb. Amb nens funcionen bé animal, postres, cosa de l'escola, color i superheroi.
+## Preguntes freqüents
+? Valen els accents i les majúscules? | Tant és com ho escriguis. «Àguila» val per a la A, i els signes no compten.
+? Què passa si algú no vota? | Si ha votat almenys la meitat i passa una estona, qui ja ha votat pot tancar la revisió i continuar.
+=== en
+# How to play Alto el Lápiz (Stop / Categories): rules and scoring | Rules for Alto el Lápiz, the online version of Stop, Tutti Frutti or Categories: scoring, voting, 40 categories and tricks for awkward letters.
+You've almost certainly played this on paper under another name: Stop, Categories, Tutti Frutti. A letter comes up, there's a list of categories, and you try to fill them all before anyone else. Alto el Lápiz is that game with a shared room that picks the letter, runs the clock and adds up the score.
+## One round
+A letter appears and everyone writes one answer per category starting with it. When somebody has filled them all, they call stop and it's over for everyone. If nobody gets there, the clock ends the round. Whatever you were typing at that very moment still counts: there's a small grace period so no one loses a word by half a second.
+Then you review the answers together. If one doesn't convince you, mark it. It's thrown out when more than half of the other players reject it.
+## Scoring
+| Answer | Points
+| Valid and unique | 10
+| Valid but repeated | 5
+| Only answer in the category, with the bonus switched on | 20
+| Blank, wrong letter or rejected | 0
+## What you can change
+- From 3 to 12 categories, picked from a list of 40 or invented by you.
+- From 1 to 15 rounds.
+- From 20 seconds to 3 minutes a round, or no clock at all.
+- A bonus for being the only person to answer a category.
+Letters come from a set of 21. K, Ñ, Q, W, X and Y never appear, since they mostly start arguments. No letter repeats within a game until they've all been used.
+## Tricks
+- Start with the category you like least. The easy ones come by themselves at the end, under pressure.
+- Avoid the first thing that pops into your head. If the letter is C and the category is animal, half the table will write "cat".
+- Keep a few stock words ready for "object" and "kitchen thing", which accept almost anything.
+- If you're behind, don't call stop with common answers. You'll be stuck on 5 a box.
+## Category mixes we like
+For a first game: name, animal, city or country, food and colour. For groups who know it by heart: something scary, fictional character, gift, bathroom thing and verb. With children, try animal, dessert, school thing, colour and superhero.
+## Common questions
+? Do accents and capital letters matter? | No. Write it however you like; accents and punctuation are ignored when checking the first letter.
+? What if somebody doesn't vote? | Once at least half have voted and some time has passed, anyone who has voted can close the review and move on.

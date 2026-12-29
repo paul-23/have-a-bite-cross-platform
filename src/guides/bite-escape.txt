@@ -1,0 +1,78 @@
+=== es
+# Cómo jugar a Bite Escape: el escape room online por equipos | Guía de Bite Escape: seis salas, pistas repartidas entre todas las pantallas, tiempos, ayudas y cómo organizaros para escapar.
+En Bite Escape nadie tiene toda la información. Veis el mismo cierre, pero las pistas están repartidas: lo que tú sabes no lo sabe nadie más. La única forma de salir es hablar.
+## Las tres aventuras
+- El faro apagado: el farero ha desaparecido y hay que encender la luz antes de que llegue el barco.
+- La mansión del relojero: a medianoche la casa se cierra para siempre.
+- El templo perdido: os habéis llevado la reliquia y todo se viene abajo.
+La historia y el decorado cambian. Los acertijos se sortean cada vez, así que podéis repetir aventura sin saberos la solución.
+## Qué os vais a encontrar
+Cada partida tiene seis salas. Hay estanterías que ordenar, cajas fuertes que descifrar, murales con cuentas, palancas que colocar y medallones falsos entre los que se esconde uno auténtico. Más adelante llega el suelo trampa, donde cada persona mueve en unas direcciones y ve unas baldosas rotas. La última puerta se abre con una melodía repartida entre todos.
+## Abrir una puerta
+Cualquiera puede mover las piezas y los demás lo ven al instante. Cuando estéis de acuerdo, dos personas giran su llave. Si alguien cambia algo, las llaves se sueltan. Equivocarse cuesta 20 segundos; en el suelo trampa y en la última puerta, 10.
+## Tiempo y ayudas
+| Dificultad | Minutos
+| Relajado | 25
+| Normal | 20
+| Experto | 15
+En cada sala hay tres ayudas. Cada una resta 30 segundos, bastante menos de lo que se pierde estando atascados.
+## Cómo organizarse
+- Que cada persona lea sus pistas en voz alta antes de tocar nada. Parece lento y es lo más rápido.
+- Nombrad a alguien que mueva las piezas. Tres personas arreglando la misma estantería la desordenan.
+- Las pistas que dicen lo que no puede ser valen tanto como las otras. Apuntadlas.
+- Si lleváis dos minutos sin avanzar, pedid una ayuda.
+## Preguntas frecuentes
+? ¿Se puede jugar en solitario? | Sí. A solas ves todas las pistas y basta con una llave.
+? ¿Hace falta estar en la misma habitación? | No. Hay un chat en la sala, y con una llamada va todavía mejor. Podéis ser hasta seis.
+=== ca
+# Com es juga a Bite Escape: l'escape room en línia per equips | Guia de Bite Escape: sis sales, pistes repartides entre totes les pantalles, temps, ajudes i com organitzar-vos per escapar.
+A Bite Escape ningú no té tota la informació. Veieu el mateix tancament, però les pistes estan repartides: el que tu saps no ho sap ningú més. L'única manera de sortir és parlar.
+## Les tres aventures
+- El far apagat: el farer ha desaparegut i cal encendre el llum abans que arribi el vaixell.
+- La mansió del rellotger: a mitjanit la casa es tanca per sempre.
+- El temple perdut: us heu endut la relíquia i tot s'ensorra.
+La història i el decorat canvien. Els enigmes se sortegen cada vegada, així que podeu repetir aventura sense saber-vos la solució.
+## Què us trobareu
+Cada partida té sis sales. Hi ha prestatgeries per ordenar, caixes fortes per desxifrar, murals amb comptes, palanques per col·locar i medallons falsos entre els quals se n'amaga un d'autèntic. Més endavant arriba el terra trampa, on cada persona mou en unes direccions i veu unes rajoles trencades. L'última porta s'obre amb una melodia repartida entre tots.
+## Obrir una porta
+Qualsevol pot moure les peces i els altres ho veuen a l'instant. Quan hi estigueu d'acord, dues persones giren la seva clau. Si algú canvia alguna cosa, les claus es deixen anar. Equivocar-se costa 20 segons; al terra trampa i a l'última porta, 10.
+## Temps i ajudes
+| Dificultat | Minuts
+| Relaxat | 25
+| Normal | 20
+| Expert | 15
+A cada sala hi ha tres ajudes. Cadascuna resta 30 segons, força menys del que es perd estant encallats.
+## Com organitzar-se
+- Que cada persona llegeixi les seves pistes en veu alta abans de tocar res. Sembla lent i és el més ràpid.
+- Anomeneu algú que mogui les peces. Tres persones arreglant la mateixa prestatgeria la desordenen.
+- Les pistes que diuen el que no pot ser valen tant com les altres. Apunteu-les.
+- Si porteu dos minuts sense avançar, demaneu una ajuda.
+## Preguntes freqüents
+? Es pot jugar en solitari? | Sí. Tot sol veus totes les pistes i n'hi ha prou amb una clau.
+? Cal ser a la mateixa habitació? | No. Hi ha un xat a la sala, i amb una trucada va encara millor. Podeu ser fins a sis.
+=== en
+# How to play Bite Escape: the online co-op escape room | A guide to Bite Escape: six rooms, clues split between everyone's screens, time limits, hints and how to organise yourselves to get out.
+In Bite Escape nobody has the full picture. You all see the same lock, but the clues are shared out: what you know, nobody else does. The only way out is to talk.
+## The three adventures
+- The dark lighthouse: the keeper has vanished and the light has to be on before the ship arrives.
+- The clockmaker's mansion: at midnight the house closes for good.
+- The lost temple: you've taken the relic and everything is coming down.
+The story and scenery change. The puzzles are drawn afresh each time, so you can replay an adventure without already knowing the answers.
+## What you'll find
+Each game has six rooms. There are shelves to put in order, safes to crack, walls covered in sums, levers to set and fake medallions hiding one real one. Later comes the trap floor, where each person can move in certain directions and sees certain broken tiles. The last door opens with a melody split between all of you.
+## Opening a door
+Anyone can move the pieces, and the others see it at once. When you agree, two people turn their keys. If somebody changes something, the keys are released. A mistake costs 20 seconds; on the trap floor and the last door, 10.
+## Time and hints
+| Difficulty | Minutes
+| Relaxed | 25
+| Normal | 20
+| Expert | 15
+Every room has three hints. Each takes off 30 seconds, which is far less than you lose by being stuck.
+## Getting organised
+- Have everyone read their clues aloud before touching anything. It feels slow and it's the fastest way.
+- Name one person to move the pieces. Three people fixing the same shelf will only mess it up.
+- Clues about what can't be true are worth as much as the others. Write them down.
+- If you've gone two minutes without progress, take a hint.
+## Common questions
+? Can I play alone? | Yes. On your own you see every clue and one key is enough.
+? Do we need to be in the same room? | No. There's a chat in the game, and it's even better on a call. Up to six can play.

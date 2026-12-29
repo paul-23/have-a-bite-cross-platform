@@ -7,6 +7,7 @@ import { createInvitationBanner } from './invitation-banner.js';
 import { installAppIcons } from './app-icons.js';
 import { watchWebVersion } from './web-navigation.js';
 import { sameService, canonicalOrigin } from './origins.js';
+import { sitePath } from './site-links.js';
 import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle, SystemBarType } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
@@ -215,6 +216,8 @@ markKeyboardUse();animateDetails();
 // Dentro de la app cada juego es un marco: el teclado lo ve la ventana de fuera.
 followKeyboard((host?window.parent:window).visualViewport);
 window.addEventListener('pageshow',e=>{if(e.persisted){navigating=false;leaving=false;clearMotion();}});
+// Las guías y las páginas de información existen en cada idioma. En las apps no se enlazan.
+if(!native&&window.habLocale)for(const link of document.querySelectorAll('[data-site]'))link.href=sitePath(link.dataset.site,window.habLocale.locale);
 if(native){
  document.documentElement.classList.add('hab-native');
  if(ios)document.documentElement.classList.add('hab-ios');

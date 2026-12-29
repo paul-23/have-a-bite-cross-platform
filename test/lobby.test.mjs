@@ -67,7 +67,7 @@ test('cada idioma descarga solo sus textos', async () => {
 test('el primer fotograma espera a que la aplicación monte la página', async () => {
   for (const page of ['index', ...gameIds.map(id => id + '/index')]) {
     const html = await readFile(new URL('../www/' + page + '.html', import.meta.url), 'utf8');
-    const late = /<script blocking="render"[^>]*app\.js[^>]*>/.test(html.slice(0, html.indexOf('</head>')));
+    const late = /<script [^>]*blocking="render"[^>]*app\.js[^>]*>/.test(html.slice(0, html.indexOf('</head>')));
     const end = html.includes('<link rel="expect" href="#hab-end" blocking="render">') && html.indexOf('id="hab-end"') > html.lastIndexOf('<script');
     assert.ok(late !== end, page);
   }

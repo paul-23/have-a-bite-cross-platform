@@ -1,0 +1,54 @@
+=== es
+# Contacto de Have a Bite: ayuda, fallos y sugerencias | Cómo ponerte en contacto con Have a Bite para avisar de un fallo, pedir ayuda con tu cuenta, denunciar un comportamiento o proponer un juego.
+Escríbenos a **{email}**. Sirve para cualquier cosa: un fallo, una duda con una regla, una idea o una petición sobre tus datos.
+## Si algo no funciona
+Cuantos más detalles, antes lo encontramos. Ayuda mucho saber:
+- A qué juego estabais jugando y cuántas personas erais.
+- Qué móvil u ordenador usas y con qué navegador, o si es la app.
+- Qué esperabas que pasara y qué pasó.
+- La hora aproximada. Con una captura de pantalla, mejor todavía.
+Antes de escribir, prueba a recargar la página. Tu sitio y tus cartas no se pierden: al volver a abrir el enlace sigues donde estabas.
+## Si alguien se porta mal
+Puedes reportar a una persona desde la propia sala. Es la vía más rápida, porque quien modera ve también las últimas jugadas. Si ya habéis salido, escríbenos con el nombre que usaba y el código de sala.
+## Tu cuenta y tus datos
+Descargar una copia de tus datos o borrar la cuenta se hace desde tu perfil, sin pedir permiso a nadie. Para lo demás, escríbenos desde el correo de tu cuenta. En la página de [privacidad](privacy) está explicado qué guardamos.
+## Propuestas de juegos y textos
+Nos encanta recibir ideas de cartas, preguntas o juegos. Eso sí, que sean tuyas: no podemos usar textos ni dibujos copiados de otros juegos.
+## Dudas de reglas
+Lo más rápido es la [guía de cada juego](guides). Al final resuelve las dudas más habituales.
+=== ca
+# Contacte de Have a Bite: ajuda, errades i suggeriments | Com posar-te en contacte amb Have a Bite per avisar d'una errada, demanar ajuda amb el teu compte, denunciar un comportament o proposar un joc.
+Escriu-nos a **{email}**. Serveix per a qualsevol cosa: una errada, un dubte amb una regla, una idea o una petició sobre les teves dades.
+## Si alguna cosa no funciona
+Com més detalls, abans ho trobem. Ajuda molt saber:
+- A quin joc estàveu jugant i quantes persones éreu.
+- Quin mòbil o ordinador fas servir i amb quin navegador, o si és l'app.
+- Què esperaves que passés i què va passar.
+- L'hora aproximada. Amb una captura de pantalla, encara millor.
+Abans d'escriure, prova de tornar a carregar la pàgina. El teu lloc i les teves cartes no es perden: en tornar a obrir l'enllaç continues on eres.
+## Si algú es porta malament
+Pots denunciar una persona des de la mateixa sala. És la via més ràpida, perquè qui modera veu també les últimes jugades. Si ja n'heu sortit, escriu-nos amb el nom que feia servir i el codi de sala.
+## El teu compte i les teves dades
+Descarregar una còpia de les teves dades o esborrar el compte es fa des del teu perfil, sense demanar permís a ningú. Per a la resta, escriu-nos des del correu del teu compte. A la pàgina de [privacitat](privacy) s'explica què desem.
+## Propostes de jocs i textos
+Ens encanta rebre idees de cartes, preguntes o jocs. Això sí, que siguin teves: no podem fer servir textos ni dibuixos copiats d'altres jocs.
+## Dubtes de regles
+El més ràpid és la [guia de cada joc](guides). Al final resol els dubtes més habituals.
+=== en
+# Contact Have a Bite: help, bugs and suggestions | How to get in touch with Have a Bite to report a bug, get help with your account, report someone's behaviour or suggest a game.
+Write to us at **{email}**. Use it for anything: a bug, a question about a rule, an idea or a request about your data.
+## If something isn't working
+The more detail you give, the sooner we'll find it. It helps a lot to know:
+- Which game you were playing and how many of you there were.
+- Which phone or computer you use and which browser, or whether it's the app.
+- What you expected to happen and what happened instead.
+- The approximate time. A screenshot is even better.
+Before writing, try reloading the page. You won't lose your seat or your cards: reopen the link and you're back where you were.
+## If someone is behaving badly
+You can report a person from inside the room. That's the fastest route, because whoever moderates also sees the latest moves. If you've already left, write to us with the name they were using and the room code.
+## Your account and your data
+You can download a copy of your data or delete your account from your profile, without asking anyone. For anything else, write from the email address on your account. The [privacy](privacy) page explains what we keep.
+## Suggesting games and text
+We love getting ideas for cards, questions or games. They do need to be yours, though: we can't use text or drawings copied from other games.
+## Questions about rules
+The quickest answer is in [each game's guide](guides). It ends with answers to the usual doubts.

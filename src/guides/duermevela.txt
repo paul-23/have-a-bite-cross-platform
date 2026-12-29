@@ -1,0 +1,78 @@
+=== es
+# Cómo jugar a Duermevela: pistas, votos y puntuación | Reglas de Duermevela, el juego de cartas ilustradas y pistas ambiguas: cómo se vota, cuándo puntúa quien sueña y cómo dar pistas ni fáciles ni imposibles.
+Duermevela se juega con dibujos y con lo que cada uno ve en ellos. Tiene 84 cartas ilustradas para este juego, todas con algo un poco fuera de sitio. Quien da la pista quiere que lo entiendan algunos, pero no todos.
+## Una ronda
+- Una persona sueña. Elige en secreto una carta de su mano y da una pista: una palabra, una frase, un título, un recuerdo.
+- Los demás buscan en su mano la carta que mejor encaje con esa pista. Si sois tres, cada uno pone dos.
+- Se mezclan y se descubren todas a la vez.
+- Cada persona vota cuál cree que era la de quien sueña. La propia no vale.
+## Cómo se puntúa
+| Qué pasa | Quien sueña | Los demás
+| Aciertan algunos | 3 | 3 por acertar
+| Aciertan todos o nadie | 0 | 2 cada uno
+| Tu carta engaña a alguien | – | 1 por voto, hasta 3
+Desde cinco personas, si acierta justo la mitad de la mesa, la pista era redonda y quien sueña se lleva un punto más.
+Además, una vez por partida puedes votar con tu luna llena. Si aciertas, sumas dos más; si fallas, pierdes uno.
+## Una buena pista
+Si dices «barco» y en tu carta hay un barco, acertarán todos y no ganarás nada. Si dices «martes», no acertará nadie. Lo que buscas está en medio: una sensación, una canción que solo conocen dos personas, un título de película que encaje de lado.
+- Fíjate en un detalle pequeño de la carta, no en lo principal.
+- Piensa en una persona concreta de la mesa y dale una pista que solo ella pille.
+- Alterna pistas de una palabra con pistas largas. Si siempre haces lo mismo, te leerán.
+- Al poner tu carta para engañar, elige la que encaje con la pista de otra manera que la obvia.
+## Online o en persona
+Online la pista se escribe. En persona se puede decir, tararear o hacer con gestos, y cada cual juega sus cartas desde el móvil. Podéis dar una, dos o tres vueltas a la mesa. Al final queda un álbum con todos los sueños de la partida.
+## Preguntas frecuentes
+? ¿Cuántas personas hacen falta? | De tres a ocho. A partir de cinco las votaciones se vuelven más interesantes.
+? ¿Quién ha hecho los dibujos? | Son originales de Have a Bite, creados para este juego.
+=== ca
+# Com es juga a Duermevela: pistes, vots i puntuació | Regles de Duermevela, el joc de cartes il·lustrades i pistes ambigües: com es vota, quan puntua qui somia i com donar pistes ni fàcils ni impossibles.
+Duermevela es juga amb dibuixos i amb el que cadascú hi veu. Té 84 cartes il·lustrades per a aquest joc, totes amb alguna cosa una mica fora de lloc. Qui dona la pista vol que l'entenguin alguns, però no tots.
+## Una ronda
+- Una persona somia. Tria en secret una carta de la seva mà i dona una pista: una paraula, una frase, un títol, un record.
+- Els altres busquen a la seva mà la carta que millor encaixi amb aquella pista. Si sou tres, cadascú en posa dues.
+- Es barregen i es descobreixen totes alhora.
+- Cada persona vota quina creu que era la de qui somia. La pròpia no val.
+## Com es puntua
+| Què passa | Qui somia | Els altres
+| Encerten alguns | 3 | 3 per encertar
+| Encerten tots o ningú | 0 | 2 cadascun
+| La teva carta enganya algú | – | 1 per vot, fins a 3
+Des de cinc persones, si encerta just la meitat de la taula, la pista era rodona i qui somia s'emporta un punt més.
+A més, una vegada per partida pots votar amb la teva lluna plena. Si encertes, en sumes dos més; si falles, en perds un.
+## Una bona pista
+Si dius «vaixell» i a la teva carta hi ha un vaixell, encertaran tots i no guanyaràs res. Si dius «dimarts», no encertarà ningú. El que busques és al mig: una sensació, una cançó que només coneixen dues persones, un títol de pel·lícula que encaixi de costat.
+- Fixa't en un detall petit de la carta, no en el principal.
+- Pensa en una persona concreta de la taula i dona-li una pista que només ella enxampi.
+- Alterna pistes d'una paraula amb pistes llargues. Si sempre fas el mateix, et llegiran.
+- En posar la teva carta per enganyar, tria la que encaixi amb la pista d'una altra manera que l'òbvia.
+## En línia o en persona
+En línia la pista s'escriu. En persona es pot dir, taral·lejar o fer amb gestos, i cadascú juga les seves cartes des del mòbil. Podeu fer una, dues o tres voltes a la taula. Al final queda un àlbum amb tots els somnis de la partida.
+## Preguntes freqüents
+? Quantes persones calen? | De tres a vuit. A partir de cinc les votacions són més interessants.
+? Qui ha fet els dibuixos? | Són originals de Have a Bite, creats per a aquest joc.
+=== en
+# How to play Duermevela: clues, votes and scoring | Rules for Duermevela, the illustrated card game of ambiguous clues: how voting works, when the dreamer scores and how to give clues that are neither easy nor impossible.
+Duermevela is played with pictures and with whatever each person sees in them. It has 84 cards illustrated for this game, every one with something slightly out of place. The clue-giver wants some people to understand, but not everybody.
+## One round
+- One person dreams. They secretly choose a card from their hand and give a clue: a word, a phrase, a title, a memory.
+- Everyone else looks through their hand for the card that best fits that clue. With three players, each puts in two.
+- All the cards are shuffled and revealed at once.
+- Each person votes for the one they think was the dreamer's. You can't pick your own.
+## Scoring
+| What happens | The dreamer | Everyone else
+| Some people guess right | 3 | 3 for guessing right
+| Everyone or no one does | 0 | 2 each
+| Your card fools someone | – | 1 per vote, up to 3
+With five or more players, if exactly half the table gets it, the clue was spot on and the dreamer earns one more.
+Once per game you can also vote with your full moon. Guess right and you gain two extra; get it wrong and you lose one.
+## A good clue
+Say "boat" when there's a boat on your card and everyone will get it, so you earn nothing. Say "Tuesday" and nobody will. What you want is in between: a feeling, a song only two people know, a film title that fits sideways.
+- Look at a small detail on the card, not the main thing.
+- Think of one person at the table and give a clue only they would catch.
+- Mix one-word clues with long ones. If you always do the same, people will read you.
+- When you add a card to mislead, choose one that fits the clue in some way other than the obvious.
+## Online or in person
+Online the clue is typed. In person you can say it, hum it or act it out, and everyone plays cards from their phone. You can go round the table one, two or three times. At the end you get an album of every dream in the game.
+## Common questions
+? How many people do we need? | Three to eight. From five upwards the voting gets more interesting.
+? Who made the drawings? | They're Have a Bite originals, created for this game.

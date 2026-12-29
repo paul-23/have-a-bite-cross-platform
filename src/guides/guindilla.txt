@@ -1,0 +1,87 @@
+=== es
+# Cómo jugar a Guindilla: reglas, cartas especiales y consejos | Guía de Guindilla, el juego de cartas en el que una olla no puede pasar de 21: qué hace cada carta especial, cómo se pierde leche y cuándo tirar la bomba.
+En Guindilla hay una sola olla para toda la mesa y va subiendo de picante. Cada carta la calienta un poco más. Cuando ya no cabe nada de lo que tienes, te bebes un vaso de leche. Tienes cinco, o tres si elegís la partida corta; quien se queda sin ellos, fuera.
+## Lo básico
+La olla empieza a 0 y aguanta hasta 21. En tu turno echas una carta y su número se suma. Si la olla está a 17 y tienes un 3, la dejas en 20. Si solo tienes cartas de 5 o más y ninguna especial, te toca beber: pierdes un vaso, la olla vuelve a 0 y sigue la siguiente persona.
+Cada mano empieza con diez cartas. Si consigues echarlas todas, los demás se beben un vaso y se reparte otra vez. Gana la última persona con leche.
+## Las cartas especiales
+| Carta | Qué hace
+| Olla limpia | Deja la olla a 0
+| Fuego medio | La deja a 10
+| Al rojo vivo | La deja a 21
+| Ración extra y Ración doble | Los demás roban una o dos cartas
+| Salto | La siguiente persona pierde el turno
+| Al revés | Cambia el sentido
+| Solo olerla | Pasas sin tocar la olla
+| Guindilla bomba | Los demás tienen que echar pan enseguida o pierden un vaso
+| Menú nuevo | Se juntan, se barajan y se reparten de nuevo todas las manos
+## La bomba y el pan
+El pan es una carta de valor cero. Con la olla a 21 es de lo poco que se puede echar, pero sobre todo es lo que te salva de una Guindilla bomba. Si gastas el pan pronto para salir de un apuro, la siguiente bomba te pillará sin nada.
+## Consejos
+- Al principio de la mano suelta las cartas altas, cuando todavía caben. Al final solo entran las pequeñas.
+- Al rojo vivo es un ataque: quien venga detrás necesita pan o una especial.
+- Tira Menú nuevo cuando te queden muchas cartas y a otra persona pocas. Le quitas la mano ganada.
+- Cuenta los vasos de los demás. Una Ración doble a alguien con un solo vaso no le hace daño; una bomba, sí.
+## Cuando jugáis dos
+Salto te da otro turno y Al revés se lo pasa a la otra persona. Las partidas a dos son más cortas y se puede recordar casi todo lo que ha salido.
+## Preguntas frecuentes
+? ¿Se puede pasar sin jugar? | Solo con la carta Solo olerla. Si tienes una carta que cabe, tienes que echar alguna.
+? ¿Cuánta gente cabe? | De dos a ocho personas. Entre cuatro y seis hay más caos y más venganzas.
+=== ca
+# Com es juga a Guindilla: regles, cartes especials i consells | Guia de Guindilla, el joc de cartes en què una olla no pot passar de 21: què fa cada carta especial, com es perd llet i quan llançar la bomba.
+A Guindilla hi ha una sola olla per a tota la taula i va pujant de picant. Cada carta l'escalfa una mica més. Quan ja no hi cap res del que tens, et beus un got de llet. En tens cinc, o tres si trieu la partida curta; qui es queda sense, fora.
+## El bàsic
+L'olla comença a 0 i aguanta fins a 21. Al teu torn hi tires una carta i el seu número se suma. Si l'olla és a 17 i tens un 3, la deixes a 20. Si només tens cartes de 5 o més i cap d'especial, et toca beure: perds un got, l'olla torna a 0 i segueix la persona següent.
+Cada mà comença amb deu cartes. Si aconsegueixes tirar-les totes, els altres es beuen un got i es torna a repartir. Guanya l'última persona amb llet.
+## Les cartes especials
+| Carta | Què fa
+| Olla neta | Deixa l'olla a 0
+| Foc mitjà | La deixa a 10
+| Roent | La deixa a 21
+| Ració extra i Ració doble | Els altres roben una o dues cartes
+| Salt | La persona següent perd el torn
+| A l'inrevés | Canvia el sentit
+| Només olorar | Passes sense tocar l'olla
+| Bitxo bomba | Els altres han de tirar pa de seguida o perden un got
+| Menú nou | S'ajunten, es barregen i es tornen a repartir totes les mans
+## La bomba i el pa
+El pa és una carta de valor zero. Amb l'olla a 21 és de les poques coses que s'hi poden tirar, però sobretot és el que et salva d'un Bitxo bomba. Si gastes el pa aviat per sortir d'un mal pas, la bomba següent t'enxamparà sense res.
+## Consells
+- Al principi de la mà deixa anar les cartes altes, quan encara hi caben. Al final només hi entren les petites.
+- Roent és un atac: qui vingui darrere necessita pa o una especial.
+- Tira Menú nou quan et quedin moltes cartes i a una altra persona poques. Li prens la mà guanyada.
+- Compta els gots dels altres. Una Ració doble a algú amb un sol got no li fa mal; una bomba, sí.
+## Quan jugueu dos
+Salt et dona un altre torn i A l'inrevés el passa a l'altra persona. Les partides de dos són més curtes i es pot recordar gairebé tot el que ha sortit.
+## Preguntes freqüents
+? Es pot passar sense jugar? | Només amb la carta Només olorar. Si tens una carta que hi cap, n'has de tirar alguna.
+? Quanta gent hi cap? | De dues a vuit persones. Entre quatre i sis hi ha més caos i més venjances.
+=== en
+# How to play Guindilla: rules, special cards and tips | A guide to Guindilla, the card game where one pot can't go past 21: what each special card does, how you lose milk and when to drop the bomb.
+Guindilla gives the whole table a single pot, and it keeps getting hotter. Every card adds a little more spice. When nothing in your hand fits any more, you drink a glass of milk. You have five, or three in a short game; run out and you're gone.
+## The basics
+The pot starts at 0 and holds up to 21. On your turn you add a card and its number goes on the total. If the pot is at 17 and you have a 3, you bring it to 20. If all you have is fives and above and no special cards, you drink: lose a glass, the pot goes back to 0 and the next person plays.
+Each hand starts with ten cards. Get rid of them all and everyone else drinks a glass before a fresh deal. The last person with milk wins.
+## Special cards
+| Card | What it does
+| Clean pot | Sets the pot to 0
+| Medium heat | Sets it to 10
+| Red hot | Sets it to 21
+| Extra helping and Double helping | Everyone else draws one or two cards
+| Skip | The next person misses a turn
+| Reverse it | Changes direction
+| Just a sniff | You pass without touching the pot
+| Chilli bomb | Everyone else must play bread at once or lose a glass
+| New menu | All hands are gathered, shuffled and dealt again
+## The bomb and the bread
+Bread is worth zero. With the pot at 21 it's one of the few things you can still play, but above all it's what saves you from a Chilli bomb. Spend your bread early to get out of a tight spot and the next bomb will find you empty-handed.
+## Tips
+- Unload high cards at the start of a hand while they still fit. Later on only small ones do.
+- Red hot is an attack: whoever comes next needs bread or a special card.
+- Play New menu when you're holding a lot and someone else has almost nothing left. You take a winning hand away from them.
+- Count everyone's glasses. A Double helping won't finish off someone on their last glass; a bomb will.
+## With two players
+Skip gives you another turn and Reverse it hands play to the other person. Two-player games are shorter, and you can remember nearly everything that has been played.
+## Common questions
+? Can I pass? | Only with Just a sniff. If something in your hand fits, you have to play a card.
+? How many can play? | Two to eight. Four to six gives you the most chaos and the most grudges.

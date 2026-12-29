@@ -1,0 +1,90 @@
+=== es
+# Cómo jugar a Anticuerpos: reglas, mazo y consejos | Reglas completas de Anticuerpos: órganos, virus, medicinas y tratamientos, qué hay en el mazo de 68 cartas y cómo proteger tu cuerpo hasta ganar.
+Anticuerpos es una carrera por montar un cuerpo sano mientras los demás hacen todo lo posible por contagiártelo. Cada turno es corto y todo el mundo ve lo que tienes delante, así que la partida va de elegir el momento: construir, curar o fastidiar.
+## Lo que tienes que conseguir
+Gana quien reúna primero cuatro órganos sanos de colores distintos. Hay cuatro colores (rojo, verde, azul y amarillo) y un órgano multicolor que cuenta como un quinto tipo. No puedes tener dos órganos del mismo color, y un órgano infectado sigue en tu cuerpo pero no suma.
+## Un turno, paso a paso
+- Tienes siempre tres cartas en la mano. Juega una o descarta las que no te sirvan, una, dos o las tres, y vuelve a robar hasta tener tres.
+- Un virus del color del órgano lo infecta. Un segundo virus lo destruye y la carta sale de la mesa.
+- Una medicina cura un órgano infectado. Si el órgano ya está sano, lo vacuna.
+- Un virus contra un órgano vacunado gasta la vacuna y se descarta con ella.
+- Con dos medicinas el órgano queda inmune: nadie puede infectarlo ni robarlo.
+## Los tratamientos
+Son diez cartas moradas que cambian la partida. Intercambio cambia dos órganos de personas distintas. Saqueo te lleva un órgano ajeno de un color que te falte. Propagación reparte tus virus entre los rivales. Desinfección obliga a los demás a tirar su mano y les cuesta el turno. Diagnóstico cruzado cambia tu cuerpo entero por el de otra persona, inmunes incluidos, y puede dar la vuelta a una partida perdida.
+## Qué hay en el mazo
+| Carta | Cantidad
+| Órganos | 21: cinco de cada color y uno multicolor
+| Virus | 17: cuatro de cada color y uno multicolor
+| Medicinas | 20: cuatro de cada color y cuatro multicolor
+| Tratamientos | 10
+Como hay más medicinas que virus, un órgano bien cuidado suele aguantar. Lo peligroso es dejar tres órganos sanos sin vacunar: toda la mesa irá a por ti.
+## Consejos que funcionan
+- Baja un órgano en cuanto puedas. Con la mesa vacía no hay nada que defender, pero tampoco nada que ganar.
+- Guarda una medicina para el turno en que tengas tres órganos. Es cuando llegan los ataques.
+- Inmuniza primero el color que más te haya costado encontrar.
+- Descartar no es perder el turno. Cambiar tres cartas malas vale más que una jugada floja.
+- No gastes Diagnóstico cruzado pronto: su mejor momento es cuando alguien está a un órgano de ganar.
+## Preguntas frecuentes
+? ¿Cuánta gente puede jugar? | De dos a seis personas. Con dos es un duelo muy táctico; con cuatro o más los pactos y las venganzas mandan.
+? ¿Un virus multicolor infecta cualquier órgano? | Sí, salvo los inmunes. A cambio, cualquier medicina lo puede curar.
+? ¿Puedo jugar cartas sobre el cuerpo de otra persona? | Sí. Lo normal es infectar, pero también puedes curar a alguien para frenar a quien va primero.
+=== ca
+# Com es juga a Anticuerpos: regles, baralla i consells | Regles completes d'Anticuerpos: òrgans, virus, medicines i tractaments, què hi ha a la baralla de 68 cartes i com protegir el teu cos fins a guanyar.
+Anticuerpos és una cursa per muntar un cos sa mentre els altres fan tot el possible per contagiar-te'l. Cada torn és curt i tothom veu el que tens al davant, així que la partida va de triar el moment: construir, curar o empipar.
+## El que has d'aconseguir
+Guanya qui reuneixi primer quatre òrgans sans de colors diferents. Hi ha quatre colors (vermell, verd, blau i groc) i un òrgan multicolor que compta com un cinquè tipus. No pots tenir dos òrgans del mateix color, i un òrgan infectat continua al teu cos però no suma.
+## Un torn, pas a pas
+- Sempre tens tres cartes a la mà. Juga'n una o descarta les que no et serveixin, una, dues o totes tres, i torna a robar fins a tenir-ne tres.
+- Un virus del color de l'òrgan l'infecta. Un segon virus el destrueix i la carta surt de la taula.
+- Una medicina cura un òrgan infectat. Si l'òrgan ja està sa, el vacuna.
+- Un virus contra un òrgan vacunat gasta la vacuna i es descarta amb ella.
+- Amb dues medicines l'òrgan queda immune: ningú no el pot infectar ni robar.
+## Els tractaments
+Són deu cartes morades que canvien la partida. Intercanvi canvia dos òrgans de persones diferents. Saqueig et porta un òrgan aliè d'un color que et falti. Propagació reparteix els teus virus entre els rivals. Desinfecció obliga els altres a llençar la mà i els costa el torn. Diagnòstic creuat canvia el teu cos sencer pel d'una altra persona, immunes inclosos, i pot capgirar una partida perduda.
+## Què hi ha a la baralla
+| Carta | Quantitat
+| Òrgans | 21: cinc de cada color i un multicolor
+| Virus | 17: quatre de cada color i un multicolor
+| Medicines | 20: quatre de cada color i quatre multicolor
+| Tractaments | 10
+Com que hi ha més medicines que virus, un òrgan ben cuidat sol aguantar. El perill és deixar tres òrgans sans sense vacunar: tota la taula anirà a per tu.
+## Consells que funcionen
+- Baixa un òrgan tan bon punt puguis. Amb la taula buida no hi ha res a defensar, però tampoc res a guanyar.
+- Guarda una medicina per al torn en què tinguis tres òrgans. És quan arriben els atacs.
+- Immunitza primer el color que més t'hagi costat de trobar.
+- Descartar no és perdre el torn. Canviar tres cartes dolentes val més que una jugada fluixa.
+- No gastis Diagnòstic creuat aviat: el seu millor moment és quan algú està a un òrgan de guanyar.
+## Preguntes freqüents
+? Quanta gent pot jugar? | De dues a sis persones. Amb dues és un duel molt tàctic; amb quatre o més manen els pactes i les venjances.
+? Un virus multicolor infecta qualsevol òrgan? | Sí, excepte els immunes. A canvi, qualsevol medicina el pot curar.
+? Puc jugar cartes sobre el cos d'una altra persona? | Sí. El més habitual és infectar, però també pots curar algú per frenar qui va primer.
+=== en
+# How to play Anticuerpos: rules, deck and tips | Full rules for Anticuerpos: organs, viruses, medicines and treatments, what's in the 68-card deck and how to keep your body healthy long enough to win.
+Anticuerpos is a race to build a healthy body while everyone else does their best to infect it. Turns are short and your organs sit in plain view, so the game is about timing: when to build, when to heal and when to be a nuisance.
+## What you're aiming for
+The first player with four healthy organs of different colours wins. There are four colours (red, green, blue and yellow) plus a rainbow organ that counts as a fifth type. You can't own two organs of the same colour, and an infected organ stays in your body but doesn't count.
+## A turn, step by step
+- You always hold three cards. Play one, or throw away one, two or all three, then draw back up to three.
+- A virus of the matching colour infects an organ. A second virus destroys it and the card leaves the table.
+- A medicine cures an infected organ. On a healthy organ it acts as a vaccine.
+- A virus played on a vaccinated organ uses up the vaccine, and both cards are discarded.
+- Two medicines make an organ immune: nobody can infect it or steal it.
+## Treatment cards
+These ten purple cards swing games. Swap exchanges two organs between two different people. Raid takes a rival's organ in a colour you're missing. Spread hands your viruses to your rivals. Disinfection makes everyone else dump their hand and costs them a turn. Crossed diagnosis trades your whole body for someone else's, immune organs included, and can rescue a lost game.
+## What's in the deck
+| Card | How many
+| Organs | 21: five of each colour and one rainbow
+| Viruses | 17: four of each colour and one rainbow
+| Medicines | 20: four of each colour and four rainbow
+| Treatments | 10
+There are more medicines than viruses, so an organ you look after usually survives. The danger is sitting on three healthy organs with no vaccines: the whole table will come for you.
+## Tips that work
+- Put an organ down as soon as you can. An empty body has nothing to defend, but nothing to win with either.
+- Save a medicine for the turn you reach three organs. That's when the attacks arrive.
+- Immunise the colour that took you longest to find.
+- Discarding isn't a wasted turn. Swapping three bad cards beats a weak play.
+- Don't rush Crossed diagnosis. It's at its best when someone is one organ away from winning.
+## Common questions
+? How many people can play? | Two to six. With two it's a tactical duel; with four or more, truces and grudges take over.
+? Does a rainbow virus infect any organ? | Yes, except immune ones. In return, any medicine can cure it.
+? Can I play cards on someone else's body? | Yes. Usually you'll infect them, but you can also heal someone to slow down whoever is in front.

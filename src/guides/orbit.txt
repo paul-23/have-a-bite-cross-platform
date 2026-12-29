@@ -1,0 +1,78 @@
+=== es
+# Cómo jugar a Órbita: pistas, dial y puntos | Reglas de Órbita: cómo dar una pista entre dos extremos, cuántos puntos vale acercarse y en qué cambian el duelo, el equipo y el modo individual.
+Órbita es un juego sobre si piensas igual que tus amigos. Hay un dial entre dos extremos, por ejemplo «Frío» y «Caliente», y un punto secreto en algún lugar del camino. Una persona sabe dónde está y tiene que llevaros hasta él con una sola pista.
+## Una ronda
+Imagina que el punto está a tres cuartos del camino hacia «Caliente». ¿Qué dirías? ¿«Café recién hecho»? ¿«Bañera»? ¿«Agosto en Sevilla»? No valen números. Los demás giran la aguja hasta donde creen que cae la pista y la fijan. Si el tema no te inspira, puedes cambiarlo una vez.
+Hay 215 parejas de extremos, desde lo cotidiano hasta lo muy discutible, y son las discutibles las que dan para hablar media hora.
+## Puntos por cercanía
+El dial va de 0 a 100.
+| A qué distancia te quedas | Puntos
+| 2 o menos | 4
+| Hasta 5 | 3
+| Hasta 9 | 2
+| Hasta 13 | 1
+| Más lejos | 0
+## Tres maneras de jugar
+Con dos personas es un duelo: os turnáis para dar la pista y puntúa quien adivina. Quien la da también gana un punto si la otra persona consigue 3 o 4, así que no compensa dar pistas malas. Si preferís no competir, elegid «En pareja».
+Con tres o más podéis ir en equipo, con la media de quienes adivinan hacia una meta común, o en individual, donde cada persona suma lo suyo y quien da la pista se lleva la media de la mesa.
+Las partidas son de 5, 8 o 12 rondas.
+## Dar pistas que aterrizan
+- Piensa primero en qué pondrías justo en el centro. Luego muévete desde ahí.
+- Evita los extremos si el punto no está en uno. «El sol» para «Caliente» manda a todos al 100.
+- Usa la exageración del grupo. Si todos saben que Marta siempre tiene frío, «Marta en junio» es una pista perfecta.
+- Al adivinar, no pienses dónde lo pondrías tú, sino dónde cree quien ha dado la pista que lo pondrías.
+## Preguntas frecuentes
+? ¿Hay que escribir la pista? | Podéis escribirla o decirla en voz alta. En la misma habitación, hablada es más natural.
+? ¿Se puede cambiar de respuesta? | Sí, hasta que todos hayan fijado la aguja.
+=== ca
+# Com es juga a Órbita: pistes, dial i punts | Regles d'Órbita: com donar una pista entre dos extrems, quants punts val acostar-s'hi i en què canvien el duel, l'equip i el mode individual.
+Órbita és un joc sobre si penses igual que els teus amics. Hi ha un dial entre dos extrems, per exemple «Fred» i «Calent», i un punt secret en algun lloc del camí. Una persona sap on és i us hi ha de portar amb una sola pista.
+## Una ronda
+Imagina que el punt és a tres quarts del camí cap a «Calent». Què diries? «Cafè acabat de fer»? «Banyera»? «Agost a Lleida»? No valen números. Els altres giren l'agulla fins on creuen que cau la pista i la fixen. Si el tema no t'inspira, el pots canviar una vegada.
+Hi ha 215 parelles d'extrems, des del més quotidià fins al més discutible, i són les discutibles les que donen per parlar mitja hora.
+## Punts per proximitat
+El dial va de 0 a 100.
+| A quina distància et quedes | Punts
+| 2 o menys | 4
+| Fins a 5 | 3
+| Fins a 9 | 2
+| Fins a 13 | 1
+| Més lluny | 0
+## Tres maneres de jugar
+Amb dues persones és un duel: us torneu per donar la pista i puntua qui endevina. Qui la dona també guanya un punt si l'altra persona n'aconsegueix 3 o 4, així que no surt a compte donar pistes dolentes. Si preferiu no competir, trieu «En parella».
+Amb tres o més podeu anar en equip, amb la mitjana de qui endevina cap a una meta comuna, o en individual, on cada persona suma el seu i qui dona la pista s'emporta la mitjana de la taula.
+Les partides són de 5, 8 o 12 rondes.
+## Donar pistes que aterren
+- Pensa primer què posaries just al centre. Després mou-te des d'allà.
+- Evita els extrems si el punt no és en un. «El sol» per a «Calent» envia tothom al 100.
+- Fes servir l'exageració del grup. Si tothom sap que la Marta sempre té fred, «la Marta al juny» és una pista perfecta.
+- En endevinar, no pensis on ho posaries tu, sinó on creu qui ha donat la pista que ho posaries.
+## Preguntes freqüents
+? Cal escriure la pista? | La podeu escriure o dir en veu alta. A la mateixa habitació, parlada és més natural.
+? Es pot canviar de resposta? | Sí, fins que tothom hagi fixat l'agulla.
+=== en
+# How to play Órbita: clues, dial and scoring | Rules for Órbita: giving a clue between two extremes, how many points closeness is worth, and what changes between duel, team and individual play.
+Órbita is a game about whether you think like your friends. There's a dial between two extremes, say "Cold" and "Hot", and a secret point somewhere along it. One person knows where it is and has to lead you there with a single clue.
+## One round
+Imagine the point sits three quarters of the way towards "Hot". What would you say? "Fresh coffee"? "A bath"? "Seville in August"? Numbers aren't allowed. Everyone else turns the needle to where they think the clue belongs and locks it in. If the topic doesn't inspire you, you can change it once.
+There are 215 pairs of extremes, from everyday ones to the very arguable, and it's the arguable ones that keep you talking for half an hour.
+## Points for getting close
+The dial runs from 0 to 100.
+| How far off you are | Points
+| 2 or less | 4
+| Up to 5 | 3
+| Up to 9 | 2
+| Up to 13 | 1
+| Further | 0
+## Three ways to play
+With two people it's a duel: you take turns giving the clue, and the guesser scores. The clue-giver also gets a point if the other person earns 3 or 4, so bad clues don't pay. If you'd rather not compete, choose "As a pair".
+With three or more you can play as a team, where the guessers' average counts towards a shared goal, or individually, where everyone keeps their own score and the clue-giver earns the table's average.
+Games last 5, 8 or 12 rounds.
+## Clues that land
+- First decide what you'd put dead centre. Then move from there.
+- Avoid extremes unless the point is at one. "The sun" for "Hot" sends everybody to 100.
+- Use what the group exaggerates about. If everyone knows Marta is always cold, "Marta in June" is a perfect clue.
+- When guessing, don't think about where you'd put it. Think about where the clue-giver believes you'd put it.
+## Common questions
+? Does the clue have to be written? | Write it or say it aloud. In the same room, speaking feels more natural.
+? Can I change my answer? | Yes, until everybody has locked their needle.

@@ -21,7 +21,7 @@ export function contactOf(port, publicOrigin, internal = true) {
 }
 
 // La puerta de entrada: siempre abierta, dirija las salas este proceso u otro.
-export function createFront({ contact, lobby, publicGames, standbyStatus, bodyLimit = 256 * 1024, holdMs = 15_000, log = console }) {
+export function createFront({ contact, lobby, publicGames, publicPage, standbyStatus, bodyLimit = 256 * 1024, holdMs = 15_000, log = console }) {
   let local = null, leader = null, route = null, closed = false, retiring = false;
   const waiting = new Set(), tunnels = new Set();
   const changed = () => { for (const wake of [...waiting]) wake(); };
@@ -205,7 +205,7 @@ export function createFront({ contact, lobby, publicGames, standbyStatus, bodyLi
     // todavía puede estar esperando nuestra respuesta para habilitarlo.
     const asset = /^\/([a-z0-9-]+)(?:\/(?:index\.html|[a-zA-Z0-9_-]+\.(?:js|css|svg|png|webp))?)?$/.exec(path);
     const gameAsset = asset && publicGames?.has(asset[1]);
-    if (lobby && (req.method === 'GET' || req.method === 'HEAD') && (lobbyPath.test(path) || gameAsset)) {
+    if (lobby && (req.method === 'GET' || req.method === 'HEAD') && (lobbyPath.test(path) || gameAsset || publicPage?.(path))) {
       return lobby(req, res);
     }
     if (path === '/health') {

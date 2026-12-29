@@ -1,0 +1,72 @@
+=== es
+# Cómo jugar a El Ahorcado online: modos, puntos y letras | Guía de El Ahorcado con amigos o en solitario: carrera, palabra propia, equipo, seis fallos y qué letras probar primero en castellano.
+El Ahorcado de siempre, sin dibujo macabro: aquí cada fallo monta una pieza de un robot. A la sexta, el robot está completo y la ronda se acaba.
+## Tres formas de jugar
+En solitario son cinco palabras al azar, a tu ritmo.
+Con amigos os vais turnando para proponer la palabra. Si la escribes tú, los demás comparten teclado y fallos. Si dejas que la elija el azar, se convierte en carrera: cada persona juega la misma palabra en su pantalla y tú miras cómo va cada una.
+En «Todos juntos» el tablero se comparte siempre y hay que resolver al menos la mitad de las palabras.
+## Puntos
+| Qué pasa | Quién puntúa
+| Ganas una carrera | Tú, un punto
+| El grupo acierta tu palabra | Un punto para cada persona del grupo
+| El grupo no la acierta | Un punto para ti
+## Las letras
+Las vocales valen con y sin tilde: si tocas la A, aparecen también las Á. La Ñ y la Ç tienen su propia tecla, porque son letras distintas. Hay 710 palabras preparadas, todas con una pista.
+## Qué letras probar primero
+En castellano, las más frecuentes son la E y la A, seguidas de la O y la S. Después vienen la R, la N y la I. Empezar por vocales te enseña el esqueleto de la palabra; a partir de ahí, S y R ayudan a reconocer plurales y verbos.
+- Si la palabra acaba en una vocal y otra letra, prueba N, S o R.
+- Una C al final de sílaba suele ir con H o con I.
+- Deja para el final W, K, X, Y y Z, salvo que la pista apunte hacia ellas.
+## Cómo elegir una palabra difícil
+Las largas parecen complicadas, pero tienen muchas letras que acertar. Las que de verdad cuestan son cortas y con letras poco comunes: «jazz», «buzo», «yeso». Si juegas con peques, haz lo contrario: palabras largas, conocidas y con una buena pista.
+## Preguntas frecuentes
+? ¿Puedo escribir una frase entera? | Sí. Los espacios se ven desde el principio.
+? ¿Cuántas personas pueden jugar? | De una a ocho.
+=== ca
+# Com es juga a El Ahorcado en línia: modes, punts i lletres | Guia d'El Ahorcado (el penjat) amb amics o en solitari: cursa, paraula pròpia, equip, sis errors i quines lletres provar primer en català.
+El penjat de sempre, sense dibuix macabre: aquí cada error munta una peça d'un robot. A la sisena, el robot està complet i la ronda s'acaba.
+## Tres maneres de jugar
+En solitari són cinc paraules a l'atzar, al teu ritme.
+Amb amics us aneu tornant per proposar la paraula. Si l'escrius tu, els altres comparteixen teclat i errors. Si deixes que la triï l'atzar, es converteix en cursa: cada persona juga la mateixa paraula a la seva pantalla i tu mires com va cadascuna.
+A «Tots junts» el tauler es comparteix sempre i cal resoldre almenys la meitat de les paraules.
+## Punts
+| Què passa | Qui puntua
+| Guanyes una cursa | Tu, un punt
+| El grup encerta la teva paraula | Un punt per a cada persona del grup
+| El grup no l'encerta | Un punt per a tu
+## Les lletres
+Les vocals valen amb accent i sense: si toques la A, apareixen també les À. La Ç i la Ñ tenen la seva pròpia tecla, perquè són lletres diferents. Hi ha 710 paraules preparades, totes amb una pista.
+## Quines lletres provar primer
+En català, les més freqüents són la E i la A, seguides de la S, la I i la R. Començar per vocals t'ensenya l'esquelet de la paraula; a partir d'aquí, S i R ajuden a reconèixer plurals i verbs.
+- Si la paraula acaba en consonant, prova T, S, R o N.
+- Una N al final de síl·laba pot anar amb Y: «any», «puny».
+- Deixa per al final W, K, X i Z, tret que la pista hi apunti.
+## Com triar una paraula difícil
+Les llargues semblen complicades, però tenen moltes lletres per encertar. Les que de veritat costen són curtes i amb lletres poc comunes: «jazz», «guix», «puig». Si jugues amb menuts, fes el contrari: paraules llargues, conegudes i amb una bona pista.
+## Preguntes freqüents
+? Puc escriure una frase sencera? | Sí. Els espais es veuen des del començament.
+? Quantes persones poden jugar? | D'una a vuit.
+=== en
+# How to play El Ahorcado (Hangman) online: modes and letters | A guide to El Ahorcado, our version of Hangman, with friends or solo: races, your own words, team mode, six mistakes and which letters to try first.
+It's the Hangman you know, minus the grim drawing: here each mistake adds a piece to a robot. At the sixth, the robot is finished and the round is over.
+## Three ways to play
+Solo, you get five random words at your own pace.
+With friends you take turns setting the word. If you write it yourself, everyone else shares one keyboard and one set of mistakes. If you leave it to chance it becomes a race: each person plays the same word on their own screen while you watch how they're doing.
+In "All together" the board is always shared, and you need to solve at least half the words.
+## Scoring
+| What happens | Who scores
+| You win a race | You, one point
+| The group guesses your word | One point for each person in the group
+| The group doesn't guess it | One point for you
+## The letters
+Vowels count with or without an accent: tap A and any Á appears as well. Ñ and Ç have their own keys because they're separate letters. There are 710 ready-made words, each with a hint.
+## Which letters to try first
+In English the most common letters are E, T, A, O, I and N, with S and R close behind. Starting with vowels shows you the skeleton of the word; after that, S and R help you recognise plurals and endings.
+- If a word ends in a gap and a known vowel comes before it, try N, R or S.
+- Once you have a T, H is a good bet.
+- Leave Q, J, X and Z for last unless the hint points that way.
+## Choosing a hard word
+Long words look tricky but give away lots of letters. The ones that really hurt are short with unusual letters: "jazz", "fizz", "lynx". If you're playing with kids, do the opposite: long, familiar words with a good hint.
+## Common questions
+? Can I set a whole phrase? | Yes. Spaces are shown from the start.
+? How many can play? | One to eight.

@@ -75,6 +75,7 @@ const icons = {
     + ring(32.5, 20, 3, '#1b1530') + line('M32.5 24v7m0 0 3 6m-3-6-2.5 6.5M29.5 27.5l3-2 3.5 2.5', '#1b1530', 3)]
 };
 
+export const gameColors = id => icons[id].slice(0, 2);
 let serial = 0;
 export const gameIconIds = Object.keys(icons);
 export function gameIconSvg(id) {

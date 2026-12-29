@@ -6,6 +6,7 @@ import { tableIds } from '../src/table/catalog.js';
 import { partyCatalog, partyIds } from '../src/party/catalog.js';
 import { gameShareDetails } from '../src/mobile-utils.js';
 import { gameSeo, lobbySeo, lobbyFaq, seoLanguages, seoLocales } from '../src/seo.js';
+import { articles, sitePath, slugOf } from '../src/site-links.js';
 import { partyArt } from './party-art.mjs';
 import { classicCards } from './classic-cards.mjs';
 import { buildMobileUpdate } from './mobile-update.mjs';
@@ -234,6 +235,8 @@ const lobbyCard = id => {
     </div>
   </article>`;
 };
+const articleNames = { 'cuantos-sois': 'Qué jugar según cuántos sois', 'a-distancia': 'Una noche de juegos a distancia',
+  'romper-el-hielo': 'Juegos para romper el hielo', 'por-dentro': 'Quién baraja y por qué nadie ve tus cartas' };
 // Orden de partida. La administración puede cambiarlo desde su panel.
 const lobbyOrder = ['frases', 'organos', 'simbolos', 'secuencia', 'ultima', ...tableIds, 'stop', ...partyIds.filter(id => id !== 'ultima' && !tableIds.includes(id))];
 const lobbyHtml = settled(await readFile(lobbyIndex, 'utf8')).replace('<link rel="stylesheet"', travel('') + '<link rel="stylesheet"');
@@ -242,6 +245,9 @@ await writeFile(lobbyIndex, withSeoTitle(withShareMetadata(lobbyHtml, shareMetad
         <h2 id="about-title">Juegos de mesa online para jugar con amigos</h2>
         <p>Have a Bite reúne juegos de cartas, de palabras, de reflejos y de fiesta para jugar gratis desde el navegador. Crea una sala, comparte el enlace o el QR y cada persona juega desde su móvil.</p>
         <div class="lobby-faq">${lobbyFaq.map(([question, answer]) => `<details><summary>${escape(question)}</summary><p>${escape(answer)}</p></details>`).join('')}</div>
+        <h3>Guías y consejos</h3>
+        <ul class="lobby-reads">${[['guides', 'Reglas y trucos de cada juego'], ...Object.keys(articles).map(id => [id, articleNames[id]])]
+          .map(([key, name]) => `<li><a data-site="${key}" href="${escape(sitePath(key, 'es'))}">${escape(name)}</a></li>`).join('')}</ul>
       </section>`)
   .replace('<!-- lobby-games -->', () => lobbyOrder.map(lobbyCard).join('\n')));
 await build({entryPoints:[at('src','table','app.js')],outfile:at('www','table','app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
@@ -262,7 +268,12 @@ await Promise.all(Object.keys(languageNames).map(locale => build({
 const pages = ['index.html', 'invite.html', ...[...games, ...partyIds].flatMap(id => [id + '/index.html', 'invite-' + id + '.html'])];
 await Promise.all(pages.map(async page => {
   const file = at('www', page);
-  const html = await readFile(file, 'utf8');
+  // Cada juego enlaza con su guía. Solo en la web y mientras se ve su portada (mobile.css).
+  const id = page.endsWith('/index.html') && page.split('/')[0];
+  const slug = id && slugOf(gameShareDetails(id).title);
+  const source = await readFile(file, 'utf8'), end = source.lastIndexOf('</main>');
+  if (id && end < 0) throw Error('Falta <main> en ' + page);
+  const html = id ? source.slice(0, end) + `<p class="hab-guide"><a data-site="${slug}" href="${sitePath(slug, 'es')}">Guía del juego: reglas, trucos y dudas</a></p>` + source.slice(end) : source;
   const from = page.includes('/') ? '../' : '';
   // Antes del primer script ejecutable: los datos estructurados (ld+json) y el tema (look.js) no cuentan.
   const insert = html.search(/<script(?![^>]*(?:application\/ld\+json|look\.js))/);
@@ -270,7 +281,8 @@ await Promise.all(pages.map(async page => {
   // Donde los demás scripts esperan al final de la página, los textos también.
   const late = insert < html.indexOf('<body') ? ' data-late' : '';
   const files = Object.keys(languageNames).map(locale => ` data-${locale}="${from}language-${locale}.js"`).join('');
-  await writeFile(file, html.slice(0, insert) + `<script src="${from}language.js"${late}${files}></script>` + html.slice(insert));
+  // Sin data-cfasync, Rocket Loader de Cloudflare aplaza los scripts y la página se ve un momento a medio montar.
+  await writeFile(file, (html.slice(0, insert) + `<script src="${from}language.js"${late}${files}></script>` + html.slice(insert)).replace(/<script(?! type="application\/ld)/g, '<script data-cfasync="false"'));
 }));
 
 // SEO (AUDITORIA.md Q-02): sitemap con las tres versiones de idioma de cada página y robots.txt.
@@ -292,6 +304,7 @@ Disallow: /api/
 Disallow: /admin/
 Disallow: /mobile-updates/
 Sitemap: ${new URL('/sitemap.xml', origin).href}
+Sitemap: ${new URL('/sitemap-guias.xml', origin).href}
 `);
 
 await versionPages(at('www'), [...pages, 'privacidad.html']);

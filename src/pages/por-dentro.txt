@@ -1,0 +1,45 @@
+=== es
+# Cómo funciona Have a Bite por dentro: azar, trampas y cortes | Quién baraja, por qué nadie puede ver tus cartas, qué pasa si se corta la conexión y cómo decidimos quién ha llegado antes en los juegos de reflejos.
+Cuando pierdes tres seguidas es normal preguntarse si el azar es de verdad azar, o si alguien con conocimientos podría mirar las cartas de los demás. Esto es lo que pasa cuando pulsas «Empezar».
+## Quién baraja
+El servidor, nunca tu móvil. Usa el generador de números aleatorios criptográfico del sistema, el mismo tipo que se emplea para crear contraseñas, y baraja de manera que cualquier orden sea igual de probable. No hay ajustes ocultos para ayudar a quien va perdiendo ni para alargar las partidas.
+Nuestra memoria hace trampas en esto. Si te salen tres cartas malas seguidas lo recuerdas; las veinte normales, no.
+## Por qué no se pueden ver las cartas ajenas
+Tu pantalla solo recibe lo que tú puedes ver. Las manos de los demás, el orden del mazo, la palabra secreta o el punto del dial no se envían ocultos: no se envían. Aunque alguien abriera las herramientas del navegador, no encontraría nada.
+Con las jugadas pasa lo mismo. Cuando tocas una carta, tu móvil no la juega: pide jugarla. El servidor comprueba que es tu turno, que la tienes y que encaja.
+## Quién ha llegado antes
+En los juegos de reflejos cuenta el momento en que la jugada llega al servidor. Como dos conexiones nunca son iguales, en algunos juegos hay un margen: en [totem-relampago], si dos personas tocan con una décima de segundo de diferencia, se considera empate. En [stop], lo que estabas escribiendo cuando alguien canta alto todavía cuenta.
+## Si se corta la conexión
+Tu sitio, tus cartas y tus puntos se guardan. Al volver a abrir el enlace apareces donde estabas. Una sala sin actividad se conserva dos días. Si quien la creó se queda sin conexión más de un minuto y medio, otra persona puede hacer de anfitriona mientras tanto.
+## Cada juego en tres idiomas
+Los textos están en castellano, catalán e inglés, y cada persona ve los suyos aunque compartáis sala. En los juegos de palabras las cartas salen en el idioma de quien crea la sala, para que todos juguéis con la misma.
+=== ca
+# Com funciona Have a Bite per dins: atzar, trampes i talls | Qui barreja, per què ningú no pot veure les teves cartes, què passa si es talla la connexió i com decidim qui ha arribat abans en els jocs de reflexos.
+Quan en perds tres de seguides és normal preguntar-se si l'atzar és de veritat atzar, o si algú amb coneixements podria mirar les cartes dels altres. Això és el que passa quan prems «Començar».
+## Qui barreja
+El servidor, mai el teu mòbil. Fa servir el generador de números aleatoris criptogràfic del sistema, el mateix tipus que s'utilitza per crear contrasenyes, i barreja de manera que qualsevol ordre sigui igual de probable. No hi ha ajustos ocults per ajudar qui va perdent ni per allargar les partides.
+La nostra memòria fa trampes en això. Si et surten tres cartes dolentes seguides te'n recordes; de les vint normals, no.
+## Per què no es poden veure les cartes alienes
+La teva pantalla només rep el que tu pots veure. Les mans dels altres, l'ordre de la baralla, la paraula secreta o el punt del dial no s'envien amagats: no s'envien. Encara que algú obrís les eines del navegador, no hi trobaria res.
+Amb les jugades passa el mateix. Quan toques una carta, el teu mòbil no la juga: demana jugar-la. El servidor comprova que és el teu torn, que la tens i que encaixa.
+## Qui ha arribat abans
+En els jocs de reflexos compta el moment en què la jugada arriba al servidor. Com que dues connexions mai no són iguals, en alguns jocs hi ha un marge: a [totem-relampago], si dues persones toquen amb una dècima de segon de diferència, es considera empat. A [stop], el que estaves escrivint quan algú canta alto encara compta.
+## Si es talla la connexió
+El teu lloc, les teves cartes i els teus punts es guarden. En tornar a obrir l'enllaç apareixes on eres. Una sala sense activitat es conserva dos dies. Si qui la va crear es queda sense connexió més d'un minut i mig, una altra persona pot fer d'amfitriona mentrestant.
+## Cada joc en tres idiomes
+Els textos són en castellà, català i anglès, i cada persona veu els seus encara que compartiu sala. En els jocs de paraules les cartes surten en l'idioma de qui crea la sala, perquè tots jugueu amb la mateixa.
+=== en
+# How Have a Bite works inside: chance, cheating and dropouts | Who shuffles, why nobody can see your cards, what happens if your connection drops and how we decide who was first in reflex games.
+After losing three in a row it's natural to wonder whether the luck is really luck, or whether someone technical could peek at the other players' cards. Here's what happens when you press "Start".
+## Who shuffles
+The server, never your phone. It uses the system's cryptographic random number generator, the same kind used to create passwords, and shuffles so that every order is equally likely. There are no hidden settings to help whoever is losing or to make games last longer.
+Our memories cheat about this. Three bad cards in a row stick in your mind; the twenty ordinary ones don't.
+## Why you can't see other people's cards
+Your screen only receives what you're allowed to see. Other hands, the order of the deck, the secret word or the point on the dial aren't sent in a hidden form: they aren't sent at all. Someone opening their browser's developer tools would find nothing.
+Moves work the same way. When you tap a card, your phone doesn't play it, it asks to play it. The server checks that it's your turn, that you hold the card and that it fits.
+## Who got there first
+In reflex games, what counts is the moment your move reaches the server. Since no two connections are alike, some games have a margin: in [totem-relampago], if two people tap within a tenth of a second, it's a tie. In [stop], whatever you were typing when someone calls stop still counts.
+## If your connection drops
+Your seat, cards and points are kept. Reopen the link and you're back where you were. A room with no activity is kept for two days. If the person who created it is offline for more than a minute and a half, someone else can act as host in the meantime.
+## Every game in three languages
+The text is available in Spanish, Catalan and English, and each person sees their own even when you share a room. In word games, the cards come up in the language of whoever creates the room, so you're all playing with the same one.

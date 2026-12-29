@@ -1,0 +1,87 @@
+=== es
+# Cómo jugar a Clave Cero: pistas sin palabras prohibidas | Reglas de Clave Cero: cómo dar pistas sin usar las palabras prohibidas, puntos por pista, objetivo según las rondas y consejos para el equipo.
+En Clave Cero una persona conoce la palabra secreta y las demás tienen que adivinarla. La gracia está en lo que no se puede decir: ni la palabra, ni las que saldrían en la primera frase que se te ocurra.
+## Cómo funciona
+Quien tiene la clave ve algo como «Volcán», y debajo las prohibidas: lava, erupción, montaña. Puede dar pistas en voz alta o escribir hasta tres. Si una pista escrita contiene la clave o una palabra prohibida, el juego no la deja pasar.
+Cada compañero tiene cinco intentos, que solo ve él. En cuanto alguien acierta, el equipo suma y cambia la persona que da pistas.
+## Es cooperativo
+No jugáis unos contra otros. Todos los puntos van al mismo marcador, y la partida tiene un objetivo que depende de cuántas rondas elijáis.
+| Rondas | Puntos para ganar
+| 3 | 5
+| 5 | 8
+| 8 | 13
+Hay al menos una ronda por persona, para que todo el mundo dé pistas.
+## Cuánto vale cada acierto
+| Pistas escritas | Puntos
+| Una o ninguna | 3
+| Dos | 2
+| Tres | 1
+En voz alta podéis hablar cuanto queráis, así que si jugáis en la misma habitación decidid antes si contáis también las pistas habladas. Nosotros lo recomendamos: es mucho más emocionante.
+## Dar buenas pistas
+- Piensa en qué hace, dónde está o quién lo usa, en vez de en qué es. «Pompeya no lo vio venir» vale más que una definición.
+- Apunta a algo que comparta el grupo. Un recuerdo común es la pista más corta que existe.
+- Si la primera no funciona, cambia de camino. Dos pistas en la misma dirección suelen ser una.
+- Pasa sin vergüenza cuando la carta se resiste. Perder una ronda es mejor que quedarse sin ideas cinco minutos.
+## Adivinar mejor
+Tienes cinco intentos, pero los demás también. Decid en voz alta lo que ya habéis probado para no repetir. Y escribid pronto la palabra obvia: a veces la pista enrevesada solo quería decir eso.
+## Preguntas frecuentes
+? ¿Valen los sinónimos de las prohibidas? | Sí. Solo están prohibidas las de la carta y la propia clave.
+? ¿Cuántas personas pueden jugar? | De tres a ocho.
+=== ca
+# Com es juga a Clave Cero: pistes sense paraules prohibides | Regles de Clave Cero: com donar pistes sense fer servir les paraules prohibides, punts per pista, objectiu segons les rondes i consells per a l'equip.
+A Clave Cero una persona coneix la paraula secreta i les altres l'han d'endevinar. La gràcia és en el que no es pot dir: ni la paraula, ni les que sortirien a la primera frase que se t'acudís.
+## Com funciona
+Qui té la clau veu una cosa com «Volcà», i a sota les prohibides: lava, erupció, muntanya. Pot donar pistes en veu alta o escriure'n fins a tres. Si una pista escrita conté la clau o una paraula prohibida, el joc no la deixa passar.
+Cada company té cinc intents, que només veu ell. Quan algú l'encerta, l'equip suma i canvia la persona que dona pistes.
+## És cooperatiu
+No jugueu els uns contra els altres. Tots els punts van al mateix marcador, i la partida té un objectiu que depèn de quantes rondes trieu.
+| Rondes | Punts per guanyar
+| 3 | 5
+| 5 | 8
+| 8 | 13
+Hi ha almenys una ronda per persona, perquè tothom doni pistes.
+## Quant val cada encert
+| Pistes escrites | Punts
+| Una o cap | 3
+| Dues | 2
+| Tres | 1
+En veu alta podeu parlar tant com vulgueu, així que si jugueu a la mateixa habitació decidiu abans si compteu també les pistes parlades. Nosaltres ho recomanem: és molt més emocionant.
+## Donar bones pistes
+- Pensa en què fa, on és o qui ho fa servir, en lloc de què és. «Pompeia no ho va veure venir» val més que una definició.
+- Apunta a alguna cosa que comparteixi el grup. Un record comú és la pista més curta que existeix.
+- Si la primera no funciona, canvia de camí. Dues pistes en la mateixa direcció solen ser una.
+- Passa sense vergonya quan la carta es resisteix. Perdre una ronda és millor que quedar-se sense idees cinc minuts.
+## Endevinar millor
+Tens cinc intents, però els altres també. Digueu en veu alta el que ja heu provat per no repetir. I escriviu aviat la paraula òbvia: a vegades la pista enrevessada només volia dir això.
+## Preguntes freqüents
+? Valen els sinònims de les prohibides? | Sí. Només estan prohibides les de la carta i la mateixa clau.
+? Quantes persones poden jugar? | De tres a vuit.
+=== en
+# How to play Clave Cero: clues without the forbidden words | Rules for Clave Cero: giving clues without the banned words, points per clue, how the target changes with the number of rounds, and advice for the team.
+In Clave Cero one person knows the secret word and everyone else has to guess it. The fun is in what you can't say: not the word itself, and not the ones you'd use in the first sentence that comes to mind.
+## How it works
+Whoever holds the key sees something like "Volcano", with the banned words underneath: lava, eruption, mountain. They can give clues out loud or write up to three. If a written clue contains the key or a banned word, the game won't let it through.
+Each teammate has five guesses that only they can see. As soon as someone gets it, the team scores and the clue-giver changes.
+## It's a co-op game
+You aren't playing against each other. All points go on the same scoreboard, and the target depends on how many rounds you choose.
+| Rounds | Points to win
+| 3 | 5
+| 5 | 8
+| 8 | 13
+There's at least one round per person, so everybody gets to give clues.
+## What a correct guess is worth
+| Written clues | Points
+| One or none | 3
+| Two | 2
+| Three | 1
+You can talk as much as you like, so if you're in the same room, agree beforehand whether spoken clues count too. We'd recommend it: it's far more exciting.
+## Giving good clues
+- Think about what it does, where it is or who uses it, rather than what it is. "Pompeii didn't see it coming" beats a definition.
+- Aim for something the group shares. A common memory is the shortest clue there is.
+- If the first one doesn't land, take another route. Two clues in the same direction are usually one clue.
+- Pass without shame when a card won't budge. Losing a round is better than five minutes of silence.
+## Guessing better
+You have five guesses, but so does everyone else. Say aloud what you've already tried so nobody repeats it. And type the obvious word early: sometimes the convoluted clue meant exactly that.
+## Common questions
+? Are synonyms of the banned words allowed? | Yes. Only the words on the card and the key itself are off limits.
+? How many can play? | Three to eight.

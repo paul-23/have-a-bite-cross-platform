@@ -1,0 +1,81 @@
+=== es
+# Cómo jugar a Tripulación Chispa: reglas y estrategia | Reglas de Tripulación Chispa: sobrecargas, escudos, Negativo y cómo sobrevivir cuando el mazo se queda corto.
+Vais todos en la misma nave y en el mazo de energía hay cartas de sobrecarga escondidas. Quien roba una sin protección, sale despedido. La última persona a bordo gana.
+## Cómo funciona un turno
+Juega tantas cartas como quieras, incluso ninguna. Para acabar, roba una del mazo. Ese robo es lo único que te puede eliminar, así que casi todas las cartas sirven para evitarlo o para pasárselo a otra persona.
+En el mazo hay siempre una sobrecarga menos que personas. Con cinco jugadores hay cuatro. Un indicador te dice cuántas quedan y qué riesgo corres.
+## El escudo
+Todo el mundo empieza con uno y cinco cartas más. Si robas una sobrecarga, el escudo la para y tú decides en secreto en qué posición del mazo vuelve a esconderse. Ese es el momento más sabroso del juego: puedes dejarla justo encima para la siguiente persona, o enterrarla y poner cara de inocente.
+## Qué hace cada carta
+| Carta | Efecto
+| Salto | Acabas el turno sin robar
+| Turbo | Acabas sin robar y la siguiente persona juega dos turnos
+| Radar | Ves en secreto las tres próximas cartas
+| Remolino | Baraja el mazo
+| Préstamo | Alguien te da la carta que quiera
+| Negativo | Anula la carta que se acaba de jugar, también otro Negativo
+| Tripulantes | Dos iguales te dejan robar una carta al azar a quien elijas
+Cada carta tarda un par de segundos en hacer efecto. Es el margen para gritar «¡Negativo!».
+## Estrategia
+- Radar antes de robar, siempre que puedas. Si ves una sobrecarga arriba, gasta Salto, Turbo o Remolino.
+- No tires Remolino si acabas de ver que las tres primeras son seguras.
+- Al esconder una sobrecarga, piensa en quién va a robar y cuántas cartas faltan para que te vuelva a tocar.
+- Guarda un Negativo para el final. Con dos personas, anular un Salto puede ganar la partida.
+- Robar con parejas de tripulantes a quien usó Préstamo suele salir bien: ya sabes que guarda algo bueno.
+## Preguntas frecuentes
+? ¿Hay suerte? | Al principio, bastante. Cuando quedan quince cartas, casi nada: el indicador, el radar y la memoria te lo cuentan casi todo.
+? ¿Cuánta gente puede jugar? | De dos a seis. Con dos o tres el mazo es más pequeño para que la partida no se alargue.
+=== ca
+# Com es juga a Tripulación Espurna: regles i estratègia | Regles de Tripulación Espurna: sobrecàrregues, escuts, Negatiu i com sobreviure quan la baralla s'escurça.
+Aneu tots a la mateixa nau i a la baralla d'energia hi ha cartes de sobrecàrrega amagades. Qui en roba una sense protecció, surt disparat. L'última persona a bord guanya.
+## Com funciona un torn
+Juga tantes cartes com vulguis, fins i tot cap. Per acabar, roba'n una de la baralla. Aquest robatori és l'únic que et pot eliminar, així que gairebé totes les cartes serveixen per evitar-lo o per passar-lo a algú altre.
+A la baralla hi ha sempre una sobrecàrrega menys que persones. Amb cinc jugadors n'hi ha quatre. Un indicador et diu quantes en queden i quin risc corres.
+## L'escut
+Tothom comença amb un i cinc cartes més. Si robes una sobrecàrrega, l'escut l'atura i tu decideixes en secret en quina posició de la baralla torna a amagar-se. Aquest és el moment més saborós del joc: pots deixar-la just a sobre per a la persona següent, o enterrar-la i posar cara d'innocent.
+## Què fa cada carta
+| Carta | Efecte
+| Salt | Acabes el torn sense robar
+| Turbo | Acabes sense robar i la persona següent juga dos torns
+| Radar | Veus en secret les tres properes cartes
+| Remolí | Barreja la baralla
+| Préstec | Algú et dona la carta que vulgui
+| Negatiu | Anul·la la carta que s'acaba de jugar, també un altre Negatiu
+| Tripulants | Dos iguals et deixen robar una carta a l'atzar a qui triïs
+Cada carta triga un parell de segons a fer efecte. És el marge per cridar «Negatiu!».
+## Estratègia
+- Radar abans de robar, sempre que puguis. Si veus una sobrecàrrega a dalt, gasta Salt, Turbo o Remolí.
+- No tiris Remolí si acabes de veure que les tres primeres són segures.
+- En amagar una sobrecàrrega, pensa en qui robarà i quantes cartes falten perquè et torni a tocar.
+- Guarda un Negatiu per al final. Amb dues persones, anul·lar un Salt pot guanyar la partida.
+- Robar amb parelles de tripulants a qui ha fet servir Préstec sol sortir bé: ja saps que guarda alguna cosa bona.
+## Preguntes freqüents
+? Hi ha sort? | Al principi, força. Quan queden quinze cartes, gairebé gens: l'indicador, el radar i la memòria t'ho expliquen gairebé tot.
+? Quanta gent pot jugar? | De dues a sis. Amb dues o tres la baralla és més petita perquè la partida no s'allargui.
+=== en
+# How to play Tripulación Spark: rules and strategy | Rules for Tripulación Spark: overloads, shields, Nope and how to survive once the deck gets short.
+You're all aboard the same ship, and there are overload cards hidden in its energy deck. Draw one without protection and you're blasted out. The last person on board wins.
+## How a turn works
+Play as many cards as you like, or none. To finish, draw one from the deck. That draw is the only thing that can eliminate you, so nearly every card exists to dodge it or to push it onto someone else.
+There's always one overload fewer than there are players. With five people there are four. A gauge shows how many are left and how much risk you're taking.
+## The shield
+Everyone starts with one, plus five other cards. If you draw an overload, the shield stops it and you secretly choose where in the deck it goes back. That's the tastiest moment in the game: leave it right on top for the next person, or bury it and look innocent.
+## What each card does
+| Card | Effect
+| Skip | Ends your turn without drawing
+| Turbo | Ends your turn without drawing, and the next person takes two turns
+| Radar | Secretly shows you the next three cards
+| Vortex | Shuffles the deck
+| Favour | Someone gives you a card of their choice
+| Nope | Cancels the card just played, including another Nope
+| Crew | Two matching crew let you steal a random card from anyone
+Each card takes a couple of seconds to work. That's your window to shout "Nope!".
+## Strategy
+- Use Radar before drawing whenever you can. If there's an overload on top, spend a Skip, Turbo or Vortex.
+- Don't play Vortex when you've just seen that the top three are safe.
+- When hiding an overload, think about who draws next and how many cards there are until it's your turn again.
+- Save a Nope for the end. With two people left, cancelling a Skip can win the game.
+- Stealing with a crew pair from someone who has just used Favour often pays off: you know they're holding something good.
+## Common questions
+? Is it down to luck? | Early on, quite a bit. With fifteen cards left, hardly at all: the gauge, the radar and your memory tell you almost everything.
+? How many can play? | Two to six. With two or three the deck is smaller so games don't drag on.

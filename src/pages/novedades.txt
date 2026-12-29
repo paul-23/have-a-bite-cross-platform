@@ -1,0 +1,99 @@
+=== es
+# Novedades de Have a Bite: juegos nuevos y cambios | Todo lo que va cambiando en Have a Bite: juegos nuevos, reglas ajustadas y mejoras, con su fecha.
+Aquí apuntamos lo que cambia: juegos nuevos, reglas que ajustamos y arreglos que se notan al jugar.
+## 29 de diciembre de 2026
+- Guías de los 22 juegos, con reglas completas, consejos y preguntas frecuentes, en tres idiomas.
+- Revancha con un toque: al acabar una partida se puede repetir o votar el siguiente juego sin crear otra sala.
+- «Elige por mí» ahora es una ruleta de cartas.
+- La web carga solo los textos de tu idioma, así que abre antes.
+## 28 de diciembre de 2026
+- Juego nuevo: [guindilla]. Una olla que no puede pasar de 21, bombas y vasos de leche.
+- La portada y las salas estrenan diseño, más claro en pantallas pequeñas.
+## 24 de diciembre de 2026
+- [ahorcado] tiene modo carrera: la misma palabra para todos y cada persona en su pantalla. También llega a 710 palabras con pista.
+- [orbit] se puede jugar entre dos, en duelo o en pareja, y suma 215 temas.
+## 23 de diciembre de 2026
+- [alter-ego] crece hasta 786 personajes y no los repite de una partida a otra.
+## 22 de diciembre de 2026
+- Juego nuevo: [duermevela], con 84 cartas ilustradas para la ocasión.
+- Juego nuevo: [alter-ego], para adivinar qué personaje llevas en la frente.
+- [bite-escape] se rehace por completo: seis salas, tres aventuras y pistas repartidas.
+- [bite-party] llega a 17 minijuegos.
+- En [stop] ya no se pierde lo que estabas escribiendo cuando alguien canta alto.
+## 21 de diciembre de 2026
+- Todas las salas se pueden compartir con un código QR.
+## 20 de diciembre de 2026
+- [bite-chaos] pasa a tener 30 microjuegos.
+- [spark] cambia de reglas y de cartas.
+## 19 de diciembre de 2026
+- Juego nuevo: [ultima], con partida libre para elegir vuestras reglas.
+- Si se reinicia el servidor, las partidas siguen donde estaban.
+## 17 de diciembre de 2026
+- Juegos nuevos: [ahorcado] y la primera versión de [bite-escape].
+- Los enlaces de invitación abren directamente la sala.
+=== ca
+# Novetats de Have a Bite: jocs nous i canvis | Tot el que va canviant a Have a Bite: jocs nous, regles ajustades i millores, amb la seva data.
+Aquí apuntem el que canvia: jocs nous, regles que ajustem i arranjaments que es noten en jugar.
+## 29 de desembre de 2026
+- Guies dels 22 jocs, amb regles completes, consells i preguntes freqüents, en tres idiomes.
+- Revenja amb un toc: en acabar una partida es pot repetir o votar el joc següent sense crear una altra sala.
+- «Tria per mi» ara és una ruleta de cartes.
+- El web carrega només els textos del teu idioma, així que obre abans.
+## 28 de desembre de 2026
+- Joc nou: [guindilla]. Una olla que no pot passar de 21, bombes i gots de llet.
+- La portada i les sales estrenen disseny, més clar en pantalles petites.
+## 24 de desembre de 2026
+- [ahorcado] té mode cursa: la mateixa paraula per a tots i cada persona a la seva pantalla. També arriba a 710 paraules amb pista.
+- [orbit] es pot jugar entre dos, en duel o en parella, i suma 215 temes.
+## 23 de desembre de 2026
+- [alter-ego] creix fins a 786 personatges i no els repeteix d'una partida a l'altra.
+## 22 de desembre de 2026
+- Joc nou: [duermevela], amb 84 cartes il·lustrades per a l'ocasió.
+- Joc nou: [alter-ego], per endevinar quin personatge portes al front.
+- [bite-escape] es refà del tot: sis sales, tres aventures i pistes repartides.
+- [bite-party] arriba a 17 minijocs.
+- A [stop] ja no es perd el que estaves escrivint quan algú canta alto.
+## 21 de desembre de 2026
+- Totes les sales es poden compartir amb un codi QR.
+## 20 de desembre de 2026
+- [bite-chaos] passa a tenir 30 microjocs.
+- [spark] canvia de regles i de cartes.
+## 19 de desembre de 2026
+- Joc nou: [ultima], amb partida lliure per triar les vostres regles.
+- Si es reinicia el servidor, les partides continuen on eren.
+## 17 de desembre de 2026
+- Jocs nous: [ahorcado] i la primera versió de [bite-escape].
+- Els enllaços d'invitació obren directament la sala.
+=== en
+# What's new in Have a Bite: new games and changes | Everything that changes in Have a Bite: new games, adjusted rules and improvements, with dates.
+This is where we note what changes: new games, rules we adjust and fixes you'll notice while playing.
+## 29 December 2026
+- Guides to all 22 games, with full rules, tips and common questions, in three languages.
+- One-tap rematch: when a game ends you can play again or vote for the next game without creating another room.
+- "Choose for me" is now a spinning wheel of cards.
+- The site only loads the text in your language, so it opens faster.
+## 28 December 2026
+- New game: [guindilla]. A pot that can't go over 21, bombs and glasses of milk.
+- The home page and rooms have a new design that's clearer on small screens.
+## 24 December 2026
+- [ahorcado] has a race mode: the same word for everyone, each on their own screen. It also reaches 710 words with hints.
+- [orbit] can be played by two, as a duel or as a pair, and now has 215 topics.
+## 23 December 2026
+- [alter-ego] grows to 786 characters and doesn't repeat them from one game to the next.
+## 22 December 2026
+- New game: [duermevela], with 84 cards illustrated for the occasion.
+- New game: [alter-ego], where you work out which character is on your forehead.
+- [bite-escape] is completely rebuilt: six rooms, three adventures and shared-out clues.
+- [bite-party] reaches 17 minigames.
+- In [stop] you no longer lose what you were typing when someone calls stop.
+## 21 December 2026
+- Every room can be shared with a QR code.
+## 20 December 2026
+- [bite-chaos] now has 30 microgames.
+- [spark] gets new rules and new cards.
+## 19 December 2026
+- New game: [ultima], with a free mode for choosing your own rules.
+- If the server restarts, games carry on where they were.
+## 17 December 2026
+- New games: [ahorcado] and the first version of [bite-escape].
+- Invitation links open the room directly.

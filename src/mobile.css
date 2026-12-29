@@ -519,3 +519,8 @@ body:not([data-screen=lobby]) button[aria-busy=true] { cursor: progress; opacity
 .hab-review body > header::before { content: none; }
 .hab-review :is([data-hab-connection], #share, #leave, #share-room, #leave-room) { display: none !important; }
 .hab-review * { cursor: default !important; }
+/* La guía de cada juego, al pie de su portada. Dentro de una sala o en las apps no sale. */
+.hab-guide{margin:26px 0 6px;text-align:center;font:600 .92rem/1.4 var(--ui-body)}
+.hab-guide a{display:inline-flex;align-items:center;min-height:44px;color:inherit;opacity:.78;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+@media(hover:hover){.hab-guide a:hover{opacity:1}}
+.hab-native .hab-guide,main:has(#home[hidden]) .hab-guide,body:is([data-room=waiting],[data-room=playing]) .hab-guide{display:none}

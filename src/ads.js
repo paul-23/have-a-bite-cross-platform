@@ -1,9 +1,10 @@
-// Un solo anuncio por visita: entre los juegos del lobby o al pie de la portada
-// de un juego. Al entrar en una sala desaparece y no vuelve a pedirse.
+// Un solo anuncio por página: entre los juegos del lobby o entre dos apartados
+// de una guía o un artículo. En los juegos y sus salas no hay ninguno.
 const client = 'ca-pub-5410328670734652';
-const units = { lobby: '7549199714', game: '7017203907' };
-const settleMs = 1200;
-const tr = text => window.habLocale?.t(text) ?? text;
+const units = { lobby: '7549199714', article: '7017203907' };
+// Las guías son páginas estáticas, sin los textos de la aplicación.
+const words = { ca: { 'Anuncios': 'Anuncis', 'Preferencias de anuncios': 'Preferències d’anuncis' }, en: { 'Anuncios': 'Advertisements', 'Preferencias de anuncios': 'Ad preferences' } };
+const tr = text => window.habLocale?.t(text) ?? words[document.documentElement.lang]?.[text] ?? text;
 
 const inLobby = document.body.dataset.screen === 'lobby';
 const slot = document.createElement('aside');
@@ -14,7 +15,7 @@ label.textContent = tr('Anuncios');
 const unit = document.createElement('ins');
 unit.className = 'adsbygoogle';
 unit.dataset.adClient = client;
-unit.dataset.adSlot = units[inLobby ? 'lobby' : 'game'];
+unit.dataset.adSlot = units[inLobby ? 'lobby' : 'article'];
 slot.append(label, unit);
 
 function loadTag() {
@@ -41,9 +42,9 @@ function request(show) {
 
 const reveal = () => slot.classList.add('shown');
 
-// Abrir el hueco mueve las tarjetas de debajo: si ya se están viendo, se espera
+// Abrir el hueco mueve lo de debajo: si ya se están viendo, se espera
 // a que salgan de la pantalla para no cambiar un botón justo al ir a tocarlo.
-function revealInLobby(card) {
+function revealUnseen(card) {
   const steady = () => card.getBoundingClientRect().bottom >= innerHeight || !navigator.userActivation?.hasBeenActive && !scrollY;
   if (steady()) return reveal();
   const view = new IntersectionObserver(() => {
@@ -60,13 +61,22 @@ function startLobby() {
   const cards = [...games.children], single = getComputedStyle(games).gridTemplateColumns.split(' ').length === 1;
   const card = single ? cards[2] : cards.find((item, i) => i >= 4 && cards[i + 1]?.offsetTop > item.offsetTop) ?? cards.at(-1);
   card.after(slot);
+  return card;
+}
+
+function startArticle() {
+  const place = document.querySelector('[data-ad-place]');
+  place?.append(slot);
+  return place;
+}
+
+function whenNear(card) {
   const near = new IntersectionObserver(([entry]) => {
     if (!entry.isIntersecting) return;
     near.disconnect();
-    request(() => revealInLobby(card));
+    request(() => revealUnseen(card));
   }, { rootMargin: '600px 0px' });
   near.observe(card);
-  offerPreferences();
 }
 
 // Google exige poder retirar el consentimiento con la misma facilidad.
@@ -78,33 +88,10 @@ function offerPreferences() {
   button.textContent = tr('Preferencias de anuncios');
   button.addEventListener('click', () => fc.callbackQueue.push(() => window.googlefc.showRevocationMessage()));
   fc.callbackQueue.push({ CONSENT_API_READY: () => window.__tcfapi?.('addEventListener', 2, (data, ok) => {
-    if (ok && data.gdprApplies) document.querySelector('.lobby-legal').append(button);
+    if (ok && data.gdprApplies) document.querySelector('.lobby-legal, .foot nav')?.append(button);
   }) });
 }
 
-function startGame() {
-  const home = document.getElementById('home'), connection = document.querySelector('[data-hab-connection]');
-  let timer, requested = false;
-  const changes = new MutationObserver(update);
-  // Con conexión, una partida pendiente o una invitación ya se habrían abierto.
-  function update() {
-    clearTimeout(timer);
-    if (requested) {
-      if (!home.hidden) return;
-      slot.remove();
-      changes.disconnect();
-    } else if (!home.hidden && connection.dataset.status === 'online') {
-      timer = setTimeout(() => {
-        requested = true;
-        document.querySelector('main').append(slot);
-        request(reveal);
-      }, settleMs);
-    }
-  }
-  changes.observe(home, { attributes: true, attributeFilter: ['hidden'] });
-  changes.observe(connection, { attributes: true, attributeFilter: ['data-status'] });
-  update();
-}
-
-if (inLobby) startLobby();
-else startGame();
+const place = inLobby ? startLobby() : startArticle();
+if (place) whenNear(place);
+offerPreferences();

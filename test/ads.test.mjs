@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { once } from 'node:events';
 import { fixture } from './support/platform-fixture.mjs';
 import { siteOrigin } from '../src/origins.js';
+import { isSitePath } from '../platform/site.js';
 import { createFront, contactOf } from '../platform/front.js';
 
 const built = existsSync(new URL('../www/ads.js', import.meta.url));
@@ -18,23 +19,22 @@ function get(base, path, headers = {}) {
   }).on('error', reject));
 }
 
-test('los anuncios solo llegan al lobby y a las portadas, con un nonce distinto en cada visita', { skip: !built }, async t => {
+test('los anuncios solo llegan al lobby, las guías y los artículos, con un nonce distinto en cada visita', { skip: !built }, async t => {
   const f = await fixture(t);
-  const nonces = new Set();
-  for (const path of ['/', '/index.html', '/ultima/', '/ultima/?room=ABC234', '/stop/']) {
+  const nonces = new Set(), paths = ['/', '/index.html', '/?lang=en', '/guias/ultima/', '/ca/guies/orbita/', '/en/guides/remote-game-night/'];
+  for (const path of paths) {
     const { status, csp, body } = await get(f.url, path);
     assert.equal(status, 200, path);
     const [, nonce] = csp.match(/script-src 'nonce-([^']+)' 'strict-dynamic'/);
     nonces.add(nonce);
     for (const tag of body.match(/<script\b[^>]*>/g)) assert.ok(tag.startsWith(`<script data-cfasync="false" nonce="${nonce}"`), path + ' ' + tag);
     assert.match(body, /src="\/ads\.js"/, path);
-    // En los juegos la etiqueta de Google espera a saber que no se entra en una sala.
-    assert.equal(body.includes('adsbygoogle.js'), !/ultima|stop/.test(path), path);
+    assert.match(body, /adsbygoogle\.js/, path);
   }
-  assert.equal(nonces.size, 5);
+  assert.equal(nonces.size, paths.length);
 });
 
-test('el juego +18, la privacidad, los enlaces privados y otros dominios no llevan anuncios', { skip: !built }, async t => {
+test('los juegos, lo +18, las páginas de información, los enlaces privados y otros dominios no llevan anuncios', { skip: !built }, async t => {
   const f = await fixture(t);
   const clean = async (path, headers) => {
     const { status, csp, body } = await get(f.url, path, headers);
@@ -42,9 +42,10 @@ test('el juego +18, la privacidad, los enlaces privados y otros dominios no llev
     assert.match(csp, /script-src 'self'(;|$)/, path);
     assert.doesNotMatch(body, /ads\.js|adsbygoogle/, path);
   };
-  for (const path of ['/frases/', '/privacidad.html', '/link-device.html', '/add-friend.html']) await clean(path);
+  for (const path of ['/ultima/', '/ultima/?room=ABC234', '/stop/?lang=ca', '/frases/', '/guias/lengua-suelta/', '/guias/', '/contacto/', '/en/terms/', '/ca/privacitat/', '/privacidad.html', '/link-device.html', '/add-friend.html']) await clean(path);
   await clean('/', { host: 'localhost' });
-  await clean('/ultima/', { 'x-hab-relay': 'render' });
+  await clean('/guias/ultima/', { 'x-hab-relay': 'render' });
+  await clean('/guias/ultima/', { host: 'localhost' });
 });
 
 test('el HTML que se instala en las apps no incluye ninguna etiqueta de anuncios', { skip: !built }, () => {
@@ -53,12 +54,12 @@ test('el HTML que se instala en las apps no incluye ninguna etiqueta de anuncios
   }
 });
 
-test('la privacidad y ads.txt responden también durante el relevo de servidores', async t => {
+test('las guías, la privacidad y ads.txt responden también durante el relevo de servidores', async t => {
   const lobby = (_req, res) => res.writeHead(200).end('público');
-  const front = createFront({ contact: contactOf(0, null), lobby, publicGames: new Set(), holdMs: 50 });
+  const front = createFront({ contact: contactOf(0, null), lobby, publicGames: new Set(), publicPage: isSitePath, holdMs: 50 });
   front.server.listen(0, '127.0.0.1');
   await once(front.server, 'listening');
   t.after(() => front.close());
   const origin = 'http://127.0.0.1:' + front.server.address().port;
-  for (const path of ['/privacidad.html', '/ads.txt']) assert.equal((await get(origin, path)).body, 'público', path);
+  for (const path of ['/privacidad.html', '/ads.txt', '/guias/', '/en/guides/ultima/', '/guias/a/site.css', '/sitemap-guias.xml']) assert.equal((await get(origin, path)).body, 'público', path);
 });

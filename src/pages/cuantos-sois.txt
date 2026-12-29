@@ -1,0 +1,63 @@
+=== es
+# Qué jugar según cuántos sois: guía de 1 a 12 personas | Qué juego elegir según el tamaño del grupo: opciones para jugar en solitario, en pareja, tres, cuatro o cinco, y para grupos de seis a doce.
+La mitad de las noches de juegos se tuercen antes de empezar, eligiendo. Un juego buenísimo para cinco puede ser aburrido con dos. Esto es lo que recomendamos según cuánta gente haya, mirando cómo se comporta cada juego con más o menos jugadores.
+## Una persona
+[michi-club] es el mejor para jugar a solas: niveles sin reloj y un tablero diario igual para todo el mundo. [bite-chaos] sirve para practicar reflejos en tres minutos. En [ahorcado] tienes cinco palabras al azar, y en [bite-escape] puedes intentar escapar por tu cuenta con todas las pistas en tu pantalla.
+## Dos
+Con dos, busca juegos en los que cada decisión se note. [organos] se convierte en un duelo táctico, [orbit] mide si pensáis igual y [secuencia] tiene doce niveles por delante. Para algo rápido, [ultima] a dos es más estratégico de lo que parece: las cartas de castigo te devuelven el turno.
+Evita los de votar. Con dos personas no hay nada que votar.
+## De tres a cinco
+Es el tamaño ideal y casi todo funciona. [duermevela] empieza a brillar con cuatro o cinco, porque ya no es evidente de quién es cada carta. [spark] y [guindilla] mejoran con cada persona que se suma. [fake-news] y [codicia] necesitan al menos tres.
+## De seis a ocho
+Aquí mandan los juegos sin turnos. En [simbolos], [totem-relampago], [bite-chaos] y [stop] juega todo el mundo a la vez, así que da igual ser cuatro que ocho. Un juego por turnos con ocho personas significa esperar siete turnos: resérvalo para grupos con paciencia.
+## Más de ocho
+| Juego | Máximo
+| [alter-ego] | 10
+| [stop] | 12
+| [bite-party] | 12
+| [frases] (+18) | 12
+Si sois más de doce, haced dos mesas y cambiad a la gente entre partidas. Funciona mejor que obligar a media habitación a mirar.
+## Y si no os ponéis de acuerdo
+En la portada hay un botón que se llama «Elige por mí». Al terminar cualquier partida, además, podéis votar el siguiente juego sin crear otra sala.
+=== ca
+# A què jugar segons quants sou: guia d'1 a 12 persones | Quin joc triar segons la mida del grup: opcions per jugar en solitari, en parella, tres, quatre o cinc, i per a grups de sis a dotze.
+La meitat de les nits de jocs es torcen abans de començar, triant. Un joc boníssim per a cinc pot ser avorrit amb dos. Això és el que recomanem segons quanta gent hi hagi, mirant com es comporta cada joc amb més o menys jugadors.
+## Una persona
+[michi-club] és el millor per jugar tot sol: nivells sense rellotge i un tauler diari igual per a tothom. [bite-chaos] serveix per practicar reflexos en tres minuts. A [ahorcado] tens cinc paraules a l'atzar, i a [bite-escape] pots intentar escapar pel teu compte amb totes les pistes a la teva pantalla.
+## Dues
+Amb dues, busca jocs en què cada decisió es noti. [organos] es converteix en un duel tàctic, [orbit] mesura si penseu igual i [secuencia] té dotze nivells per davant. Per a alguna cosa ràpida, [ultima] a dos és més estratègic del que sembla: les cartes de càstig et tornen el torn.
+Evita els de votar. Amb dues persones no hi ha res a votar.
+## De tres a cinc
+És la mida ideal i gairebé tot funciona. [duermevela] comença a brillar amb quatre o cinc, perquè ja no és evident de qui és cada carta. [spark] i [guindilla] milloren amb cada persona que s'hi suma. [fake-news] i [codicia] en necessiten almenys tres.
+## De sis a vuit
+Aquí manen els jocs sense torns. A [simbolos], [totem-relampago], [bite-chaos] i [stop] juga tothom alhora, així que tant és ser quatre que vuit. Un joc per torns amb vuit persones vol dir esperar set torns: reserva'l per a grups amb paciència.
+## Més de vuit
+| Joc | Màxim
+| [alter-ego] | 10
+| [stop] | 12
+| [bite-party] | 12
+| [frases] (+18) | 12
+Si sou més de dotze, feu dues taules i canvieu la gent entre partides. Funciona millor que obligar mitja habitació a mirar.
+## I si no us poseu d'acord
+A la portada hi ha un botó que es diu «Tria per mi». En acabar qualsevol partida, a més, podeu votar el joc següent sense crear una altra sala.
+=== en
+# What to play for your group size: a guide from 1 to 12 | Which game to choose for the number of people you have: solo options, games for two, three to five, and groups of six to twelve.
+Half of all game nights go wrong before they start, at the choosing stage. A brilliant game for five can be dull with two. Here's what we recommend for each group size, based on how each game behaves with more or fewer players.
+## One person
+[michi-club] is the best one to play alone: levels with no clock and a daily board that's the same for everybody. [bite-chaos] is good for three minutes of reflex practice. [ahorcado] gives you five random words, and in [bite-escape] you can try to get out by yourself with every clue on your own screen.
+## Two
+With two, look for games where every decision matters. [organos] turns into a tactical duel, [orbit] measures whether you think alike and [secuencia] has twelve levels ahead of you. For something quick, two-player [ultima] is more strategic than it looks, since penalty cards hand the turn back to you.
+Avoid the voting games. With two people there's nothing to vote on.
+## Three to five
+This is the sweet spot, and almost everything works. [duermevela] starts to shine with four or five, when it's no longer obvious whose card is whose. [spark] and [guindilla] get better with each extra person. [fake-news] and [codicia] need at least three.
+## Six to eight
+Games without turns rule here. In [simbolos], [totem-relampago], [bite-chaos] and [stop] everybody plays at once, so eight is as lively as four. A turn-based game with eight people means waiting for seven turns: keep it for patient groups.
+## More than eight
+| Game | Maximum
+| [alter-ego] | 10
+| [stop] | 12
+| [bite-party] | 12
+| [frases] (18+) | 12
+If there are more than twelve of you, set up two tables and swap people between games. It works better than making half the room watch.
+## If you can't agree
+There's a "Choose for me" button on the home page. And when any game ends, you can vote for the next one without creating another room.

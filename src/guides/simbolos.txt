@@ -1,0 +1,60 @@
+=== es
+# Cómo jugar a Ojo Avizor: reglas y trucos para ver antes | Cómo funciona Ojo Avizor, por qué dos cartas siempre comparten un símbolo y qué hacer para encontrarlo antes que el resto de la mesa.
+En Ojo Avizor no hay turnos ni suerte que valga: hay una carta en el centro, otra en tu pantalla y un único símbolo que está en las dos. Quien lo toca antes se quita una carta de encima.
+## Cómo va la partida
+El mazo tiene 55 cartas con ocho símbolos cada una. Una se coloca en el centro y las demás se reparten entre toda la mesa. Busca el símbolo que comparten tu carta y la del centro y tócalo en cualquiera de las dos. Si aciertas, tu carta pasa a ser la nueva carta del centro y descubres la siguiente. Gana la primera persona que se queda sin cartas.
+Cada acierto de cualquiera cambia el centro para todos. Por eso a veces estás a punto de tocar y el símbolo que buscabas desaparece: alguien ha llegado antes.
+## ¿De verdad hay siempre uno en común?
+Siempre, y solo uno. No es casualidad: las cartas salen de una construcción matemática, el plano proyectivo de orden siete. Con 57 símbolos se pueden formar 57 cartas de ocho símbolos en las que dos cartas cualesquiera coinciden exactamente en uno. Nosotros usamos 55. Si no ves la pareja, está; solo que el tamaño y el giro de cada dibujo cambian de una carta a otra para despistarte.
+## Fallar también cuenta
+Un toque equivocado bloquea tu pantalla algo más de medio segundo. Parece poco, pero es justo lo que tarda otra persona en acertar. Probar símbolos al azar casi nunca sale a cuenta.
+## Cómo entrenar la vista
+- No leas los símbolos de uno en uno. Mira tu carta un instante y quédate con dos o tres que destaquen por color.
+- Busca primero en la carta del centro, que es la que cambia sin avisar. La tuya la puedes memorizar.
+- Fíjate en los dibujos pequeños: los grandes los ve todo el mundo.
+- Si llevas dos segundos sin verlo, cambia de estrategia y recorre la carta en círculo, del centro hacia fuera.
+## Con quién funciona mejor
+Es de los juegos que mejor aguantan edades mezcladas, porque no hay que leer ni saber nada de antemano. De dos a ocho personas, cada una con su móvil. Con dos es un pique directo; con seis u ocho el centro cambia tan rápido que la mitad de la diversión es quejarse.
+## Preguntas frecuentes
+? ¿Necesito buena conexión? | Una conexión normal de móvil basta. El orden de llegada lo decide el servidor, así que nadie gana por tener la pantalla adelantada.
+? ¿Reparten las mismas cartas a todos? | Se reparten todas las del mazo. Si no salen exactas, alguien puede empezar con una más.
+=== ca
+# Com es juga a Ojo Avizor: regles i trucs per veure-ho abans | Com funciona Ojo Avizor, per què dues cartes sempre comparteixen un símbol i què cal fer per trobar-lo abans que la resta de la taula.
+A Ojo Avizor no hi ha torns ni sort que valgui: hi ha una carta al centre, una altra a la teva pantalla i un únic símbol que és a totes dues. Qui el toca abans es treu una carta de sobre.
+## Com va la partida
+La baralla té 55 cartes amb vuit símbols cadascuna. Una es col·loca al centre i les altres es reparteixen entre tota la taula. Busca el símbol que comparteixen la teva carta i la del centre i toca'l en qualsevol de les dues. Si l'encertes, la teva carta passa a ser la nova carta del centre i destapes la següent. Guanya la primera persona que es queda sense cartes.
+Cada encert de qualsevol canvia el centre per a tothom. Per això a vegades estàs a punt de tocar i el símbol que buscaves desapareix: algú ha arribat abans.
+## De veritat sempre n'hi ha un en comú?
+Sempre, i només un. No és casualitat: les cartes surten d'una construcció matemàtica, el pla projectiu d'ordre set. Amb 57 símbols es poden formar 57 cartes de vuit símbols en què dues cartes qualssevol coincideixen exactament en un. Nosaltres en fem servir 55. Si no veus la parella, hi és; només que la mida i el gir de cada dibuix canvien d'una carta a l'altra per despistar-te.
+## Fallar també compta
+Un toc equivocat bloqueja la teva pantalla una mica més de mig segon. Sembla poc, però és just el que triga una altra persona a encertar. Provar símbols a l'atzar gairebé mai no surt a compte.
+## Com entrenar la vista
+- No llegeixis els símbols d'un en un. Mira la teva carta un instant i queda't amb dos o tres que destaquin pel color.
+- Busca primer a la carta del centre, que és la que canvia sense avisar. La teva la pots memoritzar.
+- Fixa't en els dibuixos petits: els grans els veu tothom.
+- Si portes dos segons sense veure'l, canvia d'estratègia i recorre la carta en cercle, del centre cap enfora.
+## Amb qui funciona millor
+És dels jocs que millor aguanten edats barrejades, perquè no cal llegir ni saber res d'entrada. De dues a vuit persones, cadascuna amb el seu mòbil. Amb dues és un pic directe; amb sis o vuit el centre canvia tan de pressa que la meitat de la gràcia és queixar-se.
+## Preguntes freqüents
+? Necessito bona connexió? | Una connexió normal de mòbil n'hi ha prou. L'ordre d'arribada el decideix el servidor, així que ningú no guanya per tenir la pantalla avançada.
+? Es reparteixen les mateixes cartes a tothom? | Es reparteixen totes les de la baralla. Si no surten exactes, algú pot començar amb una més.
+=== en
+# How to play Ojo Avizor: rules and tricks for spotting it first | How Ojo Avizor works, why any two cards always share exactly one symbol, and how to find it before the rest of the table does.
+Ojo Avizor has no turns and no lucky draws. There's a card in the middle, a card on your screen and one single symbol that appears on both. Tap it first and you get rid of a card.
+## How a game goes
+The deck has 55 cards with eight symbols each. One goes in the centre and the rest are dealt out. Find the symbol your card shares with the centre card and tap it on either one. Get it right and your card becomes the new centre card, revealing your next. The first person to run out of cards wins.
+Every correct tap changes the centre for everyone. That's why the symbol you were about to press sometimes vanishes: somebody beat you to it.
+## Is there really always a match?
+Always, and only one. It isn't luck. The cards come from a piece of maths called a projective plane of order seven: with 57 symbols you can build 57 cards of eight symbols so that any two cards match in exactly one. We use 55 of them. If you can't see the pair, it's there. The size and rotation of each drawing change from card to card to throw you off.
+## Mistakes cost time
+A wrong tap freezes your screen for a little over half a second. That sounds like nothing, but it's about how long someone else needs to get it right. Guessing at random almost never pays.
+## Training your eye
+- Don't read symbols one by one. Glance at your card and hold on to two or three that stand out by colour.
+- Search the centre card first, because it's the one that changes without warning. Yours you can memorise.
+- Look at the small drawings. Everybody spots the big ones.
+- If two seconds go by with nothing, change tactics and sweep the card in a circle from the middle outwards.
+## Who it suits
+It's one of the best picks for mixed ages, since there's nothing to read and nothing to know beforehand. Two to eight people, each on their own phone. With two it's a straight face-off; with six or eight the centre changes so quickly that half the fun is complaining.
+## Common questions
+? Do I need a fast connection? | An ordinary phone connection is enough. The server decides who got there first, so nobody wins by having a screen that runs ahead.
+? Does everyone get the same number of cards? | The whole deck is dealt. If it doesn't divide evenly, someone may start with one extra.

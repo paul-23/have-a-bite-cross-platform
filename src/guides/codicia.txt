@@ -1,0 +1,75 @@
+=== es
+# Cómo jugar a Codicia: reglas, cuota segura y ejemplos | Reglas de Codicia con cuentas resueltas: cuánto puedes pedir sin riesgo, qué pagas si te pasas y qué ocurre cuando el botín no llega.
+En Codicia hay un botín y demasiadas manos. Todos pedís a la vez y en secreto. Si entre todos pedís de más, quienes se pasaron se quedan sin nada y encima pagan. Es un juego de seis rondas sobre cuánto te fías de tus amigos.
+## La cuota segura
+En cada ronda se ve el tamaño del botín y tu cuota segura, que es la parte que te tocaría si se repartiera a partes iguales, redondeando hacia abajo. Pedir la cuota o menos no tiene ningún riesgo: la cobras siempre, pase lo que pase.
+## Pedir más
+Pedir por encima de la cuota tiene un precio: una moneda por cada dos de exceso. Y si pides más del doble de la cuota, tres monedas más por cada una que pase del doble.
+Si la suma de lo que ha pedido la mesa supera el botín, quienes se pasaron no cobran y pagan además una moneda por cada una de exceso.
+## Un ejemplo con números
+Sois cuatro y el botín es de 21. La cuota segura es 5.
+| Pides | Si el botín llega | Si no llega
+| 5 | +5 | +5
+| 8 | +6 | −5
+| 12 | +2 | No cobras y pagas 17
+Pedir 8 mejora la cuota en una sola moneda y puede costarte cinco. Entonces, ¿por qué arriesgarse? Porque si alguien se asusta y pide menos, queda sitio para ti. Y porque, cuando el botín es grande, puedes pasarte varias monedas sin acercarte al doble de la cuota.
+## Leer a la mesa
+- Si todos piden la cuota, sobran pocas monedas. Quien pide un poco más suele salirse con la suya; si se le ocurre a dos, puede que ninguno.
+- Después de una ronda en la que no llegó, casi todo el mundo se asusta. Es el mejor momento para pedir más.
+- Quien va por detrás pedirá más en las últimas rondas. Déjale que reviente el botín y cobra tu cuota.
+- Pedir más del doble de la cuota casi nunca compensa. Es una jugada para hacer reír, no para ganar.
+## Hablar está permitido
+Podéis pactar, prometer y mentir. De hecho, el juego mejora mucho cuando alguien dice «yo voy a la cuota, tranquilos».
+## Preguntas frecuentes
+? ¿Puede acabar alguien en negativo? | Sí. Y si nadie termina con monedas en positivo, no gana nadie.
+? ¿Cuántas personas hacen falta? | De tres a ocho. Con tres se calcula; con siete u ocho se reza.
+=== ca
+# Com es juga a Codicia: regles, quota segura i exemples | Regles de Codicia amb comptes resolts: quant pots demanar sense risc, què pagues si et passes i què passa quan el botí no arriba.
+A Codicia hi ha un botí i massa mans. Tots demaneu alhora i en secret. Si entre tots demaneu de més, els que s'han passat es queden sense res i a sobre paguen. És un joc de sis rondes sobre quant et refies dels teus amics.
+## La quota segura
+A cada ronda es veu la mida del botí i la teva quota segura, que és la part que et tocaria si es repartís a parts iguals, arrodonint cap avall. Demanar la quota o menys no té cap risc: la cobres sempre, passi el que passi.
+## Demanar més
+Demanar per sobre de la quota té un preu: una moneda per cada dues d'excés. I si demanes més del doble de la quota, tres monedes més per cadascuna que passi del doble.
+Si la suma del que ha demanat la taula supera el botí, els que s'han passat no cobren i paguen a més una moneda per cadascuna d'excés.
+## Un exemple amb números
+Sou quatre i el botí és de 21. La quota segura és 5.
+| Demanes | Si el botí arriba | Si no arriba
+| 5 | +5 | +5
+| 8 | +6 | −5
+| 12 | +2 | No cobres i pagues 17
+Demanar 8 millora la quota en una sola moneda i te'n pot costar cinc. Aleshores, per què arriscar-se? Perquè si algú s'espanta i demana menys, queda lloc per a tu. I perquè, quan el botí és gran, et pots passar unes quantes monedes sense acostar-te al doble de la quota.
+## Llegir la taula
+- Si tothom demana la quota, sobren poques monedes. Qui demana una mica més se'n sol sortir; si se li acut a dos, pot ser que cap.
+- Després d'una ronda en què no ha arribat, gairebé tothom s'espanta. És el millor moment per demanar més.
+- Qui va per darrere demanarà més a les últimes rondes. Deixa que rebenti el botí i cobra la teva quota.
+- Demanar més del doble de la quota gairebé mai no compensa. És una jugada per fer riure, no per guanyar.
+## Parlar està permès
+Podeu pactar, prometre i mentir. De fet, el joc millora molt quan algú diu «jo vaig a la quota, tranquils».
+## Preguntes freqüents
+? Algú pot acabar en negatiu? | Sí. I si ningú no acaba amb monedes en positiu, no guanya ningú.
+? Quantes persones calen? | De tres a vuit. Amb tres es calcula; amb set o vuit es resa.
+=== en
+# How to play Codicia: rules, safe share and worked examples | Rules for Codicia with the sums done for you: how much you can ask for safely, what you pay for going over and what happens when the pot runs short.
+Codicia has one pot and too many hands. Everyone asks for a share at the same time, in secret. If the table asks for too much, the greedy ones get nothing and pay for it as well. It's six rounds about how far you trust your friends.
+## The safe share
+Each round shows the size of the pot and your safe share: what you'd get if it were split evenly, rounded down. Asking for that or less carries no risk at all. You always get it, whatever anyone else does.
+## Asking for more
+Going over the safe share has a price: one coin for every two extra. Ask for more than double and you pay three more for each coin beyond the double.
+If the table's requests add up to more than the pot, everyone who went over gets nothing and also pays one coin per extra coin requested.
+## An example with numbers
+There are four of you and the pot is 21. The safe share is 5.
+| You ask for | If the pot covers it | If it doesn't
+| 5 | +5 | +5
+| 8 | +6 | −5
+| 12 | +2 | You get nothing and pay 17
+Asking for 8 beats the safe share by a single coin and could cost you five. So why risk it? Because if somebody gets nervous and asks for less, there's room for you. And because when the pot is large you can go several coins over without getting near double your share.
+## Reading the table
+- If everyone takes the safe share, only a few coins are left over. One person asking for a little more usually gets away with it; if two have the same idea, maybe neither does.
+- After a round where the pot fell short, nearly everybody gets scared. That's the best moment to ask for more.
+- Whoever is behind will ask for more in the last rounds. Let them bust the pot and collect your share.
+- Asking for more than double the safe share almost never pays. It's a move for laughs, not for winning.
+## Talking is allowed
+You can make deals, promises and false promises. In fact the game gets much better once somebody says "relax, I'm just taking the safe share".
+## Common questions
+? Can you finish below zero? | Yes. And if nobody ends up with a positive total, nobody wins.
+? How many players do we need? | Three to eight. With three you calculate; with seven or eight you pray.

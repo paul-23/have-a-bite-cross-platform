@@ -43,7 +43,7 @@ const games = {
     'Recoge motitas y guárdalas mientras puedas: si sale una repetida pierdes lo de ese turno. Juego de cartas online para 2 a 6 personas.', 'Arriesgar', 2, 6],
   'totem-relampago': ['Tótem Relámpago: juego de reflejos y cartas online | Have a Bite',
     'Juega tu carta boca abajo y, si ves una pareja al girarlas, lánzate a por el tótem. Juego de reflejos online para 2 a 8 personas.', 'Reflejos', 2, 8],
-  spark: ['Tripulación Spark: juego de cartas explosivo online | Have a Bite',
+  spark: ['Tripulación Chispa: juego de cartas explosivo online | Have a Bite',
     'Roba del mazo sin sacar una sobrecarga, para, roba y esquiva hasta quedarte a bordo. Juego de cartas online para 2 a 6 personas.', 'Cartas y riesgo', 2, 6],
   codicia: ['Codicia: juego de faroles y botín con amigos | Have a Bite',
     'Un botín y demasiadas manos: elige en secreto cuánto pides y decide hasta dónde arriesgas. Juego de faroles online para 3 a 8 personas.', 'Faroles', 3, 8],
