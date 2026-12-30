@@ -39,7 +39,8 @@ test('las páginas no tienen enlaces rotos ni restos del formato y cada una apun
     const versions = [...html.matchAll(/hreflang="(?:es|ca|en)" href="([^"]+)"/g)].map(([, href]) => new URL(href).pathname);
     assert.ok(versions.includes(path) && versions.length === 3, path);
     for (const version of versions) if (version !== '/privacidad.html') assert.ok(pages.get(version).html.includes(`href="${siteOrigin + path}"`), `${version} no enlaza con ${path}`);
-    assert.ok(sitemap.includes(`<loc>${siteOrigin + path}</loc>`), path);
+    // Recuperar la contraseña no se busca: no va en el mapa ni se indexa.
+    assert.equal(sitemap.includes(`<loc>${siteOrigin + path}</loc>`), !html.includes('content="noindex"'), path);
     JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
   }
   // Ninguna dirección de las guías puede tapar la de un juego.

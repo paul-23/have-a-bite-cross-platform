@@ -10,13 +10,30 @@ import { articles, sitePath, slugOf } from '../src/site-links.js';
 import { partyArt } from './party-art.mjs';
 import { classicCards } from './classic-cards.mjs';
 import { buildMobileUpdate } from './mobile-update.mjs';
-import { build, transform } from 'esbuild';
+import { build as bundle, transform } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { cp, mkdir, readdir, rm, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const at=(...parts)=>path.join(root,...parts);
+// Los mapas dicen en qué archivo y línea estaba un fallo (platform/app-errors.js). Se quedan en el servidor: ni se publican ni van en las apps.
+const keepMap = async (file, map) => {
+  const { sourcesContent, ...rest } = JSON.parse(map), target = at('maps', path.relative(at('www'), file) + '.map');
+  await mkdir(path.dirname(target), { recursive: true });
+  await writeFile(target, JSON.stringify({ ...rest, sources: rest.sources.map(source => path.relative(root, path.resolve(path.dirname(file), source)).replaceAll('\\', '/').replace(/^www\//, 'src/')) }));
+};
+async function build(options) {
+  const { outputFiles } = await bundle({ ...options, sourcemap: 'external', write: false });
+  for (const { path: file, text, contents } of outputFiles) {
+    if (file.endsWith('.map')) await keepMap(file.slice(0, -4), text);
+    else {
+      await mkdir(path.dirname(file), { recursive: true });
+      await writeFile(file, contents);
+    }
+  }
+}
+await rm(at('maps'), { recursive: true, force: true });
 await rm(at('www'),{recursive:true,force:true});
 await mkdir(at('www'),{recursive:true});
 // De los módulos del lobby solo se publica app.js, que ya los lleva dentro.
@@ -70,7 +87,7 @@ function gameTitleMarkup(title) {
 }
 const previewWidth = 1200, previewHeight = 630;
 const lobbyShareTitle = 'Have a Bite';
-const lobbyShareDescription = 'Reúne a tus amigos y juega en línea, desde los clásicos hasta los 17 minijuegos de Bite Party.';
+const lobbyShareDescription = 'Reúne a tus amigos y juega en línea, desde los clásicos hasta los 16 minijuegos de Bite Party.';
 const previewVersions = Object.fromEntries(await Promise.all(['lobby', ...games, ...partyIds].map(async id => {
   const asset = await readFile(at('link-site', 'previews', `${id}.png`));
   return [id, createHash('sha256').update(asset).digest('hex').slice(0, 12)];
@@ -258,7 +275,7 @@ await build({entryPoints:[at('src','bridge.js')],outfile:at('www','bridge.js'),b
 await build({entryPoints:[at('src','lobby','app.js')],outfile:at('www','app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
 await build({ entryPoints: [at('src', 'app-ads.js')], outfile: at('www', 'app-ads.js'), bundle: true, minify: true, legalComments: 'eof', target: 'es2020', format: 'iife' });
 await build({ entryPoints: [at('src', 'ads.js')], outfile: at('www', 'ads.js'), bundle: true, minify: true, target: 'es2020', format: 'iife' });
-for(const file of [...games.map(g=>`${g}/app.js`),'frases/card-format.js','stop/categories.js','stop/words.js']){const target=at('www',file);const result=await transform(await readFile(target,'utf8'),{minify:true,target:'es2020',loader:'js'});await writeFile(target,result.code);}
+for(const file of [...games.map(g=>`${g}/app.js`),'frases/card-format.js','stop/categories.js','stop/words.js']){const target=at('www',file);const result=await transform(await readFile(target,'utf8'),{minify:true,target:'es2020',loader:'js',sourcemap:'external',sourcefile:target});await writeFile(target,result.code);await keepMap(target,result.map);}
 
 // Run after the static markup is parsed and before the first application script.
 // Un archivo por idioma y un cargador mínimo que pide solo el del jugador.

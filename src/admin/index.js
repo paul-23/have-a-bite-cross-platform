@@ -37,6 +37,7 @@ export function createAdmin({ client, mobile, games, applyConfig, beforeOpen }) 
   }
   function paintOverview({ live, counts }) {
     setBadge('reports', counts.openReports);
+    setBadge('games', counts.openErrors);
     livePill.hidden = false;
     livePill.lastChild.textContent = fill('{n} en línea', { n: count(live.online) });
   }

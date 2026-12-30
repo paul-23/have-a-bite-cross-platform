@@ -12,14 +12,13 @@ import express from 'express';
 import { gameIds, titles } from './games.js';
 import { gameColors, gameIconSvg as gameIcon } from '../src/game-icons.js';
 import { gameSeo, seoLanguages, seoLocales } from '../src/seo.js';
-import { siteOrigin } from '../src/origins.js';
-import { articles, info, roots, sitePath, slugOf } from '../src/site-links.js';
+import { contactEmail as email, siteOrigin } from '../src/origins.js';
+import { accountPages, articles, info, roots, sitePath, slugOf } from '../src/site-links.js';
 import { ui } from './language.js';
 import { adSender, stamped } from './ads.js';
 
 const source = fileURLToPath(new URL('../src/', import.meta.url));
-const style = stamped('/guias/a/site.css', join(source, 'site/site.css')), look = stamped('/look.js', join(source, '../www/look.js'));
-const email = 'info@haveabiteplay.com';
+const style = stamped('/guias/a/site.css', join(source, 'site/site.css')), look = stamped('/look.js', join(source, '../www/look.js')), accountScript = stamped('/guias/a/account.js', join(source, 'site/account.js'));
 const published = '2026-12-29';
 const files = { about: 'sobre', contact: 'contacto', terms: 'condiciones', news: 'novedades', privacy: 'privacidad' };
 // Las guías se ordenan por lo que apetece jugar, no por el abecedario.
@@ -53,6 +52,11 @@ const words = {
 };
 // En la partida, el apellido de la tripulación se traduce.
 const nameOf = (id, language) => id === 'spark' ? { es: titles.spark, ca: 'Tripulación Espurna', en: 'Tripulación Spark' }[language] : titles[id];
+const accountWords = {
+  es: { noscript: 'Activa JavaScript para usar este formulario o escríbenos a {email}.' },
+  ca: { noscript: "Activa JavaScript per fer servir aquest formulari o escriu-nos a {email}." },
+  en: { noscript: 'Turn on JavaScript to use this form, or write to us at {email}.' }
+};
 const languageNames = { es: 'Castellano', ca: 'Català', en: 'English' };
 
 const escape = text => String(text).replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);
@@ -67,7 +71,7 @@ function inline(text, language) {
         if (!titles[label]) throw Error('Enlace a un juego que no existe: ' + label);
         return `<a href="${guidePath(label, language)}">${escape(nameOf(label, language))}</a>`;
       }
-      const href = target === 'guides' || info[target] ? sitePath(target, language) : target;
+      const href = target === 'guides' || info[target] || accountPages[target] ? sitePath(target, language) : target;
       if (!/^(?:\/|https:)/.test(href)) throw Error('Enlace desconocido: ' + target);
       return `<a href="${href}"${href.startsWith('https:') ? ' target="_blank" rel="noopener"' : ''}>${label}</a>`;
     });
@@ -118,7 +122,7 @@ function withAdPlace(blocks) {
 const absolute = path => new URL(path, siteOrigin).href;
 const publisher = { '@type': 'Organization', '@id': absolute('/#organization'), name: 'Have a Bite', url: absolute('/'), logo: absolute('/app-icon.png') };
 
-function layout({ language, paths, title, description, image, body, data, kind, ads }) {
+function layout({ language, paths, title, description, image, body, data, kind, ads, hidden, script }) {
   const t = words[language], path = paths[language];
   const nav = (key, label = t[key]) => `<a href="${sitePath(key, language)}"${path === sitePath(key, language) ? ' aria-current="page"' : ''}>${escape(label)}</a>`;
   const full = title.includes('Have a Bite') ? title : `${title} | Have a Bite`;
@@ -132,7 +136,7 @@ function layout({ language, paths, title, description, image, body, data, kind, 
 <link rel="canonical" href="${absolute(path)}">
 ${Object.entries(paths).map(([code, href]) => `<link rel="alternate" hreflang="${code}" href="${absolute(href)}">`).join('\n')}
 <link rel="alternate" hreflang="x-default" href="${absolute(paths.es ?? path)}">
-<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="robots" content="${hidden ? 'noindex' : 'index, follow, max-image-preview:large, max-snippet:-1'}">
 <meta name="theme-color" content="#1a1b21">
 <meta property="og:type" content="${kind === 'article' ? 'article' : 'website'}">
 <meta property="og:site_name" content="Have a Bite">
@@ -148,7 +152,8 @@ ${Object.entries(paths).map(([code, href]) => `<link rel="alternate" hreflang="$
 <link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="stylesheet" href="${style}">
 <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': data }).replace(/</g, '\\u003c')}</script>
-<script data-cfasync="false" src="${look}"></script>
+<script data-cfasync="false" src="${look}"></script>${script ? `
+<script data-cfasync="false" defer src="${script}"></script>` : ''}
 </head>
 <body data-screen="${ads ? 'article' : 'page'}">
 <a class="skip" href="#contenido">${t.skip}</a>
@@ -258,6 +263,22 @@ ${page.faq.map(([question, answer]) => `<h3>${inline(question, language)}</h3><p
     });
   }
 
+  for (const [key, paths] of Object.entries(accountPages)) {
+    const text = parsePage(read(`pages/${key === 'recover' ? 'recuperar' : 'borrar-cuenta'}.txt`));
+    each((language, t) => {
+      const page = text[language], path = paths[language], [intro, ...rest] = page.blocks;
+      const html = layout({ language, paths, title: page.title, description: page.description, image: '/previews/lobby.png', kind: 'page', ads: false, hidden: key === 'recover', script: accountScript,
+        data: [publisher, crumbs(language, [page.title, path])],
+        // Lo que se ve en cada momento lo decide account.js según se llegue con el enlace del correo o sin él.
+        body: `<article class="post plain"><h1>${escape(page.title)}</h1><div class="text"><p>${inline(intro.text, language)}</p>
+<div class="account" data-account="${key}" data-home="${playPath('lobby', language)}"><noscript><p>${inline(accountWords[language].noscript, language)}</p></noscript></div>
+${render(rest, language)}</div></article>` });
+      // Recuperar la contraseña no es una página que buscar: fuera del mapa del sitio.
+      if (key === 'recover') pages.set(path, { ads: false, html });
+      else add(path, { ads: false, html });
+    });
+  }
+
   const alternates = new Map();
   for (const path of ordered) alternates.set(path, pages.get(path).html.match(/<link rel="alternate"[^>]*>/g).map(tag => tag.replace('<link', '<xhtml:link').replace('>', '/>')));
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
@@ -269,7 +290,7 @@ ${ordered.map(path => `  <url><loc>${absolute(path)}</loc>${alternates.get(path)
 }
 
 let site;
-export const isSitePath = path => /^\/(?:guias|sobre|contacto|condiciones|novedades|(?:ca|en)(?:\/[a-z0-9-]+)?)(?:\/|$)/.test(path) || path === '/sitemap-guias.xml';
+export const isSitePath = path => /^\/(?:guias|sobre|contacto|condiciones|novedades|recuperar|borrar-cuenta|(?:ca|en)(?:\/[a-z0-9-]+)?)(?:\/|$)/.test(path) || path === '/sitemap-guias.xml';
 
 export function mountSite(app) {
   site ??= buildSite();

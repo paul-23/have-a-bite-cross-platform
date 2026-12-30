@@ -3,22 +3,22 @@ import { randomUUID } from 'node:crypto';
 import { check, normalize, phrase, shuffled } from '../party/rules.js';
 import { modes, modeIds, roundCounts, playerLimit, truthCategories, truthLevels } from '../../src/bite-party/catalog.js';
 import * as social from './social-cards.js';
-import { count as countCards, emoji, fact, identity, lies, memes, price, quiz, seconds, truthCards } from './challenge-cards.js';
+import { count as countCards, emoji, fact, lies, memes, price, quiz, seconds, truthCards } from './challenge-cards.js';
 
 const defaults = { mode: 'mix', rounds: 5, spicy: false, category: 'any', level: 'chill' };
 const casual = new Set(['likely', 'never', 'truth', 'would', 'ranking']);
-const takingTurns = new Set(['truth', 'seconds', 'identity', 'lies']);
+const takingTurns = new Set(['truth', 'seconds', 'lies']);
 const binary = ['Sí', 'No'];
 const neverOptions = ['Sí, lo he hecho', 'Nunca'];
 const factOptions = ['Real', 'Bulo'];
 const fixedStages = {
   truth: 'choose', seconds: 'ready', price: 'estimate', ranking: 'rank', confessions: 'write-confessions',
-  memes: 'write-memes', lies: 'write-lies', identity: 'identify', count: 'count'
+  memes: 'write-memes', lies: 'write-lies', count: 'count'
 };
 // Minijuegos de respuesta correcta y contrarreloj: cuánto tiempo tiene la mesa para contestar.
 const timedAnswers = { quiz: 18_000, emoji: 18_000, fact: 15_000 };
 const readingMs = 3000, secondsMs = 5000;
-const decks = { ...social, count: countCards, emoji, fact, identity, lies, memes, price, quiz, seconds };
+const decks = { ...social, count: countCards, emoji, fact, lies, memes, price, quiz, seconds };
 
 function configure(room, player, { mode, rounds, spicy, category, level }) {
   check(room.phase === 'lobby' && room.host === player.id);
@@ -56,7 +56,7 @@ function begin(room, now) {
   const drawn = baseDeck ? draw(room, mode, baseDeck[tone] || baseDeck) : null;
   const card = localCard(room, drawn);
   const actor = takingTurns.has(mode) ? nextActor(room, mode) : null;
-  const turn = { mode, tone, card, actor, votes: {}, written: {}, questions: [], attempts: [], options: [] };
+  const turn = { mode, tone, card, actor, votes: {}, written: {}, options: [] };
   room.round++;
   room.active = turn;
   room.phase = fixedStages[mode] || 'vote';
@@ -293,31 +293,6 @@ function truthChoice(room, player, { choice }) {
   room.phase = 'perform';
 }
 
-function identityAction(room, player, { kind, value }) {
-  check(room.phase === 'identify');
-  const turn = room.active;
-  const mine = turn.actor === player.id;
-  const last = turn.questions.at(-1);
-  if (kind === 'ask') {
-    check(mine && turn.questions.length < 8 && (!last || last.answer), 'Espera a que la mesa conteste.');
-    turn.questions.push({ text: phrase(value, 130) });
-  } else if (kind === 'answer') {
-    check(!mine && last && !last.answer && ['Sí', 'No', 'Depende'].includes(value));
-    last.answer = value;
-  } else if (kind === 'guess') {
-    check(mine && turn.attempts.length < 4);
-    const guess = phrase(value, 90);
-    turn.attempts.push(guess);
-    if (turn.card.some(name => normalize(name) === normalize(guess))) {
-      reveal(room, { heading: '¡Identidad descubierta!', note: turn.card[0] }, [turn.actor]);
-    } else if (turn.attempts.length === 4) {
-      reveal(room, { heading: 'La identidad era…', note: turn.card[0] });
-    }
-  } else {
-    throw Error('Acción no disponible.');
-  }
-}
-
 function collect(room, player, data) {
   check(room.active && data.match === room.match?.id && data.round === room.round && data.phase === room.phase,
     'La ronda ha cambiado. Inténtalo en la nueva carta.');
@@ -337,8 +312,6 @@ function turnControl(room, player, { kind }) {
     room.deadline = room.readUntil = null;
   } else if (room.phase === 'perform' && ['done', 'pass'].includes(kind)) {
     reveal(room, { heading: kind === 'done' ? '¡Carta superada!' : 'Carta pasada' });
-  } else if (room.phase === 'identify' && kind === 'pass') {
-    reveal(room, { heading: 'La identidad era…', note: turn.card[0] });
   } else {
     throw Error('Acción no disponible.');
   }
@@ -351,10 +324,9 @@ function lobbyState(room) {
 function activeState(room, player) {
   const turn = room.active;
   if (!turn) return {};
-  const { mode, tone, actor, card, options, votes, written, entries, authorCards, result, questions, attempts } = turn;
-  const actorIsMe = player.id === actor;
+  const { mode, tone, actor, card, options, votes, written, entries, authorCards, result } = turn;
   const settled = room.phase === 'result' || room.phase === 'finished';
-  let prompt = card?.prompt ?? (mode === 'identity' ? '' : Array.isArray(card) ? card[0] : card ?? '');
+  let prompt = card?.prompt ?? (Array.isArray(card) ? card[0] : card ?? '');
   if (mode === 'seconds' && room.phase === 'ready') prompt = '';
   return {
     ...lobbyState(room), round: room.round, mode, tone, actor, prompt,
@@ -365,9 +337,6 @@ function activeState(room, player) {
     responseCount: room.phase.startsWith('write') ? Object.keys(written).length : Object.keys(votes).length,
     entries: !settled ? entries?.map(({ id, text, author }) => ({ id, text, mine: author === player.id })) : undefined,
     memo: mode === 'memes' ? { art: card.art, alt: card.alt } : undefined,
-    identity: mode === 'identity' && !actorIsMe ? card[0] : undefined,
-    questions: mode === 'identity' ? questions : undefined,
-    attempts: mode === 'identity' ? attempts : undefined,
     truthType: mode === 'truth' ? card?.type : undefined,
     result, competitive: room.scoredRounds > 0, winners: room.finalWinners
   };
@@ -396,6 +365,17 @@ export function biteParty(simpleGame) {
       };
     },
     winners: room => room.finalWinners || [],
+    // Una sala guardada puede llevar un minijuego que ya no existe: sigue con otro.
+    restore(room) {
+      const known = mode => !mode || Object.hasOwn(modes, mode);
+      if (!known(room.settings?.mode)) room.settings.mode = 'mix';
+      if (room.stacks?.mix) room.stacks.mix = room.stacks.mix.filter(known);
+      if (known(room.active?.mode)) return;
+      delete room.active;
+      if (room.phase === 'finished') room.phase = 'lobby';
+      else { room.round--; begin(room, Date.now()); }
+      room.rev++;
+    },
     actions: {
       configure,
       start(room, player) {
@@ -424,13 +404,12 @@ export function biteParty(simpleGame) {
       },
       submit: collect,
       choose: truthChoice,
-      turn: turnControl,
-      identity: identityAction
+      turn: turnControl
     }
   });
   for (const [event, handler] of Object.entries(game.actions)) {
     game.actions[event] = (room, player, data) => {
-      if (['choose', 'turn', 'identity', 'skip', 'next'].includes(event)) {
+      if (['choose', 'turn', 'skip', 'next'].includes(event)) {
         check(data.match === room.match?.id && room.round === data.round && room.phase === data.phase,
           'La ronda ya ha cambiado.');
       }

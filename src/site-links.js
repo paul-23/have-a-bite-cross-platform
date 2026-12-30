@@ -8,6 +8,11 @@ export const info = {
   news: { es: '/novedades/', ca: '/ca/novetats/', en: '/en/news/' },
   privacy: { es: '/privacidad.html', ca: '/ca/privacitat/', en: '/en/privacy/' }
 };
+// Con formulario. Se llega desde un correo, desde el inicio de sesión o desde la ficha de las tiendas.
+export const accountPages = {
+  recover: { es: '/recuperar/', ca: '/ca/recuperar/', en: '/en/recover/' },
+  erase: { es: '/borrar-cuenta/', ca: '/ca/esborrar-compte/', en: '/en/delete-account/' }
+};
 export const articles = {
   'cuantos-sois': { es: 'que-jugar-segun-cuantos-sois', ca: 'a-que-jugar-segons-quants-sou', en: 'what-to-play-by-group-size' },
   'a-distancia': { es: 'noche-de-juegos-a-distancia', ca: 'nit-de-jocs-a-distancia', en: 'remote-game-night' },
@@ -18,6 +23,6 @@ export const slugOf = title => title.normalize('NFD').replace(/\p{M}/gu, '').toL
 
 // «guides», una página de información, un artículo o el nombre de un juego ya convertido en dirección.
 export function sitePath(key, language) {
-  if (info[key]) return info[key][language];
+  if (info[key] || accountPages[key]) return (info[key] ?? accountPages[key])[language];
   return roots[language] + (key === 'guides' ? '' : (articles[key]?.[language] ?? key) + '/');
 }

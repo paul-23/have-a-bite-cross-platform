@@ -356,6 +356,23 @@ textarea.adm-input { width: 100%; min-height: 96px; resize: vertical; line-heigh
 
 /* Sistema */
 .adm-facts-wide { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* Fallos de la app: una línea por fallo, que se abre para ver dónde ha sido. */
+.adm-faults { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.adm-faults li { border-radius: 14px; background: #ffffff07; }
+.adm-faults li.is-done { opacity: .62; }
+.adm-faults summary { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px; cursor: pointer; list-style: none; }
+.adm-faults summary::-webkit-details-marker { display: none; }
+.adm-faults summary > .adm-icon { flex: none; transition: rotate .18s; }
+.adm-faults details[open] summary > .adm-icon { rotate: 180deg; }
+.adm-fault-times { flex: none; min-width: 34px; padding: 5px 8px; border-radius: 10px; background: #ffffff12; font-weight: 750; font-size: .86rem; text-align: center; font-variant-numeric: tabular-nums; }
+.adm-fault-text { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.adm-fault-text strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: .92rem; line-height: 1.35; overflow-wrap: anywhere; }
+.adm-fault-text small { color: var(--adm-muted); font-size: .8rem; }
+.adm-faults details > :not(summary) { margin: 0 14px 12px; }
+.adm-faults .adm-facts-wide { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.adm-faults .adm-facts dd { white-space: normal; overflow-wrap: anywhere; }
+.adm-fault-stack { max-height: 220px; overflow: auto; padding: 12px; border-radius: 12px; background: #00000038; font: 12px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.adm-help.is-alert { color: #ffb0b0; }
 .adm-channels, .adm-log { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .adm-channels li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 14px; background: #ffffff07; }
 .adm-channels li > span:first-child { display: grid; min-width: 0; }

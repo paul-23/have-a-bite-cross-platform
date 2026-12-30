@@ -1,7 +1,7 @@
 === ca
 # Privacitat i galetes de Have a Bite | Quines dades tracta Have a Bite, per a què, durant quant de temps, com funcionen els anuncis i com exercir els teus drets.
 T'expliquem quines dades tractem quan fas servir Have a Bite al web o a les apps, per a què, durant quant de temps i què hi pots fer. Si hi hagués cap diferència, val la [versió en castellà](/privacidad.html).
-Última actualització: 29 de desembre de 2026.
+Última actualització: 30 de desembre de 2026.
 ## 1. Responsable
 Paul Alexandru Stanescu, titular de Have a Bite. Contacte: **{email}**.
 ## 2. Quines dades tractem
@@ -18,7 +18,9 @@ Pots jugar sense compte: en aquest cas només fem servir el sobrenom i el que es
 | Si estàs en línia, a quin joc i sala, i amb quin tipus de dispositiu | Atendre't i moderar (interès legítim). Només ho veu l'administració | Mentre tens l'app oberta; no es desa
 | Partida denunciada: la pantalla de qui denuncia i la de la persona denunciada, i les últimes accions de la sala amb els seus textos | Revisar la denúncia (interès legítim). Només ho veu la moderació | Amb la denúncia
 | Identificador aleatori del dispositiu, creat per l'app. Al servidor només en desem un resum | Impedir que torni qui incompleix les normes, també sense compte (interès legítim). No es fa servir per a anuncis ni estadístiques | Amb la sala, 48 hores; amb una denúncia, el que duri la denúncia; amb un bloqueig, fins que acabi
-| Adreça IP | Limitar peticions i evitar abusos (interès legítim) | Al nostre servidor, només uns minuts en memòria
+| Errades tècniques: el missatge de l'error, el joc, la versió i el tipus d'aparell, sense res que t'identifiqui | Trobar i arreglar el que no funciona (interès legítim) | 60 dies des de l'última vegada que passa
+| Enllaços que ens demanes per correu per canviar la contrasenya o esborrar el compte. Només en desem un resum | Comprovar que el compte és teu | 30 minuts, o fins que el fas servir
+| Adreça IP | Limitar peticions i evitar abusos (interès legítim) | Al nostre servidor, una hora com a màxim en memòria
 L'administració de Have a Bite pot consultar les dades del teu compte per ajudar-te i moderar. No veu la teva contrasenya ni el teu correu complet.
 També comptem l'ús de manera agregada: visites, partides i temps de joc per joc i hora, si es juga amb compte o sense, tipus de dispositiu, procedència i país aproximat. Són totals, sense cap identificador que permeti saber qui ets.
 ## 3. Anuncis
@@ -33,6 +35,7 @@ El web mostra anuncis de Google AdSense a la portada, a les guies i articles, i 
 Per funcionar, Have a Bite desa a l'emmagatzematge local la teva sessió, les sales que pots reprendre i les teves preferències (idioma, so, vibració, avisos i confirmació d'edat). Són dades tècniques necessàries i s'esborren en tancar la sessió, sortir de la sala o netejar les dades del navegador. També desa l'identificador aleatori del dispositiu, que només s'esborra en netejar les dades del navegador o desinstal·lar l'app. Les galetes publicitàries són de Google i els seus socis, i funcionen com s'explica a l'apartat anterior.
 ## 5. Amb qui es comparteixen
 - Enzonic, que allotja el servidor, i Turso, que allotja la base de dades.
+- Zoho, que envia els correus per recuperar la contrasenya o esborrar el compte.
 - Google, Apple, Mozilla i Microsoft, per lliurar les notificacions push si les actives. Google i Apple, a més, si els fas servir per iniciar sessió.
 - Google i els seus proveïdors publicitaris, per als anuncis del web i de les apps.
 Qui juga amb tu veu el teu sobrenom, el teu avatar o foto i el que escrius a la partida. Alguns d'aquests proveïdors poden tractar dades fora de l'Espai Econòmic Europeu; les seves polítiques expliquen les garanties que apliquen.
@@ -45,7 +48,7 @@ Si canviem alguna cosa important, ho publicarem en aquesta pàgina amb la nova d
 === en
 # Have a Bite privacy and cookies | What data Have a Bite processes, why, for how long, how ads work and how to exercise your rights.
 Here's what data we process when you use Have a Bite on the web or in the apps, what for, for how long, and what you can do about it. If there were any difference, the [Spanish version](/privacidad.html) prevails.
-Last updated: 29 December 2026.
+Last updated: 30 December 2026.
 ## 1. Who is responsible
 Paul Alexandru Stanescu, owner of Have a Bite. Contact: **{email}**.
 ## 2. What data we process
@@ -62,7 +65,9 @@ You can play without an account: in that case we only use your nickname and what
 | Whether you're online, in which game and room, and on what type of device | Helping you and moderating (legitimate interest). Only the administrators see it | While you have the app open; it isn't stored
 | A reported game: the screens of the person reporting and the person reported, and the room's latest actions with their text | Reviewing the report (legitimate interest). Only moderators see it | With the report
 | Random device identifier, created by the app. We only keep a digest on the server | Keeping out people who break the rules, even without an account (legitimate interest). It isn't used for ads or statistics | With the room, 48 hours; with a report, as long as the report; with a block, until it ends
-| IP address | Limiting requests and preventing abuse (legitimate interest) | On our server, only a few minutes in memory
+| Technical errors: the error message, the game, the version and the type of device, with nothing that identifies you | Finding and fixing what doesn't work (legitimate interest) | 60 days from the last time it happens
+| Links you ask us to email you to change your password or delete your account. We only keep a hash | Checking the account is yours | 30 minutes, or until you use it
+| IP address | Limiting requests and preventing abuse (legitimate interest) | On our server, for an hour at most in memory
 Have a Bite's administrators can look at your account data to help you and to moderate. They can't see your password or your full email address.
 We also count usage in aggregate: visits, games and playing time by game and hour, whether people play with or without an account, device type, source and approximate country. These are totals, with no identifier that could reveal who you are.
 ## 3. Ads
@@ -77,6 +82,7 @@ The website shows Google AdSense ads on the home page, in the guides and article
 To work, Have a Bite keeps your session, the rooms you can resume and your preferences (language, sound, vibration, notices and age confirmation) in local storage. This is necessary technical data and is deleted when you sign out, leave the room or clear your browser data. It also keeps the random device identifier, which is only deleted when you clear your browser data or uninstall the app. Advertising cookies belong to Google and its partners, and work as explained in the previous section.
 ## 5. Who it is shared with
 - Enzonic, which hosts the server, and Turso, which hosts the database.
+- Zoho, which sends the emails to reset your password or delete your account.
 - Google, Apple, Mozilla and Microsoft, to deliver push notifications if you turn them on. Also Google and Apple if you use them to sign in.
 - Google and its advertising vendors, for the ads on the website and in the apps.
 The people you play with see your nickname, your avatar or photo and what you write in the game. Some of these providers may process data outside the European Economic Area; their policies explain the safeguards they apply.

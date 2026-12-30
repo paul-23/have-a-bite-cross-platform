@@ -58,6 +58,14 @@ const schema = `
     CREATE TABLE IF NOT EXISTS profile_links (
       code TEXT PRIMARY KEY, profile TEXT UNIQUE NOT NULL REFERENCES profiles(id), expires INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS account_links (
+      token TEXT PRIMARY KEY NOT NULL, profile TEXT NOT NULL REFERENCES profiles(id), kind TEXT NOT NULL, email TEXT NOT NULL, expires INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS account_links_profile ON account_links(profile);
+    CREATE TABLE IF NOT EXISTS app_errors (
+      id TEXT PRIMARY KEY NOT NULL, message TEXT NOT NULL, place TEXT, game TEXT, stack TEXT, platforms TEXT NOT NULL, build TEXT, agent TEXT,
+      first INTEGER NOT NULL, last INTEGER NOT NULL, total INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'open'
+    );
     CREATE TABLE IF NOT EXISTS friends (
       profile TEXT REFERENCES profiles(id), friend TEXT REFERENCES profiles(id),
       PRIMARY KEY (profile, friend)
@@ -665,6 +673,39 @@ export async function openStore(filename, options) {
     async profileEmail(id) {
       return (await get('SELECT email FROM profile_credentials WHERE profile = ?', id))?.email ?? null;
     },
+    // Enlaces que llegan por correo para recuperar la contraseña o borrar la cuenta. En la base de datos solo queda un
+    // resumen del código, así que leerla no permite usarlo. Pedir otro anula el anterior.
+    async accountsByEmail(email) {
+      const rows = await all(`SELECT c.profile, 'password' AS kind, h.username, p.name FROM profile_credentials c JOIN profiles p ON p.id = c.profile LEFT JOIN profile_handles h ON h.profile = p.id WHERE c.email = ?1
+        UNION ALL SELECT g.profile, 'google', h.username, p.name FROM google_accounts g JOIN profiles p ON p.id = g.profile LEFT JOIN profile_handles h ON h.profile = p.id WHERE g.email = ?1
+        UNION ALL SELECT a.profile, 'apple', h.username, p.name FROM apple_accounts a JOIN profiles p ON p.id = a.profile LEFT JOIN profile_handles h ON h.profile = p.id WHERE a.email = ?1`, email);
+      return rows.map(row => ({ ...row }));
+    },
+    async createAccountLink({ profile, kind, email, minutes }) {
+      const token = randomBytes(32).toString('base64url'), now = Date.now();
+      await batch([
+        sql('DELETE FROM account_links WHERE expires < ? OR (profile = ? AND kind = ?)', now, profile, kind),
+        sql('INSERT INTO account_links VALUES (?, ?, ?, ?, ?)', hash(token), profile, kind, email, now + minutes * 60_000)
+      ]);
+      return token;
+    },
+    accountLink: (token, kind) => get(`SELECT l.profile, l.email, p.name, h.username FROM account_links l JOIN profiles p ON p.id = l.profile
+      LEFT JOIN profile_handles h ON h.profile = p.id WHERE l.token = ? AND l.kind = ? AND l.expires > ?`, hash(token), kind, Date.now()),
+    // Todo en un lote y condicionado al mismo enlace: si dos peticiones llegan a la vez, solo una lo encuentra.
+    async resetPassword(token, password) {
+      const mine = `(SELECT profile FROM account_links WHERE token = ? AND kind = 'reset' AND expires > ?)`, now = Date.now(), args = [hash(token), now];
+      const results = await batch([
+        sql(`UPDATE profile_credentials SET password = ? WHERE profile = ${mine} AND email = (SELECT email FROM account_links WHERE token = ?) RETURNING profile, email`, password, ...args, args[0]),
+        sql(`DELETE FROM profile_devices WHERE profile = ${mine}`, ...args),
+        sql(`DELETE FROM profile_links WHERE profile = ${mine}`, ...args),
+        sql(`UPDATE profiles SET secret = ? WHERE id = ${mine}`, hash(randomBytes(32)), ...args),
+        sql(`DELETE FROM account_links WHERE profile = ${mine}`, ...args)
+      ]);
+      return results[0].rows[0] ? { ...results[0].rows[0] } : null;
+    },
+    async claimDeletion(token) {
+      return (await all("DELETE FROM account_links WHERE token = ? AND kind = 'delete' AND expires > ? RETURNING profile", hash(token), Date.now()))[0]?.profile ?? null;
+    },
     credentials: email => get('SELECT profile, password FROM profile_credentials WHERE email = ?', email),
     async issueDevice(id) {
       const token = randomBytes(32).toString('hex');
@@ -971,6 +1012,7 @@ export async function openStore(filename, options) {
         sql('DELETE FROM matches WHERE id IN (SELECT value FROM json_each(?))', emptied),
         sql('DELETE FROM profile_photos WHERE profile = ?', id),
         sql('DELETE FROM profile_links WHERE profile = ?', id),
+        sql('DELETE FROM account_links WHERE profile = ?', id),
         sql('DELETE FROM profile_devices WHERE profile = ?', id),
         sql('DELETE FROM google_flows WHERE profile = ?', id),
         sql('DELETE FROM google_accounts WHERE profile = ?', id),
@@ -989,6 +1031,23 @@ export async function openStore(filename, options) {
       return { removedInvitations: results[0].rows.map(({ id: notice, profile }) => ({ id: notice, profile })) };
     },
 
+    // Fallos de la app, agrupados: una fila por fallo distinto, con cuántas veces y dónde ha pasado.
+    errors: () => all("SELECT * FROM app_errors ORDER BY status = 'done', last DESC LIMIT 100"),
+    async saveError({ id, message, place, game, stack, platforms, build, agent, first, last, total }) {
+      const row = await get('SELECT platforms, total FROM app_errors WHERE id = ?', id), merged = row ? JSON.parse(row.platforms) : {};
+      for (const [platform, times] of Object.entries(platforms)) merged[platform] = (merged[platform] ?? 0) + times;
+      // Si vuelve a pasar en una versión distinta de la que se dio por resuelta, se abre otra vez.
+      await exec(`INSERT INTO app_errors VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open') ON CONFLICT(id) DO UPDATE SET
+        stack = excluded.stack, platforms = excluded.platforms, build = excluded.build, agent = excluded.agent, last = excluded.last, total = total + excluded.total,
+        status = CASE WHEN status = 'done' AND excluded.build IS build THEN 'done' ELSE 'open' END`,
+      id, message, place, game, stack, JSON.stringify(merged), build, agent, first, last, total);
+      return (row?.total ?? 0) + total;
+    },
+    pruneErrors: () => batch([
+      sql("DELETE FROM app_errors WHERE last < ? OR (status = 'done' AND last < ?)", Date.now() - 60 * day, Date.now() - 14 * day),
+      sql('DELETE FROM app_errors WHERE id NOT IN (SELECT id FROM app_errors ORDER BY last DESC LIMIT 300)')
+    ]),
+    async closeError(id) { return (await exec("UPDATE app_errors SET status = 'done' WHERE id = ?", id)).rowsAffected > 0; },
     // Moderación (AUDITORIA.md L-40): bloqueos, reportes y suspensiones.
     async block(id, other) {
       if (!other || other === id || !await get('SELECT 1 FROM profiles WHERE id = ?', other)) throw Error('Elige el perfil de otra persona.');
@@ -1077,7 +1136,8 @@ export async function openStore(filename, options) {
         (SELECT count(*) FROM profiles WHERE created > ?) AS newProfiles,
         (SELECT count(*) FROM profiles WHERE last_seen > ?) AS activeProfiles,
         (SELECT count(*) FROM profiles WHERE suspended IS NOT NULL) + (SELECT count(*) FROM device_bans) AS suspended,
-        (SELECT count(*) FROM reports WHERE status = 'open') AS openReports`, day, day);
+        (SELECT count(*) FROM reports WHERE status = 'open') AS openReports,
+        (SELECT count(*) FROM app_errors WHERE status = 'open') AS openErrors`, day, day);
       return Object.fromEntries(Object.entries(row).map(([key, value]) => [key, Number(value) || 0]));
     },
     // Registro de lo que hace la administración. Solo identificadores: el nombre se resuelve al consultarlo.

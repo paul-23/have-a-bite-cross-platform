@@ -1,0 +1,45 @@
+=== es
+# Borrar tu cuenta de Have a Bite | Borra tu cuenta de Have a Bite y todos tus datos desde la app o desde esta página, sin tener la app instalada.
+Si tienes la sesión abierta, lo más rápido es hacerlo desde tu perfil: **Cuenta**, y al final **Eliminar cuenta**. Es igual en la web y en las apps. Si ya no tienes la app o no puedes entrar, bórrala desde aquí: te enviamos un enlace al correo de la cuenta para comprobar que es tuya.
+## Qué se borra
+- Tu nombre, usuario, avatar, foto, correo y contraseña, y el acceso con Google o Apple.
+- Tus amistades, solicitudes, invitaciones y avisos.
+- Tus partidas, estadísticas, puntuaciones y premios de temporada.
+- Los dispositivos y las notificaciones asociadas.
+Se borra al momento y no se puede deshacer. Si quieres guardar una copia, descárgala antes desde tu perfil.
+## Qué se conserva
+- Los reportes que enviaste, sin tu nombre, para poder resolverlos.
+- Los recuentos de uso, que son totales y no permiten saber quién eres.
+- Lo que escribiste en una partida abierta, que se elimina con la sala como máximo 48 horas después.
+## Si creaste el perfil sin correo
+No tenemos forma de comprobar que es tuyo desde aquí. Bórralo desde el dispositivo donde lo creaste. Si ya no lo tienes, escríbenos a {email}.
+=== ca
+# Esborrar el teu compte de Have a Bite | Esborra el teu compte de Have a Bite i totes les teves dades des de l'app o des d'aquesta pàgina, sense tenir l'app instal·lada.
+Si tens la sessió oberta, el més ràpid és fer-ho des del teu perfil: **Compte**, i al final **Eliminar el compte**. És igual al web i a les apps. Si ja no tens l'app o no pots entrar, esborra'l des d'aquí: t'enviem un enllaç al correu del compte per comprovar que és teu.
+## Què s'esborra
+- El teu nom, usuari, avatar, foto, correu i contrasenya, i l'accés amb Google o Apple.
+- Les teves amistats, sol·licituds, invitacions i avisos.
+- Les teves partides, estadístiques, puntuacions i premis de temporada.
+- Els dispositius i les notificacions associades.
+S'esborra al moment i no es pot desfer. Si en vols guardar una còpia, descarrega-la abans des del teu perfil.
+## Què es conserva
+- Els reports que vas enviar, sense el teu nom, per poder resoldre'ls.
+- Els recomptes d'ús, que són totals i no permeten saber qui ets.
+- El que vas escriure en una partida oberta, que s'elimina amb la sala com a màxim 48 hores després.
+## Si vas crear el perfil sense correu
+No tenim manera de comprovar que és teu des d'aquí. Esborra'l des del dispositiu on el vas crear. Si ja no el tens, escriu-nos a {email}.
+=== en
+# Delete your Have a Bite account | Delete your Have a Bite account and all your data from the app or from this page, without having the app installed.
+If you're signed in, the quickest way is from your profile: **Account**, then **Delete account** at the end. It's the same on the web and in the apps. If you no longer have the app or can't sign in, do it here: we'll send a link to the account's email address to check it's yours.
+## What gets deleted
+- Your name, username, avatar, photo, email address and password, and your Google or Apple sign-in.
+- Your friends, requests, invitations and notifications.
+- Your games, stats, scores and season prizes.
+- The devices and push notifications linked to it.
+It happens straight away and can't be undone. If you want to keep a copy, download it from your profile first.
+## What we keep
+- Reports you sent, without your name, so we can resolve them.
+- Usage counts, which are totals and can't show who you are.
+- Whatever you wrote in an open game, which goes with the room within 48 hours at most.
+## If you made your profile without an email address
+We can't check it's yours from here. Delete it from the device where you made it. If you no longer have that device, write to us at {email}.

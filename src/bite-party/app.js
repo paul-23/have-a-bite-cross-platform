@@ -439,41 +439,6 @@ function writeLies() {
   return form;
 }
 
-function identity(s) {
-  const children = [];
-  const mine = isMine(s);
-  const openQuestion = s.questions.length && !s.questions.at(-1).answer;
-  if (s.questions.length) {
-    const list = node('ul', undefined, 'party-questions');
-    for (const q of s.questions) {
-      const row = node('li', q.text);
-      row.append(node('span', q.answer || tr('Pendiente'), 'party-badge'));
-      list.append(row);
-    }
-    children.push(list);
-  }
-  if (mine) {
-    if (openQuestion) children.push(waiting(tr('La mesa está contestando.')));
-    else if (s.questions.length < 8) children.push(textForm({
-      key: 'question', label: tr('Preguntar'), placeholder: tr('¿Soy real?'), limit: 130,
-      submit: (value, done) => send('identity', { kind: 'ask', value }, done)
-    }));
-    else children.push(node('p', tr('Ya hiciste las ocho preguntas.'), 'party-muted'));
-    children.push(textForm({
-      key: 'guess', label: tr('Adivinar'), placeholder: tr('Creo que soy…'), limit: 90,
-      submit: (value, done) => send('identity', { kind: 'guess', value }, done)
-    }));
-    if (s.attempts.length) children.push(node('p', tr('Intentos: ') + s.attempts.join(' · ') + ' (' + s.attempts.length + '/4)', 'party-muted'));
-    children.push(action(tr('Revelar y pasar'), 'turn', { kind: 'pass' }));
-  } else if (openQuestion) {
-    children.push(choiceList(['Sí', 'No', 'Depende'].map(value => ({
-      label: tr(value), handler: () => send('identity', { kind: 'answer', value })
-    }))));
-  }
-  if (!mine) children.push(waiting(tr('Es el turno de ') + name(s, s.actor) + (openQuestion ? tr('. Responded a su pregunta.') : tr('. Está pensando su próxima pregunta.'))));
-  return children;
-}
-
 function response(s) {
   const mine = isMine(s);
   if (s.submitted) return [waiting(tr('Respuesta guardada. Esperando a la mesa…'))];
@@ -512,7 +477,6 @@ function response(s) {
     case 'guess-confessions': return [guessConfessions(s)];
     case 'write-lies': return mine ? [writeLies()] : [waiting(name(s, s.actor) + tr(' está preparando sus tres frases.'))];
     case 'guess-lies': return mine ? [waiting(tr('La mesa intenta detectar tu mentira.'))] : [choiceOptions(s)];
-    case 'identify': return identity(s);
     default: return [];
   }
 }
@@ -526,16 +490,12 @@ function promptText(s) {
   if (s.phase === 'choose') return isMine(s) ? tr('¿Verdad o reto?') : name(s, s.actor) + tr(' elige');
   if (s.phase === 'ready') return tr('Tres respuestas. Cinco segundos.');
   if (s.phase === 'jury') return tr('¿Ha dicho tres respuestas válidas?');
-  if (s.mode === 'identity') return isMine(s) ? tr('¿Quién soy?') : s.identity || tr('Identidad secreta');
   if (s.mode === 'lies' && s.phase === 'guess-lies') return tr('¿Qué afirmación es falsa?');
   return s.prompt;
 }
 
 function promptHelp(s) {
   if (s.mode === 'price') return tr('Precios orientativos en euros en España. Gana la estimación más cercana.');
-  if (s.mode === 'identity') return isMine(s)
-    ? tr('Haz preguntas de sí o no por escrito o en voz alta. Tienes cuatro intentos para acertar.')
-    : tr('Guárdate el nombre. Puedes responder en voz alta o con los botones.');
   if (s.mode === 'never') return tr('Respuestas privadas. Solo se publica el total.');
   if (s.phase === 'ready') return tr('Al arrancar tendrás 3 segundos para leer la carta y 5 para decir tres respuestas en voz alta.');
   if (s.phase === 'timed') return tr('Primero léela en voz alta. Después, tres respuestas antes de que acabe el tiempo.');
@@ -614,7 +574,6 @@ function playScene(s) {
   const label = node('div', undefined, 'party-prompt-label');
   label.append(modeIcon(mode), node('span', mode.title));
   if (s.tone === 'spicy') label.append(node('span', tr('Picante'), 'party-badge'));
-  if (s.mode === 'identity' && !s.result && !isMine(s)) label.append(node('span', tr('Personaje de ') + name(s, s.actor), 'party-badge'));
   if (s.hint) label.append(node('span', s.hint, 'party-badge'));
   if (s.truthType) label.append(node('span', s.truthType === 'truth' ? tr('Verdad') : tr('Reto'), 'party-badge'));
   card.append(cloneShowcase(), label);
@@ -626,7 +585,7 @@ function playScene(s) {
     card.append(clock);
   }
   const prompt = promptText(s);
-  if (prompt && !(s.mode === 'identity' && s.result)) card.append(node('h2', prompt, s.mode === 'emoji' ? 'party-emoji' : undefined));
+  if (prompt) card.append(node('h2', prompt, s.mode === 'emoji' ? 'party-emoji' : undefined));
   if (s.memo) card.append(meme(s));
   const help = promptHelp(s);
   if (!s.result && help) card.append(node('p', help));
@@ -709,7 +668,7 @@ function render(s) {
 
   const key = JSON.stringify([identityKey, s.host, s.submitted, reading(s),
     s.phase === 'lobby' ? [s.settings, s.players.map(p => [p.id, p.online])] : null,
-    s.questions, s.attempts, s.matchClosed]);
+    s.matchClosed]);
   if (key !== sceneKey) {
     const active = document.activeElement;
     const selected = active?.dataset.mode;

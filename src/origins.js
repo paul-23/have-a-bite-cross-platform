@@ -1,5 +1,6 @@
 // Only these HTTPS origins represent the same production rooms and accounts.
 export const siteOrigin = 'https://haveabiteplay.com';
+export const contactEmail = 'info@haveabiteplay.com';
 export const renderOrigin = 'https://have-a-bite-cross-platform.onrender.com';
 export const previousOrigins = Object.freeze([
   renderOrigin, 'https://have-a-bite.enzonic.dev', 'https://have-a-bite.onrender.com'

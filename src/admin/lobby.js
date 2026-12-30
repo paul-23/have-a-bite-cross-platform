@@ -2,12 +2,14 @@
 import { gameIcon } from '../game-icons.js';
 import { noticeBody, noticeGlyph, noticeIcon, noticeIcons, noticeLink, toneIcons } from '../notice-icons.js';
 import { isPicked, rotatingGame } from '../lobby/today.js';
+import { errorsCard } from './errors.js';
 import { h, icon, tr, fill, count, stamp, ago, skeleton, failure, action, segmented } from './kit.js';
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const same = (a, b) => a.length === b.length && a.every((item, i) => item === b[i]);
 
-export function gamesPage({ api, title, toast, overview, applyConfig, mobile }) {
+export function gamesPage(context) {
+  const { api, title, toast, overview, applyConfig, mobile } = context, faults = errorsCard(context);
   let order = [], defaults = [], hidden = new Set(), saved = null, online = {}, drag = null, ready = false;
   const rows = new Map();
   const list = h('ol.adm-order', { 'aria-label': tr('Orden del lobby') });
@@ -79,7 +81,7 @@ export function gamesPage({ api, title, toast, overview, applyConfig, mobile }) 
     h('p.adm-help', tr('Arrastra desde el asa para ordenar. Los juegos ocultos desaparecen del lobby y no admiten salas nuevas; las partidas en curso siguen.')),
     list, savebar);
   const status = h('div.adm-stack', skeleton(4), skeleton(4));
-  const node = h('div.adm-page', status, body);
+  const node = h('div.adm-page', status, body, faults.node);
 
   const dirty = () => saved && (!same(order, saved.order) || !same(order.filter(id => hidden.has(id)), saved.hidden));
 
@@ -282,10 +284,12 @@ export function gamesPage({ api, title, toast, overview, applyConfig, mobile }) 
     }
   }
 
+  const reload = () => { void load(); void faults.load(); };
+
   return {
-    node, subtitle: tr('Ordena el lobby y elige qué juegos se ven.'),
+    node, subtitle: tr('Ordena el lobby, elige qué juegos se ven y mira los fallos.'),
     // Lo que no se ha guardado sigue aquí al volver a la sección o al panel.
-    show: load, hide: () => drag && cancel(), refresh: load
+    show: reload, hide: () => drag && cancel(), refresh: reload
   };
 }
 

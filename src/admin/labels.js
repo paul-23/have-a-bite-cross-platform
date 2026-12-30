@@ -12,7 +12,7 @@ export const actions = {
   'report-reset-name': 'Reinició un nombre por un reporte', 'report-suspend': 'Suspendió una cuenta por un reporte',
   'report-unsuspend': 'Reactivó una cuenta desde un reporte', 'report-kick': 'Sacó a alguien de una sala', 'report-rename': 'Cambió un apodo en una sala',
   'report-block-device': 'Bloqueó un dispositivo por un reporte', 'report-unblock-device': 'Desbloqueó un dispositivo desde un reporte',
-  'unblock-device': 'Desbloqueó un dispositivo', seasons: 'Cambió las temporadas', brand: 'Cambió el logotipo',
+  'unblock-device': 'Desbloqueó un dispositivo', seasons: 'Cambió las temporadas', brand: 'Cambió el logotipo', mail: 'Conectó el correo',
   rename: 'Cambió un nombre', kick: 'Sacó a alguien de sus salas', logout: 'Cerró sus sesiones', message: 'Envió un mensaje', gift: 'Regaló un premio', delete: 'Eliminó una cuenta'
 };
 

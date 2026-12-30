@@ -80,6 +80,8 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 .profile-welcome { padding: 6px 0 18px; text-align: center; }
 .account-view .profile-welcome h3 { margin: 0; font: 900 clamp(1.6rem, 7.4vw, 2rem)/1.05 var(--ui-title); font-stretch: 90%; }
 .profile-welcome p { margin: 8px 0 0; color: var(--ui-dim); }
+#platform-dialog .account-forgot { justify-self: end; min-height: 44px; margin-top: -8px; font-size: .95rem; }
+#platform-dialog .account-forgot[hidden] { display: none; }
 .profile-access-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 6px; }
 #platform-dialog .account-text-button { background: none; color: var(--ui-dim); padding-inline: 12px; }
 #platform-dialog .profile-google { display: inline-flex; gap: 10px; align-items: center; justify-content: center; }

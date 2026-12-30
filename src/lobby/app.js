@@ -674,7 +674,7 @@ if (client) {
     parent.append(start);
   }
   function showWelcome(parent) {
-    let mode = welcomeMode;
+    let mode = welcomeMode, typedEmail = '';
     welcomeMode = 'login';
     const intro = element('div', undefined, 'profile-welcome');
     const badge = element('span', undefined, 'empty-mark');
@@ -687,7 +687,26 @@ if (client) {
     const footer = element('div', undefined, 'profile-access-footer');
     const modes = {
       login: [tr('Tu sitio en la mesa'), tr('Entra para recuperar tus partidas y amigos.'),
-        () => form(tr('Iniciar sesión'), [emailField(), passwordField()], data => enteredFrom('/profile/login', data))],
+        () => {
+          const node = form(tr('Iniciar sesión'), [emailField(typedEmail), passwordField()], data => enteredFrom('/profile/login', data));
+          const forgot = button(tr('¿Has olvidado la contraseña?'), () => {
+            typedEmail = node.elements.email.value;
+            change('forgot');
+          }, 'account-text-button account-forgot');
+          // Solo si el servidor puede enviar el correo.
+          forgot.hidden = true;
+          void setup.then(config => { forgot.hidden = !config?.mail; });
+          node.querySelector('[name=password]').closest('label').after(forgot);
+          return node;
+        }],
+      forgot: [tr('Recuperar la contraseña'), tr('Te enviamos un enlace al correo de tu cuenta para elegir otra.'),
+        () => form(tr('Enviarme el enlace'), [emailField(typedEmail)], async data => {
+          await client.api('/recover', 'POST', { ...data, lang: document.documentElement.lang });
+          typedEmail = data.email;
+          title.textContent = tr('Mira tu correo');
+          caption.textContent = tr('Si esa dirección tiene una cuenta, te llegará un enlace en un par de minutos. Caduca en 30 minutos.');
+          fields.replaceChildren();
+        })],
       register: [tr('Crea tu cuenta'), tr('Elige cómo te encontrarán tus amigos.'),
         () => form(tr('Crear cuenta'), [nameField(''), handleField(''), emailField(), passwordField(true)],
           data => enteredFrom('/profile', data))],

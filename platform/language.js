@@ -55,5 +55,4 @@ export function localizeState(state, language) {
     if (Array.isArray(state.options)) state.options = state.options.map(t);
     if (state.result?.chart) state.result.chart = state.result.chart.map(row => ({ ...row, label: t(row.label) }));
   }
-  if (state.mode === 'identity' && Array.isArray(state.questions)) state.questions = state.questions.map(q => q.answer ? { ...q, answer: t(q.answer) } : q);
 }

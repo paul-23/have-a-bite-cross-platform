@@ -238,8 +238,8 @@ button.party-mode[aria-pressed=true] {
 .party-result-card .party-price-result { margin: 0; color: var(--accent); font-weight: 850; font-size: 2.3rem; letter-spacing: -.06em; }
 .party-reveal-entries { display: grid; gap: 8px; }
 .party-own-point { justify-self: start; color: var(--accent); }
-.party-chart, .party-scoreboard ol, .party-questions, .party-order { display: grid; gap: 7px; padding: 0; margin: 0; list-style: none; }
-.party-chart li, .party-scoreboard li, .party-order li, .party-questions li {
+.party-chart, .party-scoreboard ol, .party-order { display: grid; gap: 7px; padding: 0; margin: 0; list-style: none; }
+.party-chart li, .party-scoreboard li, .party-order li li {
   border-radius: 9px;
   background: #ffffff0d;
   padding: 8px;
@@ -258,7 +258,7 @@ button.party-mode[aria-pressed=true] {
 }
 .party-chart li.leader { border: 1px solid #dffc808f; }
 .party-chart li.leader::before { background: #dffc8028; }
-.party-chart li > div, .party-scoreboard li, .party-questions li { display: flex; gap: 9px; align-items: center; justify-content: space-between; }
+.party-chart li > div, .party-scoreboard li li { display: flex; gap: 9px; align-items: center; justify-content: space-between; }
 .party-chart li span { color: var(--accent); white-space: nowrap; }
 .party-scoreboard { grid-column: 1 / -1; }
 .party-scoreboard ol { margin-top: 9px; }

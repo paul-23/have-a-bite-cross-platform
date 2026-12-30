@@ -23,8 +23,8 @@ function setup(mode, count = 3, patch = {}) {
   return { game, room, players, act, view, actor, others };
 }
 
-test('Bite Party mezcla los 17 modos para mesas grandes y filtra los que necesitan más gente', () => {
-  assert.equal(modeIds.length, 17);
+test('Bite Party mezcla los 16 modos para mesas grandes y filtra los que necesitan más gente', () => {
+  assert.equal(modeIds.length, 16);
   for (const count of [2, 4]) {
     const { room, act } = setup('mix', count, { rounds: 12 });
     const eligible = modeIds.filter(id => modes[id].min <= count);
@@ -161,19 +161,7 @@ test('Confesiones y Batalla de memes protegen los autores hasta que termina la v
   }
 });
 
-test('¿Quién soy? y Dos verdades y una mentira mantienen el secreto y puntúan el acierto', () => {
-  const id = setup('identity', 2);
-  const [me, table] = [id.actor(), id.others()[0]];
-  const character = id.view(table).identity;
-  assert.ok(character);
-  assert.equal(id.view(me).identity, undefined);
-  assert.throws(() => id.act(table, 'identity', { kind: 'guess', value: character }));
-  id.act(me, 'identity', { kind: 'ask', value: '¿Existo?' });
-  id.act(table, 'identity', { kind: 'answer', value: 'Depende' });
-  assert.deepEqual(id.view(me).questions, [{ text: '¿Existo?', answer: 'Depende' }]);
-  id.act(me, 'identity', { kind: 'guess', value: character.toLowerCase() });
-  assert.equal(id.players[me].score, 1);
-
+test('Dos verdades y una mentira mantiene el secreto y puntúa el acierto', () => {
   const lies = setup('lies', 2);
   const [liar, detective] = [lies.actor(), lies.others()[0]];
   assert.throws(() => lies.act(liar, 'submit', { value: ['Frase', 'frase.', 'Otra'], lie: 0 }), /diferentes/);
@@ -185,10 +173,10 @@ test('¿Quién soy? y Dos verdades y una mentira mantienen el secreto y puntúan
   assert.equal(lies.players[detective].score, 1);
 });
 
-test('los turnos de ¿Quién soy? salen al azar, pasan por toda la mesa y no repiten seguido', () => {
+test('los turnos salen al azar, pasan por toda la mesa y no repiten seguido', () => {
   const firsts = new Set();
   for (let game = 0; game < 40; game++) {
-    const { room, act } = setup('identity', 4, { rounds: 12 });
+    const { room, act } = setup('truth', 4, { rounds: 12 });
     const order = [];
     for (let round = 0; round < 12; round++) {
       order.push(room.active.actor);
@@ -248,4 +236,20 @@ test('Bite Party tiene invitación propia y admite enlaces locales de prueba', (
   const games = { 'bite-party': origin + '/bite-party/' };
   assert.deepEqual(parseDeepLink(url, origin, games), { game: 'bite-party', code: 'ABC234' });
   assert.match(sharePayload('bite-party', 'ABC234', url, true).title, /Bite Party/);
+});
+
+test('una sala guardada con un minijuego retirado sigue con otro', () => {
+  for (const phase of ['identify', 'result', 'finished', 'lobby']) {
+    const { game, room, view } = setup('quiz', 2);
+    room.settings.mode = 'identity';
+    room.stacks.mix = ['identity', 'quiz'];
+    room.phase = phase;
+    if (phase === 'lobby') delete room.active;
+    else room.active = { ...room.active, mode: 'identity', card: ['Napoleón'] };
+    game.restore(room);
+    assert.equal(room.settings.mode, 'mix');
+    assert.deepEqual(room.stacks.mix.filter(id => !Object.hasOwn(modes, id)), []);
+    const shown = view(0);
+    assert.ok(phase === 'finished' || phase === 'lobby' ? shown.phase === 'lobby' : Object.hasOwn(modes, shown.mode));
+  }
 });

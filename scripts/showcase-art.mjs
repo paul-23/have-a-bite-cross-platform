@@ -236,7 +236,7 @@ export const showcases = {
   codicia: { draw: codicia, ink: '#ffdb8d', light: '#776047', shade: '#302b32',
     lines: ['El botín se comparte en secreto.', 'Pedir demasiado te cuesta monedas.'] },
   'bite-party': { draw: party, ink: '#dcfa86', light: '#6961a2', shade: '#38315f',
-    lines: ['Diecisiete maneras de animar la mesa.', 'Jugad a uno o barajad todos.'] },
+    lines: ['Dieciséis maneras de animar la mesa.', 'Jugad a uno o barajad todos.'] },
   'fake-news': { draw: news, ink: '#ffad96', light: '#a65b66', shade: '#54303f',
     lines: ['Escribe una mentira que parezca real.', 'Luego descubre qué ocurrió de verdad.'] }
 };

@@ -1,6 +1,10 @@
 === es
 # Novedades de Have a Bite: juegos nuevos y cambios | Todo lo que va cambiando en Have a Bite: juegos nuevos, reglas ajustadas y mejoras, con su fecha.
 Aquí apuntamos lo que cambia: juegos nuevos, reglas que ajustamos y arreglos que se notan al jugar.
+## 30 de diciembre de 2026
+- Si olvidas la contraseña, puedes elegir otra con un enlace que te llega por correo.
+- La cuenta también se puede [borrar desde la web](erase), sin tener la app.
+- [bite-party] se queda en 16 minijuegos: «¿Quién soy?» se retira porque para eso ya está [alter-ego].
 ## 29 de diciembre de 2026
 - Guías de los 22 juegos, con reglas completas, consejos y preguntas frecuentes, en tres idiomas.
 - Revancha con un toque: al acabar una partida se puede repetir o votar el siguiente juego sin crear otra sala.
@@ -36,6 +40,10 @@ Aquí apuntamos lo que cambia: juegos nuevos, reglas que ajustamos y arreglos qu
 === ca
 # Novetats de Have a Bite: jocs nous i canvis | Tot el que va canviant a Have a Bite: jocs nous, regles ajustades i millores, amb la seva data.
 Aquí apuntem el que canvia: jocs nous, regles que ajustem i arranjaments que es noten en jugar.
+## 30 de desembre de 2026
+- Si oblides la contrasenya, en pots triar una altra amb un enllaç que t'arriba per correu.
+- El compte també es pot [esborrar des del web](erase), sense tenir l'app.
+- [bite-party] es queda en 16 minijocs: «Qui soc?» es retira perquè per a això ja hi ha [alter-ego].
 ## 29 de desembre de 2026
 - Guies dels 22 jocs, amb regles completes, consells i preguntes freqüents, en tres idiomes.
 - Revenja amb un toc: en acabar una partida es pot repetir o votar el joc següent sense crear una altra sala.
@@ -71,6 +79,10 @@ Aquí apuntem el que canvia: jocs nous, regles que ajustem i arranjaments que es
 === en
 # What's new in Have a Bite: new games and changes | Everything that changes in Have a Bite: new games, adjusted rules and improvements, with dates.
 This is where we note what changes: new games, rules we adjust and fixes you'll notice while playing.
+## 30 December 2026
+- If you forget your password, you can choose a new one with a link we email you.
+- You can also [delete your account from the web](erase), without having the app.
+- [bite-party] now has 16 minigames: “Who am I?” is gone because [alter-ego] already covers it.
 ## 29 December 2026
 - Guides to all 22 games, with full rules, tips and common questions, in three languages.
 - One-tap rematch: when a game ends you can play again or vote for the next game without creating another room.

@@ -24,6 +24,7 @@ import { createFeedback } from './feedback.js';
 import { avatarNode } from './profile-avatar.js';
 import { enablePush, testPush, refreshPush, listenForPush, disablePush, dismissInvitationNotice, dismissResolvedInvitations } from './notifications.js';
 import { qrImage } from './qr.js';
+import { watchErrors } from './app-errors.js';
 import { prepareReview, reviewData, reviewSocket } from './review.js';
 import { trafficSource, tr, invitationUrl, roomCodeFromUrl, parseDeepLink, parseAppLink, appInvitationUrl, sharePayload, shouldCommitSwipe, connectionLabel } from './mobile-utils.js';
 
@@ -46,6 +47,7 @@ const centralOrigin=window.HAB_SERVER_ORIGIN ? (native ? canonicalOrigin(window.
 const central=legacy ? null : centralOrigin;
 const inviteOrigin=canonicalOrigin(central||window.HAB_INVITE_ORIGIN);
 const client=central&&!review ? platformClient(central, native) : null;
+if(client&&window.addEventListener)watchErrors({endpoint:central,game,platform:native?platform:/Mobile|Android|iPad/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)?'mobile':'desktop'});
 const icons = client && !host && document.head ? installAppIcons(client,
   native && !game && Capacitor.isPluginAvailable('LauncherIcon') ? registerPlugin('LauncherIcon') : null
 ) : null;

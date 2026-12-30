@@ -93,6 +93,26 @@ aside > p a { display: inline-flex; align-items: center; min-height: 44px; }
 @media (min-width: 900px) { .hub section { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 40px; } .hub section > ul { margin-top: -14px; } .hub, .plain { padding-top: 46px; } }
 .news .text h2 { font-size: 1.15rem; }
 
+/* Recuperar la contraseña y borrar la cuenta. */
+.text:is([data-step=done], [data-step=confirm]:has(> [data-account=recover])) > :not(.account), .text[data-step=confirm] > p:first-child { display: none; }
+.account { max-width: 430px; margin: 26px 0 0; padding: 24px; border-radius: 24px; background: var(--raise); }
+.account h2 { margin: 0 0 .4em !important; outline: none; }
+.account > :last-child, .account p:last-child { margin-bottom: 0; }
+.account-form { display: grid; gap: 10px; }
+.account-form label > span { display: block; margin-bottom: 6px; font-weight: 650; overflow-wrap: anywhere; }
+.account-form input:not([type=checkbox]) { width: 100%; min-height: 52px; padding: 0 16px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--ink); font: inherit; }
+.account-form input:not([type=checkbox]):focus { border-color: var(--ink); outline: none; }
+.account-form small { color: var(--dim); font-size: .93rem; }
+.account-form .go, .account button.go { width: 100%; margin-top: 10px; border: 0; font: inherit; font-weight: 750; cursor: pointer; }
+.account .go:disabled { opacity: .6; cursor: default; }
+.account .is-danger .go { background: #c4262e; color: #fff; }
+.account-show { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.account-show input { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); }
+.account-show span { margin: 0 !important; font-weight: 450 !important; }
+.account-note { margin: 0 0 16px; padding: 12px 14px; border-radius: 12px; background: #c4262e1c; font-weight: 600; }
+.account-form .account-note { margin: 4px 0 0; }
+.account-link { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+
 /* El hueco del anuncio no ocupa nada hasta que hay uno. */
 .ad-place { display: flow-root; }
 .foot { display: grid; gap: 6px; padding: 26px max(var(--side), env(safe-area-inset-right)) calc(26px + env(safe-area-inset-bottom)) max(var(--side), env(safe-area-inset-left)); border-top: 1px solid var(--line); font-size: .93rem; color: var(--dim); }

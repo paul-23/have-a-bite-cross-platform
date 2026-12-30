@@ -59,7 +59,7 @@ export const partyCatalog = {
     ]
   },
   'bite-party': {
-    title: 'Bite Party', mark: '✦', players: '2–12 jugadores', genre: '17 minijuegos',
+    title: 'Bite Party', mark: '✦', players: '2–12 jugadores', genre: '16 minijuegos',
     description: 'Una sala para leer la mesa, improvisar, reírse y descubrir quién conoce mejor al grupo.',
     rules: 'Crea una sala y comparte el código. Elegid un minijuego o Mezcla Party para ir cambiando entre rondas. Hay partidas desde dos personas y algunos juegos necesitan al menos tres. El contenido picante es opcional; puedes pasar cualquier verdad o reto.'
   },

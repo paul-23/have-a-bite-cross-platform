@@ -46,7 +46,7 @@ No importa si sois de cartas, reflejos, palabras o estrategia: elegid vuestra pr
 <td width="50%" valign="top"><a href="https://haveabiteplay.com/codicia/"><img src="docs/readme/codicia.svg" width="480" alt="Codicia — 3–8 jugadores · Faroleo. Pedid monedas en secreto. La cuota segura está protegida y el exceso se penaliza. Gana quien acumule más monedas en seis rondas. Jugar ahora" /></a></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><a href="https://haveabiteplay.com/bite-party/"><img src="docs/readme/bite-party.svg" width="480" alt="Bite Party — 2–12 jugadores · 17 minijuegos. Elegid un juego o alternad entre rondas con Mezcla Party. Tono picante opcional. Jugar ahora" /></a></td>
+<td width="50%" valign="top"><a href="https://haveabiteplay.com/bite-party/"><img src="docs/readme/bite-party.svg" width="480" alt="Bite Party — 2–12 jugadores · 16 minijuegos. Elegid un juego o alternad entre rondas con Mezcla Party. Tono picante opcional. Jugar ahora" /></a></td>
 <td width="50%" valign="top"><a href="https://haveabiteplay.com/fake-news/"><img src="docs/readme/fake-news.svg" width="480" alt="Fake News — 3–8 jugadores · Engaño y humor. Completa noticias reales con mentiras creíbles y descubre la respuesta auténtica. Jugar ahora" /></a></td>
 </tr>
 <tr>
@@ -67,7 +67,7 @@ No importa si sois de cartas, reflejos, palabras o estrategia: elegid vuestra pr
 
 - **Rompe el hielo** · Quién es más probable, Yo nunca, Verdad o reto, Qué prefieres y Ranking.
 - **Ponte a prueba** · 5 segundos, Quiz Battle, Adivina el emoji, ¿Real o bulo? y ¿Cuánto cuesta?.
-- **Lee la mesa** · Mayoría, Minoría, ¿Cuántos de la mesa…?, Confesiones, ¿Quién soy?, Dos verdades y una mentira y Batalla de memes.
+- **Lee la mesa** · Mayoría, Minoría, ¿Cuántos de la mesa…?, Confesiones, Dos verdades y una mentira y Batalla de memes.
 
 ## De una invitación a una partida
 

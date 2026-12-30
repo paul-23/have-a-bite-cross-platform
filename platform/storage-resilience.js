@@ -69,16 +69,24 @@ export function cacheSessions(store) {
     const profile = { ...entry.profile };
     return includeAdult ? {profile, adult:entry.adult} : profile;
   };
+  const forget = id => {
+    revision++;
+    pending.clear();
+    for (const [key, entry] of sessions) if (entry.profile.id === id) sessions.delete(key);
+  };
+  // La contraseña nueva se guarda con el código del correo: la cuenta solo se sabe al terminar.
+  const { resetPassword } = store;
+  if (resetPassword) store.resetPassword = async (...args) => {
+    const done = await resetPassword.apply(store, args);
+    if (done) forget(done.profile);
+    return done;
+  };
   for (const method of ['saveProfile','savePhoto','confirmAdult','resetName','rename','revokeDevice','revokeAllDevices','suspend','deleteProfile']) {
     const write = store[method].bind(store);
     store[method] = async (id, ...args) => {
       try { return await write(id, ...args); }
       finally {
-        if (id) {
-          revision++;
-          pending.clear();
-          for (const [key, entry] of sessions) if (entry.profile.id === id) sessions.delete(key);
-        }
+        if (id) forget(id);
       }
     };
   }

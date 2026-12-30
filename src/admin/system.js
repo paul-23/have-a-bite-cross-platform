@@ -3,6 +3,7 @@ import { h, tr, fill, count, ago, skeleton, failure, empty } from './kit.js';
 import { logEntry } from './labels.js';
 import { seasonsCard } from './seasons.js';
 import { brandCard } from './brand.js';
+import { mailCard } from './mail.js';
 
 const channels = [
   ['web', 'Web y iPhone (pantalla de inicio)', 'Faltan las claves VAPID en el servidor.'],
@@ -15,7 +16,7 @@ export function systemPage(context) {
   const { api } = context;
   let timer, ready = false;
   // Con su propio nodo: el estado se repinta cada medio minuto y no debe tocar lo que se esté editando.
-  const seasons = seasonsCard(context), brand = brandCard(context);
+  const seasons = seasonsCard(context), brand = brandCard(context), mail = mailCard(context);
   const status = h('div.adm-stack', skeleton(4), skeleton(3));
   const body = h('div.adm-stack', { hidden: true });
   const node = h('div.adm-page', seasons.node, brand.node, status, body);
@@ -47,7 +48,8 @@ export function systemPage(context) {
       })));
     const log = h('ol.adm-log', data.log.map(entry => logEntry(entry)));
     if (!data.log.length) log.append(h('li', empty(tr('Aún no hay acciones registradas.'), 'shield')));
-    body.replaceChildren(server, push, h('section.adm-card', h('div.adm-card-head', h('h3', tr('Registro de administración')),
+    mail.paint(data.mail);
+    body.replaceChildren(server, mail.node, push, h('section.adm-card', h('div.adm-card-head', h('h3', tr('Registro de administración')),
       h('small.adm-hint', tr('Últimos 180 días'))), log));
   }
 

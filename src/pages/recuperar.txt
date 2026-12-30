@@ -1,0 +1,30 @@
+=== es
+# Recuperar la contraseña | Elige una contraseña nueva para tu cuenta de Have a Bite con un enlace que te enviamos por correo.
+Escribe el correo de tu cuenta y te enviamos un enlace para elegir otra contraseña.
+## Si no te llega
+- Mira en la carpeta de correo no deseado. Lo envía {email}.
+- Comprueba que es el correo con el que creaste la cuenta. Por seguridad no decimos si un correo tiene cuenta o no.
+- Si entras con Google o con Apple, tu cuenta no tiene contraseña: usa ese mismo botón para entrar.
+- Si creaste el perfil sin correo, no hay forma de recuperarlo desde otro dispositivo. Sigue abierto donde lo creaste.
+## Cómo lo protegemos
+El enlace funciona una sola vez y caduca en 30 minutos. Al cambiar la contraseña se cierra la sesión en todos tus dispositivos y te avisamos por correo. Nunca te pediremos la contraseña ni el enlace por mensaje.
+=== ca
+# Recuperar la contrasenya | Tria una contrasenya nova per al teu compte de Have a Bite amb un enllaç que t'enviem per correu.
+Escriu el correu del teu compte i t'enviem un enllaç per triar una altra contrasenya.
+## Si no t'arriba
+- Mira a la carpeta de correu brossa. L'envia {email}.
+- Comprova que és el correu amb què vas crear el compte. Per seguretat no diem si un correu té compte o no.
+- Si entres amb Google o amb Apple, el teu compte no té contrasenya: fes servir aquest mateix botó per entrar.
+- Si vas crear el perfil sense correu, no hi ha manera de recuperar-lo des d'un altre dispositiu. Continua obert on el vas crear.
+## Com ho protegim
+L'enllaç funciona un sol cop i caduca en 30 minuts. En canviar la contrasenya es tanca la sessió a tots els teus dispositius i t'avisem per correu. Mai no et demanarem la contrasenya ni l'enllaç per missatge.
+=== en
+# Reset your password | Choose a new password for your Have a Bite account with a link we send to your email.
+Enter your account's email address and we'll send you a link to choose a new password.
+## If it doesn't arrive
+- Check your spam folder. It comes from {email}.
+- Make sure it's the address you signed up with. To keep accounts safe, we don't say whether an address has one.
+- If you sign in with Google or Apple, your account has no password: use that same button to get in.
+- If you made your profile without an email address, it can't be recovered from another device. It's still open where you made it.
+## How we keep it safe
+The link works once and expires after 30 minutes. When you change your password, you're signed out on all your devices and we let you know by email. We'll never message you asking for your password or the link.

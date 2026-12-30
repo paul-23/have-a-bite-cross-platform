@@ -1,7 +1,7 @@
 import { canonicalPage, createRenderRelay, isRenderRelay } from './domain-routing.js';
 import { localizedPages } from './seo.js';
 import { gameTips, isSitePath, mountSite } from './site.js';
-import { siteOrigin } from '../src/origins.js';
+import { contactEmail, siteOrigin } from '../src/origins.js';
 import { languageOf } from '../src/i18n/language.js';
 import { ui } from './language.js';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -26,6 +26,9 @@ import { createPush, webSubscription } from './push.js';
 import { webPushReason } from './web-push.js';
 import { createGoogleAuth } from './google-auth.js';
 import { createAppleAuth } from './apple-auth.js';
+import { createMailer } from './mailer.js';
+import { mountRecovery } from './recovery.js';
+import { createErrorLog } from './app-errors.js';
 import { mountRooms } from './rooms.js';
 import { adPages } from './ads.js';
 import { createBrandFiles, normalizeLogo, readBrand } from './brand.js';
@@ -103,7 +106,7 @@ function mountPublicAssets(app) {
 export async function createPlatform({
   filename = process.env.HAB_DB || join(root, 'data/have-a-bite.sqlite'),
   databaseUrl = process.env.TURSO_DATABASE_URL, databaseToken = process.env.TURSO_AUTH_TOKEN,
-  retentionMs, seatGraceMs, tournamentsEnabled = false, onStorageFailure, googleOptions, appleOptions, inactiveAfterDays, adminProfiles
+  retentionMs, seatGraceMs, tournamentsEnabled = false, onStorageFailure, googleOptions, appleOptions, mailOptions, inactiveAfterDays, adminProfiles
 } = {}) {
   const app = createWebApp();
   const server = createServer(app);
@@ -130,6 +133,8 @@ export async function createPlatform({
   const store = cacheSessions(await openStore(filename, { databaseUrl, databaseToken }));
   const analytics = createAnalytics(store);
   let rooms, push, google, apple;
+  const mailer = createMailer(store, mailOptions);
+  await mailer.load();
   const connections = createLimiter({ windowMs: 60_000, max: 600 });
   const allowConnection = socket => connections.take(socketAddress(socket));
 
@@ -212,6 +217,15 @@ export async function createPlatform({
     }
     return created;
   }
+  const build = (() => {
+    try { return JSON.parse(readFileSync(join(root, 'www', 'web-version.json'), 'utf8')).version; } catch { return null; }
+  })();
+  const errors = createErrorLog(store, { build, maps: join(root, 'maps'), games: gameIds, async onRepeated({ id }) {
+    for (const admin of admins) {
+      const notice = await store.addNotice({ profile: admin, key: 'error:' + id, type: 'admin', text: 'Un fallo de la app se está repitiendo. Lo tienes en Administración, al final de Juegos.', game: '', room: '' }).catch(() => null);
+      if (notice) notify(notice);
+    }
+  } });
   const asynchronous = action => (req, res, next) => void action(req, res, next).catch(next);
   const api = express.Router();
   const limits = new Map(), accountRequests = new Map(), pushTests = new Map();
@@ -253,7 +267,7 @@ export async function createPlatform({
   }));
   const webVersion = join(root, 'www/web-version.json');
   api.get('/web-version', (_req, res) => res.sendFile(webVersion));
-  api.get('/config', (_req, res) => res.json({ avatars, push: push.config, google: !!google, apple: !!apple, ...publicConfig() }));
+  api.get('/config', (_req, res) => res.json({ avatars, push: push.config, google: !!google, apple: !!apple, mail: mailer.ready, ...publicConfig() }));
   api.get('/rooms/:code', (req, res) => {
     const code = req.params.code.toUpperCase();
     let game;
@@ -266,6 +280,12 @@ export async function createPlatform({
     if (!list.every(room => room && [room.game, room.code, room.token].every(value => typeof value === 'string'))) return res.status(400).json({ error: 'Solicitud no válida.' });
     res.json({ gone: rooms.goneRooms(list) });
   });
+  // Sin sesión: quien ha olvidado la contraseña, quien borra su cuenta desde la web y los fallos que manda la app.
+  api.post('/errors', errors.receive);
+  const recovery = mountRecovery(api, { store, mailer, asynchronous, deleteAccount, onReset({ profile, email }) {
+    logins.succeed(email);
+    disconnectProfile(profile);
+  } });
   api.use(asynchronous(async (req, res, next) => {
     const token = req.get('Authorization')?.match(/^Bearer (.+)$/)?.[1];
     res.vary('Accept').set('Cache-Control', 'private, no-store');
@@ -541,18 +561,40 @@ export async function createPlatform({
   }));
   // Estado del servidor, de las notificaciones y lo último que ha hecho la administración.
   const startedAt = Date.now();
-  const build = (() => {
-    try { return JSON.parse(readFileSync(join(root, 'www', 'web-version.json'), 'utf8')).version; } catch { return null; }
-  })();
   api.get('/admin/system', requireAdmin, asynchronous(async (_req, res) => {
     const memory = process.memoryUsage();
     res.json({
       build, node: process.version, startedAt, now: Date.now(), storage: store.backend,
       healthy: rooms.healthy, delayedSaves: rooms.delayedSaves, loaded: rooms.loaded,
       connections: io.engine?.clientsCount ?? null, memory: { rss: memory.rss, heap: memory.heapUsed },
+      mail: mailer.status(),
       push: { web: push.config.web, android: push.config.android, ios: push.config.ios, devices: await store.subscriptionCounts() },
       admins: admins.size, log: await store.adminLog()
     });
+  }));
+  // Conectar el buzón de Zoho: la administración da el permiso en la página de Zoho y vuelve aquí.
+  api.post('/admin/mail/connect', requireAdmin, asynchronous(async (req, res) => {
+    const url = mailer.connect();
+    void audit(req, 'mail');
+    res.json({ url });
+  }));
+  api.post('/admin/mail/test', requireAdmin, asynchronous(async (_req, res) => {
+    try {
+      await mailer.send({ to: contactEmail, subject: 'Prueba de Have a Bite', html: '<p>El correo de Have a Bite funciona.</p>' });
+    } catch (error) { return res.status(502).json({ error: error.message }); }
+    res.sendStatus(204);
+  }));
+  app.get('/auth/zoho/callback', asynchronous(async (req, res) => {
+    const ok = await mailer.callback(req.query);
+    providerPage(req, res, ok, ok ? 'El correo está conectado.' : 'No se pudo conectar el correo.');
+  }));
+  api.get('/admin/errors', requireAdmin, asynchronous(async (_req, res) => {
+    await errors.flush();
+    res.json({ build, errors: (await store.errors()).map(({ platforms, ...item }) => ({ ...item, platforms: parsed(platforms) ?? {} })) });
+  }));
+  api.post('/admin/errors/:id', requireAdmin, asynchronous(async (req, res) => {
+    if (!await store.closeError(req.params.id)) return res.status(404).json({ error: 'Ese fallo ya no está en la lista.' });
+    res.sendStatus(204);
   }));
   api.put('/admin/lobby', requireAdmin, asynchronous(async (req, res) => {
     const { order, hidden, today = appConfig.lobby.today } = req.body || {};
@@ -895,6 +937,7 @@ export async function createPlatform({
     // Los mensajes para el usuario se lanzan como Error simple; cualquier otro tipo es un fallo interno.
     if (error.constructor !== Error) {
       console.error('Error inesperado en la API.', error);
+      errors.record({ message: error.name + ': ' + error.message, stack: error.stack?.replaceAll(root, ''), platform: 'server', build: null });
       return res.status(500).json({ error: 'No se pudo completar la solicitud.' });
     }
     res.status(400).json({ error: error.message });
@@ -1007,12 +1050,14 @@ export async function createPlatform({
       historyLimit.stop();
       clearInterval(cleanup);
       clearInterval(purge);
+      recovery.stop();
       for (const limiter of [handshakes, connections, logins, ...Object.values(limiters)]) limiter.stop();
       try {
         await io.close();
         await rooms.drain();
       } finally {
         await analytics.close();
+        await errors.stop();
         push.close();
         store.close();
       }
