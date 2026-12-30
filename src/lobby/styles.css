@@ -272,7 +272,6 @@ body[data-screen=lobby] main :is(.platform-recovery, .hab-season, .menu-head) > 
 .lobby-notice { --tone: var(--brand); position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; margin: 18px 0 0; padding: 14px; border-radius: 24px; background: var(--ui-raise); color: var(--ui-ink); }
 .lobby-notice.warning { --tone: #ffb36b; }
 .lobby-notice.party { --tone: #cdb0ff; }
-#lobby-notice { animation: rise .3s var(--out) both; }
 .lobby-notice .notice-glyph { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; }
 .lobby-notice .notice-glyph:not(.profile-game-mark) { background: var(--tone); color: var(--on-brand); }
 .notice-glyph:not(.profile-game-mark) svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -287,6 +286,12 @@ body[data-screen=lobby] main :is(.platform-recovery, .hab-season, .menu-head) > 
 .lobby-notice > button { position: relative; z-index: 1; align-self: start; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
 .lobby-notice > button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 @media (hover: hover) { .lobby-notice > button:hover { background: var(--ui-press); } }
+
+/* La entrada (arrive.js): estas piezas pueden aparecer con la configuración, así que saltan al mostrarse. */
+.hab-arriving :is(.lobby-now > *, #lobby-notice) { animation: hab-arrive .42s cubic-bezier(.22, 1.35, .4, 1) .21s backwards; }
+.hab-arriving .lobby-now > * + * { animation-delay: .25s; }
+.hab-arriving #lobby-notice { animation-delay: .3s; }
+@keyframes hab-arrive { from { opacity: 0; transform: translateY(14px) scale(.92); } 40% { opacity: 1; } }
 
 /* Aviso de arranque en frío del servidor (AUDITORIA.md R-01). */
 .server-waking { width: fit-content; margin: 24px auto 0; padding: 11px 18px; border-radius: 16px; background: #ffe08a; color: #3b2a00; font-weight: 650; }

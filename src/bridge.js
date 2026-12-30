@@ -865,11 +865,12 @@ if(native&&!host){
  App.addListener('appUrlOpen',({url})=>onUrl(url)).catch(()=>{});
  App.getLaunchUrl().then(result=>{if(result?.url&&sessionStorage.getItem('hab-launch-url')!==result.url)onUrl(result.url);})
   .catch(()=>{}).finally(()=>{launchHandled=true;checkMobileUpdate();});
+ let opened;window.mobile.opening=new Promise(resolve=>{opened=resolve;});
  const startSplash=()=>{
   const first=!navigating&&!sessionStorage.getItem('hab-started');sessionStorage.setItem('hab-started','1');
-  if(!first){SplashScreen.hide().catch(()=>{});return;}
+  if(!first){opened();SplashScreen.hide().catch(()=>{});return;}
   const splash=document.createElement('div');splash.className='hab-splash';splash.setAttribute('aria-hidden','true');splash.append(wordmark());document.body.append(splash);
-  const finish=()=>{splash.classList.add('hab-splash-out');setTimeout(()=>splash.remove(),250);};
+  const finish=()=>{opened();splash.classList.add('hab-splash-out');setTimeout(()=>splash.remove(),250);};
   requestAnimationFrame(()=>requestAnimationFrame(async()=>{
    try{await Promise.race([SplashScreen.hide({fadeOutDuration:120}),new Promise(resolve=>setTimeout(resolve,300))]);}catch{}
    splash.classList.add('hab-splash-ready');setTimeout(finish,motion()?1050:120);

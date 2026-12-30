@@ -16,6 +16,7 @@ import { createAdmin } from '../admin/index.js';
 import { createMenu } from './menu.js';
 import { createCodeEntry } from './code.js';
 import { createFlip } from './flip.js';
+import { arrive } from './arrive.js';
 import { greet } from './hello.js';
 
 const mobile = window.mobile;
@@ -187,7 +188,7 @@ if (client) {
   const setup = client.api('/config').catch(() => null);
   // Orden del lobby y aviso global: se guardan para el siguiente arranque y se aplican al recibirse,
   // también en directo cuando la administración los cambia.
-  let appConfig = client.get('appConfig') || {}, configAt = Date.now(), noticeTimer;
+  let appConfig = client.get('appConfig') || {}, configAt = Date.now(), noticeTimer, noticeShown;
   function applyConfig(next, animate = true) {
     if (!next) return;
     const seasons = JSON.stringify(appConfig.seasons);
@@ -206,6 +207,10 @@ if (client) {
     void client.api('/config').then(applyConfig).catch(() => {});
   }
   function showNotice(notice) {
+    // Al llegar la configuración casi siempre es el que ya está puesto: rehacerlo lo haría parpadear.
+    const same = JSON.stringify([notice, appConfig.lobby?.hidden]);
+    if (notice && document.getElementById('lobby-notice') && same === noticeShown) return;
+    noticeShown = same;
     clearTimeout(noticeTimer);
     document.getElementById('lobby-notice')?.remove();
     if (!notice || client.get('noticeSeen') === notice.id) return;
@@ -1822,5 +1827,5 @@ if (client) {
 }
 
 returnToSpot();
-mobile.pageReady();
+arrive({ mobile, hello, show: mobile.pageReady });
 mobile.readyLobby?.();

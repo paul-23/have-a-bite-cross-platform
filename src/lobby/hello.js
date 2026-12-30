@@ -153,15 +153,15 @@ export function greet({ mobile, client, tr }) {
   }
   const rows = () => [...text.querySelectorAll('.hello-line')];
   // Las líneas entran estrechas y se estiran hasta su sitio, pasándose un poco; el dibujo llega girando.
-  function enter() {
+  function enter(wait = 0) {
     if (still.matches) return;
     rows().forEach((row, i) => row.animate([
       { fontStretch: '50%', opacity: 0, transform: 'translateY(.45em)' },
       { opacity: 1, offset: .4 },
       { fontStretch: row.style.fontStretch, opacity: 1, transform: 'none' }
-    ], { duration: 620, delay: 60 + i * 70, easing: 'cubic-bezier(.2,1.25,.35,1)', fill: 'backwards' }));
+    ], { duration: 620, delay: wait + 60 + i * 70, easing: 'cubic-bezier(.2,1.25,.35,1)', fill: 'backwards' }));
     art.animate([{ opacity: 0, transform: 'scale(.3) rotate(-50deg)' }, { opacity: 1, offset: .35 }, { opacity: 1, transform: 'none' }],
-      { duration: 720, easing: 'cubic-bezier(.2,1.35,.35,1)', fill: 'backwards' });
+      { duration: 720, delay: wait, easing: 'cubic-bezier(.2,1.35,.35,1)', fill: 'backwards' });
   }
   // El color nuevo se extiende desde donde se ha tocado.
   function paint(paper, at) {
@@ -210,5 +210,5 @@ export function greet({ mobile, client, tr }) {
     width = card.clientWidth;
     requestAnimationFrame(fit);
   }).observe(card);
-  return { next: () => next() };
+  return { next: () => next(), enter };
 }
