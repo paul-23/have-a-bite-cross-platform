@@ -92,7 +92,8 @@ test('las apps llevan AdMob con los datos de la cuenta y la web nunca carga su a
   assert.ok(ads.includes(`ca-app-pub-${account}/`));
   for (const file of ['ios/App/App/Info.plist', 'android/app/src/main/AndroidManifest.xml']) assert.match(read(file), new RegExp(`ca-app-pub-${account}~\\d{10}`), file);
   // En iOS, sin permiso de rastreo, los anuncios no se personalizan.
-  assert.match(ads, /ios \? \{ npa: true/);
+  assert.match(ads, /npa: ios \|\| !answered/);
+  assert.match(ads, /answered = info\.status === 'OBTAINED'/);
   assert.match(read('ios/App/App/PrivacyInfo.xcprivacy'), /<key>NSPrivacyTracking<\/key>\s*<false\/>/);
   assert.doesNotMatch(read('www/config.js'), /HAB_ADS_TEST/);
   const f = await fixture(t);

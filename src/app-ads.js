@@ -37,12 +37,14 @@ configureNativeAdBridge(new Proxy(AdMob, { get: (target, name) => name !== 'load
 
 // El mensaje de consentimiento sale una vez, con la primera pantalla que lleva anuncio.
 let permission = null;
+let answered = false; // Hasta que la persona contesta al mensaje, sin personalizar; después manda su respuesta.
 function permitted() {
   permission ??= (async () => {
     let info = await AdMob.requestConsentInfo(window.HAB_ADS_TEST === 'eu' ? { debugGeography: 1 } : {});
     note('permiso', JSON.stringify(info));
     if (info.status === 'REQUIRED' && info.isConsentFormAvailable) info = await AdMob.showConsentForm();
     if (info.privacyOptionsRequirementStatus === 'REQUIRED') offerPreferences();
+    answered = info.status === 'OBTAINED';
     if (!info.canRequestAds) return false;
     await AdMob.initialize();
     return true;
@@ -139,7 +141,8 @@ function openPage(view, kind) {
     const created = await NativeAdFeed.create({
       feedId: 'hab-' + kind, template: 'small', style: look(view, main), ...(testing ? { isTesting: true } : { adId: publisher + units[kind] }),
       // Sin permiso de rastreo de Apple, en iOS nunca se personalizan.
-      ...(ios ? { npa: true, scrollElement: main } : { visibleArea: () => {
+      npa: ios || !answered,
+      ...(ios ? { scrollElement: main } : { visibleArea: () => {
         const top = header?.getBoundingClientRect().bottom ?? 0;
         return { x: 0, y: top, width: view.innerWidth, height: view.innerHeight - top };
       } })
