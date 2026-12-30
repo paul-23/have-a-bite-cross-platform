@@ -1,6 +1,6 @@
 # Checklist de lanzamiento: lo que tienes que hacer tú
 
-> **Pendiente de revisión.** Esta guía se refiere a la propuesta de lanzamiento. La versión integrada en `master` omite las páginas legales, la edad mínima de registro y la aceptación de condiciones. Los borradores y sus comprobaciones se conservan en [la rama de revisión](https://github.com/paul-23/have-a-bite-cross-platform/tree/25d63fd40466bb6804fd0a6aaa4158912afe658b/src/legal). La confirmación para juegos de mayores de edad sigue activa.
+> **Ojo.** Los apartados 0 a 4 se escribieron para la propuesta de lanzamiento, cuando el servidor estaba en Render; ahora está en Enzonic. La versión de `master` tiene privacidad, condiciones y página para borrar la cuenta, pero no pide edad mínima ni aceptar condiciones al registrarse. Los borradores y sus comprobaciones se conservan en [la rama de revisión](https://github.com/paul-23/have-a-bite-cross-platform/tree/25d63fd40466bb6804fd0a6aaa4158912afe658b/src/legal). La confirmación para juegos de mayores de edad sigue activa.
 
 Este documento reúne los pasos **manuales** para publicar Have a Bite: cuentas, paneles, datos personales, Hacienda y tiendas. Lo que se podía resolver con código ya está en la rama `revision-lanzamiento` (el detalle, en `AUDITORIA.md`, sección «Estado tras la fase 2»).
 
@@ -20,7 +20,7 @@ Este documento reúne los pasos **manuales** para publicar Have a Bite: cuentas,
 - [ ] **D-6. Dominio propio** antes de publicar las apps (los enlaces de invitación quedan grabados en ellas).
 - [ ] **D-7. Sign in with Apple:** ya está hecho; solo falta darlo de alta (apartado 4.2). La alternativa es quitar Google en iOS.
 - [ ] **D-8. Persona física o sociedad.** ⚖️ Como persona física, tu dirección y teléfono saldrán publicados en las tiendas de la UE y en el aviso legal. Valora un apartado de correos, una oficina virtual o una SL.
-- [ ] **D-9. Otros:** plazo de borrado de cuentas inactivas (`HAB_INACTIVE_DAYS`, desactivado), proveedor de correo para recuperar contraseñas (pendiente) y dónde se firman las OTA.
+- [ ] **D-9. Otros:** plazo de borrado de cuentas inactivas (`HAB_INACTIVE_DAYS`, desactivado), el correo para recuperar contraseñas sale por Zoho (apartado 4.4) y dónde se firman las OTA.
 
 ## 1. Datos legales en las páginas
 
@@ -85,6 +85,11 @@ Con anuncios hay ingresos, así que es una actividad económica. Puntos para hab
 - [ ] `npx web-push generate-vapid-keys` → `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT=mailto:[EMAIL]`.
 - [ ] La clave privada de las OTA (`HAB_OTA_PRIVATE_KEY`): mejor guardarla como secreto de GitHub y firmar allí que tenerla en Render (AUDITORIA.md O-01). Si alguna vez se filtra, genera un par nuevo y publica una versión nativa con la clave pública nueva (`config/ota-public.pem`).
 
+### 4.4 Correo (recuperar la contraseña y borrar la cuenta)
+- [ ] [api-console.zoho.com](https://api-console.zoho.com) → *Server-based Applications*, con la URI de redirección `https://haveabiteplay.com/auth/zoho/callback`.
+- [ ] Copiar el *Client ID* y el *Client Secret* en Enzonic como `HAB_ZOHO_CLIENT_ID` y `HAB_ZOHO_CLIENT_SECRET`.
+- [ ] En la app: Administración → Sistema → Correo → «Conectar con Zoho», aceptar el permiso y pulsar «Enviar una prueba». Hasta entonces no aparece «¿Has olvidado la contraseña?».
+
 ## 5. Google Play Console
 
 - [ ] **Cuenta de desarrollador** (25 USD, pago único). Personal u organización (la de organización necesita número D-U-N-S). Verificación de identidad.
@@ -103,14 +108,14 @@ Con anuncios hay ingresos, así que es una actividad económica. Puntos para hab
   - Comparte el enlace de *opt-in* y pide que jueguen varios días, y que dejen comentarios en la prueba.
   - Pasados los 14 días, pide acceso a producción respondiendo el cuestionario sobre la prueba.
 - [ ] **Contenido de la app**:
-  - Política de privacidad: `<tu origen>/legal/privacidad.html`.
-  - Anuncios: «No» mientras no haya anuncios; «Sí» cuando añadas AdMob.
+  - Política de privacidad: `https://haveabiteplay.com/privacidad.html`.
+  - Anuncios: **«Sí»** (AdMob). Declara también el uso del identificador de publicidad, para publicidad.
   - Acceso a la app: facilita una **cuenta de demostración** (correo y contraseña) para el revisor.
   - Público objetivo: 16+ (o la edad de D-4). No marques menores de 13, para no entrar en el programa Familias.
   - **Seguridad de los datos**: respuestas en el apartado 9.1.
-  - **Borrado de cuenta**: URL `<tu origen>/legal/borrar-cuenta.html` y «se puede borrar desde la app».
+  - **Borrado de cuenta**: URL `https://haveabiteplay.com/borrar-cuenta/` y «se puede borrar desde la app».
   - **Clasificación de contenido (IARC)**: guía en el apartado 9.3.
-- [ ] **Ficha de Play Store**: textos del apartado 8, icono 512×512 (reduce el de 1024 px que genera `npm run ios:sync` en `ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png`), gráfico destacado 1024×500, al menos 2 capturas de teléfono (y de tablet de 7" y 10" si quieres aparecer como apta para tablets).
+- [ ] **Ficha de Play Store**: textos e imágenes del apartado 8.
 
 ## 6. App Store Connect
 
@@ -121,7 +126,7 @@ Con anuncios hay ingresos, así que es una actividad económica. Puntos para hab
 - [ ] **Privacidad de la app**: URL de la política y etiquetas de privacidad (apartado 9.2).
 - [ ] **Clasificación por edad**: responde el cuestionario nuevo, incluidos los descriptores que Apple exige antes del **12/01/2027** (apartado 9.4).
 - [ ] **Información para la revisión**: cuenta de demostración y las notas del apartado 10.
-- [ ] Capturas para iPhone de 6,9" (y iPad de 13" si la publicas para iPad), icono de 1024 px (ya está en el proyecto), textos del apartado 8, URL de soporte y de marketing.
+- [ ] Capturas y textos del apartado 8 (el icono de 1024 px ya está en el proyecto), URL de soporte y de marketing.
 
 ## 7. Anuncios (cuando decidas activarlos)
 
@@ -143,41 +148,17 @@ Con anuncios hay ingresos, así que es una actividad económica. Puntos para hab
 - [ ] Declarar «Contiene anuncios» en Play, el uso del identificador de publicidad y las etiquetas de privacidad de Apple (datos de publicidad, no vinculados).
 - [ ] Para probar sin riesgo, compilar con `HAB_ADS_TEST=1`: salen anuncios de ejemplo de Google. No pulses nunca los de verdad.
 
-## 8. Textos para las tiendas (borrador)
+## 8. Textos e imágenes para las tiendas
 
-**Nombre:** Have a Bite
-**Subtítulo (iOS, 30):** Juegos de fiesta con amigos
-**Descripción corta (Play, 80):** 16 juegos de fiesta para jugar con tus amigos, cada uno desde su móvil.
-
-**Descripción larga:**
-
-> Reúne a tu grupo y elegid juego. En Have a Bite cada persona juega desde su propio móvil, en la misma sala y en tiempo real, estéis en el mismo sofá o en ciudades distintas.
->
-> **16 juegos y 34 minijuegos** de cartas, reflejos, palabras, faroleo y cooperación:
-> • Anticuerpos, Ojo Avizor, Sintonía, Alto el Lápiz, Motitas, Tótem Relámpago, Espectro 7, Tripulación Chispa, Clave Cero, Órbita, Codicia y Fake News.
-> • Bite Party: 14 minijuegos para romper el hielo, ponerse a prueba y leer la mesa.
-> • Bite Chaos: 24 microjuegos de reflejos en partidas de 3 a 5 minutos, también en solitario.
-> • Michi Club: puzles de gatos en solitario, con niveles, retos diarios y ranking mundial, o carreras de hasta ocho jugadores.
-> • Lengua Suelta: completa frases con las respuestas más absurdas (solo para mayores de 18).
->
-> **Hecho para jugar en grupo**
-> • Crea una sala y comparte el enlace: tus amigos entran al momento, con la app o desde el navegador.
-> • Avisos cuando te invitan o te toca jugar.
-> • Amigos, estadísticas y perfiles con foto.
-> • Retoma la partida si se corta la conexión.
-> • En español, catalán e inglés.
->
-> **Juego seguro**: puedes reportar y bloquear a cualquier jugador, el anfitrión puede expulsar de la sala y hay un filtro de palabras.
-
-**Palabras clave (iOS, 100):** `fiesta,amigos,cartas,grupo,multijugador,trivia,palabras,cooperativo,reflejos,party,juegos de mesa`
-**URL de soporte:** `<tu origen>/legal/aviso-legal.html` (o una página de contacto) · **Privacidad:** `<tu origen>/legal/privacidad.html`
-**Categoría:** Juegos → Familiar / Juegos de mesa (Play: Juegos casuales o De mesa).
+- [x] Nombre, subtítulo, descripciones, palabras clave y novedades en castellano, catalán e inglés: [`docs/tiendas/textos.md`](docs/tiendas/textos.md). Una prueba comprueba que caben y que el número de juegos es el real.
+- [x] Ocho capturas por idioma para iPhone de 6,9" (1320×2868), iPad de 13" (2064×2752), móvil Android (1080×1920) y tableta Android (1440×2560), gráfico destacado (1024×500) e icono (512×512). Están en `imagenes-tiendas.zip`, fuera del repositorio porque pesan demasiado.
+- [ ] Si cambia mucho el diseño o el número de juegos, repetir las capturas.
 
 ## 9. Respuestas para los formularios
 
 ### 9.1 Google Play: seguridad de los datos (VERIFICAR con el formulario vigente)
 
-- ¿Recoge o comparte datos? **Sí, recoge.** ¿Los comparte con terceros? **No** (los proveedores que tratan datos por tu cuenta no cuentan como «compartir»).
+- ¿Recoge o comparte datos? **Sí, las dos cosas.** Se comparten con Google los de publicidad (AdMob); los proveedores que tratan datos por tu cuenta no cuentan como «compartir».
 - ¿Cifrados en tránsito? **Sí.** ¿Se pueden borrar? **Sí**, desde la app y con la URL de borrado.
 
 | Tipo de dato | Recogido | Obligatorio | Finalidad |
@@ -189,11 +170,13 @@ Con anuncios hay ingresos, así que es una actividad económica. Puntos para hab
 | Actividad en la app → Interacciones con la app (historial de partidas) | Sí | Sí | Funcionalidad de la app |
 | Actividad en la app → Otro contenido generado por el usuario (textos de partida, reportes) | Sí | Sí | Funcionalidad, prevención de fraude/seguridad |
 | ID de dispositivo u otros → token de notificaciones | Sí | No | Funcionalidad (notificaciones) |
+| ID de dispositivo u otros → identificador de publicidad (AdMob) | Sí, y se comparte | No | Publicidad o marketing |
+| Información y rendimiento de la app → Registros de fallos | Sí | Sí | Estadísticas (arreglar fallos). No se asocian a la persona |
 | ID de dispositivo u otros → identificador aleatorio de la app | Sí | Sí | Prevención de fraude, seguridad y cumplimiento (bloqueos de moderación) |
 
 ### 9.2 Apple: etiquetas de privacidad
 
-Todos los datos **vinculados al usuario**, **sin seguimiento**, con la finalidad **«Funcionalidad de la app»**: Información de contacto (nombre, correo), Contenido del usuario (fotos, contenido de juego, otro contenido del usuario), Identificadores (ID de usuario, ID del dispositivo) y Uso (interacción con el producto). Coincide con `ios/App/App/PrivacyInfo.xcprivacy`.
+Datos de publicidad (AdMob) y otros datos de diagnóstico (fallos): **no vinculados** y sin seguimiento. El resto, **vinculados al usuario**, **sin seguimiento**, con la finalidad **«Funcionalidad de la app»**: Información de contacto (nombre, correo), Contenido del usuario (fotos, contenido de juego, otro contenido del usuario), Identificadores (ID de usuario, ID del dispositivo) y Uso (interacción con el producto). Coincide con `ios/App/App/PrivacyInfo.xcprivacy`.
 
 ### 9.3 Google Play: cuestionario IARC (orientativo)
 
@@ -218,7 +201,7 @@ Mismas respuestas que en el IARC. Además:
 
 ## 10. Notas para la revisión de Apple (copiar en App Review Information)
 
-> Have a Bite is a collection of 16 real-time multiplayer party games. Each player uses their own device in a shared room.
+> Have a Bite is a collection of 22 real-time multiplayer party games. Each player uses their own device in a shared room.
 >
 > **Demo account:** [correo] / [contraseña]. To test multiplayer, open a game on two devices (or one device and a browser at <tu origen>) and join with the room code.
 >
@@ -226,7 +209,7 @@ Mismas respuestas que en el IARC. Además:
 >
 > **Sign in with Apple (4.8)** is offered alongside Google and email.
 >
-> **Account deletion (5.1.1(v)):** Profile → Account → "Eliminar cuenta". It deletes all data and revokes the Sign in with Apple token.
+> **Account deletion (5.1.1(v)):** Profile → Account → "Eliminar cuenta", or https://haveabiteplay.com/en/delete-account/. It deletes all data and revokes the Sign in with Apple token.
 >
 > **User-generated content (1.2):** profanity/hate filter on names and in-game text; every room has a "Players" menu to report or block a player, and the host can remove players; reports are reviewed by the developer within 24 hours at an internal moderation page; blocked users cannot send requests, invite or join the blocker's rooms.
 >
@@ -236,6 +219,7 @@ Mismas respuestas que en el IARC. Además:
 
 ## 11. En el día a día
 
+- [ ] **Mira los fallos** en Administración → Juegos, al final. Llegan solos y agrupados; márcalos como resueltos cuando se arreglen.
 - [ ] **Revisa los reportes** en `<tu origen>/admin/reportes` (te llega un aviso push si tu perfil está en `HAB_ADMIN_PROFILES`). Objetivo: menos de 24 h.
 - [ ] Responde a los correos de privacidad y borrado en menos de un mes (RGPD).
 - [ ] **Antes de cada versión**: `npm test`, prueba en un Android y un iPhone reales, sube el número de compilación y, si el código web necesita un plugin nativo nuevo, sube también `HAB_OTA_MIN_NATIVE_BUILD`.
