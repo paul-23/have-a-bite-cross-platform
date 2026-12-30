@@ -152,13 +152,14 @@ export function greet({ mobile, client, tr }) {
     return paper;
   }
   const rows = () => [...text.querySelectorAll('.hello-line')];
-  // Las líneas entran estrechas y se estiran hasta su sitio, pasándose un poco; el dibujo llega girando.
-  function enter(wait = 0) {
+  // Las líneas entran estrechas y se estiran hasta su sitio, pasándose un poco; el dibujo llega girando. Al abrir la app, con todo lo
+  // demás cargando, se estira el dibujo de la letra y no la letra (`light`): se ve igual y no hay que recomponerla en cada cuadro.
+  function enter(wait = 0, light = false) {
     if (still.matches) return;
     rows().forEach((row, i) => row.animate([
-      { fontStretch: '50%', opacity: 0, transform: 'translateY(.45em)' },
+      light ? { opacity: 0, transform: `translateY(.45em) scaleX(${50 / parseFloat(row.style.fontStretch)})` } : { fontStretch: '50%', opacity: 0, transform: 'translateY(.45em)' },
       { opacity: 1, offset: .4 },
-      { fontStretch: row.style.fontStretch, opacity: 1, transform: 'none' }
+      light ? { opacity: 1, transform: 'translateY(0) scaleX(1)' } : { fontStretch: row.style.fontStretch, opacity: 1, transform: 'none' }
     ], { duration: 620, delay: wait + 60 + i * 70, easing: 'cubic-bezier(.2,1.25,.35,1)', fill: 'backwards' }));
     art.animate([{ opacity: 0, transform: 'scale(.3) rotate(-50deg)' }, { opacity: 1, offset: .35 }, { opacity: 1, transform: 'none' }],
       { duration: 720, delay: wait, easing: 'cubic-bezier(.2,1.35,.35,1)', fill: 'backwards' });

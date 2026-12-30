@@ -8,7 +8,9 @@ export function arrive({ mobile, hello, show }) {
     first = !sessionStorage.getItem('hab:arrived');
     sessionStorage.setItem('hab:arrived', '1');
   } catch { /* Sin memoria de la visita: se monta igual. */ }
-  if (!first || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches || document.querySelector('dialog[open]') || !document.body.animate) return show();
+  // look.js destapa la página pasado un rato aunque esto no haya cargado: si ya se ha visto, no se esconde para volver a sacarla.
+  const seen = !mobile.isNative && !document.documentElement.classList.contains('hab-wait');
+  if (!first || seen || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches || document.querySelector('dialog[open]') || !document.body.animate) return show();
   const start = () => { stage(hello); show(); };
   // En las apps se prepara detrás del logotipo de arranque y sale cuando este se va.
   if (mobile.isNative) { show(); return void mobile.opening?.then(start); }
@@ -27,7 +29,7 @@ function stage(hello) {
 
   enter(document.querySelector('.lobby-tools'), 0, { from: .8, rise: 0 });
   enter($('hello-card'), 0, { from: .94, rise: 10, time: 460 });
-  hello.enter(50);
+  hello.enter(50, true);
   enter($('open-code'), 130, { from: .84, rise: 8 });
   enter($('share-lobby'), 175, { from: .84, rise: 8 });
   // Las partidas a medias, el reto y el aviso pueden llegar con la configuración, un poco después: los anima styles.css al aparecer.
