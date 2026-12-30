@@ -100,11 +100,14 @@ body[data-screen=ultima] {
 
 /* Varias cartas juntas */
 .ultima-table .ultima-card[data-order]::after {
-  content:attr(data-order); position:absolute; top:-10px; left:50%; translate:-50% 0; display:grid; place-items:center;
+  /* En la esquina izquierda: es la parte que nunca tapa la carta siguiente. */
+  content:attr(data-order); position:absolute; top:-16px; left:3px; display:grid; place-items:center;
   width:24px; height:24px; border-radius:50%; background:var(--sun); color:#33200a; font-size:.8rem; font-weight:900;
   box-shadow:0 3px 8px #0008;
 }
-.ultima-hand.grouping .ultima-card.chosen:enabled { transform:translateY(-18px) }
+/* Las elegidas asoman por detrás de la mano: suben lo justo para ver su número y no tapan a las que faltan por tocar. */
+.ultima-hand.grouping .ultima-card.chosen:enabled { z-index:-1; transform:translateY(-44px) }
+.ultima-table:has(.grouping) .ultima-line { opacity:0 }
 
 /* Reglas de la sala */
 .ultima-rules { max-width:560px; margin:4px auto 14px; display:grid; gap:12px }
@@ -142,14 +145,16 @@ body[data-screen=ultima] {
 .ultima-switch input[type=checkbox]:disabled { opacity:.6; cursor:default }
 .ultima-switch input[type=checkbox]:focus-visible { outline:2px solid #fff; outline-offset:3px }
 .ultima-note { margin:0; color:var(--muted); font-size:.82rem; text-align:center }
-.ultima-line { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 5% 0; font-size:.82rem }
+.ultima-line { transition:opacity .15s; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 5% 0; font-size:.82rem }
 .ultima-line strong { flex:none }
 .ultima-line span { color:var(--muted); white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
 
 /* Mano */
 .ultima-hand {
-  display:flex; justify-content:safe center; overflow:auto hidden; padding:30px 12px 18px;
-  min-height:calc(var(--card)*1.4 + 48px); scrollbar-width:thin; scrollbar-color:#8075b5 transparent;
+  /* Se mete 32 px por debajo del renglón de encima: es el hueco que ocupan al subir las cartas elegidas. */
+  --rise:32px; isolation:isolate; margin-top:calc(var(--rise)*-1);
+  display:flex; justify-content:safe center; overflow:auto hidden; padding:calc(30px + var(--rise)) 12px 18px;
+  min-height:calc(var(--card)*1.4 + 48px + var(--rise)); scrollbar-width:thin; scrollbar-color:#8075b5 transparent;
 }
 .ultima-table .ultima-card {
   position:relative; flex:0 0 var(--card); width:var(--card); height:calc(var(--card)*1.4); min-height:0; padding:0; border:0; border-radius:11%;
@@ -197,7 +202,8 @@ body[data-screen=ultima] {
 @media (max-height:720px) {
   .ultima-table { --card:min(24vw,13.5vh) }
   .ultima-table .ultima-mat { min-height:calc(var(--card)*1.4 + 56px); padding-block:10px 6px }
-  .ultima-table .ultima-hand { padding-block:24px 10px; min-height:calc(var(--card)*1.4 + 34px) }
+  .ultima-hand.grouping .ultima-card.chosen:enabled { transform:translateY(-40px) }
+  .ultima-table .ultima-hand { padding-block:calc(24px + var(--rise)) 10px; min-height:calc(var(--card)*1.4 + 34px + var(--rise)) }
   .ultima-hint { min-height:46px; padding-block:1px }
   .ultima-line { padding-top:7px }
   #game-status { margin:0 0 5px }

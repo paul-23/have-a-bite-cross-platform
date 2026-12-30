@@ -7,7 +7,8 @@ export function draggable(item, pile, drop) {
     pile.classList.remove('receiving');
     drag = null;
   }
-  const reached = y => y < item.parentElement.getBoundingClientRect().top - 12;
+  // La mano empieza unos píxeles más arriba de lo que parece (--rise en style.css): se descuentan.
+  const reached = y => y < item.parentElement.getBoundingClientRect().top - parseFloat(getComputedStyle(item.parentElement).marginTop) - 12;
 
   item.addEventListener('pointerdown', event => {
     if (!event.isPrimary || event.button !== 0 || item.disabled) return;
