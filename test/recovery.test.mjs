@@ -172,3 +172,30 @@ test('las páginas de recuperar y borrar existen en los tres idiomas, sin anunci
   assert.match(sitemap, /borrar-cuenta/);
   assert.doesNotMatch(sitemap, /recuperar/);
 });
+
+test('cada correo lleva su cartel en el idioma de quien lo recibe, y el servidor lo sirve', async t => {
+  const { f, admin, provider } = await connected(t);
+  await signUp(f);
+  await f.api('/admin/mail/test', 'POST', {}, admin.token, 204);
+  await f.api('/recover', 'POST', { email, lang: 'ca' });
+  await arrived(provider, 2);
+  await f.api('/erase', 'POST', { email, lang: 'en' });
+  const mails = await arrived(provider, 3), posters = mails.map(mail => /<img src="https:\/\/haveabiteplay\.com(\/mail\/[^"]+)"[^>]*alt="([^"]+)"/.exec(mail.content));
+  assert.deepEqual(posters.map(([, path]) => path.replace(/\?v=[a-f0-9]{16}$/, '')), ['/mail/test-es.png', '/mail/reset-ca.png', '/mail/erase-en.png']);
+  assert.equal(posters[1][2], 'Tria una altra contrasenya.');
+  for (const [, path] of posters) {
+    const response = await f.page(path);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type'), /image\/png/);
+    // Los correos se abren en otras webs: la imagen tiene que poder verse allí.
+    assert.equal(response.headers.get('cross-origin-resource-policy'), 'cross-origin');
+  }
+  for (const [id, { words }] of Object.entries((await import('../platform/mail/posters.js')).posters)) {
+    for (const language of id === 'test' ? ['es'] : ['es', 'ca', 'en']) assert.ok(words[language], id + ' ' + language);
+  }
+  // Un nombre con código no se cuela en el correo.
+  await f.api('/profile', 'POST', { name: '<b>Eva</b>', email: 'eva@example.test', password: old });
+  await f.api('/recover', 'POST', { email: 'eva@example.test' });
+  const last = (await arrived(provider, 4))[3];
+  assert.doesNotMatch(last.content, /<b>Eva/);
+});

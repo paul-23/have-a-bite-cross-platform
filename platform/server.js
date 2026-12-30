@@ -27,6 +27,7 @@ import { webPushReason } from './web-push.js';
 import { createGoogleAuth } from './google-auth.js';
 import { createAppleAuth } from './apple-auth.js';
 import { createMailer } from './mailer.js';
+import { letter, mountMailArt } from './letters.js';
 import { mountRecovery } from './recovery.js';
 import { createErrorLog } from './app-errors.js';
 import { mountRooms } from './rooms.js';
@@ -89,6 +90,7 @@ function createWebApp() {
 function mountPublicAssets(app) {
   // Only compress public assets, never private session or OAuth responses.
   app.use(compression({ threshold: 1024, level: 4 }));
+  mountMailArt(app);
   app.use(adPages(join(root, 'www'), gameTips));
   mountSite(app);
   app.use(localizedPages(join(root, 'www'), ['/', '/privacidad.html', ...gameIds.map(id => `/${id}/`)]));
@@ -580,7 +582,10 @@ export async function createPlatform({
   }));
   api.post('/admin/mail/test', requireAdmin, asynchronous(async (_req, res) => {
     try {
-      await mailer.send({ to: contactEmail, subject: 'Prueba de Have a Bite', html: '<p>El correo de Have a Bite funciona.</p>' });
+      await mailer.send({ to: contactEmail, subject: 'Prueba de Have a Bite', html: letter(text => text, 'es', {
+        poster: 'test', greeting: 'Todo en orden.', lines: ['Desde este buzón saldrán los enlaces para recuperar la contraseña y para borrar la cuenta.'],
+        foot: 'Si este correo ha llegado a la carpeta de no deseados, márcalo como «No es spam».'
+      }) });
     } catch (error) { return res.status(502).json({ error: error.message }); }
     res.sendStatus(204);
   }));

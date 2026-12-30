@@ -25,6 +25,9 @@ export const draw = shapes => {
   return `<svg viewBox="0 0 200 200" preserveAspectRatio="xMaxYMid meet" fill="none" stroke="${ink}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><defs>${paints.join('')}</defs>${drawing}</svg>`;
 };
 
+// Lo que usan también los dibujos de los correos (scripts/mail-art.mjs).
+export const tools = { ink, white, pale, fade, gold, rose, move, at, dot, shine, shade, spark, heartShape };
+
 const pumpkin = () => `<path d="M94 48q-4-24 20-34l10 13q-14 6-11 21Z" fill="${fade('#8be07a', '#3f9f52')}"/><path class="sway" d="M118 38q24-20 46 0-22 16-46 0Z" fill="${fade('#a4ec8c', '#54b562')}"/>
   <ellipse cx="46" cy="119" rx="36" ry="58" fill="#b8470c"/><ellipse cx="154" cy="119" rx="36" ry="58" fill="#b8470c"/><ellipse cx="46" cy="114" rx="36" ry="58" fill="${fade('#ff9a3d', '#ee6a14')}"/><ellipse cx="154" cy="114" rx="36" ry="58" fill="${fade('#ff9a3d', '#e05f10')}"/><ellipse cx="74" cy="114" rx="38" ry="66" fill="${fade('#ffab4d', '#f57a1c')}"/><ellipse cx="126" cy="114" rx="38" ry="66" fill="${fade('#ffab4d', '#f0731a')}"/><ellipse cx="100" cy="114" rx="33" ry="69" fill="${fade('#ffc066', '#ff8b2b')}"/>${shine('M28 100q2-17 10-27')}
   ${move('glow', `<path d="m54 102 17-27 21 27q-19 10-38 0Zm92 0-17-27-21 27q19 10 38 0Z" fill="${fade('#fff3a6', '#ffc22e')}"/><path d="M42 122q12 7 20 5l7 12 10-9 10 13 11-13 11 13 10-13 10 9 7-12q8 2 20-5-6 48-58 48t-58-48Z" fill="${fade('#fff3a6', '#ffb01f')}"/>`)}${spark(20, 40, 11)}${spark(184, 52, 8, white)}`;

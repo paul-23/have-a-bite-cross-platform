@@ -5,10 +5,10 @@ import { commonPassword, createLimiter, networkKey } from './limits.js';
 import { ui } from './language.js';
 import { contactEmail, siteOrigin } from '../src/origins.js';
 import { accountPages } from '../src/site-links.js';
+import { letter } from './letters.js';
 
 export const linkMinutes = 30;
 const validToken = value => typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value);
-const escape = text => String(text).replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
 
 export function mountRecovery(api, { store, mailer, asynchronous, deleteAccount, onReset }) {
   const limiters = {
@@ -21,14 +21,6 @@ export function mountRecovery(api, { store, mailer, asynchronous, deleteAccount,
   const expired = 'Este enlace ha caducado o ya se ha usado. Pide otro.';
   const handle = name => name.username ? '@' + name.username : name.name;
 
-  function letter(t, { greeting, lines, button, href, foot }) {
-    return `<div style="max-width:480px;margin:0 auto;padding:28px 20px;font:16px/1.55 -apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#17171f">
-<p style="margin:0 0 24px;font-size:22px;font-weight:800;letter-spacing:-.5px">have a bite.</p>
-<p style="margin:0 0 14px">${escape(greeting)}</p>${lines.map(line => `<p style="margin:0 0 14px">${escape(line)}</p>`).join('')}
-${href ? `<p style="margin:26px 0"><a href="${escape(href)}" style="display:inline-block;padding:14px 24px;border-radius:99px;background:#17171f;color:#ffffff;font-weight:700;text-decoration:none">${escape(button)}</a></p>
-<p style="margin:0 0 14px;font-size:14px;color:#5d5a6b">${escape(t('Si el botón no funciona, copia esta dirección en el navegador:'))}<br><span style="word-break:break-all">${escape(href)}</span></p>` : ''}
-<p style="margin:0;font-size:14px;color:#5d5a6b">${escape(foot)}</p></div>`;
-  }
   // El código viaja detrás de «#»: el navegador no lo envía al servidor, así que no queda en registros ni en otras webs.
   const linkTo = (page, language, token) => siteOrigin + accountPages[page][language] + '#' + token;
 
@@ -36,16 +28,16 @@ ${href ? `<p style="margin:26px 0"><a href="${escape(href)}" style="display:inli
     const t = ui(language), accounts = await store.accountsByEmail(email), own = accounts.find(account => account.kind === 'password');
     if (own) {
       const token = await store.createAccountLink({ profile: own.profile, kind: 'reset', email, minutes: linkMinutes });
-      await mailer.send({ to: email, subject: t('Cambia tu contraseña de Have a Bite'), html: letter(t, {
-        greeting: t('Hola, {name}:').replace('{name}', handle(own)),
+      await mailer.send({ to: email, subject: t('Cambia tu contraseña de Have a Bite'), html: letter(t, language, {
+        poster: 'reset', greeting: t('Hola, {name}:').replace('{name}', handle(own)),
         lines: [t('Nos han pedido cambiar la contraseña de tu cuenta. Elige una nueva con este botón. Funciona una sola vez y caduca en 30 minutos.')],
         button: t('Elegir otra contraseña'), href: linkTo('recover', language, token),
         foot: t('Si no lo has pedido tú, no hagas nada: tu contraseña sigue siendo la misma. No reenvíes este correo a nadie.')
       }) });
     } else if (accounts.length) {
       const provider = accounts[0].kind === 'google' ? 'Google' : 'Apple';
-      await mailer.send({ to: email, subject: t('Cómo entrar en tu cuenta de Have a Bite'), html: letter(t, {
-        greeting: t('Hola, {name}:').replace('{name}', handle(accounts[0])),
+      await mailer.send({ to: email, subject: t('Cómo entrar en tu cuenta de Have a Bite'), html: letter(t, language, {
+        poster: 'provider', greeting: t('Hola, {name}:').replace('{name}', handle(accounts[0])),
         lines: [t('Tu cuenta no tiene contraseña porque entras con {provider}. Pulsa «Continuar con {provider}» al iniciar sesión.').replaceAll('{provider}', provider)],
         foot: t('Si no lo has pedido tú, puedes ignorar este correo.')
       }) });
@@ -55,8 +47,8 @@ ${href ? `<p style="margin:26px 0"><a href="${escape(href)}" style="display:inli
     const t = ui(language), accounts = new Map((await store.accountsByEmail(email)).map(account => [account.profile, account]));
     for (const account of [...accounts.values()].slice(0, 3)) {
       const token = await store.createAccountLink({ profile: account.profile, kind: 'delete', email, minutes: linkMinutes });
-      await mailer.send({ to: email, subject: t('Borrar tu cuenta de Have a Bite'), html: letter(t, {
-        greeting: t('Hola, {name}:').replace('{name}', handle(account)),
+      await mailer.send({ to: email, subject: t('Borrar tu cuenta de Have a Bite'), html: letter(t, language, {
+        poster: 'erase', greeting: t('Hola, {name}:').replace('{name}', handle(account)),
         lines: [t('Nos han pedido borrar tu cuenta. Con este botón verás qué se borra y podrás confirmarlo. Abrirlo no borra nada. Funciona una sola vez y caduca en 30 minutos.')],
         button: t('Revisar y borrar'), href: linkTo('erase', language, token),
         foot: t('Si no lo has pedido tú, no hagas nada: tu cuenta sigue igual. No reenvíes este correo a nadie.')
@@ -92,9 +84,9 @@ ${href ? `<p style="margin:26px 0"><a href="${escape(href)}" style="display:inli
     if (!done) return refuse(res, 410, expired, req.body);
     // Se cierran todas las sesiones: si alguien había entrado, se queda fuera.
     onReset(done);
-    const t = ui(languageOf(req.body));
-    void mailer.send({ to: done.email, subject: t('Tu contraseña de Have a Bite ha cambiado'), html: letter(t, {
-      greeting: t('Hola, {name}:').replace('{name}', handle(found)),
+    const language = languageOf(req.body), t = ui(language);
+    void mailer.send({ to: done.email, subject: t('Tu contraseña de Have a Bite ha cambiado'), html: letter(t, language, {
+      poster: 'changed', greeting: t('Hola, {name}:').replace('{name}', handle(found)),
       lines: [t('La contraseña de tu cuenta se acaba de cambiar y hemos cerrado la sesión en todos tus dispositivos. Ya puedes entrar con la nueva.')],
       foot: t('Si no has sido tú, escríbenos cuanto antes a {email}.').replace('{email}', contactEmail)
     }) }).catch(() => {});

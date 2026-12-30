@@ -3691,6 +3691,7 @@
   "Hola, {name}:": ["Hola, {name}:", "Hi {name},"],
   "Cambia tu contraseña de Have a Bite": ["Canvia la teva contrasenya de Have a Bite", "Change your Have a Bite password"],
   "Nos han pedido cambiar la contraseña de tu cuenta. Elige una nueva con este botón. Funciona una sola vez y caduca en 30 minutos.": ["Ens han demanat canviar la contrasenya del teu compte. Tria'n una de nova amb aquest botó. Funciona un sol cop i caduca en 30 minuts.", "Someone asked to change your account's password. Choose a new one with this button. It works once and expires after 30 minutes."],
+  "¿Dudas? Responde a este correo o escríbenos a {email}.": ["Dubtes? Respon a aquest correu o escriu-nos a {email}.", "Questions? Reply to this email or write to us at {email}."],
   "Elegir otra contraseña": ["Triar una altra contrasenya", "Choose a new password"],
   "Si no lo has pedido tú, no hagas nada: tu contraseña sigue siendo la misma. No reenvíes este correo a nadie.": ["Si no ho has demanat tu, no facis res: la teva contrasenya continua sent la mateixa. No reenviïs aquest correu a ningú.", "If this wasn't you, do nothing: your password stays the same. Don't forward this email to anyone."],
   "Cómo entrar en tu cuenta de Have a Bite": ["Com entrar al teu compte de Have a Bite", "How to sign in to your Have a Bite account"],
