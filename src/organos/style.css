@@ -47,6 +47,8 @@ html[data-fixed] body[data-screen=organos] .hab-screen { display: flex; flex-dir
 html[data-fixed] body[data-screen=organos] main { display: flex; flex: 1 1 0; flex-direction: column; width: 100%; min-height: 0; padding-top: 6px; padding-bottom: 0; overflow: hidden }
 html[data-fixed] :is(#game, #table) { display: flex; flex: 1 1 0; flex-direction: column; min-height: 0 }
 html[data-fixed] .toolbar { flex: none; flex-wrap: nowrap }
+/* El botón de repetir espera a que acabe la última jugada: no le quita sitio a la mesa. */
+html[data-fixed] #start { display: none }
 html[data-fixed] :is(#toast) { bottom: calc(var(--card, 110px) + 150px) }
 
 /* Mesa */
