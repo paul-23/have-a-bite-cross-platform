@@ -52,10 +52,10 @@ export function createTable(send, mobile, rules) {
   // Asientos y huecos
   function createRow(id) {
     const item = node('article', undefined, 'an-row'), who = node('div', undefined, 'an-who'), face = node('span', undefined, 'an-face'), name = node('strong'), line = node('span', undefined, 'an-line');
-    const pips = node('span', undefined, 'an-pips'), count = node('span', undefined, 'an-count'), info = node('div'), body = node('div', undefined, 'an-body');
+    const pips = node('span', undefined, 'an-pips'), away = node('span', tr('Sin conexión'), 'an-away'), info = node('div'), body = node('div', undefined, 'an-body');
     for (let i = 0; i < 4; i++) pips.append(node('i'));
     pips.setAttribute('role', 'img');
-    line.append(pips, count);
+    line.append(pips, away);
     info.append(name, line);
     who.append(face, info);
     const all = button(undefined, 'an-all');
@@ -69,7 +69,7 @@ export function createTable(send, mobile, rules) {
       body.append(slot);
     }
     item.append(who, body, all);
-    return { item, who, face, name, pips, count, all, slots, look: '' };
+    return { item, who, face, name, pips, away, all, slots, look: '' };
   }
   function status(organ) {
     const [layer] = organ.layers;
@@ -102,8 +102,7 @@ export function createTable(send, mobile, rules) {
     }
     [...row.pips.children].forEach((pip, i) => pip.classList.toggle('on', i < player.healthy));
     row.pips.setAttribute('aria-label', fill('{n} de 4 órganos sanos', { n: player.healthy }));
-    row.count.textContent = player.online ? player.count : tr('Sin conexión');
-    row.count.classList.toggle('off', !player.online);
+    row.away.hidden = player.online;
     row.item.classList.toggle('close', s.phase === 'play' && player.healthy === 3);
     row.item.classList.toggle('winner', s.phase === 'finished' && s.winners.includes(player.id));
   }

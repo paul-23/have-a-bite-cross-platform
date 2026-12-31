@@ -98,9 +98,7 @@ html[data-fixed] .an-field.more { -webkit-mask: linear-gradient(#000 calc(100% -
 .an-pips { display: flex; gap: 4px }
 .an-pips i { width: 11px; height: 11px; border-radius: 50%; background: #ffffff26; transition: background-color .3s }
 .an-pips i.on { background: var(--lime) }
-.an-count { display: inline-grid; place-items: center; min-width: 21px; height: 27px; padding: 0 5px; border: 1.5px solid #c8fa6580; border-radius: 5px; background: #173b3c; font: 800 .8rem/1 var(--ui-body, system-ui); font-variant-numeric: tabular-nums }
-.an-count.off { height: auto; padding: 4px 7px; border-color: #ffffff40; background: none; font-weight: 650 }
-.an-own .an-count { display: none }
+.an-away { padding: 3px 7px; border-radius: 99px; background: #ffffff24; font-size: .76rem; font-weight: 650; line-height: 1.2; white-space: nowrap }
 .an-body { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--gap); max-width: 560px; margin: auto }
 
 /* Huecos: la silueta de lo que falta o el órgano con su estado */
@@ -236,9 +234,9 @@ html[data-fixed] .an-field.more { -webkit-mask: linear-gradient(#000 calc(100% -
 .tight .an-face .hab-avatar { width: 25px; height: 25px; font-size: 10px }
 .tight .an-who strong { font-size: .89rem }
 .tight .an-pips { gap: 3px }
-.tight .an-pips i { width: 9px; height: 9px }
-.tight .an-count { min-width: 19px; height: 23px; font-size: .74rem }
-.tight .an-count.off { height: auto; font-size: .68rem; line-height: 1.1 }
+.tight .an-pips i { width: 11px; height: 11px }
+.tight .an-away { padding: 0; background: none; font-size: .68rem }
+.tight .an-line:has(.an-away:not([hidden])) .an-pips { display: none }
 .tight .an-body { gap: 5px; width: 100% }
 .tight .an-slot { aspect-ratio: 1; padding: 3px; border-radius: 12px; grid-template-rows: minmax(0, 1fr) }
 .tight .an-label { display: none }
@@ -256,7 +254,6 @@ html[data-fixed] .an-field.more { -webkit-mask: linear-gradient(#000 calc(100% -
 .tiny .an-others .an-row { padding-block: 4px }
 .tiny .an-others .an-who { gap: 1px 6px }
 .tiny .an-face .hab-avatar { width: 22px; height: 22px }
-.tiny .an-others .an-count { height: 18px }
 .tiny .an-others .an-body { grid-template-columns: repeat(5, minmax(0, var(--slot))); justify-content: space-between }
 .tiny .an-top { min-height: 46px }
 .tiny .an-words span { -webkit-line-clamp: 1 }
