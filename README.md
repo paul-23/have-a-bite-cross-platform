@@ -19,7 +19,7 @@ No importa si sois de cartas, reflejos, palabras o estrategia: elegid vuestra pr
 <table>
 <tr>
 <td width="50%" valign="top"><a href="https://haveabiteplay.com/frases/index.html"><img src="docs/readme/frases.svg" width="480" alt="Lengua Suelta — 3–12 jugadores · Humor adulto (+18). Completa frases con respuestas absurdas, vota las combinaciones más divertidas y gana haciendo reír al grupo. Jugar ahora" /></a></td>
-<td width="50%" valign="top"><a href="https://haveabiteplay.com/organos/index.html"><img src="docs/readme/organos.svg" width="480" alt="Anticuerpos — 2–6 jugadores · Estrategia. Reúne órganos sanos, protege tu cuerpo y utiliza virus y tratamientos para adelantarte a los demás. Jugar ahora" /></a></td>
+<td width="50%" valign="top"><a href="https://haveabiteplay.com/organos/index.html"><img src="docs/readme/organos.svg" width="480" alt="Anticuerpos — 2–6 jugadores · Estrategia. Reúne órganos sanos, protege tu cuerpo y utiliza virus y jugarretas para adelantarte a los demás. Jugar ahora" /></a></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><a href="https://haveabiteplay.com/simbolos/index.html"><img src="docs/readme/simbolos.svg" width="480" alt="Ojo Avizor — 2–8 jugadores · Velocidad. Localiza el símbolo compartido entre dos cartas antes que nadie. Tus reflejos deciden la partida. Jugar ahora" /></a></td>

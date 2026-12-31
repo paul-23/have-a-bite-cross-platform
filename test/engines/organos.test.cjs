@@ -65,3 +65,68 @@ test('la inmunidad protege al órgano individual y se conserva al intercambiar c
   assert.deepEqual(a.body, [immune, healthy]);
   assert.deepEqual(b.body, [infected]);
 });
+
+const card = (type, color = 'purple') => ({ id: Math.random().toString(36).slice(2), type, color });
+const organ = (color, ...layers) => ({ ...card('organ', color), layers });
+// Una mesa con la carta que se va a jugar en la mano de Ana.
+function table(played, mine, theirs, others = []) {
+  const a = { id: 'a', name: 'Ana', body: mine, hand: [played] }, b = { id: 'b', name: 'Beto', body: theirs, hand: [card('thief')] };
+  const c = { id: 'c', name: 'Cloe', body: others, hand: [card('error')] };
+  const r = { players: [a, b, c], phase: 'play', turn: 0, seq: 0, discard: [], deck: Array.from({ length: 12 }, () => card('medicine', 'red')) };
+  return { r, a, b, c };
+}
+
+test('cada jugada cuenta qué ha pasado, a quién y con qué carta', () => {
+  const virus = card('virus', 'red'), medicine = card('medicine', 'red');
+  for (const [played, layers, effect, left] of [
+    [virus, [], 'infect', 1], [virus, [card('virus', 'wild')], 'destroy', null], [virus, [card('medicine', 'red')], 'unvaccine', 0],
+    [medicine, [card('virus', 'red')], 'cure', 0], [medicine, [], 'vaccine', 1], [medicine, [card('medicine', 'red')], 'immune', 2]
+  ]) {
+    const target = organ('red', ...layers), { r, a, b } = table(played, [], [target]);
+    g.play(r, a, played.id, 0);
+    assert.equal(r.last.effect, effect);
+    assert.equal(r.last.by, 'a');
+    assert.deepEqual(r.last.a, { player: 'b', organ: target.id, color: 'red' });
+    assert.deepEqual(r.last.card, { id: played.id, type: played.type, color: 'red' });
+    assert.equal(b.body[0]?.layers.length ?? null, left);
+  }
+  const own = card('organ', 'blue'), placed = table(own, [], []);
+  g.play(placed.r, placed.a, own.id, 0);
+  assert.deepEqual([placed.r.last.effect, placed.r.last.a], ['place', { player: 'a', organ: own.id, color: 'blue' }]);
+});
+
+test('las cartas especiales hacen lo de siempre y lo cuentan', () => {
+  const loot = organ('red'), theft = card('thief'), stolen = table(theft, [], [loot]);
+  g.play(stolen.r, stolen.a, theft.id, 0);
+  assert.equal(stolen.r.last.effect, 'steal');
+  assert.equal(stolen.r.last.a.player, 'b');
+  assert.deepEqual([stolen.a.body, stolen.b.body], [[loot], []]);
+
+  const x = organ('red'), y = organ('blue'), swap = card('transplant'), swapped = table(swap, [x], [y]);
+  g.play(swapped.r, swapped.a, swap.id, 0);
+  assert.equal(swapped.r.last.effect, 'swap');
+  assert.deepEqual([swapped.r.last.a.organ, swapped.r.last.b.organ], [x.id, y.id]);
+  assert.deepEqual([swapped.a.body, swapped.b.body], [[y], [x]]);
+
+  const sick = organ('green', card('virus', 'green')), clean = organ('green'), sneeze = card('contagion'), spread = table(sneeze, [sick], [clean]);
+  g.play(spread.r, spread.a, sneeze.id, 0);
+  assert.equal(spread.r.last.effect, 'sneeze');
+  assert.deepEqual(spread.r.last.moves, [{ from: sick.id, layer: 'green', to: { player: 'b', organ: clean.id, color: 'green' } }]);
+  assert.deepEqual([sick.layers.length, clean.layers.length], [0, 1]);
+
+  const beds = card('error'), immune = organ('yellow', card('medicine', 'yellow'), card('medicine', 'yellow')), crossed = table(beds, [], [immune]);
+  g.play(crossed.r, crossed.a, beds.id, 0);
+  assert.deepEqual([crossed.r.last.effect, crossed.r.last.player], ['beds', 'b']);
+  assert.deepEqual([crossed.a.body, crossed.b.body], [[immune], []]);
+});
+
+test('la cuarentena dice a quién le cuesta el turno y descartar no enseña las cartas', () => {
+  const glove = card('glove'), { r, a, b, c } = table(glove, [], []);
+  g.play(r, a, glove.id, 0);
+  assert.equal(r.last.effect, 'quarantine');
+  assert.deepEqual(r.last.skipped, ['b', 'c']);
+  assert.equal(r.players[r.turn], a);
+  assert.deepEqual([b.hand.length, c.hand.length], [3, 3]);
+  g.discard(r, a, a.hand.slice(0, 2).map(item => item.id));
+  assert.deepEqual(r.last, { by: 'a', effect: 'discard', skipped: [], count: 2 });
+});

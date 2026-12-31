@@ -1,5 +1,6 @@
 // Ilustraciones y textos de los cinco juegos clásicos en el lobby. Los demás salen de su catálogo.
 import { classicTitles } from '../src/game-titles.js';
+import { organCard } from './organ-art.mjs';
 
 export const classicCards = {
   frases: {
@@ -7,8 +8,8 @@ export const classicCards = {
     art: `<div class="mini-card white back">Toma 2 tazas.<small>LS.</small></div><div class="mini-card black front">Piedra, papel o ________.<small>LS.</small></div><span class="decor d1">*</span><span class="decor d2">✦</span>`
   },
   organos: {
-    title: classicTitles.organos, genre: 'Estrategia', description: 'Protege tus órganos, infecta a tus rivales y sobrevive a los tratamientos más inesperados.',
-    art: `<div class="organ-card organ-a"><svg class="lobby-organ" viewBox="0 0 64 64"><use href="organos/organs.svg#red"></use></svg><small>ÓRGANO</small></div><div class="organ-card organ-b"><svg class="lobby-organ" viewBox="0 0 64 64"><use href="organos/organs.svg#virus"></use></svg><small>VIRUS</small></div><div class="organ-card organ-c"><svg class="lobby-organ" viewBox="0 0 64 64"><use href="organos/organs.svg#medicine"></use></svg><small>MEDICINA</small></div><span class="decor d1">+</span><span class="decor d2">*</span>`
+    title: classicTitles.organos, genre: 'Estrategia', description: 'Protege tus órganos, infecta a tus rivales y sobrevive a sus jugarretas.',
+    art: ['organ.red', 'virus.green', 'thief.purple'].map((id, i) => `<div class="organ-card organ-${'abc'[i]}">${organCard(id, 'lobby')}</div>`).join('') + `<span class="decor d1">+</span><span class="decor d2">✦</span>`
   },
   simbolos: {
     title: classicTitles.simbolos, genre: 'Velocidad', description: 'Encuentra el símbolo que coincide antes que nadie. Tus reflejos tienen la última palabra.',

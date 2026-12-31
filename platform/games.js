@@ -255,7 +255,7 @@ export function createGames() {
           options: r.phase === 'play' && r.players[r.turn] === p
             ? Object.fromEntries(p.hand.map(c => [c.id, organos.targets(r, p, c)])) : {},
           deck: r.deck?.length || 0, discard: r.discard?.length || 0, winners: r.winners || [],
-          log: r.log, seq: r.seq, actor: r.lastActor
+          log: r.log, seq: r.seq, actor: r.lastActor, last: r.last ?? null
         };
       },
       remove(r, p) {

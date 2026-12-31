@@ -9,6 +9,7 @@ import { gameSeo, lobbySeo, lobbyFaq, seoLanguages, seoLocales } from '../src/se
 import { articles, sitePath, slugOf } from '../src/site-links.js';
 import { partyArt } from './party-art.mjs';
 import { classicCards } from './classic-cards.mjs';
+import { organPage } from './organ-art.mjs';
 import { buildMobileUpdate } from './mobile-update.mjs';
 import { build as bundle, transform } from 'esbuild';
 import { createHash } from 'node:crypto';
@@ -38,8 +39,12 @@ await rm(at('www'),{recursive:true,force:true});
 await mkdir(at('www'),{recursive:true});
 // De los módulos del lobby solo se publica app.js, que ya los lleva dentro.
 await cp(at('src','lobby'),at('www'),{recursive:true,filter:file=>!file.endsWith('.js')});
-const games=['frases','organos','simbolos','secuencia','stop'];
-for(const game of games)await cp(at('src',game),at('www',game),{recursive:true});
+const games=['frases','organos','simbolos','secuencia','stop'],plain=games.filter(id=>id!=='organos');
+for(const game of plain)await cp(at('src',game),at('www',game),{recursive:true});
+// Anticuerpos se empaqueta aparte y sus dibujos salen de un único sitio, también los de la puerta y la guía.
+await mkdir(at('www','organos'));
+await cp(at('src','organos','style.css'),at('www','organos','style.css'));
+await writeFile(at('www','organos','index.html'),organPage(await readFile(at('src','organos','index.html'),'utf8')));
 // El formato de cartas lo comparten el motor del servidor y el cliente: una sola copia.
 await cp(at('platform','engines','frases','card-format.js'),at('www','frases','card-format.js'));
 // Igual con las palabras válidas de Alto el Lápiz.
@@ -270,12 +275,12 @@ await writeFile(lobbyIndex, withSeoTitle(withShareMetadata(lobbyHtml, shareMetad
   .replace('<!-- lobby-games -->', () => lobbyOrder.map(lobbyCard).join('\n')));
 await build({entryPoints:[at('src','table','app.js')],outfile:at('www','table','app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
 await build({entryPoints:[at('src','party','app.js')],outfile:at('www','party','app.js'),define,bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
-await Promise.all(standalonePartyApps.map(id => build({entryPoints:[at('src',id,'app.js')],outfile:at('www',id,'app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'})));
+await Promise.all(['organos', ...standalonePartyApps].map(id => build({entryPoints:[at('src',id,'app.js')],outfile:at('www',id,'app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'})));
 await build({entryPoints:[at('src','bridge.js')],outfile:at('www','bridge.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
 await build({entryPoints:[at('src','lobby','app.js')],outfile:at('www','app.js'),bundle:true,minify:true,legalComments:'eof',target:'es2020',format:'iife'});
 await build({ entryPoints: [at('src', 'app-ads.js')], outfile: at('www', 'app-ads.js'), bundle: true, minify: true, legalComments: 'eof', target: 'es2020', format: 'iife' });
 await build({ entryPoints: [at('src', 'ads.js')], outfile: at('www', 'ads.js'), bundle: true, minify: true, target: 'es2020', format: 'iife' });
-for(const file of [...games.map(g=>`${g}/app.js`),'frases/card-format.js','stop/categories.js','stop/words.js']){const target=at('www',file);const result=await transform(await readFile(target,'utf8'),{minify:true,target:'es2020',loader:'js',sourcemap:'external',sourcefile:target});await writeFile(target,result.code);await keepMap(target,result.map);}
+for(const file of [...plain.map(g=>`${g}/app.js`),'frases/card-format.js','stop/categories.js','stop/words.js']){const target=at('www',file);const result=await transform(await readFile(target,'utf8'),{minify:true,target:'es2020',loader:'js',sourcemap:'external',sourcefile:target});await writeFile(target,result.code);await keepMap(target,result.map);}
 
 // Run after the static markup is parsed and before the first application script.
 // Un archivo por idioma y un cargador mínimo que pide solo el del jugador.

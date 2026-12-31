@@ -224,7 +224,7 @@ test('Guindilla: una jugada atrasada o de otra mano no cuenta', () => {
 test('Guindilla: cientos de partidas al azar acaban sin perder ni repetir cartas', () => {
   for (let g = 0; g < 240; g++) {
     const count = 2 + g % 7, { game, r, act, view } = setup(count, g % 2 ? 3 : 5);
-    let now = 1000, step = 0;
+    let now = 1000, step = 0, gone = false;
     for (; r.phase !== 'finished' && step < 6000; step++) {
       if (step % 9 === 0) {
         const cards = everything(r);
@@ -233,7 +233,7 @@ test('Guindilla: cientos de partidas al azar acaban sin perder ni repetir cartas
         assert.ok([deckSize(2), deckSize(5)].includes(cards.length));
         assert.ok(r.total >= 0 && r.total <= 21);
       }
-      if (g % 5 === 0 && step === 25 && r.players.length > 3) { game.remove(r, r.players[step % r.players.length]); continue; }
+      if (g % 5 === 0 && step === 25 && r.players.length > 3) { game.remove(r, r.players[step % r.players.length]); gone = r.phase === 'finished'; continue; }
       if (r.phase === 'pause' || r.phase === 'bomb' && step % 3 === 0) { now = r.deadline; assert.equal(game.tick(r, now), true); continue; }
       if (r.phase === 'bomb') { act('bread', {}, r.players.find(player => player.id === r.waiting[0]), now); continue; }
       const who = r.players[r.turn], s = view(who);
@@ -243,7 +243,8 @@ test('Guindilla: cientos de partidas al azar acaban sin perder ni repetir cartas
     }
     assert.equal(r.phase, 'finished');
     assert.equal(r.players.filter(player => player.glasses > 0).length, 1);
-    assert.deepEqual(game.winners(r), [r.players.find(player => player.glasses > 0).id]);
+    // Quedarse a solas porque los demás se van cierra la partida, pero no la gana nadie.
+    assert.deepEqual(game.winners(r), gone ? [] : [r.players.find(player => player.glasses > 0).id]);
   }
 });
 

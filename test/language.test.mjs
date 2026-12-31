@@ -57,6 +57,11 @@ test('la portada de cada juego tiene traducido su género, solo y junto a los ju
   }
 });
 
+test('cada traducción conserva los huecos que rellena la app', () => {
+  const gaps = text => (text.match(/\{\w+\}/g) ?? []).sort().join();
+  assert.deepEqual(Object.entries(messages).filter(([key, variants]) => variants.some(variant => gaps(variant) !== gaps(key))).map(([key]) => key), []);
+});
+
 test('las claves de traducción no llevan espacios sobrantes: no se encontrarían nunca', () => {
   assert.deepEqual(Object.keys(messages).filter(key => key !== key.trim().replace(/\s+/gu, ' ')), []);
 });

@@ -2,10 +2,12 @@ import { readFile } from 'node:fs/promises';
 import { card, centered, label, place, showcases, spark, text } from './showcase-art.mjs';
 import { partyCatalog } from '../src/party/catalog.js';
 import { classicTitles } from '../src/game-titles.js';
+import { draw as paint, face } from '../src/organos/art.js';
+import { organNames } from './organ-art.mjs';
 
 // Compose the cards from the same vector symbols used at the table.
 const load = name => readFile(new URL('../src/' + name, import.meta.url), 'utf8');
-const [organs, modules, logo] = await Promise.all(['organos/organs.svg', 'party/cards.svg', 'brand.svg'].map(load));
+const [modules, logo] = await Promise.all(['party/cards.svg', 'brand.svg'].map(load));
 const inner = svg => svg.replace(/^<svg[^>]*>|<\/svg>\s*$/g, '');
 const symbol = (source, id) => source.split('id="' + id + '"')[1].split('</symbol>')[0].replace(/^[^>]*>/, '');
 const group = (x, y, scale, shape) => `<g transform="translate(${x} ${y}) scale(${scale})">${shape}</g>`;
@@ -20,10 +22,9 @@ function frases() {
   return pair(block('#f9f9f9','#171820','Toma','2 tazas.'),block('#15161c',paper,'Piedra,','papel o…'));
 }
 
-function organos() {
-  const organ = (id, name, fill) => framed(fill,group(14,32,1.32,symbol(organs,id))
-    + label(56,135,ink,name) + text(10,21,16,ink,'+'));
-  return fan(organ('red','ÓRGANO','#ff8599'), organ('virus','VIRUS','#b0f779'),organ('medicine','MEDICINA','#91d6fc'));
+function organos(key = 'share') {
+  const organ = id => `<g transform="scale(${112 / 120} ${154 / 168})">${paint(key + '-' + id.replace('.', '-') + '-', () => face({ type: id.split('.')[0], color: id.split('.')[1] }, organNames[id]))}</g>`;
+  return fan(organ('organ.red'), organ('virus.green'), organ('thief.purple'));
 }
 
 function secuencia() {
