@@ -39,15 +39,26 @@ summary { cursor: pointer; font-weight: 800 }
 .an-hero svg:nth-child(3) { transform: rotate(11deg) translateY(9%) }
 @keyframes an-float { 50% { transform: translateY(-9px) } }
 
+/* En partida la pantalla entera es la mesa y la página no se desplaza: nada cambia de sitio según el navegador. Solo la lista de rivales
+   se desliza, y solo cuando no caben. Los selectores ganan a los de las apps (mobile.css). */
+html[data-fixed], html[data-fixed] body { overflow: hidden; overscroll-behavior: none }
+html[data-fixed]:not(.hab-native) body[data-screen=organos] { position: fixed; inset: 0; display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 0 }
+html[data-fixed] body[data-screen=organos] .hab-screen { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0 }
+html[data-fixed] body[data-screen=organos] main { display: flex; flex: 1 1 0; flex-direction: column; width: 100%; min-height: 0; padding-top: 6px; padding-bottom: 0; overflow: hidden }
+html[data-fixed] :is(#game, #table) { display: flex; flex: 1 1 0; flex-direction: column; min-height: 0 }
+html[data-fixed] .toolbar { flex: none; flex-wrap: nowrap }
+html[data-fixed] :is(#toast) { bottom: calc(var(--card, 110px) + 150px) }
+
 /* Mesa */
 .an-sprite { position: absolute; width: 0; height: 0 }
 .an-table {
-  --gap: clamp(5px, 1.5vw, 10px); --card: min(28.5vw, 16vh, 136px); position: relative; display: grid; gap: 10px; margin-top: 10px;
+  --gap: clamp(5px, 1.5vw, 10px); --card: min(28.5vw, 16vh, 136px); position: relative; display: grid; grid-template: 'top' auto 'field' minmax(0, 1fr) 'own' auto 'dock' auto / minmax(0, 1fr); gap: 8px;
   user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
 }
+html[data-fixed] .an-table { flex: 1 1 0; min-height: 0 }
 .an-table svg { display: block; overflow: visible; pointer-events: none }
 .an-table button { -webkit-touch-callout: none }
-.an-top { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 13px; min-height: 66px; padding: 0 4px }
+.an-top { grid-area: top; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 13px; min-height: 66px; padding: 0 4px }
 .an-words { display: grid; gap: 2px; min-width: 0 }
 .an-words strong { overflow: hidden; font: 900 clamp(1.35rem, 6vw, 1.9rem)/1.1 var(--ui-title, system-ui); font-stretch: 92%; text-overflow: ellipsis; white-space: nowrap }
 .an-top.mine strong { color: var(--lime) }
@@ -64,6 +75,13 @@ summary { cursor: pointer; font-weight: 800 }
 .dragging .an-pile.over::after { opacity: 1; scale: 1.14 }
 
 /* Asientos */
+.an-field { grid-area: field; margin: 0 -14px; padding: 4px 14px 8px }
+html[data-fixed] .an-field { display: grid; align-content: safe center; overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; -webkit-overflow-scrolling: touch }
+.an-field::-webkit-scrollbar { display: none }
+/* El borde difuminado dice que la lista sigue. */
+html[data-fixed] .an-field.more { -webkit-mask: linear-gradient(#000 calc(100% - 34px), #0000); mask: linear-gradient(#000 calc(100% - 34px), #0000) }
+.an-field .rules { margin: 14px auto 0 }
+.an-own { grid-area: own }
 .an-others { display: grid; gap: 8px }
 .an-row { position: relative; min-width: 0; padding: 9px 10px 10px; border-radius: 20px; background: #ffffff0f; transition: background-color .25s, box-shadow .25s, opacity .25s }
 .an-own .an-row { background: #ffffff17 }
@@ -134,8 +152,8 @@ summary { cursor: pointer; font-weight: 800 }
 .an-wires path { fill: none; stroke: var(--hue); stroke-width: 5; stroke-linecap: round; stroke-dasharray: .1 12; animation: an-march .7s linear infinite }
 @keyframes an-march { to { stroke-dashoffset: -12 } }
 
-/* La mano, siempre a la vista */
-.an-dock { position: sticky; z-index: 10; bottom: 0; margin: 2px -14px 0; padding: 8px 14px calc(12px + env(safe-area-inset-bottom, 0px)); border-radius: 24px 24px 0 0; background: #112229; box-shadow: 0 -10px 26px #05101480 }
+/* La mano, en su sitio al pie de la mesa */
+.an-dock { grid-area: dock; margin: 0 -14px; padding: 8px 14px calc(12px + max(env(safe-area-inset-bottom, 0px), var(--hab-safe-bottom, 0px))); border-radius: 24px 24px 0 0; background: #112229; touch-action: none }
 .an-bar { display: flex; align-items: center; gap: 8px; min-height: 58px }
 .an-advice { display: grid; flex: 1; gap: 1px; min-width: 0 }
 .an-advice strong { font-size: 1.04rem; line-height: 1.2 }
@@ -164,12 +182,37 @@ summary { cursor: pointer; font-weight: 800 }
 .busy :is(.an-hand, .an-bar) { pointer-events: none }
 @media (hover: hover) { .an-card:hover:not(.picked) { transform: translateY(-5px) } .an-bar button:hover:enabled { filter: brightness(1.08) } }
 
+/* Quien gana: un foco sobre su nombre, la corona y los órganos con los que lo ha hecho */
+.an-win { grid-area: top; position: relative; isolation: isolate; display: grid; justify-items: center; gap: 12px; margin: 34px 0 10px; padding: 0 14px 20px; border-radius: 28px; background: linear-gradient(#5b4313, #1c2a26 88%); box-shadow: inset 0 0 0 2px #ffd34d; text-align: center }
+.an-rays { position: absolute; z-index: -1; inset: 0; overflow: hidden; border-radius: inherit }
+.an-rays::before { content: ''; position: absolute; left: 50%; top: 58px; width: 1400px; aspect-ratio: 1; margin: -700px; border-radius: 50%; background: repeating-conic-gradient(#ffd34d33 0 9deg, transparent 9deg 18deg); -webkit-mask: radial-gradient(#000, #0000 42%); mask: radial-gradient(#000, #0000 42%); animation: an-spin 34s linear infinite }
+@keyframes an-spin { to { transform: rotate(1turn) } }
+.an-champions { display: flex; justify-content: center; gap: 22px; margin-top: -22px }
+.an-champion { position: relative; display: grid; padding: 5px; border-radius: 50%; background: linear-gradient(#fff3b0, #ffb52e); box-shadow: 0 0 34px #ffd34d8c }
+.an-champion .hab-avatar { width: 104px; height: 104px; margin: 0; font-size: 38px }
+.an-champions:has(> :nth-child(3)) .hab-avatar { width: 70px; height: 70px; font-size: 26px }
+.an-crown { position: absolute; left: 50%; bottom: calc(100% - 25px); width: 68%; translate: -50% 0; rotate: -7deg }
+.an-title { max-width: 100%; color: #ffe07a; font: 900 clamp(2.1rem, 10.5vw, 3.6rem)/1 var(--ui-title, system-ui); font-stretch: 90%; letter-spacing: -.01em; overflow-wrap: anywhere; text-wrap: balance }
+.an-prize { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px }
+.an-medal { display: grid; place-items: center; width: clamp(50px, 15.5vw, 74px); padding: 7px; aspect-ratio: 1; border: 2px solid #fff; border-radius: 17px; background: linear-gradient(#ffffff59, transparent 60%), linear-gradient(var(--hue), var(--deep)); box-shadow: 0 5px 14px #0007 }
+.an-medal svg { width: 100% }
+.an-veil { position: fixed; z-index: 30; inset: 0; background: #060d10d9; animation: an-appear .35s both; transition: opacity .45s }
+.an-veil.gone { opacity: 0; pointer-events: none }
+.an-win.fresh { z-index: 31; animation: an-rise .7s cubic-bezier(.2, 1.25, .35, 1) both }
+.fresh .an-crown { animation: an-drop-in .62s .3s cubic-bezier(.35, 1.5, .5, 1) both }
+.fresh .an-title { animation: an-stamp .5s .16s cubic-bezier(.2, 1.5, .4, 1) both }
+@keyframes an-appear { from { opacity: 0 } }
+@keyframes an-rise { from { opacity: 0; transform: translateY(70px) scale(.72) } }
+@keyframes an-drop-in { from { opacity: 0; transform: translateY(-120px) rotate(-38deg) } }
+@keyframes an-stamp { from { opacity: 0; transform: scale(2) } }
+
 /* Lo que vuela */
 .an-air { position: fixed; z-index: 40; inset: 0; overflow: hidden; pointer-events: none; perspective: 900px }
 .an-air > * { position: absolute; top: 0; left: 0; will-change: transform }
 .an-flight { transform-style: preserve-3d }
 .an-flight > svg { width: 100%; height: auto; backface-visibility: hidden; -webkit-backface-visibility: hidden }
 .an-flight > .an-slot { cursor: default }
+.an-flight > .an-medal { width: 100% }
 .an-flight > .an-picture { border-radius: 11%; box-shadow: 0 10px 18px #02070a99 }
 .an-flight > .rear { position: absolute; inset: 0; transform: rotateY(180deg) }
 .an-ghost { position: fixed; z-index: 45; top: 0; left: 0; border-radius: 11%; box-shadow: 0 16px 24px #02070ab3; rotate: -3deg; scale: 1.06; transition: scale .15s, opacity .15s }
@@ -178,10 +221,8 @@ summary { cursor: pointer; font-weight: 800 }
 .an-drop.shard { border-radius: 2px 70% 2px 60% } .an-drop.star { clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%) }
 .an-wave { aspect-ratio: 1; border: 5px solid; border-radius: 50% }
 .an-plus { font: 900 1.7rem/1 system-ui; -webkit-text-stroke: 4px #14102a; paint-order: stroke fill }
-.an-arm { height: 20px; transform-origin: 0 50% }
-.an-arm svg { width: 100%; height: 100% }
-.an-arm path { fill: none; stroke: #d8d0ec; stroke-width: 4; vector-effect: non-scaling-stroke; stroke-linejoin: round }
-.an-arm .edge { stroke: #1f1733; stroke-width: 8 }
+.an-arm { height: 24px; overflow: hidden; border-radius: 0 12px 12px 0; transform-origin: 0 50% }
+.an-arm i { display: block; height: 100%; border: solid #1f1733; border-width: 2.5px 0; background: repeating-linear-gradient(90deg, #f7f2ff 0 11px, #41335f 11px 20px); background-position: right; box-shadow: inset 0 -5px 0 #1f173340 }
 .an-glove svg { width: 100%; height: auto }
 .an-tape { height: 30px; background: repeating-linear-gradient(-55deg, #ffce3a 0 15px, #221833 15px 30px); box-shadow: 0 0 0 2px #1f1733, 0 7px 14px #0008; transform-origin: 0 50% }
 
@@ -209,39 +250,62 @@ summary { cursor: pointer; font-weight: 800 }
 .crowded .an-top { min-height: 60px }
 .crowded .an-others { gap: 5px }
 .crowded .an-bar { min-height: 52px }
+/* Lo más apretado: el alto de cada asiento sale del sitio que hay (--slot). */
+.tiny .an-others .an-row { padding-block: 4px }
+.tiny .an-others .an-who { gap: 1px 6px }
+.tiny .an-face .hab-avatar { width: 22px; height: 22px }
+.tiny .an-others .an-count { height: 18px }
+.tiny .an-others .an-body { grid-template-columns: repeat(5, minmax(0, var(--slot))); justify-content: space-between }
+.tiny .an-top { min-height: 46px }
+.tiny .an-words span { -webkit-line-clamp: 1 }
+.tiny :is(.an-stock, .an-pile) { width: 32px }
 .tight .an-body { max-width: 330px; margin: 0 0 0 auto }
 .an-own.tight .an-line { justify-content: flex-start }
 @media (min-width: 720px) {
-  .an-table { gap: 14px }
+  .an-table { gap: 12px; margin-inline: 0 }
+  .an-field { margin: 0; padding-inline: 4px }
   .an-others { grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px }
   .an-others[data-count="1"], .an-own { width: 100%; max-width: 640px; margin-inline: auto }
   .an-others[data-count="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)) }
   .an-stock, .an-pile { width: 56px }
   .an-top { min-height: 84px }
   .an-dock { width: 100%; max-width: 760px; margin: 0 auto; padding-inline: 24px }
+  html[data-fixed] body[data-screen=organos] main { padding-top: 14px }
 }
 /* En pantallas anchas tu cuerpo y tu mano van lado a lado */
 @media (min-width: 1000px) and (min-height: 521px) {
-  .an-table { grid-template-columns: repeat(2, minmax(0, 1fr)) }
-  .an-top, .an-others { grid-column: 1 / -1 }
+  .an-table { grid-template: 'top top' auto 'field field' minmax(0, 1fr) 'own dock' auto / minmax(0, 1fr) minmax(0, 1fr) }
+  /* En un monitor alto la mesa no se estira sin fin. */
+  html[data-fixed] .an-table { flex: 0 1 830px }
+  html[data-fixed] #table { padding-bottom: 18px }
   .an-own { display: grid; max-width: none }
   .an-own .an-row { display: grid; grid-template-rows: auto 1fr; padding: 16px 18px 20px; border-radius: 24px }
   .an-own .an-body { align-self: center; width: 100% }
-  .an-dock { bottom: 14px; margin: 0; border-radius: 24px }
-  .an-table > :is(.an-wires, .an-air) { grid-column: 1 / -1 }
+  .an-dock { max-width: none; margin: 0; padding-bottom: 16px; border-radius: 24px }
 }
+/* Al acabar ya no hay mano: todo en una columna */
+@media (min-width: 720px) { .an-win { width: 100%; max-width: 820px; margin-inline: auto; justify-self: center } .an-table[data-phase=finished] { grid-template: 'top' auto 'field' auto 'own' auto / minmax(0, 1fr) } .an-table[data-phase=finished] .an-own { max-width: 640px; margin-inline: auto } }
 /* Móvil tumbado: la mano, a un lado */
 @media (max-height: 520px) and (min-width: 600px) {
-  .an-table { --card: min(12vw, 34vh); grid-template-columns: minmax(0, 1fr) min(41vw, 380px); align-items: start; column-gap: 14px }
-  .an-table > * { grid-column: 1 }
-  .an-table > :is(.an-wires, .an-air) { grid-column: auto }
+  .an-table { --card: min(12vw, 32vh); grid-template: 'top dock' auto 'field dock' minmax(0, 1fr) 'own dock' auto / minmax(0, 1fr) min(41vw, 380px); gap: 5px 14px }
+  html[data-fixed] body[data-screen=organos] main { padding: 0 max(14px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)) }
+  .an-field { margin: 0; padding: 3px 4px }
   .an-others { grid-template-columns: minmax(0, 1fr) }
-  .an-dock { grid-column: 2; grid-row: 1 / span 4; top: 66px; bottom: auto; margin: 0; padding: 10px 12px; border-radius: 22px }
+  .an-top { min-height: 0 } .an-stock, .an-pile { width: 38px }
+  .an-dock { align-self: stretch; display: flex; flex-direction: column; justify-content: center; margin: 0; padding: 6px 12px; border-radius: 22px }
   .an-bar { flex-wrap: wrap }
   .an-advice { flex-basis: 100% }
   .an-bar .an-go { flex: 1 }
 }
-@media (max-height: 640px) and (max-width: 719px) { .an-table { gap: 7px } .an-bar { min-height: 52px } .an-advice span { font-size: .82rem } .an-own .an-slot, .an-others[data-count="1"] .an-slot { aspect-ratio: 1 / 1.06 } }
+@media (max-height: 520px) and (min-width: 600px) {
+  .an-table[data-phase=finished] { grid-template: 'top' auto 'field' auto 'own' auto / minmax(0, 1fr) }
+  .an-win { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 26px; margin: 12px 0 8px; padding: 26px 30px 16px }
+  .an-champions { grid-row: 1 / span 2; margin: 0 } .an-prize { justify-self: start } .an-title { justify-self: start; text-align: left; font-size: 2.6rem }
+  .an-medal { width: 54px } .an-rays::before { left: 82px }
+}
+@media (max-height: 640px) and (max-width: 719px) { .an-table { gap: 5px } .an-top { min-height: 58px } .an-bar { min-height: 52px } .an-advice span { font-size: .82rem } .an-own .an-slot, .an-others[data-count="1"] .an-slot { aspect-ratio: 1 / 1.06 } }
+
+@media (max-width: 350px) { .tight .an-row { grid-template-columns: 70px minmax(0, 1fr); gap: 7px } .tight .an-chip { padding: 2px 4px; font-size: .56rem } }
 
 /* En la guía */
 .rules h3 { margin: 20px 0 8px; color: var(--ink) }
@@ -251,4 +315,4 @@ summary { cursor: pointer; font-weight: 800 }
 .an-guide strong { color: var(--ink) }
 .rules .an-guide p { margin: 2px 0 0; font-size: .92rem; line-height: 1.35 }
 
-@media (prefers-reduced-motion: reduce) { .an-table *, .an-hero * { animation: none !important; transition: none !important } }
+@media (prefers-reduced-motion: reduce) { .an-table *, .an-table *::before, .an-table *::after, .an-hero * { animation: none !important; transition: none !important } }

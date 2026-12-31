@@ -5,6 +5,8 @@ import { createTable } from './table.js';
 const { mobile } = window;
 const $ = id => document.getElementById(id);
 const socket = mobile.connect();
+const rules = document.querySelector('details.rules'), shelf = document.createComment('reglas');
+rules.before(shelf);
 let state, table, pending = false, session = mobile.savedRoom();
 
 const invite = new URL(location.href).searchParams.get('room');
@@ -40,11 +42,17 @@ function enter(result) {
   $('game').hidden = false;
   $('leave').hidden = false;
 }
-function reset() {
-  session = state = null;
+// Las reglas vuelven a su sitio: durante la partida viven dentro de la mesa.
+function closeTable() {
   table?.stop();
   table = null;
+  rules.hidden = false;
+  shelf.after(rules);
   $('table').replaceChildren();
+}
+function reset() {
+  session = state = null;
+  closeTable();
   mobile.saveRoom(null);
   mobile.clearRoomQuery();
   $('create-form').hidden = false;
@@ -82,9 +90,9 @@ socket.on('state', next => {
   $('start').classList.toggle('hab-own-again', ended);
   $('start').disabled = next.players.length < 2;
   $('start').textContent = ended ? tr('Volver a jugar') : tr('Empezar partida');
-  if (lobby) return;
+  if (lobby) { if (table) closeTable(); return; }
   if (!table) {
-    table = createTable(request, mobile);
+    table = createTable(request, mobile, rules);
     $('table').replaceChildren(table.root);
   }
   table.render(next);

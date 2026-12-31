@@ -1,7 +1,8 @@
 import { tr } from '../mobile-utils.js';
 import { node } from '../table/elements.js';
 import { button, cardName, chips, colors, effects, mark, organName, outcome, picture, thing } from './pieces.js';
-import { createMotion } from './motion.js';
+import { createFinale } from './finale.js';
+import { createMotion, still } from './motion.js';
 import { news } from './news.js';
 import { handle } from './touch.js';
 
@@ -13,7 +14,7 @@ const none = { virus: 'Ahora no hay ningún órgano que pueda infectar', medicin
   transplant: 'Ahora no hay dos órganos que se puedan cambiar', contagion: 'No tienes virus que pasar, o nadie a quien pasarlos', organ: 'Este órgano ya lo tienes' };
 
 // La mesa se crea una vez y cada estado solo cambia lo que hace falta.
-export function createTable(send, mobile) {
+export function createTable(send, mobile, rules) {
   const root = node('div', undefined, 'an-table');
   const top = node('div', undefined, 'an-top'), words = node('div', undefined, 'an-words'), heading = node('strong'), story = node('span');
   heading.setAttribute('role', 'status');
@@ -21,7 +22,8 @@ export function createTable(send, mobile) {
   const stock = node('div', undefined, 'an-stock'), left = node('b'), pile = node('div', undefined, 'an-pile');
   stock.append(picture(), left);
   top.append(words, stock, pile);
-  const others = node('div', undefined, 'an-others'), own = node('div', undefined, 'an-own');
+  // Lo único que se desliza, y solo si no caben todos, es la lista de rivales.
+  const field = node('div', undefined, 'an-field'), others = node('div', undefined, 'an-others'), own = node('div', undefined, 'an-own');
   const dock = node('section', undefined, 'an-dock'), bar = node('div', undefined, 'an-bar'), advice = node('div', undefined, 'an-advice'), title = node('strong'), detail = node('span');
   dock.setAttribute('aria-label', tr('Tu mano'));
   advice.setAttribute('aria-live', 'polite');
@@ -35,11 +37,12 @@ export function createTable(send, mobile) {
   const wires = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   wires.setAttribute('class', 'an-wires');
   wires.setAttribute('aria-hidden', 'true');
-  root.append(top, others, own, wires, dock);
+  field.append(others);
+  root.append(top, field, own, wires, dock);
 
   const rows = new Map(), hand = new Map();
   // `mode` es lo que se está haciendo: apuntar con una carta, elegir qué descartar o mirar un órgano.
-  let s = null, mode = {}, targets = [], dropped = null, busy = false, over = null;
+  let s = null, mode = {}, targets = [], dropped = null, busy = false, over = null, finale = null, live = false;
 
   const playing = () => s?.phase === 'play' && s.turn === s.me && !busy;
   const cardOf = id => s.hand.find(card => card.id === id);
@@ -182,16 +185,15 @@ export function createTable(send, mobile) {
     refresh();
     reveal();
   }
-  // Si lo que se puede tocar queda fuera de la vista, la página baja o sube hasta ello.
+  // Si lo que se puede tocar queda fuera de la vista, la lista baja o sube hasta ello.
   function reveal() {
     if (!playing() || !targets.length) return;
-    const limit = dock.getBoundingClientRect().top, spots = targets.map(target => (target.slot ?? target.row).item);
-    // En horizontal la mano va a un lado y no tapa nada.
-    const floor = limit > 200 ? Math.min(limit, innerHeight) : innerHeight;
-    // Lo tuyo primero si vas a protegerte; si no, lo de los demás.
-    const caring = ['medicine', 'organ'].includes(cardOf(mode.card).type), best = spots.filter(item => own.contains(item) === caring), choice = best.length ? best : spots;
-    if (choice.some(item => { const rect = item.getBoundingClientRect(); return rect.top >= 60 && rect.bottom <= floor; })) return;
-    choice[0].scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    const frame = field.getBoundingClientRect(), spots = targets.map(target => (target.slot ?? target.row).item);
+    if (field.scrollHeight <= field.clientHeight + 1 || spots.some(item => own.contains(item))) return;
+    const inside = item => { const rect = item.getBoundingClientRect(); return rect.top >= frame.top && rect.bottom <= frame.bottom; };
+    if (spots.some(inside)) return;
+    const rect = spots[0].getBoundingClientRect();
+    field.scrollTo({ top: field.scrollTop + rect.top - frame.top - (frame.height - rect.height) / 2, behavior: still() ? 'auto' : 'smooth' });
   }
   function touch(id, color) {
     const slot = rows.get(id).slots.get(color), target = targets.find(item => item.slot === slot);
@@ -325,6 +327,7 @@ export function createTable(send, mobile) {
     item.setAttribute('aria-label', cardName(card));
     item.onclick = () => choose(card.id);
     handle(item, {
+      scroller: field,
       allowed: () => playing() && !mode.discard,
       ghost() {
         const copy = picture(card);
@@ -349,7 +352,7 @@ export function createTable(send, mobile) {
     return item;
   }
 
-  const motion = createMotion({ root, stock, pile, rows, hand, paint, sound: mobile.feedback });
+  const motion = createMotion({ root, field, stock, pile, rows, hand, paint, sound: mobile.feedback });
   function pour(next) {
     const { last } = next, open = !last?.card || ['discard', 'infect', 'vaccine', 'immune', 'place'].includes(last.effect) ? null : last.card;
     if (!next.discard) pile.replaceChildren();
@@ -360,13 +363,23 @@ export function createTable(send, mobile) {
     stock.classList.toggle('empty', !next.deck);
   }
 
+  // Alguien se conecta o vota la revancha: la partida sigue igual y nada de lo que se está viendo se corta.
+  const unmoved = next => s && ['match', 'seq', 'turn', 'phase', 'matchClosed'].every(key => s[key] === next[key])
+    && next.players.length === s.players.length && next.players.every((player, i) => player.id === s.players[i].id && player.count === s.players[i].count);
   function render(next) {
+    if (unmoved(next)) {
+      s = next;
+      for (const player of s.players) seat(player);
+      return refresh();
+    }
     const before = s, seen = motion.capture(dropped);
     const fresh = !before || before.match !== next.match, cue = motion.plan(before, next);
     if (fresh || before.seq !== next.seq || before.turn !== next.turn || before.phase !== next.phase) mode = {};
     s = next;
     dropped = null;
     release();
+    clearFinale();
+    if (rules.parentNode !== field) field.append(rules);
     // El siguiente en jugar va el primero, así se ve de quién viene el peligro.
     const start = s.players.findIndex(player => player.id === s.me), order = s.players.map((_player, i) => s.players[(start + i + 1) % s.players.length]);
     for (const [id, row] of rows) if (!s.players.some(player => player.id === id)) { row.item.remove(); rows.delete(id); }
@@ -383,31 +396,75 @@ export function createTable(send, mobile) {
       }
     }
     others.dataset.count = s.players.length - 1;
-    fit();
-    root.dataset.phase = s.phase;
     const playing = s.phase === 'play';
-    heading.textContent = s.matchClosed ? tr('Partida cerrada antes de terminar.') : playing ? (s.turn === s.me ? tr('¡Te toca!') : fill('Juega {name}', { name: playerOf(s.turn)?.name ?? '' }))
-      : s.winners.includes(s.me) ? tr('¡Has ganado!') : fill('Gana {name}', { name: s.players.filter(player => s.winners.includes(player.id)).map(player => player.name).join(tr(' y ')) });
+    const won = s.phase === 'finished' && !s.matchClosed && s.players.some(player => s.winners.includes(player.id));
+    // La jugada que gana aún se ve en la mesa de siempre.
+    hold(playing || won && !!cue);
+    if (!won || !cue) heading.textContent = s.matchClosed ? tr('Partida cerrada antes de terminar.') : playing ? (s.turn === s.me ? tr('¡Te toca!') : fill('Juega {name}', { name: playerOf(s.turn)?.name ?? '' })) : '';
     top.classList.toggle('mine', playing && s.turn === s.me);
     story.textContent = s.matchClosed ? '' : news(s);
     motion.later(cue ? cue.hit : 0, () => pour(next));
-    dock.hidden = !playing;
     for (const [id, item] of hand) if (!s.hand.some(card => card.id === id)) { item.remove(); hand.delete(id); }
     for (const card of s.hand) if (!hand.has(card.id)) { const item = createCard(card); hand.set(card.id, item); tray.append(item); }
     refresh();
     if (cue) motion.run(cue, before, s, seen);
     else if (fresh && playing && !s.seq) motion.opening(s);
+    // Primero se ve la jugada que gana y después a quien gana.
+    if (won) motion.later(cue ? cue.end + 320 : 0, () => crownWinner(!!cue));
+    else if (!playing) ended();
   }
-  // Cuántos asientos hay y cuánto sitio queda deciden si van en una línea.
+  // La mesa ocupa la pantalla justa. Se prueba de más holgada a más apretada hasta que caben todos.
   function fit() {
     if (!s) return;
-    const rivals = s.players.length - 1, narrow = innerWidth < 720, low = innerHeight < 521;
-    root.classList.toggle('crowded', narrow && rivals > 3);
-    others.classList.toggle('tight', narrow ? rivals > 1 : low);
-    own.classList.toggle('tight', narrow ? rivals > 3 || rivals > 1 && innerHeight < 700 : low);
+    const rivals = s.players.length - 1, narrow = innerWidth < 720, low = innerHeight < 521, playing = live;
+    for (let level = 0; level < 4; level++) {
+      others.classList.toggle('tight', narrow ? rivals > 1 : low);
+      own.classList.toggle('tight', narrow ? playing && rivals > 1 && level > 0 : low);
+      root.classList.toggle('crowded', narrow && playing && level > 1);
+      root.classList.toggle('tiny', playing && level > 2 && (narrow || low));
+      if (level > 2) others.style.setProperty('--slot', Math.max(34, Math.floor((field.clientHeight - 12 - 6 * (rivals - 1)) / rivals) - 9) + 'px');
+      if (!playing || others.offsetHeight <= field.clientHeight - 12) break;
+    }
+    // Las reglas, a mano si sobra sitio; con la mesa llena no asoman a medias.
+    rules.hidden = !playing || !rules.open && others.offsetHeight + 74 > field.clientHeight;
+    peek();
     wire();
   }
+  const peek = () => field.classList.toggle('more', field.scrollTop + field.clientHeight < field.scrollHeight - 6);
   new ResizeObserver(fit).observe(root);
+  field.addEventListener('scroll', () => { peek(); wire(); }, { passive: true });
+  rules.addEventListener('toggle', fit);
+
+  // En partida la página no se mueve: ni barras del navegador que van y vienen, ni mano flotante. Al acabar vuelve a ser una página normal.
+  function hold(on) {
+    live = on;
+    document.documentElement.toggleAttribute('data-fixed', on);
+    root.dataset.phase = on ? 'play' : 'finished';
+    dock.hidden = !on;
+    fit();
+  }
+  // El final: se aparta todo lo demás y quien gana sube arriba con su cuerpo.
+  function crownWinner(animated) {
+    finale = createFinale(s, mobile);
+    hold(false);
+    root.prepend(finale.box);
+    top.hidden = true;
+    if (animated) motion.celebrate(finale);
+    ended();
+  }
+  // Quien pone la música y el confeti escucha este mismo estado: se le avisa cuando ya lo tiene.
+  const ended = () => setTimeout(() => document.dispatchEvent(new Event('hab:finale')), 0);
+  function clearFinale() {
+    finale?.box.remove();
+    finale?.veil.remove();
+    finale = null;
+    top.hidden = false;
+  }
   root.addEventListener('keydown', event => { if (event.key === 'Escape' && (mode.card || mode.discard || mode.look)) { mode = {}; refresh(); } });
-  return { root, render, stop: motion.finish };
+  function stop() {
+    motion.finish();
+    clearFinale();
+    document.documentElement.removeAttribute('data-fixed');
+  }
+  return { root, render, stop };
 }

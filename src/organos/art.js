@@ -45,12 +45,13 @@ const organs = {
       `<path d="${d}" fill="${fade('#d93a55', '#9c1640')}" stroke="#9c1640" stroke-width="3" stroke-linejoin="round"/>`).join('')
     + shape('M45 46C52 45 55 42 57 37 59 43 61 45 65 46 61 49 60 51 62 55 58 57 57 60 57 65 54 60 50 58 45 58Z', fade('#fff0c9', '#f0b66a'), 1.6)
     + shine('M45 22q3-8 13-8') + shine('M89 38q3 9 1 18', 2.6, .5),
-  // Vesícula: el saquito translúcido con la bilis dentro y el conducto en Y.
-  green: () => tube('M47 42Q38 28 47 19 53 14 54 7', '#8fd860', 7) + tube('M49 19Q64 15 73 8', '#6fc14f', 6)
-    + shape('M44 33C54 30 59 38 66 46 80 60 82 82 65 92 47 101 23 92 21 72 19 57 34 54 36 44 37 38 38 35 44 33Z', ball('#eaffc0', '#86d957', '#23804a'))
-    + flat('M27 69C36 62 45 76 56 70 64 66 70 64 75 69 76 80 71 87 62 90 48 96 29 89 27 69Z', fade('#4cab4a', '#156043'), .85)
-    + line('M27 69C36 62 45 76 56 70 64 66 70 64 75 69', '#c8f58a', 1.8) + dot(42, 82, 4.6, '#d8ef7c') + dot(51, 85, 3.4, '#b9dc5a') + dot(60, 79, 2.6, '#d8ef7c')
-    + dot(40.5, 80.5, 1.5, white, .8) + line('M41 42q6 2 11-3M39 48q8 3 17-3', '#2f8a4a', 1.8) + shine('M29 63q3-8 10-11', 4) + shine('M66 54q6 6 8 13', 2.4, .45),
+  // Intestinos: el grueso hace de marco, con sus abombamientos, y el delgado se enrosca dentro.
+  green: () => {
+    const thick = 'M25 88V31Q25 13 43 13H59Q77 13 77 31V63Q77 76 66 78 57 80 57 89', thin = 'M39 33H58Q64 33 64 39.5T58 46H45Q38.5 46 38.5 52.5T45 59H57Q63.5 59 63.5 65T57 71H45';
+    return line(thick, ink, 20.5) + line(thick, '#1f7a45', 16.2) + line(thick, '#63c453', 12.5) + line(thick, '#a8e871', 5.5)
+      + line('M17.5 78Q25 82 32.5 78M17.5 64Q25 68 32.5 64M17.5 50Q25 54 32.5 50M17.5 36Q25 40 32.5 36M37 6Q33 13 38 20M51 5.5Q47 13 51 20.5M65 7Q60 13 63 21M69.5 36Q77 40 84.5 36M69.5 50Q77 54 84.5 50M69.5 64Q77 67 84.5 66', '#14593a', 2.3)
+      + line(thin, ink, 13.4) + line(thin, '#3f9e4c', 9.2) + line(thin, '#c9f58c', 5.4) + line(thin, '#f4ffd9', 1.6, ' opacity=".8"') + shine('M20.5 34Q21 19 33 13', 3) + dot(25, 88, 3.4, '#14593a');
+  },
   // Pulmones: tráquea anillada y el árbol de bronquios a la vista.
   blue: () => tube('M50 7V32', '#a9dcff', 10) + line('M45 11h10M45 17h10M45 23h10M45 29h10', '#3f7fd0', 1.8) + tube('M50 32Q46 40 37 43M50 32Q54 40 63 43', '#a9dcff', 6.5)
     + shape('M39 27C28 21 15 38 9 59 4 78 6 92 15 93 25 94 38 88 43 80 46 74 45 60 45 50 45 38 46 31 39 27Z', ball('#c9efff', '#59b2f7', '#2056b8'))
@@ -132,7 +133,7 @@ const medicines = {
 };
 
 // Tarro de muestras con algo dentro.
-const jar = (art, tint) => shape('M22 20H78V88Q78 97 69 97H31Q22 97 22 88Z', '#eaf6ff55') + flat('M24 40H76V88Q76 95 69 95H31Q24 95 24 88Z', tint, .38) + put(50, 61, 0, .5, art)
+const jar = (art, tint) => shape('M22 20H78V88Q78 97 69 97H31Q22 97 22 88Z', '#eaf6ffa0') + flat('M24 40H76V88Q76 95 69 95H31Q24 95 24 88Z', tint, .38) + put(50, 61, 0, .5, art)
   + line('M22 20V88Q22 97 31 97H69Q78 97 78 88V20', ink, 2.4) + shape('M18 8H82V21H18Z', fade('#fff0b8', '#e6a22f')) + line('M28 9v11M39 9v11M50 9v11M61 9v11M72 9v11', '#a8660f', 1.6) + shine('M29 30V74', 4, .75) + shine('M70 30v10', 2.6, .5);
 const arrow = (d, head) => line(d, ink, 11) + shape(head, '#ffd049', 2.6) + line(d, '#ffd049', 6) + line(d, '#fff2b5', 1.8, ' opacity=".8"');
 const tape = (d, width = 17) => line(d, ink, width + 3.6, ' stroke-linecap="butt"').replace('stroke-linecap="round" ', '') + line(d, '#ffce3a', width).replace('stroke-linecap="round" ', '')
@@ -141,21 +142,23 @@ const bed = (sheet, light) => [[-13, -39], [13, -39], [-13, 39], [13, 39]].map((
   + `<rect x="-17" y="-43" width="34" height="86" rx="7" fill="${fade('#ffffff', '#c3cbe0')}" stroke="${ink}" stroke-width="2.2"/><rect x="-13.5" y="-39" width="27" height="78" rx="5" fill="#f7f9ff"/>`
   + shape('M-10-36H10Q12-28 10-22H-10Q-12-28-10-36Z', fade('#ffffff', '#d3e2ff'), 1.7) + shape('M-13.5-14Q0-19 13.5-14V35Q13.5 39 9 39H-9Q-13.5 39-13.5 35Z', sheet, 1.9) + flat('M-13-13Q0-18 13-13V-6Q0-11-13-6Z', light) + line('M-13 10H13M-13 25H13', ink, 1.5, ' opacity=".4"') + shine('M-9 1V30', 2.4, .55);
 
-// El guante, sin nada entre los dedos.
-const behind = () => tube('M48 62Q44 80 50 90M72 62Q76 80 70 90', '#f0a31c', 11, '#ffffff33');
-const grip = () => tube('M36 60Q18 74 30 100', '#ffc62f', 12) + tube('M84 60Q102 74 90 100', '#ffc62f', 12) + tube('M60 62V81', '#ffc62f', 12.5)
-    + shape('M34 66C28 50 40 44 60 44S92 50 86 66C82 76 74 73 71 68 68 76 52 76 49 68 46 73 38 76 34 66Z', ball('#fff3b0', '#ffc62f', '#e8961a'))
-    + flat('M50 66Q60 73 70 66L66 74H54Z', '#ffc62f') + line('M50 58v6M60 56v8M70 58v6', '#c9780c', 2.2) + shape('M40 36H80Q84 36 84 41T80 46H40Q36 46 36 41T40 36Z', fade('#fff6cf', '#f0a52a'));
+// Una mano enguantada y su manga de rayas, las de quien entra a robar.
+const finger = d => tube(d, '#fdfbff', 10.5, '#ffffff');
+const sleeve = (d, width) => line(d, ink, width + 4.4) + line(d, '#f7f2ff', width) + line(d, '#41335f', width, ' stroke-dasharray="7 9"').replace('stroke-linecap="round" ', '');
+// Abierta, vista por el dorso y con los dedos hacia abajo: la que cruza la mesa.
+const hand = () => finger('M34 46Q28 66 31 84') + finger('M46 48Q44 72 45 91') + finger('M58 48Q59 72 59 90') + finger('M69 46Q74 64 73 82') + finger('M70 34Q87 40 90 57')
+  + shape('M30 26Q50 18 72 26 80 34 77 50 74 61 52 62 29 61 27 49 25 34 30 26Z', ball('#ffffff', '#f3edff', '#c3b4e2')) + flat('M33 50Q52 60 72 50L70 58Q52 64 34 58Z', '#f3edff') + line('M42 38v11M52 37v13M62 38v11', '#9a88c4', 2.2)
+  + shape('M30 12H72Q76 12 76 19T72 26H30Q26 26 26 19T30 12Z', fade('#ff8f98', '#c41f45')) + shine('M33 17H48', 2.6);
 
 // Escenas de las cartas especiales, en un lienzo de 120 × 124.
 const scenes = {
   transplant: () => put(36, 58, -9, .62, jar(organs.red(), '#ff8f86')) + put(85, 70, 9, .62, jar(organs.blue(), '#7cc5ff'))
     + arrow('M40 21Q64 5 85 26', 'M95 18 92 40 73 30Z') + arrow('M80 110Q58 122 37 101', 'M27 110 28 88 48 97Z'),
-  // La tijera extensible con un guante en la punta.
-  thief: () => Array.from({ length: 3 }, (_, i) => { const y = -6 + i * 15; return line(`M46 ${y} 74 ${y + 15}M74 ${y} 46 ${y + 15}`, ink, 7.4) + line(`M46 ${y} 74 ${y + 15}M74 ${y} 46 ${y + 15}`, '#d8d0ec', 3.8) + ring(60, y + 7.5, 2.7, '#ffd049', 1.4) + ring(46, y + 15, 2.7, '#ffd049', 1.4) + ring(74, y + 15, 2.7, '#ffd049', 1.4); }).join('')
-    + behind() + put(60, 98, 6, .56, organs.green())
-    + grip() + shine('M42 53q5-4 12-4', 3.6)
-    + spark(100, 50, 7) + spark(17, 42, 6) + spark(104, 110, 5) + spark(15, 112, 4),
+  // Un brazo larguísimo que da la vuelta por detrás y se lleva el tarro.
+  thief: () => sleeve('M-14 92C6 122 72 128 99 111 122 96 118 70 96 60', 18) + tube('M27 50Q19 55 22 64', '#fdfbff', 10, '#ffffff')
+    + put(49, 54, -5, .86, jar(organs.green(), '#a8e871')) + tube('M84 33Q70 30 58 35', '#fdfbff', 10.5, '#ffffff') + tube('M87 45Q70 42 55 47', '#fdfbff', 10.5, '#ffffff') + tube('M87 57Q71 55 56 59', '#fdfbff', 10.5, '#ffffff') + tube('M83 69Q72 68 61 71', '#fdfbff', 10, '#ffffff')
+    + shape('M79 26Q92 28 95 44 97 64 88 75 82 79 78 73 83 52 77 33 76 26 79 26Z', fade('#ffffff', '#d5c8ee')) + shape('M91 42Q99 38 105 44L112 61Q113 69 106 71 99 72 96 66Z', fade('#ff8f98', '#c41f45')) + shine('M98 47q4 1 6 7', 2.4)
+    + spark(14, 30, 7) + spark(103, 22, 6) + spark(12, 78, 4.5) + spark(88, 10, 4),
   contagion: word => flat('M-6 128Q8 84 38 62 72 38 124 30V66Q84 76 58 96 38 112 32 130Z', '#ffffff', .16) + flat('M-4 126Q18 88 48 74 84 58 124 52V60Q84 70 54 86 28 102 18 128Z', '#ffffff', .22)
     + [[14, 100, 3.5], [44, 99, 2.6], [46, 58, 3], [84, 78, 3.2], [84, 44, 2.6], [109, 88, 3.4], [110, 42, 2.4], [30, 113, 3], [58, 90, 2.2], [106, 108, 2.6]].map(([x, y, r]) => ring(x, y, r, ball('#ffffff', '#c6ecff', '#7cbcf0'), 1.3)).join('')
     + put(33, 78, -12, .36, viruses.red()) + put(66, 64, 16, .43, viruses.green()) + put(100, 61, 8, .42, viruses.blue()) + put(80, 101, -10, .36, viruses.yellow())
@@ -224,7 +227,7 @@ export function draw(scope, art) {
 }
 export const colors = ['red', 'green', 'blue', 'yellow', 'wild'];
 export const specials = Object.keys(scenes);
-export const drawings = { organ: organs, virus: viruses, medicine: medicines, tool: { glove: () => at(-10, -22, 0, 1, behind() + grip()) } };
+export const drawings = { organ: organs, virus: viruses, medicine: medicines, tool: { hand } };
 // Una carta entera; `name` y `word` llegan ya traducidos.
 export const face = ({ type, color }, name, word = '¡ACHÍS!') => card(scenes[type] ? faces.special(type, name, word) : faces[type](color, name));
 export { back };

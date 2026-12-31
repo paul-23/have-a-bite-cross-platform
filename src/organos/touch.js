@@ -1,5 +1,5 @@
 // Una carta se toca o se arrastra. Quien escucha decide qué significa cada cosa.
-export function handle(item, { allowed, ghost, start, move, drop }) {
+export function handle(item, { allowed, scroller, ghost, start, move, drop }) {
   let drag = null, frame = 0;
   // Soltar sobre la carta capturada también genera un clic: no debe contar como otro toque.
   function swallow() {
@@ -17,11 +17,12 @@ export function handle(item, { allowed, ghost, start, move, drop }) {
     item.classList.remove('dragging');
     drop(point, rect);
   }
-  // Cerca de un borde la página avanza sola, para llegar a quien no se ve.
+  // Cerca de un borde la lista avanza sola, para llegar a quien no se ve.
   function step() {
     if (!drag?.copy) return;
-    const { x, y } = drag.point, edge = 74, speed = y < edge + 40 ? -(edge + 40 - y) / 7 : 0;
-    if (speed) (document.querySelector('.hab-screen') || document.scrollingElement).scrollBy(0, speed);
+    const { x, y } = drag.point, { top, bottom } = scroller.getBoundingClientRect(), edge = 34;
+    const speed = y < top + edge ? -Math.min(9, (top + edge - y) / 5) : y > bottom - edge && y < bottom + 6 ? (y - bottom + edge) / 5 : 0;
+    if (speed) scroller.scrollBy(0, speed);
     drag.copy.style.transform = `translate(${x - drag.offset.x}px,${y - drag.offset.y}px)`;
     drag.copy.classList.toggle('near', move(drag.point));
     frame = requestAnimationFrame(step);

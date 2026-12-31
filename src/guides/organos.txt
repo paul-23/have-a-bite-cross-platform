@@ -2,7 +2,7 @@
 # Cómo jugar a Anticuerpos: reglas, mazo y consejos | Reglas completas de Anticuerpos: órganos, virus, medicinas y jugarretas, qué hay en el mazo de 68 cartas y cómo proteger tu cuerpo hasta ganar.
 Anticuerpos es una carrera por montar un cuerpo sano mientras los demás hacen todo lo posible por contagiártelo. Cada turno es corto y todo el mundo ve lo que tienes delante, así que la partida va de elegir el momento: construir, curar o fastidiar.
 ## Lo que tienes que conseguir
-Gana quien reúna primero cuatro órganos sanos de colores distintos. Son cinco: riñón (rojo), vesícula (verde), pulmones (azul), ojo (amarillo) y la célula madre, que es multicolor y cuenta como un quinto tipo. No puedes tener dos órganos del mismo color, y un órgano infectado sigue en tu cuerpo pero no suma.
+Gana quien reúna primero cuatro órganos sanos de colores distintos. Son cinco: riñón (rojo), intestinos (verde), pulmones (azul), ojo (amarillo) y la célula madre, que es multicolor y cuenta como un quinto tipo. No puedes tener dos órganos del mismo color, y un órgano infectado sigue en tu cuerpo pero no suma.
 ## Un turno, paso a paso
 - Tienes siempre tres cartas en la mano. Toca una y se iluminan los objetivos a los que puede ir, o arrástrala hasta el que quieras. Si ninguna te sirve, descarta una, dos o las tres y roba otras tantas.
 - Un virus del color del órgano lo infecta. Un segundo virus lo destruye y la carta sale de la mesa.
@@ -32,7 +32,7 @@ Como hay más medicinas que virus, un órgano bien cuidado suele aguantar. Lo pe
 # Com es juga a Anticuerpos: regles, baralla i consells | Regles completes d'Anticuerpos: òrgans, virus, medicines i trastades, què hi ha a la baralla de 68 cartes i com protegir el teu cos fins a guanyar.
 Anticuerpos és una cursa per muntar un cos sa mentre els altres fan tot el possible per contagiar-te'l. Cada torn és curt i tothom veu el que tens al davant, així que la partida va de triar el moment: construir, curar o empipar.
 ## El que has d'aconseguir
-Guanya qui reuneixi primer quatre òrgans sans de colors diferents. Són cinc: ronyó (vermell), vesícula (verd), pulmons (blau), ull (groc) i la cèl·lula mare, que és multicolor i compta com un cinquè tipus. No pots tenir dos òrgans del mateix color, i un òrgan infectat continua al teu cos però no suma.
+Guanya qui reuneixi primer quatre òrgans sans de colors diferents. Són cinc: ronyó (vermell), intestins (verd), pulmons (blau), ull (groc) i la cèl·lula mare, que és multicolor i compta com un cinquè tipus. No pots tenir dos òrgans del mateix color, i un òrgan infectat continua al teu cos però no suma.
 ## Un torn, pas a pas
 - Sempre tens tres cartes a la mà. Toca'n una i s'il·luminen els objectius on pot anar, o arrossega-la fins al que vulguis. Si cap no et serveix, descarta'n una, dues o totes tres i roba'n les mateixes.
 - Un virus del color de l'òrgan l'infecta. Un segon virus el destrueix i la carta surt de la taula.
@@ -62,7 +62,7 @@ Com que hi ha més medicines que virus, un òrgan ben cuidat sol aguantar. El pe
 # How to play Anticuerpos: rules, deck and tips | Full rules for Anticuerpos: organs, viruses, medicines and dirty tricks, what's in the 68-card deck and how to keep your body healthy long enough to win.
 Anticuerpos is a race to build a healthy body while everyone else does their best to infect it. Turns are short and your organs sit in plain view, so the game is about timing: when to build, when to heal and when to be a nuisance.
 ## What you're aiming for
-The first player with four healthy organs of different colours wins. There are five: kidney (red), gallbladder (green), lungs (blue), eye (yellow) and the rainbow stem cell, which counts as a fifth type. You can't own two organs of the same colour, and an infected organ stays in your body but doesn't count.
+The first player with four healthy organs of different colours wins. There are five: kidney (red), intestines (green), lungs (blue), eye (yellow) and the rainbow stem cell, which counts as a fifth type. You can't own two organs of the same colour, and an infected organ stays in your body but doesn't count.
 ## A turn, step by step
 - You always hold three cards. Tap one and its possible targets light up, or drag it onto the one you want. If none of them helps, throw away one, two or all three and draw as many.
 - A virus of the matching colour infects an organ. A second virus destroys it and the card leaves the table.

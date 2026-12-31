@@ -2,7 +2,7 @@ import { tr } from '../mobile-utils.js';
 import { node } from '../table/elements.js';
 import { back, colors, draw, drawings, face, specials } from './art.js';
 
-const organNames = { red: 'Riñón', green: 'Vesícula', blue: 'Pulmones', yellow: 'Ojo', wild: 'Célula madre' };
+const organNames = { red: 'Riñón', green: 'Intestinos', blue: 'Pulmones', yellow: 'Ojo', wild: 'Célula madre' };
 const names = {
   virus: { red: 'Virus rojo', green: 'Virus verde', blue: 'Virus azul', yellow: 'Virus amarillo', wild: 'Virus multicolor' },
   medicine: { red: 'Medicina roja', green: 'Medicina verde', blue: 'Medicina azul', yellow: 'Medicina amarilla', wild: 'Medicina multicolor' },

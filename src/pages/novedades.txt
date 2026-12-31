@@ -5,6 +5,7 @@ Aquí apuntamos lo que cambia: juegos nuevos, reglas que ajustamos y arreglos qu
 - [organos] cambia de cara: órganos nuevos, cartas ilustradas y jugarretas con nombre propio. Se juega igual que siempre.
 - Al elegir una carta se iluminan los objetivos y pone qué va a pasar. También se puede arrastrar hasta ellos.
 - Cada ataque, robo o cambio se ve en la mesa, y al descartar marcas las cartas antes de tirarlas.
+- Al ganar, el final muestra a quién corona la partida y con qué órganos.
 ## 30 de diciembre de 2026
 - Si olvidas la contraseña, puedes elegir otra con un enlace que te llega por correo.
 - La cuenta también se puede [borrar desde la web](erase), sin tener la app.
@@ -48,6 +49,7 @@ Aquí apuntem el que canvia: jocs nous, regles que ajustem i arranjaments que es
 - [organos] canvia de cara: òrgans nous, cartes il·lustrades i trastades amb nom propi. Es juga igual que sempre.
 - En triar una carta s'il·luminen els objectius i posa què passarà. També es pot arrossegar fins allà.
 - Cada atac, robatori o canvi es veu a la taula, i en descartar marques les cartes abans de llençar-les.
+- En guanyar, el final mostra a qui corona la partida i amb quins òrgans.
 ## 30 de desembre de 2026
 - Si oblides la contrasenya, en pots triar una altra amb un enllaç que t'arriba per correu.
 - El compte també es pot [esborrar des del web](erase), sense tenir l'app.
@@ -91,6 +93,7 @@ This is where we note what changes: new games, rules we adjust and fixes you'll 
 - [organos] has a new look: new organs, illustrated cards and dirty tricks with names of their own. It plays the same as ever.
 - Pick a card and its targets light up, saying what will happen. You can drag it there too.
 - Every attack, theft and swap now plays out on the table, and you mark the cards you want to throw away before discarding.
+- When someone wins, the ending shows who takes the crown and with which organs.
 ## 30 December 2026
 - If you forget your password, you can choose a new one with a link we email you.
 - You can also [delete your account from the web](erase), without having the app.

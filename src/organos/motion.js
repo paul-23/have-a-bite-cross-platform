@@ -13,7 +13,7 @@ const loud = { infect: 'germ-hit', destroy: 'germ-break', unvaccine: 'germ-pop',
   swap: 'germ-swap', beds: 'germ-swap', sneeze: 'germ-sneeze', quarantine: 'germ-tape', discard: 'deal' };
 
 // Cada jugada se cuenta por tiempos: la carta llega, golpea y deja su efecto. La mesa se pinta en ese mismo instante.
-export function createMotion({ root, stock, pile, rows, hand, paint, sound }) {
+export function createMotion({ root, field, stock, pile, rows, hand, paint, sound }) {
   const air = node('div', undefined, 'an-air');
   air.setAttribute('aria-hidden', 'true');
   root.append(air);
@@ -116,17 +116,19 @@ export function createMotion({ root, stock, pile, rows, hand, paint, sound }) {
     const art = around(middle(rect), rect.width * .8);
     fly(thing(type, color), around({ x: middle(rect).x, y: middle(rect).y - rect.height * .55 }, rect.width * 1.5), art, { delay, duration: 210, turn: type === 'virus' ? 200 : 0, easing: 'cubic-bezier(.6,0,.9,.5)', done });
   }
-  // Los brazos de Manos largas: una tijera que se estira, agarra y vuelve con el botín.
+  // El brazo de Manos largas: sale de quien roba, cruza la mesa y vuelve con el botín.
   function snatch(from, to, organ, delay, grabbed, done) {
-    const a = middle(from), b = middle(to), length = Math.hypot(b.x - a.x, b.y - a.y), turn = Math.atan2(b.y - a.y, b.x - a.x), links = Math.max(3, Math.round(length / 34)), step = 100 / links;
-    const arm = node('div', undefined, 'an-arm'), glove = node('div', undefined, 'an-glove'), size = Math.max(64, to.width * 1.15);
-    const zig = side => 'M' + Array.from({ length: links + 1 }, (_, i) => `${i * step} ${i % 2 === side ? 3 : 17}`).join('L');
-    arm.innerHTML = `<svg viewBox="0 0 100 20" preserveAspectRatio="none"><path d="${zig(0)}${zig(1)}" class="edge"/><path d="${zig(0)}${zig(1)}"/></svg>`;
-    arm.style.cssText = `width:${length}px;left:${a.x}px;top:${a.y - 10}px`;
+    const a = middle(from), b = middle(to), length = Math.hypot(b.x - a.x, b.y - a.y), turn = Math.atan2(b.y - a.y, b.x - a.x);
+    const arm = node('div', undefined, 'an-arm'), sleeve = node('i'), glove = node('div', undefined, 'an-glove'), size = Math.max(66, to.width * 1.2);
+    arm.append(sleeve);
+    // La manga asoma por un extremo fijo, como si saliera de dentro.
+    const reach = Math.max(0, length - size * .3);
+    arm.style.cssText = `width:${reach}px;left:${a.x}px;top:${a.y - 12}px;transform:rotate(${turn}rad)`;
     glove.style.width = size + 'px';
-    glove.append(thing('tool', 'glove'));
-    const spin = `rotate(${turn}rad)`, hold = point => `translate(${point.x - size / 2}px,${point.y - size / 2}px) rotate(${turn - Math.PI / 2}rad)`;
-    launch(arm, [{ transform: spin + ' scaleX(0)', easing: ease }, { transform: spin + ' scaleX(1)', offset: .36, easing: 'linear' }, { transform: spin + ' scaleX(1)', offset: .48, easing: 'cubic-bezier(.5,0,.3,1)' }, { transform: spin + ' scaleX(0)' }], { duration: 760, delay, easing: 'linear' });
+    glove.append(thing('tool', 'hand'));
+    const hold = point => `translate(${point.x - size / 2}px,${point.y - size / 2}px) rotate(${turn - Math.PI / 2}rad)`;
+    launch(arm, [{ opacity: 1 }, { opacity: 1 }], { duration: 760, delay });
+    later(delay, () => sleeve.animate([{ transform: 'translateX(-100%)', easing: ease }, { transform: 'none', offset: .36 }, { transform: 'none', offset: .48, easing: 'cubic-bezier(.5,0,.3,1)' }, { transform: 'translateX(-100%)' }], { duration: 760, fill: 'both' }));
     launch(glove, [{ transform: hold(a) + ' scale(.6)', easing: ease }, { transform: hold(b) + ' scale(1.1)', offset: .36, easing: 'linear' }, { transform: hold(b) + ' scale(.95)', offset: .48, easing: 'cubic-bezier(.5,0,.3,1)' }, { transform: hold(a) + ' scale(.9)' }], { duration: 760, delay, easing: 'linear' }, done);
     later(delay + 320, () => {
       grabbed();
@@ -306,5 +308,22 @@ export function createMotion({ root, stock, pile, rows, hand, paint, sound }) {
     s.hand.forEach((card, i) => { const item = hand.get(card.id); fly(picture(card), pack, rectOf(item), { delay: 180 + i * 130, duration: 480, flip: true, arc: -30, hide: item }); });
     for (const player of s.players) if (player.id !== s.me) for (let i = 0; i < player.count; i++) { const spot = seat(player.id); if (spot) fly(picture(), pack, spot, { delay: 120 + i * 130, fade: true }); }
   }
-  return { capture, plan, run, later, finish, opening };
+  // Cada órgano sano sube de la mesa a la vitrina de quien gana.
+  function celebrate({ box, veil, tiles, champion }) {
+    const from = tiles.map(tile => rectOf(slot(champion, tile.dataset.color)));
+    root.append(veil);
+    box.classList.add('fresh');
+    const leave = () => { if (!veil.classList.contains('gone')) { veil.classList.add('gone'); setTimeout(() => veil.remove(), 500); } };
+    veil.onclick = leave;
+    box.scrollIntoView({ block: 'nearest' });
+    tiles.forEach((tile, i) => {
+      const to = rectOf(tile);
+      tile.style.visibility = 'hidden';
+      later(520 + i * 170, () => fly(tile.cloneNode(true), from[i] ?? to, to, { duration: 460, arc: -30, turn: 360, easing: 'cubic-bezier(.4,0,.3,1)', done: () => { tile.style.visibility = ''; thud(tile); burst(to, tints(tile.dataset.color), { count: 9, reach: to.width * .8 }); sound('germ-place'); } }));
+    });
+    const face = rectOf(box.querySelector('.an-champion'));
+    later(330, () => { burst(face, ['#ffe07a', '#fff', '#ffb52e'], { count: 18, reach: face.width * 1.1, size: 13, kind: 'star' }); });
+    later(3400, leave);
+  }
+  return { capture, plan, run, later, finish, opening, celebrate };
 }

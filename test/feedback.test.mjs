@@ -204,6 +204,10 @@ test('El reparto y el resultado se anuncian una vez y cerrar una partida no cuen
   emit('play', 'a');
   emit('play', 'a');
   emit('finished', 'a');
+  // Anticuerpos enseña antes la jugada que gana: el resultado suena cuando corona a alguien, y una sola vez.
+  assert.deepEqual(cues, ['deal']);
+  document.dispatchEvent(new Event('hab:finale'));
+  document.dispatchEvent(new Event('hab:finale'));
   emit('finished', 'a');
   emit('lobby');
   emit('play', 'b');

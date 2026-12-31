@@ -158,8 +158,19 @@ export function createFeedback(client, native, host) {
         if (!last || last.code !== state.code) return;
         const ended = phase => ['finished','lost','won'].includes(phase);
         if (ended(state.phase) && !ended(last.phase) && !state.matchClosed) {
-          play(state.won ? (game === 'michi-club' ? 'michi-win' : 'win') : 'result');
-          if (client && document.body) completeGame(client, game, state);
+          const finale = () => {
+            play(state.won ? (game === 'michi-club' ? 'michi-win' : 'win') : 'result');
+            if (client && document.body) completeGame(client, game, state);
+          };
+          if (game !== 'organos') return finale();
+          // Anticuerpos enseña antes la jugada que gana y avisa cuando corona a alguien.
+          const timer = setTimeout(done, 5000);
+          function done() {
+            clearTimeout(timer);
+            document.removeEventListener('hab:finale', done);
+            finale();
+          }
+          document.addEventListener('hab:finale', done);
           return;
         }
         if (state.phase === 'result' && last.phase !== 'result') play('result');
