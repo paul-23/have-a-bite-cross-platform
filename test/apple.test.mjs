@@ -45,7 +45,7 @@ function fakeApple() {
 }
 
 async function appleFlow(f, apple, token) {
-  const start = await f.api('/auth/apple/start', 'POST', {}, token);
+  const start = await f.api('/auth/apple/start', 'POST', { confirm: true }, token);
   const url = new URL(start.url);
   assert.equal(url.origin + url.pathname, 'https://appleid.apple.com/auth/authorize');
   assert.equal(url.searchParams.get('response_mode'), 'form_post');

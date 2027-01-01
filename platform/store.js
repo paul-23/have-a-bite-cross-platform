@@ -8,6 +8,7 @@ import { serialize, deserialize } from 'node:v8';
 import { createClient } from '@libsql/client';
 import { roomCode } from './games.js';
 import { requireCleanName } from './moderation.js';
+import { signInTries } from './sign-in-check.js';
 
 const hash = secret => createHash('sha256').update(secret).digest('hex');
 const day = 86_400_000;
@@ -248,6 +249,7 @@ export async function openStore(filename, options) {
       ['profiles', 'adult_confirmed', 'INTEGER'], ['profiles', 'frame', 'TEXT'], ['profiles', 'backdrop', 'TEXT'],
       ['profiles', 'suspended_until', 'INTEGER'], ['profiles', 'suspended_reason', 'TEXT'],
       ['festival_games', 'played', 'INTEGER NOT NULL DEFAULT 1'], ['festival_games', 'won', 'INTEGER NOT NULL DEFAULT 0'],
+      ...['google_flows', 'apple_flows'].flatMap(table => [[table, 'browser', 'TEXT'], [table, 'code', 'TEXT'], [table, 'modern', 'INTEGER NOT NULL DEFAULT 0'], [table, 'tries', 'INTEGER NOT NULL DEFAULT 0']]),
       ['reports', 'player', 'TEXT'], ['reports', 'device', 'TEXT'], ['reports', 'trail', 'TEXT']
     ]) {
       const hasColumn = async () => (await all('PRAGMA table_info(' + table + ')')).some(item => item.name === column);
@@ -337,7 +339,7 @@ export async function openStore(filename, options) {
     notice.type, notice.text, notice.game, notice.room, notice.created);
   const inviteByRoom = (game, room) => sql("DELETE FROM notifications WHERE type = 'invite' AND game = ? AND room = ? RETURNING id, profile", game, room);
   const credentialsInsert = 'INSERT INTO profile_credentials VALUES (?, ?, ?)';
-  const friendCode = value => String(value || '').trim();
+  const friendCode = value => typeof value === 'string' ? value.trim() : '';
   function findFriend(value) {
     const code = friendCode(value);
     return /^[a-f0-9]{12}$/i.test(code)
@@ -593,17 +595,23 @@ export async function openStore(filename, options) {
     googleAccount: subject => get('SELECT profile FROM google_accounts WHERE subject = ?', subject),
 
     // Sign in with Apple (AUDITORIA.md T-10). Mismo esquema que Google: flujo de un solo uso y caducidad de 10 minutos.
-    startApple: ({ state, ticket, nonce, profile, expires }) => exec(`
-      INSERT INTO apple_flows (state, ticket, nonce, profile, expires) VALUES (?, ?, ?, ?, ?)`,
-      hash(state), hash(ticket), nonce, profile ?? null, expires),
+    startApple: ({ state, ticket, nonce, profile, expires, browser = null, modern = false }) => exec(`
+      INSERT INTO apple_flows (state, ticket, nonce, profile, expires, browser, modern) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      hash(state), hash(ticket), nonce, profile ?? null, expires, browser, Number(modern)),
     async claimAppleCallback(state) {
       return (await exec(`UPDATE apple_flows SET callback = 1
-        WHERE state = ? AND callback = 0 AND expires > ? RETURNING nonce`, hash(state), Date.now())).rows[0];
+        WHERE state = ? AND callback = 0 AND expires > ? RETURNING nonce, browser, modern`, hash(state), Date.now())).rows[0];
     },
-    finishAppleCallback: (state, { subject = null, name = null, email = null, refreshToken = null, error = null }) => exec(
-      'UPDATE apple_flows SET subject = ?, name = ?, email = ?, refresh_token = ?, error = ? WHERE state = ?',
-      subject, name, email, refreshToken, error, hash(state)),
-    appleFlow: ticket => get('SELECT profile, subject, name, email, refresh_token AS refreshToken, error FROM apple_flows WHERE ticket = ? AND expires > ?',
+    finishAppleCallback: (state, { subject = null, name = null, email = null, refreshToken = null, error = null, code = null }) => exec(
+      'UPDATE apple_flows SET subject = ?, name = ?, email = ?, refresh_token = ?, error = ?, code = ? WHERE state = ?',
+      subject, name, email, refreshToken, error, code, hash(state)),
+    // Códigos de un acceso que ha vuelto por otra ventana: unos pocos intentos y se acabó.
+    missCode: (provider, ticket) => batch([
+      sql(`UPDATE ${provider}_flows SET tries = tries + 1 WHERE ticket = ?`, hash(ticket)),
+      sql(`DELETE FROM ${provider}_flows WHERE ticket = ? AND tries >= ?`, hash(ticket), signInTries)
+    ]),
+    clearCode: (provider, ticket) => exec(`UPDATE ${provider}_flows SET code = NULL WHERE ticket = ?`, hash(ticket)),
+    appleFlow: ticket => get('SELECT profile, subject, name, email, refresh_token AS refreshToken, error, code, modern FROM apple_flows WHERE ticket = ? AND expires > ?',
       hash(ticket), Date.now()),
     appleAccount: subject => get('SELECT profile FROM apple_accounts WHERE subject = ?', subject),
     profileApple: id => get('SELECT email, refresh_token AS refreshToken FROM apple_accounts WHERE profile = ?', id),
@@ -635,16 +643,16 @@ export async function openStore(filename, options) {
       return { ...result.rows[0], token: secret };
     },
     profileGoogle: id => get('SELECT email FROM google_accounts WHERE profile = ?', id),
-    startGoogle: ({ state, ticket, verifier, profile, expires }) => exec(`
-      INSERT INTO google_flows (state, ticket, verifier, profile, expires) VALUES (?, ?, ?, ?, ?)`,
-      hash(state), hash(ticket), verifier, profile ?? null, expires),
+    startGoogle: ({ state, ticket, verifier, profile, expires, browser = null, modern = false }) => exec(`
+      INSERT INTO google_flows (state, ticket, verifier, profile, expires, browser, modern) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      hash(state), hash(ticket), verifier, profile ?? null, expires, browser, Number(modern)),
     async claimGoogleCallback(state) {
       return (await exec(`UPDATE google_flows SET callback = 1
-        WHERE state = ? AND callback = 0 AND expires > ? RETURNING verifier`, hash(state), Date.now())).rows[0];
+        WHERE state = ? AND callback = 0 AND expires > ? RETURNING verifier, browser, modern`, hash(state), Date.now())).rows[0];
     },
-    finishGoogleCallback: (state, { subject = null, name = null, error = null, email = null }) => exec(
-      'UPDATE google_flows SET subject = ?, name = ?, error = ?, email = ? WHERE state = ?', subject, name, error, email, hash(state)),
-    googleFlow: ticket => get('SELECT profile, subject, name, error, email FROM google_flows WHERE ticket = ? AND expires > ?',
+    finishGoogleCallback: (state, { subject = null, name = null, error = null, email = null, code = null }) => exec(
+      'UPDATE google_flows SET subject = ?, name = ?, error = ?, email = ?, code = ? WHERE state = ?', subject, name, error, email, code, hash(state)),
+    googleFlow: ticket => get('SELECT profile, subject, name, error, email, code, modern FROM google_flows WHERE ticket = ? AND expires > ?',
       hash(ticket), Date.now()),
     async completeGoogle(ticket, profile, subject, linking) {
       const secret = randomBytes(32).toString('hex');
@@ -706,6 +714,8 @@ export async function openStore(filename, options) {
     async claimDeletion(token) {
       return (await all("DELETE FROM account_links WHERE token = ? AND kind = 'delete' AND expires > ? RETURNING profile", hash(token), Date.now()))[0]?.profile ?? null;
     },
+    // Solo si nadie la ha cambiado entre medias.
+    renewPassword: (profile, old, next) => exec('UPDATE profile_credentials SET password = ? WHERE profile = ? AND password = ?', next, profile, old),
     credentials: email => get('SELECT profile, password FROM profile_credentials WHERE email = ?', email),
     async issueDevice(id) {
       const token = randomBytes(32).toString('hex');

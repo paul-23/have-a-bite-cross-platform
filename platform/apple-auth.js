@@ -4,6 +4,7 @@
 import { suspensionText } from './moderation.js';
 import { createHash, createPrivateKey, createPublicKey, randomBytes, sign, verify } from 'node:crypto';
 import { emailAddress } from './credentials.js';
+import { checkCode, digest, newCode, proof } from './sign-in-check.js';
 import { usernameOf } from './store.js';
 
 const issuer = 'https://appleid.apple.com';
@@ -72,17 +73,17 @@ export function createAppleAuth(store, {
 
   return {
     revoke,
-    async start(profile) {
-      const state = secret(), ticket = secret(), nonce = secret();
-      await store.startApple({ state, ticket, nonce, profile, expires: Date.now() + 600_000 });
+    async start(profile, native = false, modern = false) {
+      const state = secret(), ticket = secret(), nonce = secret(), browser = native ? null : proof();
+      await store.startApple({ state, ticket, nonce, profile, modern, browser: browser && digest(browser), expires: Date.now() + 600_000 });
       const url = new URL(issuer + '/auth/authorize');
       url.search = new URLSearchParams({
         client_id: serviceId, redirect_uri: redirect, response_type: 'code', response_mode: 'form_post',
         scope: 'name email', state, nonce: sha256(nonce)
       });
-      return { url: url.href, ticket };
+      return { url: url.href, ticket, browser };
     },
-    async callback(body) {
+    async callback(body, cookie) {
       if (!validSecret(body?.state)) return false;
       const flow = await store.claimAppleCallback(body.state);
       if (!flow) return false;
@@ -111,15 +112,18 @@ export function createAppleAuth(store, {
       } catch {
         outcome = { error: 'No se pudo completar el acceso con Apple. Vuelve a intentarlo.' };
       }
-      await store.finishAppleCallback(body.state, outcome);
-      return !outcome.error;
+      const same = !!cookie && flow.browser === digest(cookie), code = same || outcome.error ? null : newCode();
+      await store.finishAppleCallback(body.state, { ...outcome, code: code && digest(code) });
+      return !outcome.error && { code: flow.modern ? code : null };
     },
-    async complete({ ticket, username, name } = {}, profile) {
+    async complete({ ticket, username, name, code } = {}, profile) {
       if (!validSecret(ticket)) throw Error('Solicitud de Apple no válida.');
       const flow = await store.appleFlow(ticket);
       if (!flow || flow.profile !== (profile ?? null)) throw Error('La solicitud de Apple ya se ha usado o ha caducado.');
       if (flow.error) throw Error(flow.error);
       if (!flow.subject) return { status: 'pending' };
+      const missing = await checkCode(flow, code, { wrong: () => store.missCode('apple', ticket), right: () => store.clearCode('apple', ticket) });
+      if (missing) return missing;
       const existing = await store.appleAccount(flow.subject);
       // Las direcciones privadas de Apple (privaterelay) nunca coinciden con otras cuentas.
       if (!existing && flow.email && !profile) {

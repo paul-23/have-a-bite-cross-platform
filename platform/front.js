@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import http from 'node:http';
 import https from 'node:https';
 import { networkInterfaces } from 'node:os';
+import { realClient } from './limits.js';
 
 const privateHeaders = ['x-hab-key', 'x-hab-client', 'x-hab-hop'];
 const hop = new Set(['connection', 'keep-alive', 'proxy-connection', 'transfer-encoding', 'te', 'trailer', 'upgrade']);
@@ -130,6 +131,11 @@ export function createFront({ contact, lobby, publicGames, publicPage, standbySt
     const relayed = !!req.headers['x-hab-key'];
     for (const name of privateHeaders) delete req.headers[name];
     if (trusted && client) req.headers['x-forwarded-for'] = client;
+    else if (process.env.HAB_TRUST_PROXY === '1' && req.headers['x-forwarded-for']) {
+      req.headers['x-forwarded-for'] = realClient(String(req.headers['x-forwarded-for']).split(',').at(-1).trim(), req.headers);
+    }
+    // Ya se ha usado: un reenvío entre procesos nuestros no debe volver a mirarla.
+    delete req.headers['cf-connecting-ip'];
     return { trusted, relayed };
   }
 

@@ -1,6 +1,7 @@
 import { suspensionText } from './moderation.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { emailAddress } from './credentials.js';
+import { checkCode, digest, newCode, proof } from './sign-in-check.js';
 import { usernameOf } from './store.js';
 
 const secret = () => randomBytes(32).toString('base64url');
@@ -20,19 +21,19 @@ export function createGoogleAuth(store, {
   const redirect = origin.origin + '/auth/google/callback';
 
   return {
-    async start(profile, native = false) {
+    async start(profile, native = false, modern = false) {
       // The callback can only return to the fixed app scheme after this exact state is claimed.
-      const state = (native ? 'app.' : '') + secret(), ticket = secret(), verifier = secret();
+      const state = (native ? 'app.' : '') + secret(), ticket = secret(), verifier = secret(), browser = native ? null : proof();
       const challenge = createHash('sha256').update(verifier).digest('base64url');
-      await store.startGoogle({ state, ticket, verifier, profile, expires: Date.now() + 600_000 });
+      await store.startGoogle({ state, ticket, verifier, profile, modern, browser: browser && digest(browser), expires: Date.now() + 600_000 });
       const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
       url.search = new URLSearchParams({
         client_id: clientId, redirect_uri: redirect, response_type: 'code', scope: 'openid profile email',
         state, code_challenge: challenge, code_challenge_method: 'S256', prompt: 'select_account'
       });
-      return { url: url.href, ticket };
+      return { url: url.href, ticket, browser };
     },
-    async callback(query) {
+    async callback(query, cookie) {
       if (typeof query.state !== 'string' || !validSecret(query.state.replace(/^app\./, ''))) return false;
       const flow = await store.claimGoogleCallback(query.state);
       if (!flow) return false;
@@ -63,15 +64,18 @@ export function createGoogleAuth(store, {
       } catch {
         outcome = { error: 'No se pudo completar el acceso con Google. Vuelve a intentarlo.' };
       }
-      await store.finishGoogleCallback(query.state, outcome);
-      return !outcome.error;
+      const same = !!cookie && flow.browser === digest(cookie), code = same || outcome.error ? null : newCode();
+      await store.finishGoogleCallback(query.state, { ...outcome, code: code && digest(code) });
+      return !outcome.error && { code: flow.modern ? code : null };
     },
-    async complete({ ticket, username, name } = {}, profile) {
+    async complete({ ticket, username, name, code } = {}, profile) {
       if (!validSecret(ticket)) throw Error('Solicitud de Google no válida.');
       const flow = await store.googleFlow(ticket);
       if (!flow || flow.profile !== (profile ?? null)) throw Error('La solicitud de Google ya se ha usado o ha caducado.');
       if (flow.error) throw Error(flow.error);
       if (!flow.subject) return { status: 'pending' };
+      const missing = await checkCode(flow, code, { wrong: () => store.missCode('google', ticket), right: () => store.clearCode('google', ticket) });
+      if (missing) return missing;
       const existing = await store.googleAccount(flow.subject);
       if (!existing && flow.email) {
         const credential = await store.credentials(flow.email);

@@ -1,7 +1,7 @@
 === ca
 # Privacitat i galetes de Have a Bite | Quines dades tracta Have a Bite, per a què, durant quant de temps, com funcionen els anuncis i com exercir els teus drets.
 T'expliquem quines dades tractem quan fas servir Have a Bite al web o a les apps, per a què, durant quant de temps i què hi pots fer. Si hi hagués cap diferència, val la [versió en castellà](/privacidad.html).
-Última actualització: 30 de desembre de 2026.
+Última actualització: 1 de gener de 2027.
 ## 1. Responsable
 Paul Alexandru Stanescu, titular de Have a Bite. Contacte: **{email}**.
 ## 2. Quines dades tractem
@@ -32,7 +32,7 @@ El web mostra anuncis de Google AdSense a la portada, a les guies i articles, i 
 - També pots desactivar els anuncis personalitzats de Google a [la seva configuració d'anuncis](https://adssettings.google.com) i els d'altres proveïdors a [youronlinechoices.eu](https://www.youronlinechoices.eu) o [aboutads.info](https://www.aboutads.info).
 - Google explica aquí [com fa servir les dades dels webs que mostren els seus anuncis](https://policies.google.com/technologies/partner-sites?hl=ca).
 ## 4. Què es desa al teu dispositiu
-Per funcionar, Have a Bite desa a l'emmagatzematge local la teva sessió, les sales que pots reprendre i les teves preferències (idioma, so, vibració, avisos i confirmació d'edat). Són dades tècniques necessàries i s'esborren en tancar la sessió, sortir de la sala o netejar les dades del navegador. També desa l'identificador aleatori del dispositiu, que només s'esborra en netejar les dades del navegador o desinstal·lar l'app. Les galetes publicitàries són de Google i els seus socis, i funcionen com s'explica a l'apartat anterior.
+Per funcionar, Have a Bite desa a l'emmagatzematge local la teva sessió, les sales que pots reprendre i les teves preferències (idioma, so, vibració, avisos i confirmació d'edat). Són dades tècniques necessàries i s'esborren en tancar la sessió, sortir de la sala o netejar les dades del navegador. També desa l'identificador aleatori del dispositiu, que només s'esborra en netejar les dades del navegador o desinstal·lar l'app. En entrar amb Google o Apple es fa servir a més una galeta tècnica pròpia que comprova que qui torna ets tu i caduca al cap de deu minuts. Les galetes publicitàries són de Google i els seus socis, i funcionen com s'explica a l'apartat anterior.
 ## 5. Amb qui es comparteixen
 - Enzonic, que allotja el servidor, i Turso, que allotja la base de dades.
 - Zoho, que envia els correus per recuperar la contrasenya o esborrar el compte.
@@ -48,7 +48,7 @@ Si canviem alguna cosa important, ho publicarem en aquesta pàgina amb la nova d
 === en
 # Have a Bite privacy and cookies | What data Have a Bite processes, why, for how long, how ads work and how to exercise your rights.
 Here's what data we process when you use Have a Bite on the web or in the apps, what for, for how long, and what you can do about it. If there were any difference, the [Spanish version](/privacidad.html) prevails.
-Last updated: 30 December 2026.
+Last updated: 1 January 2027.
 ## 1. Who is responsible
 Paul Alexandru Stanescu, owner of Have a Bite. Contact: **{email}**.
 ## 2. What data we process
@@ -79,7 +79,7 @@ The website shows Google AdSense ads on the home page, in the guides and article
 - You can also turn off Google's personalised ads in [its ad settings](https://adssettings.google.com) and those of other vendors at [youronlinechoices.eu](https://www.youronlinechoices.eu) or [aboutads.info](https://www.aboutads.info).
 - Google explains [how it uses data from sites that show its ads](https://policies.google.com/technologies/partner-sites?hl=en).
 ## 4. What is stored on your device
-To work, Have a Bite keeps your session, the rooms you can resume and your preferences (language, sound, vibration, notices and age confirmation) in local storage. This is necessary technical data and is deleted when you sign out, leave the room or clear your browser data. It also keeps the random device identifier, which is only deleted when you clear your browser data or uninstall the app. Advertising cookies belong to Google and its partners, and work as explained in the previous section.
+To work, Have a Bite keeps your session, the rooms you can resume and your preferences (language, sound, vibration, notices and age confirmation) in local storage. This is necessary technical data and is deleted when you sign out, leave the room or clear your browser data. It also keeps the random device identifier, which is only deleted when you clear your browser data or uninstall the app. When you sign in with Google or Apple we also use one technical cookie of our own, which checks that the person coming back is you and expires after ten minutes. Advertising cookies belong to Google and its partners, and work as explained in the previous section.
 ## 5. Who it is shared with
 - Enzonic, which hosts the server, and Turso, which hosts the database.
 - Zoho, which sends the emails to reset your password or delete your account.

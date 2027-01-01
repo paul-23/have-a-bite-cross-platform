@@ -17,7 +17,7 @@ import compression from 'compression';
 import { cacheSessions, transient } from './storage-resilience.js';
 import { Server } from 'socket.io';
 import sharp from 'sharp';
-import { checkPassword, emailAddress, makePassword } from './credentials.js';
+import { checkPassword, emailAddress, makePassword, outdatedPassword } from './credentials.js';
 import { createAnalytics } from './analytics.js';
 import { gameIds, legacyGameIds, titles } from './games.js';
 import { noticeIcon, noticeLink, toneIcons } from '../src/notice-icons.js';
@@ -26,6 +26,7 @@ import { createPush, webSubscription } from './push.js';
 import { webPushReason } from './web-push.js';
 import { createGoogleAuth } from './google-auth.js';
 import { createAppleAuth } from './apple-auth.js';
+import { giveCookie, readCookie } from './sign-in-check.js';
 import { createMailer } from './mailer.js';
 import { letter, mountMailArt } from './letters.js';
 import { mountRecovery } from './recovery.js';
@@ -320,9 +321,13 @@ export async function createPlatform({
     if (++limit.count > 16) return res.status(429).json({ error: 'Demasiados intentos. Prueba en unos minutos.' });
     next();
   };
+  function beginSignIn(res, provider, { browser, ...flow }) {
+    if (browser) giveCookie(res, provider, browser);
+    res.json(flow);
+  }
   api.post('/auth/google/start', limitAccount, asynchronous(async (req, res) => {
     if (!google) return res.status(503).json({ error: 'Google aún no está configurado en este servidor.' });
-    res.json(await google.start(req.profile?.id, req.body?.native === true));
+    beginSignIn(res, 'google', await google.start(req.profile?.id, req.body?.native === true, req.body?.confirm === true));
   }));
   api.post('/auth/google/complete', asynchronous(async (req, res) => {
     if (!google) return res.status(503).json({ error: 'Google aún no está configurado en este servidor.' });
@@ -332,12 +337,13 @@ export async function createPlatform({
   // pestaña y, si el navegador no lo permite (Safari en el móvil, o tras las cabeceras COOP de Google),
   // vuelve sola al lobby, que termina el acceso. El botón hace lo mismo por si el script no llega a actuar.
   function providerPage(req, res, ok, message, native = false) {
+    const code = ok?.code ?? null;
     const nonce = randomBytes(18).toString('base64');
     const t = ui(req.get('Accept-Language'));
-    // No OAuth code, ticket or user data crosses the app link. The initiating
-    // device still has to claim its original ticket over HTTPS.
+    // No OAuth code, ticket or user data crosses the app link, only the short code that proves who came back. The
+    // initiating device still has to claim its original ticket over HTTPS.
     // Un enlace de vuelta caducado o manipulado no abre la app ni ejecuta nada: solo ofrece ir al lobby.
-    const target = !ok ? '/' : native ? 'haveabite://open/auth/google' : '/?auth=return';
+    const target = !ok ? '/' : native ? 'haveabite://open/auth/google' + (code ? '?code=' + code : '') : code ? '/' : '/?auth=return';
     const script = native
       ? `location.replace(${JSON.stringify(target)});`
       : `const back=document.getElementById('back');const go=()=>{window.close();setTimeout(()=>location.replace(back.href),300);};
@@ -348,27 +354,28 @@ export async function createPlatform({
       <meta name="color-scheme" content="dark"><title>Have a Bite</title>
       <style>body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:#151322;color:#faf7ff;font:17px/1.5 system-ui,sans-serif}
       main{box-sizing:border-box;width:100%;max-width:30rem;padding:32px 24px;text-align:center}h1{margin:0 0 10px;font-size:1.6rem;line-height:1.2}
-      p{margin:0 0 26px;color:#c9c5d8}.mark{display:inline-grid;place-items:center;width:64px;height:64px;margin-bottom:20px;border-radius:50%;
+      p{margin:0 0 26px;color:#c9c5d8}.code{font-size:2.6rem;line-height:1;font-weight:800;letter-spacing:.06em;color:#fff;user-select:all}.mark{display:inline-grid;place-items:center;width:64px;height:64px;margin-bottom:20px;border-radius:50%;
       background:${ok ? '#d8fa6524;color:#d8fa65' : '#ff8c8c24;color:#ffb0b0'};font-size:30px;font-weight:800}
       a{display:block;padding:15px 20px;border-radius:16px;background:#d8fa65;color:#1c230a;font-weight:800;text-decoration:none}</style>
       <main><div class="mark" aria-hidden="true">${ok ? '✓' : '!'}</div><h1>${escapeHtml(t(message))}</h1>
-      <p>${escapeHtml(ok ? t('Volviendo a Have a Bite…') : t('Vuelve a Have a Bite e inténtalo de nuevo.'))}</p>
+      ${code ? `<p>${escapeHtml(t('Para terminar, escribe este código donde has pulsado el botón:'))}</p><p class="code">${code.slice(0, 3)} ${code.slice(3)}</p><p>${escapeHtml(t('Si no has sido tú quien ha empezado, cierra esta página y no le des el código a nadie.'))}</p>`
+        : `<p>${escapeHtml(ok ? t('Volviendo a Have a Bite…') : t('Vuelve a Have a Bite e inténtalo de nuevo.'))}</p>`}
       <a id="back" href="${target}">${escapeHtml(t('Volver a Have a Bite'))}</a></main>
-      ${ok ? `<script nonce="${nonce}">history.replaceState(null,'',location.pathname);${script}</script>` : ''}</html>`);
+      ${ok && (native || !code) ? `<script nonce="${nonce}">history.replaceState(null,'',location.pathname);${script}</script>` : ''}</html>`);
   }
   app.get('/auth/google/callback', asynchronous(async (req, res) => {
-    const ok = google && await google.callback(req.query);
+    const ok = google && await google.callback(req.query, readCookie(req, 'google'));
     providerPage(req, res, ok, ok ? 'Google ha confirmado tu identidad.' : 'No se pudo completar el acceso con Google.',
       String(req.query.state ?? '').startsWith('app.'));
   }));
   // Apple devuelve el resultado con un POST de formulario (response_mode=form_post).
   app.post('/auth/apple/callback', express.urlencoded({ extended: false, limit: '16kb' }), asynchronous(async (req, res) => {
-    const ok = apple && await apple.callback(req.body);
+    const ok = apple && await apple.callback(req.body, readCookie(req, 'apple'));
     providerPage(req, res, ok, ok ? 'Apple ha confirmado tu identidad.' : 'No se pudo completar el acceso con Apple.');
   }));
   api.post('/auth/apple/start', limitAccount, asynchronous(async (req, res) => {
     if (!apple) return res.status(503).json({ error: 'Apple aún no está configurado en este servidor.' });
-    res.json(await apple.start(req.profile?.id));
+    beginSignIn(res, 'apple', await apple.start(req.profile?.id, req.body?.native === true, req.body?.confirm === true));
   }));
   api.post('/auth/apple/complete', asynchronous(async (req, res) => {
     if (!apple) return res.status(503).json({ error: 'Apple aún no está configurado en este servidor.' });
@@ -407,6 +414,7 @@ export async function createPlatform({
       return res.status(401).json({ error: 'Correo o contraseña incorrectos.' });
     }
     logins.succeed(address);
+    if (outdatedPassword(login.password)) void makePassword(req.body.password).then(password => store.renewPassword(login.profile, login.password, password)).catch(() => {});
     const suspension = await store.suspended(login.profile);
     if (suspension) return res.status(403).json({ error: suspensionText(suspension) });
     const [account, email] = await Promise.all([store.issueDevice(login.profile), store.profileEmail(login.profile)]);

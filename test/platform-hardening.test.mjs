@@ -13,7 +13,7 @@ test('La confirmación de Google cierra el popup web y vuelve solo a la app que 
     request:async url=>Response.json(url.includes('/token')?{access_token:'access'}:{sub:'test',name:'Ana'})
   }});
   for(const native of [false,true]){
-    const flow=await f.api('/auth/google/start','POST',{native});
+    const flow=await f.api('/auth/google/start','POST',{native,confirm:true});
     const key=new URL(flow.url).searchParams.get('state');
     const callback='/auth/google/callback?state='+key+'&code=example-code';
     const response=await f.page(callback);
@@ -26,7 +26,11 @@ test('La confirmación de Google cierra el popup web y vuelve solo a la app que 
     // Si el navegador no deja cerrar la pestaña (Safari en el móvil), vuelve sola al lobby, que termina el acceso.
     assert.equal(html.includes('href="/?auth=return"'),!native);
     for(const secret of [key,flow.ticket,'example-code'])assert.ok(!html.includes(secret));
-    assert.equal((await f.api('/auth/google/complete','POST',{ticket:flow.ticket})).status,'username');
+    // La app recibe por su enlace el código que demuestra que quien vuelve es quien empezó.
+    const code=html.match(/open\/auth\/google\?code=(\d{6})/)?.[1];
+    assert.equal(!!code,native);
+    if(native)assert.deepEqual(await f.api('/auth/google/complete','POST',{ticket:flow.ticket}),{status:'confirm'});
+    assert.equal((await f.api('/auth/google/complete','POST',{ticket:flow.ticket,...(code?{code}:{})})).status,'username');
     const replay=await f.page(callback);
     assert.equal(replay.status,400);
     assert.doesNotMatch(await replay.text(),/haveabite:|<script/);

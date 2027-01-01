@@ -865,8 +865,10 @@ if(native&&!host){
   lastUrl=url;lastAt=Date.now();
   let target;
   try{target=new URL(url);}catch{return;}
-  if(target.href==='haveabite://open/auth/google'){
-   window.dispatchEvent(new Event('hab-auth-return'));
+  // Con la dirección entera: los WebView antiguos no saben separar el dominio de un enlace propio.
+  const back=/^haveabite:\/\/open\/auth\/google(?:\?code=(\d{6}))?$/.exec(url);
+  if(back){
+   window.dispatchEvent(Object.assign(new Event('hab-auth-return'),{code:back[1]??null}));
    return;
   }
   if(!['/link-device.html','/add-friend.html'].includes(target.pathname))sessionStorage.setItem('hab-launch-url',url);

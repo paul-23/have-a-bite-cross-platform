@@ -15,6 +15,8 @@ if (remoteTestUrl && !/^http:\/\/127\.0\.0\.1:\d+\/?$/.test(remoteTestUrl)) {
 export async function fixture(t, options) {
   const dir = await mkdtemp(join(tmpdir(), 'hab-platform-'));
   const filename = join(dir, 'database.sqlite');
+  // Como un navegador: lo que el servidor deja al empezar un acceso vuelve con la página siguiente.
+  let cookie = '';
   const peers = [];
   let server, url, current = options;
 
@@ -46,6 +48,7 @@ export async function fixture(t, options) {
       method, headers, body: body === undefined ? undefined : JSON.stringify(body)
     });
     assert.equal(response.status, expected);
+    cookie = response.headers.get('set-cookie')?.split(';')[0] ?? cookie;
     if (response.status !== 204) return response.json();
   }
 
@@ -63,7 +66,7 @@ export async function fixture(t, options) {
   }
 
   return {
-    api, peer, filename, page: (path, init) => fetch(url + path, init), get url() { return url; },
+    api, peer, filename, page: (path, { headers, ...init } = {}) => fetch(url + path, { ...init, headers: { ...headers, cookie } }), get url() { return url; },
     health: async () => (await fetch(url + '/health')).json(),
     purgeInactive: () => server.purgeInactive(),
     async restart(between) { await stop(); await between?.(); await launch(); },

@@ -311,3 +311,12 @@ test('la revisión de un reporte pinta la mesa guardada sin conectarse ni guarda
  assert.deepEqual(f.emits,[]);
  assert.equal(f.socket.connected,false);
 });
+
+test('al volver de Google, la app recibe el código de su enlace y no navega a ningún sitio',()=>{
+ const f=setup(''),seen=[];
+ f.win.dispatchEvent=event=>{if(event.type==='hab-auth-return')seen.push(event.code);};
+ f.appEvents.appUrlOpen({url:'haveabite://open/auth/google?code=123456'});
+ f.appEvents.appUrlOpen({url:'haveabite://open/auth/google'});
+ f.appEvents.appUrlOpen({url:'haveabite://open/auth/google?code=123456&x=1'});
+ assert.deepEqual(seen,['123456',null]);
+});

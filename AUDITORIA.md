@@ -1067,3 +1067,14 @@ Fuera de la fase 2, para más adelante: AdMob y CMP (`L-32`, `T-20`), cuando dec
 - [Apple: requisitos de *trader* de la DSA](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/)
 - [Google AdSense: requisitos de consentimiento en el EEE, Reino Unido y Suiza (CMP certificada con TCF)](https://support.google.com/adsense/answer/13554116?hl=en)
 - [Proyecto de Ley Orgánica de protección de menores en entornos digitales (BOCG, abril de 2025)](https://www.congreso.es/public_oficiales/L15/CONG/BOCG/A/BOCG-15-A-52-1.PDF)
+
+## Revisión de seguridad del 1 de enero de 2027
+
+Se han leído todos los puntos de la API, las cuentas, las salas y el correo, y se han atacado en local con datos inválidos y con cuentas ajenas.
+
+- **Acceso con Google y Apple (grave, corregido).** Quien empezaba un acceso podía mandar el enlace a otra persona y entrar en su cuenta si ella elegía la suya. Ahora quien vuelve debe ser quien empezó: lo prueba una cookie de diez minutos o, si la ventana no la comparte, un código de seis cifras (`platform/sign-in-check.js`).
+- **`ws` con cuatro avisos de denegación de servicio (corregido).** Actualizada a 8.23.4.
+- **Contraseñas.** scrypt pasa a N=2^15, r=8, p=3. Las antiguas se renuevan solas al entrar.
+- **Límites por conexión detrás de Cloudflare.** Si el último salto es de Cloudflare se usa la IP de la persona, no la del servidor que comparte con otras (`realClient`).
+- **Comprobado y correcto:** permisos de administración, datos de otras cuentas, inyección SQL, tokens y códigos guardados como resumen, CSP, HTTPS obligatorio, avisos push solo a servicios conocidos, y que ninguna pantalla recibe la llave de la plaza de otra persona en los 22 juegos.
+- **Pendiente, a decidir:** verificación en dos pasos para administradores, caducidad de sesiones sin uso, política DMARC propia y DNSSEC.

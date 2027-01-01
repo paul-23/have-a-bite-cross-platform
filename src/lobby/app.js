@@ -575,6 +575,10 @@ if (client) {
   // persona al lobby en esa pestaña. La solicitud pendiente se guarda para que la termine la primera pestaña
   // que la reclame; la otra se entera por el almacenamiento compartido y no repite el ticket.
   const pendingProvider = 'authFlow';
+  // En la app, el código que demuestra quién vuelve de Google llega con su enlace.
+  let returnCode = null;
+  window.addEventListener('hab-auth-return', event => { returnCode = event.code ?? null; });
+  const finishProvider = (provider, ticket) => client.api('/auth/' + provider + '/complete', 'POST', { ticket, ...(returnCode ? { code: returnCode } : {}) });
   const tabId = Math.random().toString(36).slice(2);
   function claimProvider(ticket) {
     const saved = client.get(pendingProvider);
@@ -592,7 +596,20 @@ if (client) {
       await render('profile', 'account');
       done(providerLabels[provider].done);
     } else if (result.status === 'signed-in') await entered(result.account);
-    else {
+    else if (result.status === 'confirm') {
+      // Ha vuelto por una ventana que no comparte nada con esta: el código que enseña prueba que es la misma persona.
+      const check = element('div', undefined, 'profile-google-registration'), accessPane = pane();
+      const code = field(tr('Código de 6 cifras'), 'code', { autocomplete: 'one-time-code', maxLength: 7 });
+      code.querySelector('input').inputMode = 'numeric';
+      check.append(element('h3', tr('Escribe el código')), element('p', tr('Está en la ventana donde has elegido tu cuenta de {provider}.').replace('{provider}', providerLabels[provider].name)),
+        form(tr('Continuar'), [code], async data => {
+          const next = await client.api('/auth/' + provider + '/complete', 'POST', { ticket, code: data.code });
+          // El hueco es el mismo: lo que había dentro ya no está para buscarlo desde ahí.
+          await settleProvider(provider, ticket, next, () => accessPane);
+        }));
+      if (accessPane?.isConnected) accessPane.replaceChildren(check);
+      check.querySelector('input')?.focus();
+    } else {
       const registration = element('div', undefined, 'profile-google-registration');
       registration.append(element('h3', tr('Elige tu nombre de usuario')), form(tr('Terminar registro'),
         [nameField(result.name || ''), handleField('')], async data => {
@@ -610,7 +627,7 @@ if (client) {
     if (!claimProvider(saved.ticket)) return;
     if (!dialog.open) openPanel();
     await render('profile', saved.linking ? 'account' : 'activity');
-    const result = await client.api('/auth/' + saved.provider + '/complete', 'POST', { ticket: saved.ticket });
+    const result = await finishProvider(saved.provider, saved.ticket);
     if (result.status === 'pending') {
       client.set(pendingProvider, { ...saved, claim: null });
       return status(tr('Esperando la confirmación de Google…'));
@@ -627,7 +644,8 @@ if (client) {
       start.disabled = true;
       let flow;
       try {
-        flow = await client.api('/auth/' + provider + '/start', 'POST', {native: !!mobile.isNative});
+        flow = await client.api('/auth/' + provider + '/start', 'POST', { native: !!mobile.isNative, confirm: true });
+        returnCode = null;
         googleFlow = flow;
         client.set(pendingProvider, { provider, ticket: flow.ticket, linking, at: Date.now() });
         if (mobile.isNative) await mobile.open(flow.url);
@@ -651,7 +669,7 @@ if (client) {
           }
           if (!claimProvider(flow.ticket)) continue;
           // Al volver del navegador, la red del móvil puede tardar en despertar.
-          const result = await client.api('/auth/' + provider + '/complete', 'POST', { ticket: flow.ticket })
+          const result = await finishProvider(provider, flow.ticket)
             .catch(error => { if (error.unreachable) return { status: 'pending' }; throw error; });
           if (result.status === 'pending') {
             const saved = client.get(pendingProvider);
