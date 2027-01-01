@@ -2,7 +2,6 @@
 // hasta haberlas dicho todas. Cambia al tocarla y cada vez que se entra.
 import { season as currentSeason } from '../seasons.js';
 import { scene as stage } from './hello-art.js';
-import { createGlass } from './glass.js';
 
 const always = [
   ['dish', 'Quien pierda, friega los platos.'],
@@ -92,9 +91,8 @@ export function compose(words, space, { width, height, most, gap = 12, pauses = 
 
 export function greet({ mobile, client, tr }) {
   const card = document.getElementById('hello-card'), text = document.getElementById('hello-text'), art = card.querySelector('.hello-art');
-  const glass = createGlass(card, document.querySelectorAll('.hello-actions > button'), still);
   const season = client?.get('events', true) === false ? null : currentSeason(client)?.id;
-  let scene, line = '', turning = false, look;
+  let scene, line = '', turning = false;
 
   function pick() {
     const now = new Date(), moment = { hour: now.getHours(), day: now.getDay(), season };
@@ -145,11 +143,9 @@ export function greet({ mobile, client, tr }) {
       row.textContent = words.slice(from, to).join(' ');
       return i ? [' ', row] : [row];
     }));
-    void glass(look);
   }
   function draw() {
-    const { paper, pen, drawing, colors } = stage(scene);
-    look = { pen, colors };
+    const { paper, pen, drawing } = stage(scene);
     card.style.color = pen;
     art.innerHTML = drawing;
     fit();
