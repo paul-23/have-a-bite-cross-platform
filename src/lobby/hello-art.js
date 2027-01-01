@@ -24,5 +24,5 @@ const papers = {
 
 export function scene(id) {
   const [light, deep] = papers[id];
-  return { paper: `linear-gradient(160deg, ${light}, ${deep})`, tint: light, pen: id === 'clock' ? ink : cream, drawing: draw(objects[id]) };
+  return { paper: `linear-gradient(160deg, ${light}, ${deep})`, colors: [light, deep], pen: id === 'clock' ? ink : cream, drawing: draw(objects[id]) };
 }

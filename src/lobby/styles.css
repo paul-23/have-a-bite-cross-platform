@@ -76,25 +76,18 @@ body[data-screen=lobby] .hello-card { position: relative; isolation: isolate; di
   .hello-art .glow { animation: art-glow 1.1s ease-in-out infinite alternate; } @keyframes art-glow { from { opacity: 1; } to { opacity: .72; } }
   .hello-art .late { animation-delay: -1.3s; }
 }
-.hello-actions { --gap: 10px; --wide: calc((100cqw - var(--gap)) / 2); --squash: .25; --art: 46px; --glass: color-mix(in srgb, var(--tint, var(--ui-raise)) 9%, var(--ui-bg)); --shine: #fff; --rim: #ffffffd9; display: flex; gap: var(--gap); margin: 12px 0 0; container-type: inline-size; }
-:is(.lobby-code, .lobby-share) { position: relative; isolation: isolate; display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 7px; width: var(--wide); min-height: 58px; padding: 5px 10px 0; border: 0; border-radius: 29px; background: var(--glass); color: var(--ui-ink); font-size: clamp(.84rem, 3.85vw, 1rem); font-weight: 700; white-space: nowrap; box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--tint, #0000) 55%, #0000), 0 1px 3px #0000001f; }
+.hello-actions { display: flex; gap: 10px; margin: 10px 0 0; }
+:is(.lobby-code, .lobby-share) { position: relative; isolation: isolate; display: inline-flex; flex: 1 1 0; align-items: center; justify-content: center; gap: 7px; min-width: 0; min-height: 62px; padding: 6px 8px 0; border: 0; border-radius: 31px; background: linear-gradient(color-mix(in srgb, var(--tint, #0000) 13%, #0000), #0000 75%) var(--ui-bg); color: var(--ui-ink); font-size: clamp(.84rem, 3.9vw, 1rem); font-weight: 700; white-space: nowrap; box-shadow: 0 10px 24px -6px #0000002e, 0 2px 6px #00000014; }
 :is(.lobby-code, .lobby-share) > svg { width: 18px; height: 18px; }
 .lobby-code > svg { stroke-width: 3.2; }
-/* El canto: el cartel entero, dado la vuelta y apretado, colocado para que cada botón doble lo que tiene justo encima… */
-.hello-mirror { position: absolute; z-index: -1; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
-.hello-mirror > span { position: absolute; top: 0; left: 0; width: 100cqw; height: var(--card); transform: scaleY(calc(var(--squash) * -1)) translateY(-100%); transform-origin: 0 0; }
-.lobby-share .hello-mirror > span { left: calc((var(--wide) + var(--gap)) * -1); }
-/* …el cuerpo del cristal, que solo lo deja ver en el borde… */
-.hello-mirror::after { content: ''; position: absolute; inset: 14px 5px -14px; border-radius: 26px 26px 0 0; background: var(--glass); filter: blur(3px); }
-/* …y los brillos. */
-:is(.lobby-code, .lobby-share)::after { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; box-shadow: inset 0 1.5px 1px -.5px var(--rim), inset 0 -1.5px 1px -.5px var(--rim), inset 0 0 0 1px #ffffff38, inset 0 -8px 12px -8px color-mix(in srgb, var(--tint, #0000) 45%, #0000); }
-.hello-mirror * { animation: none !important; }
-.hello-mirror .hello-line { opacity: .7; }
-.hello-mirror .hello-art { top: auto; right: auto; bottom: 0; left: calc(var(--wide) * 2 + var(--gap) - var(--art) - 24px); width: var(--art) !important; height: var(--art) !important; transform: scaleY(calc(.55 / var(--squash))); transform-origin: 0 100%; }
+/* El cristal (glass.js) y encima sus brillos: el filo de luz, más vivo donde da la lámpara, y el grosor del vidrio. */
+.glass { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; }
+:is(.lobby-code, .lobby-share)::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 .5px #0000001f, inset 0 2px 5px #ffffff73, inset 0 -3px 7px #0000000f, inset 0 -10px 14px -10px #ffffffb0; }
+:is(.lobby-code, .lobby-share)::after { content: ''; position: absolute; z-index: -1; inset: 0; padding: 1.3px; border-radius: inherit; background: conic-gradient(from -60deg, #fff 0 8%, #fff6 20%, #fff2 32%, #fff 50%, #fff9 62%, #fff2 78%, #fff); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
 .lobby-share:disabled { opacity: .6; }
 .lobby-share-status { width: fit-content; margin: 18px auto 0; padding: 9px 16px; border-radius: 99px; background: var(--ui-raise); font-size: .92rem; font-weight: 600; }
 @media (max-width: 360px) { .lobby-code > svg { display: none; } }
-@media (min-width: 640px) { .hello { padding-top: 24px; } body[data-screen=lobby] .hello-card { height: 250px; } .hello-text { --gap: 26px; padding: 26px 30px 20px; } .hello-art { --edge: 26px; right: 30px; } .hello-actions { --wide: 200px; --squash: .2; } :is(.lobby-code, .lobby-share) { gap: 9px; } :is(.lobby-code, .lobby-share) > svg { width: 20px; height: 20px; } }
+@media (min-width: 640px) { .hello { padding-top: 24px; } body[data-screen=lobby] .hello-card { height: 250px; } .hello-text { --gap: 26px; padding: 26px 30px 20px; } .hello-art { --edge: 26px; right: 30px; } :is(.lobby-code, .lobby-share) { flex: none; width: 204px; gap: 9px; } :is(.lobby-code, .lobby-share) > svg { width: 20px; height: 20px; } }
 @media (min-width: 1100px) { body[data-screen=lobby] .hello-card { height: 280px; } .hello-text { --gap: 40px; padding: 32px 38px 25px; } .hello-art { --edge: 32px; right: 38px; } }
 @media (min-width: 860px) { .lobby-tools #profile-name { display: block; } .lobby-tools #open-profile:not(.is-guest) { padding-right: 16px; gap: 6px; } }
 
@@ -232,7 +225,7 @@ body[data-screen=lobby] main :is(.platform-recovery, .hab-season, .menu-head) > 
 @media (hover: hover) {
   .lobby-tools button:hover { background: #ffffff1f; }
   .lobby-tools .is-guest:hover { background: #e6ff8c; }
-  :is(.lobby-code, .lobby-share):not(:disabled):hover { --glass: color-mix(in srgb, var(--tint, var(--ui-raise)) 17%, var(--ui-bg)); }
+  :is(.lobby-code, .lobby-share):not(:disabled):hover { background-color: var(--ui-raise); }
   .hello-card:hover .hello-art svg { scale: 1.07; rotate: 4deg; }
   .game-info:hover svg { background: #0009; }
   .back-play:hover { filter: brightness(1.12); }
