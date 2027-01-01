@@ -343,7 +343,7 @@ export async function createPlatform({
     // No OAuth code, ticket or user data crosses the app link, only the short code that proves who came back. The
     // initiating device still has to claim its original ticket over HTTPS.
     // Un enlace de vuelta caducado o manipulado no abre la app ni ejecuta nada: solo ofrece ir al lobby.
-    const target = !ok ? '/' : native ? 'haveabite://open/auth/google' + (code ? '?code=' + code : '') : code ? '/' : '/?auth=return';
+    const target = !ok ? '/' : native ? 'haveabite://open/auth/google' + (code ? '?code=' + code : '') : '/?auth=return';
     const script = native
       ? `location.replace(${JSON.stringify(target)});`
       : `const back=document.getElementById('back');const go=()=>{window.close();setTimeout(()=>location.replace(back.href),300);};
@@ -354,14 +354,13 @@ export async function createPlatform({
       <meta name="color-scheme" content="dark"><title>Have a Bite</title>
       <style>body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:#151322;color:#faf7ff;font:17px/1.5 system-ui,sans-serif}
       main{box-sizing:border-box;width:100%;max-width:30rem;padding:32px 24px;text-align:center}h1{margin:0 0 10px;font-size:1.6rem;line-height:1.2}
-      p{margin:0 0 26px;color:#c9c5d8}.code{font-size:2.6rem;line-height:1;font-weight:800;letter-spacing:.06em;color:#fff;user-select:all}.mark{display:inline-grid;place-items:center;width:64px;height:64px;margin-bottom:20px;border-radius:50%;
+      p{margin:0 0 26px;color:#c9c5d8}.mark{display:inline-grid;place-items:center;width:64px;height:64px;margin-bottom:20px;border-radius:50%;
       background:${ok ? '#d8fa6524;color:#d8fa65' : '#ff8c8c24;color:#ffb0b0'};font-size:30px;font-weight:800}
       a{display:block;padding:15px 20px;border-radius:16px;background:#d8fa65;color:#1c230a;font-weight:800;text-decoration:none}</style>
       <main><div class="mark" aria-hidden="true">${ok ? '✓' : '!'}</div><h1>${escapeHtml(t(message))}</h1>
-      ${code ? `<p>${escapeHtml(t('Para terminar, escribe este código donde has pulsado el botón:'))}</p><p class="code">${code.slice(0, 3)} ${code.slice(3)}</p><p>${escapeHtml(t('Si no has sido tú quien ha empezado, cierra esta página y no le des el código a nadie.'))}</p>`
-        : `<p>${escapeHtml(ok ? t('Volviendo a Have a Bite…') : t('Vuelve a Have a Bite e inténtalo de nuevo.'))}</p>`}
+      <p>${escapeHtml(ok ? t('Volviendo a Have a Bite…') : t('Vuelve a Have a Bite e inténtalo de nuevo.'))}</p>
       <a id="back" href="${target}">${escapeHtml(t('Volver a Have a Bite'))}</a></main>
-      ${ok && (native || !code) ? `<script nonce="${nonce}">history.replaceState(null,'',location.pathname);${script}</script>` : ''}</html>`);
+      ${ok ? `<script nonce="${nonce}">history.replaceState(null,'',location.pathname);${script}</script>` : ''}</html>`);
   }
   app.get('/auth/google/callback', asynchronous(async (req, res) => {
     const ok = google && await google.callback(req.query, readCookie(req, 'google'));

@@ -29,7 +29,7 @@ test('La confirmación de Google cierra el popup web y vuelve solo a la app que 
     // La app recibe por su enlace el código que demuestra que quien vuelve es quien empezó.
     const code=html.match(/open\/auth\/google\?code=(\d{6})/)?.[1];
     assert.equal(!!code,native);
-    if(native)assert.deepEqual(await f.api('/auth/google/complete','POST',{ticket:flow.ticket}),{status:'confirm'});
+    if(native)assert.deepEqual(await f.api('/auth/google/complete','POST',{ticket:flow.ticket}),{status:'pending'});
     assert.equal((await f.api('/auth/google/complete','POST',{ticket:flow.ticket,...(code?{code}:{})})).status,'username');
     const replay=await f.page(callback);
     assert.equal(replay.status,400);

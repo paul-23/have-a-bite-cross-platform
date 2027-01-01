@@ -18,18 +18,20 @@ test('mandar a otra persona el enlace de Google no sirve para entrar en su cuent
   await f.page(callback(own));
   const account = (await complete({ ticket: own.ticket, username: 'ana_real', name: 'Ana' })).account;
 
-  // Otra persona empieza y Ana abre la dirección en su navegador, que no tiene la cookie.
+  // Otra persona empieza y Ana abre la dirección en su navegador, que no tiene la cookie: no termina nada.
   const flow = await f.api('/auth/google/start', 'POST', { confirm: true });
-  const response = await fetch(f.url + callback(flow)), html = await response.text(), code = html.match(/class="code">(\d{3}) (\d{3})</).slice(1).join('');
-  assert.equal(response.status, 200);
-  assert.doesNotMatch(html, /<script/);
-  assert.match(html, /no le des el código a nadie/);
-  assert.deepEqual(await complete({ ticket: flow.ticket }), { status: 'confirm' });
-  const wrong = code === '000000' ? '111111' : '000000';
-  for (let i = 0; i < 4; i++) await complete({ ticket: flow.ticket, code: wrong }, 400);
-  // Quien ve el código puede seguir; al quinto fallo se acabó.
-  assert.equal((await complete({ ticket: flow.ticket, code: code.slice(0, 3) + ' ' + code.slice(3) })).account.id, account.id);
-  const other = await f.api('/auth/google/start', 'POST', { confirm: true });
+  const response = await fetch(f.url + callback(flow));
+  assert.equal(response.status, 400);
+  assert.match((await complete({ ticket: flow.ticket }, 400)).error, /Vuelve a intentarlo/);
+
+  // Si empieza desde la app, lo que lo demuestra llega solo al móvil de Ana. Quien empezó sigue esperando y no lo puede adivinar.
+  const app = await f.api('/auth/google/start', 'POST', { native: true, confirm: true });
+  const html = await (await fetch(f.url + callback(app))).text(), code = html.match(/google\?code=(\d{6})/)[1];
+  assert.doesNotMatch(html.replace(/<script[^]*<\/script>|href="[^"]*"/g, ''), new RegExp(code), 'el código no se enseña');
+  assert.deepEqual(await complete({ ticket: app.ticket }), { status: 'pending' });
+  await complete({ ticket: app.ticket, code: code === '000000' ? '111111' : '000000' }, 400);
+  assert.equal((await complete({ ticket: app.ticket, code })).account.id, account.id);
+  const other = await f.api('/auth/google/start', 'POST', { native: true, confirm: true });
   await fetch(f.url + callback(other));
   for (let i = 0; i < 5; i++) await complete({ ticket: other.ticket, code: 'x' }, 400);
   assert.match((await complete({ ticket: other.ticket }, 400)).error, /caducado/);

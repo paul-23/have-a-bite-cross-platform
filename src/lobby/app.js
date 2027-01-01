@@ -596,20 +596,7 @@ if (client) {
       await render('profile', 'account');
       done(providerLabels[provider].done);
     } else if (result.status === 'signed-in') await entered(result.account);
-    else if (result.status === 'confirm') {
-      // Ha vuelto por una ventana que no comparte nada con esta: el código que enseña prueba que es la misma persona.
-      const check = element('div', undefined, 'profile-google-registration'), accessPane = pane();
-      const code = field(tr('Código de 6 cifras'), 'code', { autocomplete: 'one-time-code', maxLength: 7 });
-      code.querySelector('input').inputMode = 'numeric';
-      check.append(element('h3', tr('Escribe el código')), element('p', tr('Está en la ventana donde has elegido tu cuenta de {provider}.').replace('{provider}', providerLabels[provider].name)),
-        form(tr('Continuar'), [code], async data => {
-          const next = await client.api('/auth/' + provider + '/complete', 'POST', { ticket, code: data.code });
-          // El hueco es el mismo: lo que había dentro ya no está para buscarlo desde ahí.
-          await settleProvider(provider, ticket, next, () => accessPane);
-        }));
-      if (accessPane?.isConnected) accessPane.replaceChildren(check);
-      check.querySelector('input')?.focus();
-    } else {
+    else {
       const registration = element('div', undefined, 'profile-google-registration');
       registration.append(element('h3', tr('Elige tu nombre de usuario')), form(tr('Terminar registro'),
         [nameField(result.name || ''), handleField('')], async data => {

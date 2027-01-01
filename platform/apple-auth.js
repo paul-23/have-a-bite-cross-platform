@@ -112,7 +112,9 @@ export function createAppleAuth(store, {
       } catch {
         outcome = { error: 'No se pudo completar el acceso con Apple. Vuelve a intentarlo.' };
       }
-      const same = !!cookie && flow.browser === digest(cookie), code = same || outcome.error ? null : newCode();
+      // Ha vuelto por un navegador que no es el que empezó.
+      if (flow.browser && !outcome.error && !(cookie && flow.browser === digest(cookie))) outcome = { error: 'No se pudo completar el acceso con Apple. Vuelve a intentarlo.' };
+      const code = flow.browser || outcome.error ? null : newCode();
       await store.finishAppleCallback(body.state, { ...outcome, code: code && digest(code) });
       return !outcome.error && { code: flow.modern ? code : null };
     },
