@@ -1,0 +1,91 @@
+name: Ensayo de la release (temporal)
+on:
+  push:
+    branches: [ensayo/release]
+permissions:
+  contents: read
+jobs:
+  key:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: master
+          sparse-checkout: |
+            config
+            scripts/release
+      - name: Crear la firma la primera vez y guardarla cifrada
+        env:
+          ANDROID_APP_PASSWORD: ${{ secrets.ANDROID_APP_PASSWORD }}
+        run: |
+          if [[ -z "$ANDROID_APP_PASSWORD" ]]; then echo 'ENSAYO: el secreto ANDROID_APP_PASSWORD no existe' >&2; exit 1; fi
+          echo 'ENSAYO: el secreto existe'
+          node scripts/release/android-key.mjs create
+          git add config/android-key.json
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m 'Guarda cifrada la firma estable de la app de Android'
+          git push origin HEAD:master
+  android:
+    needs: key
+    uses: ./.github/workflows/android-apk.yml
+    with: { version_name: 2.5.1, version_code: '2050100' }
+    secrets:
+      ANDROID_GOOGLE_SERVICES_JSON: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON }}
+      ANDROID_APP_PASSWORD: ${{ secrets.ANDROID_APP_PASSWORD }}
+  ios:
+    needs: key
+    uses: ./.github/workflows/ios-ipa.yml
+    with: { version_name: 2.5.1, version_code: '2050100' }
+  verify:
+    needs: [android, ios]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with: { fetch-depth: 0 }
+      - uses: actions/download-artifact@v8
+        with: { name: AndroidHaveABite.apk, path: release, skip-decompress: true }
+      - uses: actions/download-artifact@v8
+        with: { name: iOSHaveABite.ipa, path: release, skip-decompress: true }
+      - env:
+          ANDROID_APP_PASSWORD: ${{ secrets.ANDROID_APP_PASSWORD }}
+        run: |
+          fingerprint=$(scripts/release/apk-fingerprint.sh release/AndroidHaveABite.apk)
+          git fetch -q origin master && git show origin/master:config/android-key.json > "$RUNNER_TEMP/k.json"
+          secret=$(ANDROID_KEY_FILE="$RUNNER_TEMP/k.json" node scripts/release/android-key.mjs open "$RUNNER_TEMP/k.p12"); echo "::add-mask::$secret"
+          expected=$(keytool -list -v -keystore "$RUNNER_TEMP/k.p12" -storepass "$secret" | sed -n 's/.*SHA256: //p'); rm "$RUNNER_TEMP/k.p12"
+          echo "ENSAYO apk=$fingerprint"; echo "ENSAYO clave=$expected"; [[ "$fingerprint" == "$expected" ]]
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          echo "ENSAYO $("$tools/aapt" dump badging release/AndroidHaveABite.apk | head -1)"
+          unzip -tq release/iOSHaveABite.ipa
+          unzip -p release/iOSHaveABite.ipa Payload/App.app/Info.plist | python3 -c '
+          import plistlib, sys
+          p = plistlib.loads(sys.stdin.buffer.read())
+          print("ENSAYO ios", p["CFBundleIdentifier"], p["CFBundleShortVersionString"], p["CFBundleVersion"])'
+          git tag v2.5.1 origin/master
+          node scripts/release/app-release.mjs write v2.5.1 release/AndroidHaveABite.apk "$fingerprint"; cat config/app-release.json
+  device:
+    needs: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with: { name: AndroidHaveABite.apk, path: release, skip-decompress: true }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          cd ensayo && npm init -y >/dev/null && npm i playwright-core@1.56 2>&1 | tail -1
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: node ensayo/device.mjs
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: capturas, path: ensayo/*.png }
