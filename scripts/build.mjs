@@ -332,5 +332,7 @@ Sitemap: ${new URL('/sitemap-guias.xml', origin).href}
 `);
 
 await versionPages(at('www'), [...pages, 'privacidad.html']);
-const update = await buildMobileUpdate(at('www'), at('mobile-updates'));
+// Al compilar un instalador, su versión es la de la etiqueta (HAB_VERSION_NAME) y la ficha aún es la de la app anterior.
+const appRelease = JSON.parse(await readFile(at('config', 'app-release.json'), 'utf8'));
+const update = await buildMobileUpdate(at('www'), at('mobile-updates'), { app: { ...appRelease, version: process.env.HAB_VERSION_NAME || appRelease.version } });
 if (update) console.log('Actualización móvil firmada: ' + update.bundleId.slice(0, 12));

@@ -58,7 +58,9 @@ jobs:
           VERSION_CODE: ${{ inputs.version_code }}
         run: |
           [[ "$VERSION_NAME" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || { echo 'version_name debe ser como 1.0.0' >&2; exit 1; }
-          [[ "$VERSION_CODE" =~ ^[1-9][0-9]{0,8}$ ]] || { echo 'version_code debe ser un entero positivo' >&2; exit 1; }
+          # Por debajo de un millón: los números mayores son de los APK de la web (src/app-version.js los distingue así).
+          # El 2 también: es el de los APK antiguos.
+          [[ "$VERSION_CODE" =~ ^[1-9][0-9]{0,5}$ && "$VERSION_CODE" != 2 ]] || { echo 'version_code debe ser un entero entre 1 y 999999, distinto de 2' >&2; exit 1; }
 
       - name: Instalar dependencias
         run: npm ci

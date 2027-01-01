@@ -20,6 +20,7 @@ import { io, Manager } from 'socket.io-client';
 import { isRecent, platformClient } from './platform-client.js';
 import { classicTitles } from './game-titles.js';
 import { createMobileUpdates } from './mobile-update.js';
+import { createAppVersion } from './app-version.js';
 import { createFeedback } from './feedback.js';
 import { avatarNode } from './profile-avatar.js';
 import { enablePush, testPush, refreshPush, listenForPush, disablePush, dismissInvitationNotice, dismissResolvedInvitations } from './notifications.js';
@@ -66,6 +67,18 @@ const feedback=client ? createFeedback(client,native,host) : null;
 const mobileBuild = window.HAB_MOBILE_BUILD;
 const updater = persistent && !host && central && mobileBuild?.enabled && Capacitor.isPluginAvailable('LiveUpdate')
  ? createMobileUpdates({ plugin: LiveUpdate, origin: central, build: mobileBuild.bundleId, canReload: idleLobby }) : null;
+// Solo lo llevan los APK que se descargan de la web: los de una tienda se actualizan en ella.
+const appUpdater = android && !host && Capacitor.isPluginAvailable('AppUpdater') ? registerPlugin('AppUpdater') : null;
+const version = host || game ? null : createAppVersion({
+ native, platform, updater, release: window.HAB_RELEASE, code: mobileBuild?.bundleId, webBuild: document.querySelector('meta[name=hab-build]')?.content,
+ reload: () => location.reload(),
+ // Fuera del paquete local, Capacitor abre la dirección en el navegador del móvil.
+ open: url => { location.href = url; },
+ installer: appUpdater && { async install(app, progress) {
+  const listener = await appUpdater.addListener('progress', ({ done }) => progress(done));
+  try { await appUpdater.install(app); } finally { await listener.remove(); }
+ } }
+});
 let lobbyReady = false, nativeActive = true, launchHandled = !updater, updateOnIdle = false;
 let statusScreen=game, statusStyle=null;
 const syncStatusBar=screenName=>{
@@ -484,6 +497,7 @@ function checkMobileUpdate(force = false) {
 }
 window.io=io;
 window.mobile={
+ version,
  enterRoom,
  invitation:code=>client ? new URL('/invite-'+game+'.html?room='+encodeURIComponent(code),inviteOrigin).href
   : window.HAB_NATIVE_INVITES?appInvitationUrl(inviteOrigin,game,code,games):invitationUrl(base,code),

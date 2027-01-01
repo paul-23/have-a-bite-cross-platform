@@ -158,3 +158,17 @@ test('un paquete que exige una app nativa más reciente no se descarga en versio
   await current.updates.check();
   assert.ok(current.events.some(event => event.bundleId === remoteId));
 });
+
+test('desde Ajustes se descarga sin recargar y se aplica al pedirlo', async () => {
+  const app = { version: '9.9' }, steps = [], fixture = setup({ release: { ...manifest, app } });
+  fixture.setIdle(false);
+  assert.deepEqual(await fixture.updates.prepare(step => steps.push(step)), { state: 'ready', app, installed: 7 });
+  assert.deepEqual(steps, ['downloading']);
+  assert.equal(fixture.events.includes('reload'), false);
+  await fixture.updates.apply();
+  assert.equal(fixture.events.at(-1), 'reload');
+  assert.equal((await setup({ release: { ...manifest, bundleId: localId } }).updates.prepare()).state, 'current');
+  assert.equal((await setup({ release: { ...manifest, minNativeBuild: 8 } }).updates.prepare()).state, 'blocked');
+  assert.equal((await setup({ release: { version: 2 } }).updates.prepare()).state, 'offline');
+  await assert.rejects(setup({ fail: true }).updates.prepare(), /verificar/);
+});

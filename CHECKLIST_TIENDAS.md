@@ -83,6 +83,7 @@ Con anuncios hay ingresos, así que es una actividad económica. Puntos para hab
 
 ### 4.3 Web Push y actualizaciones OTA
 - [ ] `npx web-push generate-vapid-keys` → `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT=mailto:[EMAIL]`.
+- [ ] **Firma estable del APK de la web.** Con los secretos `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` y `ANDROID_KEY_PASSWORD`, cada APK se instala encima del anterior desde Ajustes. Sin ellos se firma con una clave nueva cada vez y hay que desinstalar antes. Guarda una copia del keystore fuera de GitHub: si se pierde, toca desinstalar otra vez.
 - [ ] La clave privada de las OTA (`HAB_OTA_PRIVATE_KEY`): mejor guardarla como secreto de GitHub y firmar allí que tenerla en Render (AUDITORIA.md O-01). Si alguna vez se filtra, genera un par nuevo y publica una versión nativa con la clave pública nueva (`config/ota-public.pem`).
 
 ### 4.4 Correo (recuperar la contraseña y borrar la cuenta)

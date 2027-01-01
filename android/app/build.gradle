@@ -31,6 +31,10 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // Con la misma clave en cada APK, Android instala el nuevo encima del anterior.
+            if (System.getenv('HAB_ANDROID_KEYSTORE')) signingConfig signingConfigs.release
+        }
         release {
             if (System.getenv('HAB_ANDROID_KEYSTORE')) signingConfig signingConfigs.release
             minifyEnabled false

@@ -22,6 +22,8 @@ jobs:
     outputs:
       mode: ${{ steps.plan.outputs.mode }}
       fingerprint: ${{ steps.plan.outputs.fingerprint }}
+      name: ${{ steps.number.outputs.name }}
+      code: ${{ steps.number.outputs.code }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -29,6 +31,13 @@ jobs:
           sparse-checkout: |
             config
             scripts/release
+      - id: number
+        name: Número de compilación de esta versión
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          code=$(node scripts/release/app-release.mjs number "$RELEASE_TAG")
+          printf 'name=%s\ncode=%s\n' "${RELEASE_TAG#v}" "$code" >> "$GITHUB_OUTPUT"
       - id: plan
         env:
           GH_REPO: ${{ github.repository }}
@@ -40,13 +49,23 @@ jobs:
     needs: plan
     if: needs.plan.outputs.mode == 'create'
     uses: ./.github/workflows/android-apk.yml
+    with:
+      version_name: ${{ needs.plan.outputs.name }}
+      version_code: ${{ needs.plan.outputs.code }}
     secrets:
       ANDROID_GOOGLE_SERVICES_JSON: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON }}
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
 
   ios:
     needs: plan
     if: needs.plan.outputs.mode == 'create'
     uses: ./.github/workflows/ios-ipa.yml
+    with:
+      version_name: ${{ needs.plan.outputs.name }}
+      version_code: ${{ needs.plan.outputs.code }}
 
   publish:
     name: Publicar los dos instaladores
@@ -123,7 +142,7 @@ jobs:
           printf '[Abrir la release](%s)\n' "$release_url" >> "$GITHUB_STEP_SUMMARY"
 
   associate:
-    name: Asociar el certificado verificado a los enlaces de Android
+    name: Asociar el certificado y avisar a las apps de la versión nueva
     needs: [plan, publish]
     if: >-
       ${{ !cancelled() && github.ref == 'refs/heads/master' && needs.plan.result == 'success' &&
@@ -135,25 +154,36 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: master
-          sparse-checkout: config
+          fetch-depth: 0
 
-      - name: Conservar las firmas anteriores y añadir la del APK publicado
+      - name: Conservar las firmas anteriores, añadir la del APK publicado y actualizar la ficha de la app
         shell: bash
         env:
           FINGERPRINT: ${{ needs.publish.outputs.fingerprint || needs.plan.outputs.fingerprint }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.tag }}
         run: |
           if [[ ! $FINGERPRINT =~ ^([A-F0-9]{2}:){31}[A-F0-9]{2}$ ]]; then
             echo 'Falta una huella SHA-256 verificada.' >&2
             exit 1
           fi
           file=config/android-fingerprints.json
-          if jq -e --arg fp "$FINGERPRINT" 'index($fp) != null' "$file" >/dev/null; then
-            echo 'El certificado del APK ya está asociado.'
+          if ! jq -e --arg fp "$FINGERPRINT" 'index($fp) != null' "$file" >/dev/null; then
+            jq --arg fp "$FINGERPRINT" '. + [$fp]' "$file" > "$RUNNER_TEMP/fingerprints.json"
+            cp "$RUNNER_TEMP/fingerprints.json" "$file"
+          fi
+          # Las apps instaladas leen esta ficha para saber si necesitan instalar una nueva.
+          git fetch --tags --force origin
+          if [[ "$(jq -r .version config/app-release.json)" != "${RELEASE_TAG#v}" ]]; then
+            gh release download "$RELEASE_TAG" --pattern AndroidHaveABite.apk --dir "$RUNNER_TEMP/release"
+            node scripts/release/app-release.mjs write "$RELEASE_TAG" "$RUNNER_TEMP/release/AndroidHaveABite.apk" "$FINGERPRINT"
+          fi
+          git add "$file" config/app-release.json
+          if git diff --cached --quiet; then
+            echo 'El certificado y la ficha ya estaban al día.'
             exit 0
           fi
-          jq --arg fp "$FINGERPRINT" '. + [$fp]' "$file" > "$RUNNER_TEMP/fingerprints.json"
-          cp "$RUNNER_TEMP/fingerprints.json" "$file"
-          git add "$file"
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -m 'Asocia la firma pública del nuevo APK con los enlaces de Android'
+            commit -m "Publica la ficha de la app $RELEASE_TAG y la firma de su APK"
           git push origin HEAD:master

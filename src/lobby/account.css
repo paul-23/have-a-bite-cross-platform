@@ -357,3 +357,22 @@ html.hab-ios.account-modal-open .hab-screen>main { overflow: hidden; }
 
 /* El paisaje del fondo no compite con el nombre. */
 .profile-identity[data-scenery]::before { opacity: .38 !important; }
+
+/* Pie de Ajustes: la versión. Discreto si está todo al día y en ficha cuando hay algo que hacer */
+.app-version { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 30px 0 4px; padding: 10px 2px; border-radius: 20px; overflow: hidden; transition: background-color .25s, padding .25s; }
+.app-version:is([data-state=ready], [data-state=app], [data-state=installing]) { padding: 14px; background: var(--ui-raise); }
+.app-version-mark { box-sizing: border-box; flex: none; width: 42px; height: 42px; padding: 8px; border-radius: 12px; background: #17181d; }
+.app-version-text { display: grid; flex: 1; gap: 1px; min-width: 0; }
+.app-version-text strong { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 9px; font: 900 1.02rem/1.2 var(--ui-title); font-stretch: 94%; }
+.app-version-state { color: var(--ui-dim); font-size: .88rem; line-height: 1.35; }
+.app-version code { padding: 0; background: none; color: var(--ui-dim); font: 500 .78rem/1.35 ui-monospace, Menlo, Consolas, monospace; user-select: all; -webkit-user-select: all; }
+#platform-dialog .app-version-go { flex: none; min-height: 42px; padding: 8px 18px; border: 0; border-radius: 99px; background: var(--ui-go); color: var(--ui-on-go); font-weight: 700; }
+#platform-dialog .app-version[data-state=app] .app-version-go { flex: 1 0 100%; min-height: 46px; }
+#platform-dialog .app-version-again { display: grid; flex: none; place-items: center; width: 44px; height: 44px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ui-dim); }
+#platform-dialog .app-version-again svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.app-version:is([data-state=checking], [data-state=downloading]) .app-version-again svg { animation: version-turn 1s linear infinite; }
+#platform-dialog .app-version-again:disabled { opacity: 1; }
+#platform-dialog .app-version [hidden] { display: none; }
+.app-version-bar { position: absolute; inset: auto 0 0; height: 4px; background: linear-gradient(var(--ui-go), var(--ui-go)) 0 / calc(var(--done, 0) * 100%) 100% no-repeat; transition: background-size .2s; }
+@keyframes version-turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .app-version-again svg { animation: none !important; } }

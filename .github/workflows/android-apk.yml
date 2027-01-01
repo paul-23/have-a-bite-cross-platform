@@ -3,8 +3,26 @@ name: Generar APK de Android
 on:
   workflow_dispatch:
   workflow_call:
+    inputs:
+      version_name:
+        description: Versión de la release, sin la v
+        type: string
+        default: ''
+      version_code:
+        description: Número de compilación (scripts/release/app-release.mjs number)
+        type: string
+        default: ''
     secrets:
       ANDROID_GOOGLE_SERVICES_JSON:
+        required: false
+      # Firma estable. Sin ella cada APK lleva una clave nueva y Android obliga a desinstalar el anterior.
+      ANDROID_KEYSTORE_BASE64:
+        required: false
+      ANDROID_KEYSTORE_PASSWORD:
+        required: false
+      ANDROID_KEY_ALIAS:
+        required: false
+      ANDROID_KEY_PASSWORD:
         required: false
 
 permissions:
@@ -53,11 +71,35 @@ jobs:
       - name: Compilar la web y sincronizar Capacitor
         env:
           HAB_PUBLIC_ORIGIN: ${{ vars.HAB_PUBLIC_ORIGIN }}
+          HAB_VERSION_NAME: ${{ inputs.version_name }}
         run: HAB_OTA_PUBLIC_KEY="$(base64 < config/ota-public.pem | tr -d '\r\n')" npm run android:sync
+
+      - name: Preparar la firma estable si está configurada
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [[ -n "$ANDROID_KEYSTORE_BASE64" ]]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/app.jks"
+            echo "HAB_ANDROID_KEYSTORE=$RUNNER_TEMP/app.jks" >> "$GITHUB_ENV"
+          else
+            echo '::warning::Sin ANDROID_KEYSTORE_BASE64 este APK se firma con una clave nueva y no se instala encima del anterior.'
+          fi
 
       - name: Compilar el APK de pruebas
         working-directory: android
-        run: bash ./gradlew --no-daemon :app:assembleDebug
+        env:
+          VERSION_NAME: ${{ inputs.version_name }}
+          VERSION_CODE: ${{ inputs.version_code }}
+          HAB_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          HAB_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          HAB_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [[ -n "$VERSION_CODE" ]]; then export HAB_VERSION_NAME="$VERSION_NAME" HAB_VERSION_CODE="$VERSION_CODE"; fi
+          bash ./gradlew --no-daemon :app:assembleDebug
+
+      - name: Borrar el keystore del runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/app.jks"
 
       - name: Preparar archivo para descargar
         run: cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/AndroidHaveABite.apk"

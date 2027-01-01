@@ -1,0 +1,54 @@
+name: Compilar Android
+
+# Comprueba que la app compila cuando cambia su parte nativa. No publica nada.
+on:
+  push:
+    branches: [master, 'arreglo/**']
+    paths:
+      - android/**
+      - config/admob/**
+      - scripts/native.mjs
+      - capacitor.config.json
+      - .github/workflows/android-check.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+      - run: npm ci
+      - run: HAB_OTA_PUBLIC_KEY="$(base64 < config/ota-public.pem | tr -d '\r\n')" npm run android:sync
+      - name: Versión de la web (con actualizador) y de la tienda (sin él)
+        working-directory: android
+        env:
+          HAB_VERSION_NAME: 9.9.9
+          HAB_VERSION_CODE: 9090900
+        run: |
+          bash ./gradlew --no-daemon :app:assembleDebug :app:assembleRelease
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          web=$(find app/build/outputs/apk/debug -name '*.apk') store=$(find app/build/outputs/apk/release -name '*.apk')
+          "$tools/aapt" dump badging "$web" | grep -q "versionCode='9090900' versionName='9.9.9'"
+          "$tools/aapt" dump permissions "$web" | grep -q REQUEST_INSTALL_PACKAGES
+          ! "$tools/aapt" dump permissions "$store" | grep -q REQUEST_INSTALL_PACKAGES
+          updater() { for dex in $(unzip -Z1 "$1" 'classes*.dex'); do unzip -p "$1" "$dex" | grep -aq 'Lcom/haveabite/games/AppUpdaterPlugin;' && return 0; done; return 1; }
+          updater "$web"
+          ! updater "$store"

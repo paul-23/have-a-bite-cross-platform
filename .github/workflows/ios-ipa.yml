@@ -3,6 +3,13 @@ name: Build IPA sin firmar (AltStore)
 on:
   workflow_dispatch:
   workflow_call:
+    inputs:
+      version_name:
+        type: string
+        default: ''
+      version_code:
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -24,10 +31,16 @@ jobs:
       - name: Compilar la web y sincronizar Capacitor
         env:
           HAB_PUBLIC_ORIGIN: ${{ vars.HAB_PUBLIC_ORIGIN }}
+          HAB_VERSION_NAME: ${{ inputs.version_name }}
         run: HAB_OTA_PUBLIC_KEY="$(base64 < config/ota-public.pem | tr -d '\r\n')" npm run ios:sync
 
       - name: Archive sin firma
+        env:
+          VERSION_NAME: ${{ inputs.version_name }}
+          VERSION_CODE: ${{ inputs.version_code }}
         run: |
+          version=()
+          if [[ -n "$VERSION_CODE" ]]; then version=(MARKETING_VERSION="$VERSION_NAME" CURRENT_PROJECT_VERSION="$VERSION_CODE"); fi
           xcodebuild archive \
             -project ios/App/App.xcodeproj \
             -scheme App \
@@ -36,7 +49,8 @@ jobs:
             -archivePath "$RUNNER_TEMP/App.xcarchive" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY=""
+            CODE_SIGN_IDENTITY="" \
+            ${version[@]+"${version[@]}"}
 
       - name: Empaquetar IPA
         run: |

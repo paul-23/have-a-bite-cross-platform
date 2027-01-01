@@ -44,7 +44,9 @@ export async function buildMobileUpdate(webDir, outputDir, {
   privateKey = process.env.HAB_OTA_PRIVATE_KEY, publicKey = process.env.HAB_OTA_PUBLIC_KEY,
   // Número de compilación nativa mínimo (versionCode / CFBundleVersion) para recibir este paquete: súbelo cuando
   // el código web necesite un plugin o un permiso nativo nuevo (AUDITORIA.md O-02).
-  minNativeBuild = Number(process.env.HAB_OTA_MIN_NATIVE_BUILD) || 0
+  minNativeBuild = Number(process.env.HAB_OTA_MIN_NATIVE_BUILD) || 0,
+  // Última app publicada (config/app-release.json). Va fuera de la huella: publicar una app no cambia el contenido.
+  app = null
 } = {}) {
   const signingKey = privateKey?.trim() ? readKey(privateKey, 'PRIVATE') : null;
   const pluginConfig = nativeUpdateConfig(publicKey);
@@ -60,6 +62,7 @@ export async function buildMobileUpdate(webDir, outputDir, {
   const enabled = !!(pluginConfig || signingKey);
   files['config.js'] = Buffer.concat([files['config.js'], Buffer.from(
     '\nwindow.HAB_MOBILE_BUILD = ' + JSON.stringify({ bundleId, enabled }) + ';\n'
+    + (app ? 'window.HAB_RELEASE = ' + JSON.stringify({ version: app.version }) + ';\n' : '')
   )]);
   await writeFile(join(webDir, 'config.js'), files['config.js']);
 
@@ -73,7 +76,7 @@ export async function buildMobileUpdate(webDir, outputDir, {
   const bundle = zipSync(files, { level: 6, mtime: new Date(2020, 0, 1) });
   const checksum = createHash('sha256').update(bundle).digest('hex');
   const signature = sign('sha256', bundle, signingKey).toString('base64');
-  const manifest = { version: mobileUpdateVersion, bundleId, checksum, signature, ...(minNativeBuild > 0 ? { minNativeBuild } : {}) };
+  const manifest = { version: mobileUpdateVersion, bundleId, checksum, signature, ...(minNativeBuild > 0 ? { minNativeBuild } : {}), ...(app ? { app } : {}) };
   await mkdir(directory, { recursive: true });
   const temporary = join(directory, '.' + randomUUID());
   try {

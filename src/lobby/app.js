@@ -18,6 +18,7 @@ import { createCodeEntry } from './code.js';
 import { createFlip } from './flip.js';
 import { arrive } from './arrive.js';
 import { greet } from './hello.js';
+import { createVersionFooter } from './version.js';
 
 const mobile = window.mobile;
 const client = mobile.platform;
@@ -276,7 +277,8 @@ if (client) {
     play: 'm6 5 12 7-12 7z',
     flag: 'M5.5 21V4m0 .5c4-2 7 2 13 0v9c-6 2-9-2-13 0',
     megaphone: 'M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1m12-2a5 5 0 0 1 0 8m2.5-10.5a9 9 0 0 1 0 13',
-    more: 'M5.5 12h.01M12 12h.01M18.5 12h.01'
+    more: 'M5.5 12h.01M12 12h.01M18.5 12h.01',
+    repeat: 'M20 5v5h-5M4 19v-5h5M19.3 10a7.8 7.8 0 0 0-13.8-2.2M4.7 14a7.8 7.8 0 0 0 13.8 2.2'
   };
   function icon(name) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -1290,7 +1292,7 @@ if (client) {
       }
     }));
     options.append(actions);
-    parent.append(options);
+    parent.append(options, createVersionFooter({ mobile, element, button, icon, run }));
   }
 
   const noticeTime = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: 'medium', timeStyle: 'short' });

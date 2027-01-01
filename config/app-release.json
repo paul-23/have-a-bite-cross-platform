@@ -1,0 +1,16 @@
+{
+  "version": "2.5",
+  "build": 2,
+  "android": {
+    "needed": 2,
+    "url": "https://github.com/paul-23/have-a-bite-cross-platform/releases/download/v2.5/AndroidHaveABite.apk",
+    "size": 23147550,
+    "sha256": "94b7ef4eaf867cad56929653759c6fe37554e11a0a40f6c0d6577fdc00d99380",
+    "key": "DD:F4:7D:9B:C4:C7:4D:50:AF:B9:CD:AB:E6:F0:A8:92:EF:9B:CD:18:EF:E4:2F:44:59:E9:D4:B8:F8:C4:EF:54",
+    "keySince": 3
+  },
+  "ios": {
+    "needed": 2,
+    "url": "https://github.com/paul-23/have-a-bite-cross-platform/releases/tag/v2.5"
+  }
+}
