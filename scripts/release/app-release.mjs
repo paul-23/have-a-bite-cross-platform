@@ -41,6 +41,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (action === 'number') console.log(buildNumber(tag));
   else if (action === 'write') {
     const previous = JSON.parse(readFileSync(file, 'utf8')), git = (...args) => execFileSync('git', args, { encoding: 'utf8' }), before = 'v' + previous.version;
+    if (buildNumber(tag) <= buildNumber(before)) {
+      // Repetir el flujo con una etiqueta antigua no debe devolver a nadie a ella.
+      console.log(`La ficha ya es de ${before}.`);
+      process.exit(0);
+    }
     const plugins = text => JSON.stringify(Object.entries(JSON.parse(text).dependencies ?? {}).filter(([name]) => /capacitor/.test(name)));
     const samePlugins = plugins(git('show', before + ':package.json')) === plugins(git('show', tag + ':package.json'));
     const changed = platform => !samePlugins || git('diff', '--name-only', before, tag, '--', ...nativePaths[platform]).trim() !== '';
