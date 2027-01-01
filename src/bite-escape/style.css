@@ -176,7 +176,7 @@ body[data-screen=bite-escape][data-theme=templo] { --accent: #bfe672; --second: 
 .es-digit { display: grid; place-items: center; height: clamp(66px, 19vw, 92px); border: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 16px; background: linear-gradient(#03070c, #16222d 48%, #03070c); color: #fff; font: 850 clamp(2rem, 9vw, 3rem)/1 ui-monospace, monospace; touch-action: none; user-select: none; -webkit-user-select: none; cursor: ns-resize; }
 .es-wheel-top { display: grid; justify-items: center; gap: 4px; } .es-wheel-top .es-glyph { width: clamp(34px, 10vw, 46px); aspect-ratio: 1; } .es-wheel-top small { color: var(--muted); font-size: .8rem; font-weight: 750; }
 .es-wheel.is-tipped .es-digit { border-color: #ffd36e; } .es-wheel.is-known .es-digit { border-color: var(--good); color: var(--good); }
-.es-wheel.is-tipped:not(.is-known) .es-digit::after { content: '💡 ' attr(data-tip); }
+.es-wheel.is-tipped:not(.is-known) .es-digit::after { content: attr(data-tip); }
 
 /* Palancas */
 .es-levers { display: flex; justify-content: center; gap: clamp(4px, 1.6vw, 13px); padding: 13px 8px; border-radius: 16px; background: repeating-linear-gradient(135deg, #0000 0 11px, #ffffff06 11px 22px), #0000003d; }

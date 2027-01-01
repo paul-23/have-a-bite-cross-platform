@@ -98,32 +98,46 @@ body[data-room=waiting] :is(.hab-room-toolbar, .room-actions) { display: flex !i
 body[data-room=waiting] :is(.hab-room-toolbar, .room-actions) button:not([hidden]) { display: inline-flex; flex: none; flex-direction: row; align-items: center; justify-content: center; gap: 8px; width: auto; min-width: 0; min-height: 46px; margin: 0; padding: 0 18px; border: 0; border-radius: 99px; background: var(--room-veil); box-shadow: none; color: inherit; opacity: 1; font: 700 .96rem/1.15 var(--ui-body); letter-spacing: 0; text-transform: none; transform: none; transition: background-color .16s, scale .16s; }
 body[data-room=waiting] .room-actions [data-room-action=share]::before { display: block; }
 
-body[data-room=waiting] .hab-seats { display: block; margin: 0 0 20px; font-family: var(--ui-body); }
-.hab-seats-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin: 0 0 12px; }
-.hab-seats-head h3 { margin: 0; color: inherit; font: 900 1.4rem/1.1 var(--ui-title); font-stretch: 94%; letter-spacing: 0; text-transform: none; }
-.hab-seats-head span { opacity: .8; font-size: .95rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-/* Una sola fila: invitar, siempre a mano, y la gente. Si no cabe se desliza, y el borde difuminado dice que sigue. */
-.hab-seats-row { display: flex; margin: 0 -14px 0 -5px; }
-.hab-seats ul { --before: 0px; display: flex; flex: 1; gap: 2px; min-width: 0; margin: -18px 0 -14px; padding: 18px 12px 14px 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; list-style: none; -webkit-mask: linear-gradient(90deg, #0000, #000 var(--before) calc(100% - 26px), #0000); mask: linear-gradient(90deg, #0000, #000 var(--before) calc(100% - 26px), #0000); }
-.hab-seats ul.is-moved { --before: 22px; }
-.hab-seats ul::-webkit-scrollbar { display: none; }
-.hab-seat { flex: 0 0 72px; min-width: 0; }
-.hab-seat[hidden] { display: none; }
+/* Arriba el dibujo del juego, debajo quién está y quién falta, y un solo botón principal: invitar o empezar. */
+body[data-room=waiting] .hab-seats { display: grid; justify-items: center; margin: 0 0 22px; font-family: var(--ui-body); text-align: center; }
+.hab-stage { display: grid; place-items: center; width: min(66%, 250px); margin: -4px 0 12px; pointer-events: none; }
+.hab-stage > * { grid-area: 1 / 1; width: 100%; margin: 0; }
+body:is([data-screen=bite-party], [data-screen=alter-ego], [data-screen=stop], [data-screen=duermevela], [data-screen=bite-escape]) .hab-stage { width: min(50%, 190px); }
+.hab-stage:empty { display: none; }
+body[data-screen=stop] .hab-stage .hero-art { width: max-content; height: 104px; margin: 0 0 4px; scale: .72; justify-self: center; } body[data-screen=stop][data-room=waiting] .hab-stage { width: max-content; }
+.hab-stage .an-hero { padding: 0 0 12px; } .hab-stage .an-hero svg { width: 34%; }
+.hab-stage .preview { margin: 4px 0 8px; }
+.hab-discs { display: flex; justify-content: center; width: min(100%, 250px) !important; margin: 0 auto !important; }
+.hab-discs div { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 5% 9%; box-sizing: border-box; width: 54%; aspect-ratio: 1; padding: 7%; border: 1.5px solid #1f1a33; border-radius: 50%; background: linear-gradient(160deg, #fff, #e4dbff); box-shadow: 0 10px 22px #0005; }
+.hab-discs div:first-child { rotate: -9deg; margin-right: -7%; } .hab-discs div:last-child { rotate: 7deg; margin-top: 7%; background: linear-gradient(160deg, #fff6cf, #ffd76a); }
+.hab-discs .hab-icon { width: 29%; height: auto; }
+.hab-phrases { display: flex; justify-content: center; }
+.hab-phrases b { box-sizing: border-box; width: 47%; aspect-ratio: 5 / 6.4; padding: 9% 8%; border: 1.5px solid #17171f; border-radius: 14px; background: #fff; color: #17171f; font: 800 1rem/1.2 var(--ui-body); text-align: left; rotate: -7deg; box-shadow: 0 8px 18px #0003; }
+.hab-phrases b + b { margin: 5% 0 0 -6%; background: #17171f; color: #fff; rotate: 6deg; }
+.hab-seats-title { margin: 0; color: inherit; font: 900 clamp(1.08rem, 5.1vw, 1.5rem)/1.15 var(--ui-title); font-stretch: 94%; letter-spacing: 0; text-transform: none; text-wrap: balance; }
+.hab-seats-count { margin: 5px 0 12px; opacity: .8; font-size: .95rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hab-seats ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 2px; margin: 0; padding: 0; list-style: none; }
+.hab-seat { flex: 0 0 clamp(62px, 19%, 76px); min-width: 0; }
 body .hab-seat button, body .hab-seat button:disabled { display: grid; justify-items: center; align-content: start; gap: 1px; width: 100%; min-height: 0; margin: 0; padding: 7px 2px 6px; border: 0; border-radius: 20px; background: none; box-shadow: none; color: inherit; opacity: 1; font: 650 .88rem/1.25 var(--ui-body); letter-spacing: 0; text-transform: none; transform: none; cursor: pointer; transition: background-color .16s, scale .16s; }
 body .hab-seat button:disabled { cursor: default; }
 .hab-seat strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
 .hab-seat small { color: inherit; letter-spacing: 0; text-transform: none; white-space: nowrap; opacity: .75; font-size: .78rem; font-weight: 500; }
-.hab-seat-face { position: relative; display: grid; place-items: center; width: 54px; height: 54px; margin-bottom: 7px; }
-.hab-seat-face .hab-avatar { width: 50px; height: 50px; margin: 0 !important; font-size: 19px; }
+.hab-seat-face { position: relative; display: grid; place-items: center; width: 58px; height: 58px; margin-bottom: 7px; }
+.hab-seat-face .hab-avatar { width: 54px; height: 54px; margin: 0 !important; font-size: 20px; }
 /* Quien abrió la sala lleva su etiqueta al pie del avatar. */
 .hab-host { position: absolute; bottom: -5px; left: 50%; padding: 2px 7px; border-radius: 99px; background: var(--accent); color: #17171f; font: 800 .64rem/1.35 var(--ui-body); translate: -50% 0; white-space: nowrap; }
 .hab-seat.is-away { opacity: .5; }
-.hab-seat.is-free .hab-seat-face { width: 50px; height: 50px; margin: 2px 2px 9px; border-radius: 50%; background: var(--room-veil-2); font: 400 1.75rem/1 var(--ui-body); }
-@media (min-width: 640px) {
-  .hab-seats-row { margin-inline: -8px; }
-  .hab-seats ul { flex-wrap: wrap; row-gap: 6px; margin: 0; padding: 0; overflow: visible; -webkit-mask: none; mask: none; }
-  .hab-seat { flex-basis: 82px; }
-}
+.hab-seat.is-free .hab-seat-face { width: 54px; height: 54px; margin: 2px 2px 9px; border: 1.5px dashed color-mix(in srgb, currentColor 45%, #0000); border-radius: 50%; font: 400 1.6rem/1 var(--ui-body); }
+body .hab-call { width: 100%; min-height: 58px; margin: 14px 0 0; border: 0; border-radius: 18px; background: var(--accent); box-shadow: none; color: #17171f; font: 800 1.1rem/1.2 var(--ui-body); letter-spacing: 0; text-transform: none; transform: none; cursor: pointer; transition: filter .16s, scale .16s; }
+body .hab-call[hidden] { display: none; }
+/* Lo que ya dice la sala no se repite debajo, y no se enseña un «Empezar» que todavía no se puede pulsar. */
+body[data-room=waiting] :is(#game-status, #waiting, .dv-sample) { display: none; }
+body[data-room=waiting]:is([data-screen=simbolos], [data-screen=secuencia]) #content .panel, body:is([data-screen=simbolos], [data-screen=secuencia])[data-room=waiting] #lobby { padding: 0; border: 0; background: none; box-shadow: none; text-align: center; }
+body[data-screen=simbolos][data-room=waiting] #lobby h1, body[data-screen=simbolos][data-room=waiting] #lobby h2, body[data-screen=secuencia][data-room=waiting] #lobby :is(.eyebrow, h2, p:not(#lobbyActions p)) { display: none; }
+body[data-screen=organos][data-room=waiting] #status { display: none; }
+body[data-calling=needed][data-room=waiting] :is(#controls, #start, #start-game, #lobbyActions > .primary, #chaos-start, .party-setup-footer, .mc-setup > .primary, #content .panel > .primary) { display: none; }
+body[data-calling=solo][data-room=waiting] #controls { position: static !important; margin-top: 10px; }
+body[data-calling=solo][data-room=waiting] :is(#controls > .primary, #chaos-start, .mc-setup > .primary) { position: static; background: var(--room-veil); box-shadow: none; color: inherit; }
 @media (prefers-reduced-motion: no-preference) {
   .hab-seat.hab-arriving { animation: hab-sit .5s cubic-bezier(.2, .9, .25, 1); }
   .hab-arriving .hab-avatar { animation: hab-land .75s cubic-bezier(.3, 1.5, .5, 1); }
@@ -142,7 +156,6 @@ body:not([data-room=playing]) :is(details.game-rules, details.rules) > :not(summ
 body:not([data-room=playing]) :is(details.game-rules, details.rules)[open] { padding-bottom: 20px; }
 
 /* Los ajustes y el botón de empezar, que se queda a mano mientras se baja por ellos. */
-body[data-room=waiting] #game-status { margin: 0 0 14px; font: 650 1rem/1.4 var(--ui-body); text-align: center; }
 body[data-room=waiting] #scene:empty { display: none; }
 body[data-room=waiting] :is(#controls > .primary, #start, #start-game, #lobbyActions > .primary, #chaos-start, .party-setup-footer > .primary, .mc-setup > .primary, #content .panel > .primary) { position: sticky; bottom: calc(var(--hab-foot) + 5px); z-index: 6; margin-top: 14px; }
 body[data-room=waiting] :is(#controls > .primary, #start, #start-game, #lobbyActions > .primary, #chaos-start, .party-setup-footer > .primary, .mc-setup > .primary, #content .panel > .primary):enabled { box-shadow: 0 6px 22px #0005; }
@@ -174,7 +187,8 @@ body[data-screen=bite-party]:not([data-room=playing]) .party-mode-info strong { 
 body[data-screen=bite-party]:not([data-room=playing]) .party-mode-info small { font-size: .86rem; line-height: 1.35; }
 body[data-screen=bite-party]:not([data-room=playing]) .party-mode-count { padding: 3px 8px; border-radius: 99px; background: var(--room-veil); font-size: .78rem; }
 body[data-screen=bite-party]:not([data-room=playing]) .party-mode[aria-pressed=true] { outline-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
-body[data-room=waiting] .party-setup-footer { display: grid; justify-items: center; gap: 0; margin: 0; }
+body[data-room=waiting] .party-setup-footer { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: stretch; justify-items: center; gap: 0; margin: 0; }
+body[data-room=waiting] .party-setup-footer > .primary { justify-self: stretch; }
 body[data-room=waiting] .party-setup-footer > span { font: 600 .95rem/1.4 var(--ui-body); }
 body[data-room=waiting] .party-setup-footer:has(> .primary:enabled) { position: sticky; bottom: calc(var(--hab-foot) + 5px); z-index: 6; }
 
@@ -202,6 +216,7 @@ body[data-screen=frases][data-room=waiting] #lobby .btn:not(#start-game) { min-h
   body[data-screen=bite-party]:not([data-room=playing]) button.party-mode:hover { background: var(--room-veil-2); transform: none; }
   body[data-screen=frases]:not([data-room=playing]) .categories .category-tile:not(:has(input:checked)):hover { background: #17171f24; }
   body[data-screen=frases]:not([data-room=playing]) .categories .category-tile:has(input:checked):hover { background: #34343f; }
+  body .hab-call:hover { background: var(--accent); color: #17171f; filter: brightness(1.06); transform: none; }
   body .hab-seat button:not(:disabled):hover { background: var(--room-veil); color: inherit; transform: none; }
   body .hab-seat button:disabled:hover { background: none; transform: none; }
 }

@@ -29,7 +29,7 @@ body[data-screen=alter-ego] {
 }
 .ae-mode strong { font-size: 1.05rem; }
 .ae-mode small { color: var(--muted); font-size: .8rem; font-weight: 560; line-height: 1.35; }
-.ae-mode-icon, .ae-cat-icon { font-size: 1.55rem; line-height: 1.1; }
+.ae-mode-icon, .ae-cat-icon { font-size: 1.9rem; line-height: 1.1; }
 .ae-mode[aria-pressed=true] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .ae-cats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
 .ae-cat { border-color: color-mix(in srgb, var(--ae-color) 26%, transparent); background: color-mix(in srgb, var(--ae-color) 6%, transparent); }

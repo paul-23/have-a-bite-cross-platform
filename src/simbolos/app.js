@@ -1,6 +1,6 @@
 const tr = window.habLocale.t;
 const icons=['⭐','🌙','☀️','⚡','🔥','❄️','🌈','☁️','🍎','🍌','🍉','🍇','🍓','🍍','🥑','🍋','🍒','🥕','🍄','🌵','🌻','🌷','🐶','🐱','🐭','🐸','🦋','🐝','🐙','🐢','🐬','🦀','🦉','🐧','🦊','🐼','🎈','🎁','🎸','🎺','🎲','🎯','⚽','🏀','🚗','🚀','🚲','🚁','⛵','⏰','🔑','💡','🎩','👑','💎','🧲','🧩'];
-const socket=window.mobile.connect(),$=id=>document.getElementById(id);let state=null,session=null,toastTimer,blocked=0;
+const socket=window.mobile.connect(),$=id=>document.getElementById(id);$('trophy').append(window.mobile.icon('trophy'));let state=null,session=null,toastTimer,blocked=0;
 session=window.mobile.savedRoom();
 function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,2200)}
 function reset(){session=null;window.mobile.saveRoom(null);state=null;$('home').hidden=false;$('room').hidden=true;window.mobile.clearRoomQuery();$('create').hidden=false;$('join').elements.code.readOnly=false}

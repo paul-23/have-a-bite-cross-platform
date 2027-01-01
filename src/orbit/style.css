@@ -45,7 +45,7 @@ body[data-screen=orbit] {
 }
 .ob-mode strong { padding-right: 20px; font-size: 1.02rem; line-height: 1.2; }
 .ob-mode small { color: var(--muted); font-size: .8rem; font-weight: 560; line-height: 1.35; }
-.ob-mode-icon { font-size: 1.55rem; line-height: 1.1; }
+.ob-mode-icon { font-size: 1.9rem; line-height: 1.1; }
 .ob-mode[aria-pressed=true] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 17%, transparent); }
 .ob-mode::after {
   content: '✓'; position: absolute; top: 11px; right: 11px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;

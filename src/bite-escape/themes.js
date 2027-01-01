@@ -1,13 +1,14 @@
 import { tr } from '../mobile-utils.js';
+import './icons.js';
 
 // Cada aventura cambia la historia, los objetos y el decorado. Los acertijos se sortean aparte.
 export const themes = {
   faro: {
-    icon: '🌊', name: tr('El faro apagado'),
+    icon: 'waves', name: tr('El faro apagado'),
     story: tr('El farero ha desaparecido y se acerca la tormenta. Subid a la torre y encended la luz antes de que llegue el barco.'),
     ending: tr('La luz barre el mar y el barco vira a tiempo. ¡Lo habéis conseguido!'),
     failure: tr('La tormenta ha llegado antes que la luz.'),
-    items: [['⚓', tr('Ancla')], ['🐚', tr('Concha')], ['🧭', tr('Brújula')], ['🦀', tr('Cangrejo')], ['⛵', tr('Velero')], ['🐙', tr('Pulpo')]],
+    items: [['anchor', tr('Ancla')], ['shell', tr('Concha')], ['compass', tr('Brújula')], ['crab', tr('Cangrejo')], ['boat', tr('Velero')], ['octopus', tr('Pulpo')]],
     scenes: {
       order: tr('El farero guardaba sus tesoros en un orden muy suyo.'),
       code: tr('Detrás del cuadro del capitán hay una caja fuerte.'),
@@ -19,11 +20,11 @@ export const themes = {
     }
   },
   mansion: {
-    icon: '🕰️', name: tr('La mansión del relojero'),
+    icon: 'timepiece', name: tr('La mansión del relojero'),
     story: tr('A medianoche la casa se cerrará para siempre. Encontrad la salida antes de la última campanada.'),
     ending: tr('Suena la última campanada y ya estáis en el jardín. ¡Lo habéis conseguido!'),
     failure: tr('Ha sonado la última campanada y la casa se ha cerrado.'),
-    items: [['🕯️', tr('Vela')], ['⏰', tr('Reloj')], ['🎻', tr('Violín')], ['📕', tr('Libro')], ['🔔', tr('Campana')], ['🎩', tr('Sombrero')]],
+    items: [['candle', tr('Vela')], ['clock', tr('Reloj')], ['violin', tr('Violín')], ['book', tr('Libro')], ['bell', tr('Campana')], ['hat', tr('Sombrero')]],
     scenes: {
       order: tr('El mayordomo no soporta que le cambien nada de sitio.'),
       code: tr('El reloj de pared esconde una caja fuerte.'),
@@ -35,11 +36,11 @@ export const themes = {
     }
   },
   templo: {
-    icon: '🗿', name: tr('El templo perdido'),
+    icon: 'idol', name: tr('El templo perdido'),
     story: tr('Habéis cogido la reliquia y el templo se viene abajo. Salid antes de que caiga la última piedra.'),
     ending: tr('Saltáis fuera justo cuando se hunde la entrada. ¡Lo habéis conseguido!'),
     failure: tr('La última piedra ha tapado la salida.'),
-    items: [['🗿', tr('Ídolo')], ['🐍', tr('Cobra')], ['🦜', tr('Loro')], ['💎', tr('Diamante')], ['🌺', tr('Flor')], ['🔥', tr('Fuego')]],
+    items: [['idol', tr('Ídolo')], ['cobra', tr('Cobra')], ['parrot', tr('Loro')], ['diamond', tr('Diamante')], ['flower', tr('Flor')], ['fire', tr('Fuego')]],
     scenes: {
       order: tr('El altar espera sus ofrendas en el orden correcto.'),
       code: tr('Una losa con números corta el paso.'),
@@ -60,13 +61,13 @@ export const levels = {
 
 // Nombre de cada sala y lo que hay que conseguir, en una frase.
 export const rooms = {
-  order: ['🧺', tr('La estantería'), tr('Poned los objetos en orden, de izquierda a derecha.'), tr('Toca dos objetos para cambiarlos de sitio.')],
-  code: ['🔢', tr('La caja fuerte'), tr('Encontrad la combinación. Ninguna cifra se repite.'), tr('Girad los números y, cuando estéis de acuerdo, abrid.')],
-  sums: ['➕', tr('El mural'), tr('Averiguad cuánto vale cada símbolo: del 1 al 9 y sin repetir.'), tr('Poned su valor debajo de cada símbolo.')],
-  levers: ['🔌', tr('El cuadro de palancas'), tr('Dejad cada palanca como toca: arriba o abajo.'), tr('Toca una palanca para moverla.')],
-  medals: ['🏅', tr('La vitrina'), tr('Solo un medallón es auténtico: el que cumple todas las pistas.'), tr('Tachad los falsos hasta que quede uno.')],
-  floor: ['👣', tr('El suelo trampa'), tr('Llevad la ficha hasta la salida sin pisar baldosas rotas.'), tr('Cada persona mueve en unas direcciones y ve unas baldosas.')],
-  ritual: ['🔔', tr('La última puerta'), tr('Tocad la melodía entera sin equivocaros.'), tr('Cada persona tiene sus campanas y ve una parte de la melodía.')]
+  order: ['basket', tr('La estantería'), tr('Poned los objetos en orden, de izquierda a derecha.'), tr('Toca dos objetos para cambiarlos de sitio.')],
+  code: ['safe', tr('La caja fuerte'), tr('Encontrad la combinación. Ninguna cifra se repite.'), tr('Girad los números y, cuando estéis de acuerdo, abrid.')],
+  sums: ['plus', tr('El mural'), tr('Averiguad cuánto vale cada símbolo: del 1 al 9 y sin repetir.'), tr('Poned su valor debajo de cada símbolo.')],
+  levers: ['plug', tr('El cuadro de palancas'), tr('Dejad cada palanca como toca: arriba o abajo.'), tr('Toca una palanca para moverla.')],
+  medals: ['medal', tr('La vitrina'), tr('Solo un medallón es auténtico: el que cumple todas las pistas.'), tr('Tachad los falsos hasta que quede uno.')],
+  floor: ['feet', tr('El suelo trampa'), tr('Llevad la ficha hasta la salida sin pisar baldosas rotas.'), tr('Cada persona mueve en unas direcciones y ve unas baldosas.')],
+  ritual: ['bell', tr('La última puerta'), tr('Tocad la melodía entera sin equivocaros.'), tr('Cada persona tiene sus campanas y ve una parte de la melodía.')]
 };
 
 const line = 'fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"';

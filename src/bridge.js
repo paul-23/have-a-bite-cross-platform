@@ -1,4 +1,5 @@
 import { createWaitingRoom, dressDoor } from './room-shell.js';
+import { icon } from './icons.js';
 import { createAgain } from './again.js';
 import { dressSelect, openMenu } from './select.js';
 import { animateDetails, followKeyboard, markKeyboardUse } from './page-feel.js';
@@ -501,7 +502,7 @@ window.mobile={
  enterRoom,
  invitation:code=>client ? new URL('/invite-'+game+'.html?room='+encodeURIComponent(code),inviteOrigin).href
   : window.HAB_NATIVE_INVITES?appInvitationUrl(inviteOrigin,game,code,games):invitationUrl(base,code),
- icons,platform:review?{get:(_key,fallback=null)=>fallback,set(){}}:client,isNative:native,feedback:(type)=>feedback?.play(type),avatar:(profile,mode)=>avatarNode(profile,central,mode),
+ icons,icon,platform:review?{get:(_key,fallback=null)=>fallback,set(){}}:client,isNative:native,feedback:(type)=>feedback?.play(type),avatar:(profile,mode)=>avatarNode(profile,central,mode),
  warmConnection:()=>{if(client&&!game)warmConnection();},
  readyLobby:()=>{
   lobbyReady=true;

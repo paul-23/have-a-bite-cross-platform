@@ -2,7 +2,7 @@ const tr = window.habLocale.t;
 const socket = window.mobile.connect();
 const $ = id => document.getElementById(id);
 let myId = null, roomCode = null, state = null, privateState = { hand: [] };
-let categoryMeta = [{"id": "absurdo", "name": tr("Absurdo"), "emoji": "🌀"}, {"id": "negro", "name": tr("Humor negro"), "emoji": "🖤"}, {"id": "fiesta", "name": tr("Fiesta"), "emoji": "🍻"}, {"id": "picante", "name": tr("Picante"), "emoji": "🌶️"}, {"id": "cotidiano", "name": tr("Vida cotidiana"), "emoji": "☕"}];
+let categoryMeta = [{"id": "absurdo", "name": tr("Absurdo")}, {"id": "negro", "name": tr("Humor negro")}, {"id": "fiesta", "name": tr("Fiesta")}, {"id": "picante", "name": tr("Picante")}, {"id": "cotidiano", "name": tr("Vida cotidiana")}];
 let pending = false, settingsKey = "", animationKey = "";
 let settingsDraft=null, settingsTimer=null, settingsFlight=false, settingsAwait=null;
 const inviteCode = (new URL(location.href).searchParams.get("room") || "").toUpperCase();
@@ -144,7 +144,7 @@ $("settings-form").onsubmit=e=>{e.preventDefault();queueSettings();};
 $("categories").addEventListener("change",queueSettings);
 $("lobby-target").addEventListener("change",()=>{const el=$("lobby-target");el.value=Math.max(1,Math.min(20,Math.round(Number(el.value)||5)));syncStepper(el);queueSettings();});
 $("custom-form").onsubmit=e=>{e.preventDefault();emitAck("addCustomCard",{kind:$("custom-kind").value,text:$("custom-text").value,category:$("custom-category").value},()=>{$("custom-text").value="";countChars();});};
-function renderSettings(){const host=state.hostId===myId;$("settings").classList.toggle("hidden",!host);$("deck-info").textContent=`${state.capacity}${tr(" blancas · ")}${state.blackCapacity}${tr(" negras · objetivo: ")}${state.settings.targetScore}${tr(" puntos · ")}${state.custom.length}${tr(" personalizadas")}`;const key=JSON.stringify([state.settings,state.custom,host]);if(key===settingsKey)return;settingsKey=key;const displayed=settingsDraft||settingsAwait||state.settings;if(!settingsFlight||settingsDraft){$("lobby-target").value=displayed.targetScore;syncStepper($("lobby-target"));categoryMeta=state.availableCategories;renderCategories("categories",displayed.categories);}const select=$("custom-category"),previous=select.value;select.replaceChildren(...categoryMeta.map(c=>new Option(`${c.emoji} ${c.name}`,c.id)));if(categoryMeta.some(c=>c.id===previous))select.value=previous;$("custom-list").replaceChildren(...state.custom.map((c,i)=>{const el=document.createElement("div");el.className="custom-row";const text=document.createElement("span");text.textContent=categoryLabel(c.category)+" · "+(c.kind==="black"?tr("Negra: "):tr("Blanca: "))+c.text;const b=document.createElement("button");b.type="button";b.textContent=tr("Eliminar");b.onclick=()=>emitAck("removeCustomCard",{index:i});el.append(text,b);return el;}));}
+function renderSettings(){const host=state.hostId===myId;$("settings").classList.toggle("hidden",!host);$("deck-info").textContent=`${state.capacity}${tr(" blancas · ")}${state.blackCapacity}${tr(" negras · objetivo: ")}${state.settings.targetScore}${tr(" puntos · ")}${state.custom.length}${tr(" personalizadas")}`;const key=JSON.stringify([state.settings,state.custom,host]);if(key===settingsKey)return;settingsKey=key;const displayed=settingsDraft||settingsAwait||state.settings;if(!settingsFlight||settingsDraft){$("lobby-target").value=displayed.targetScore;syncStepper($("lobby-target"));categoryMeta=state.availableCategories;renderCategories("categories",displayed.categories);}const select=$("custom-category"),previous=select.value;select.replaceChildren(...categoryMeta.map(c=>new Option(c.name,c.id)));if(categoryMeta.some(c=>c.id===previous))select.value=previous;$("custom-list").replaceChildren(...state.custom.map((c,i)=>{const el=document.createElement("div");el.className="custom-row";const text=document.createElement("span");text.textContent=categoryLabel(c.category)+" · "+(c.kind==="black"?tr("Negra: "):tr("Blanca: "))+c.text;const b=document.createElement("button");b.type="button";b.textContent=tr("Eliminar");b.onclick=()=>emitAck("removeCustomCard",{index:i});el.append(text,b);return el;}));}
 
 
 function render() {
@@ -179,7 +179,7 @@ function render() {
   $("score-strip").innerHTML = state.players
     .slice().sort((a,b) => b.score-a.score)
     .map(p => `<div class="score-chip">${escapeHtml(p.avatar?p.avatar+' '+p.name:p.name)}${p.online?"":tr(" · offline")}<strong>${p.score}</strong></div>`).join("");
-  $("black-category").textContent=categoryLabel(state.blackCard?.category);
+  $("black-category").replaceChildren(...categoryTag(state.blackCard?.category));
   completePhrase($("black-text"),state.blackCard?.text || tr("Sin carta de consigna"),["submit","vote"].includes(state.phase)?privateState.submittedTexts || privateState.submittedText:null);
   const key=state.code+":"+state.round+":"+state.phase;
   const animate=key!==animationKey; animationKey=key;
@@ -204,7 +204,7 @@ function render() {
     $("result-title").textContent = tr("La democracia ha hablado.");
     renderEntries(true,animate);
     $("winner-line").textContent = state.winnerNames.length
-      ? (state.winnerNames.length > 1 ? tr("🏆 Puntos para: ") : tr("🏆 Punto para: ")) + state.winnerNames.join(", ")
+      ? (state.winnerNames.length > 1 ? tr("Puntos para: ") : tr("Punto para: ")) + state.winnerNames.join(", ")
       : tr("Esta ronda se ha quedado sin votos.");
     $("next-round").classList.toggle("hidden", state.hostId !== myId);
     $("next-note").textContent = state.hostId === myId ? tr("Inicia la siguiente ronda cuando queráis.") : tr("Esperando a que el anfitrión avance a la siguiente ronda.");
@@ -215,7 +215,7 @@ function render() {
     if(state.entries.length){$("results-area").classList.remove("hidden");renderEntries(true,animate);$("winner-line").textContent=state.winnerNames.join(", ");$("next-round").classList.add("hidden");$("next-note").textContent="";}
     const sorted = state.players.slice().sort((a,b) => b.score-a.score);
     $("final-scores").innerHTML = sorted.map((p,i) =>
-      `<div class="final-row"><span>${!state.matchClosed && p.score===sorted[0].score ? "🏆 " : ""}${escapeHtml(p.avatar?p.avatar+' '+p.name:p.name)}</span><strong>${p.score}${tr(" puntos")}</strong></div>`
+      `<div class="final-row"><span>${!state.matchClosed && p.score===sorted[0].score ? "★ " : ""}${escapeHtml(p.avatar?p.avatar+' '+p.name:p.name)}</span><strong>${p.score}${tr(" puntos")}</strong></div>`
     ).join("");
   }
 }
@@ -262,7 +262,8 @@ function renderHand() {
     button.type = "button";
     button.dataset.card = card.id;
     button.setAttribute("aria-pressed", String(index >= 0));
-    button.innerHTML = `<span class="card-num">${escapeHtml(categoryLabel(card.category))}</span><span>${escapeHtml(card.text)}</span>`;
+    button.innerHTML = `<span class="card-num"></span><span>${escapeHtml(card.text)}</span>`;
+    button.firstChild.append(...categoryTag(card.category));
     if (index >= 0 && !exchangeMode && picks === 2) {
       const order = document.createElement("span");
       order.className = "card-order";
@@ -301,7 +302,7 @@ function renderEntries(results,animate) {
     card.style.animationDelay=`${i*35}ms`;
     const p = document.createElement("p");
     completePhrase(p,state.blackCard?.text || "",entry.texts || entry.text);
-    const label=document.createElement("span");label.className="mini-cat";label.textContent=categoryLabel(entry.category);card.append(label,p);
+    const label=document.createElement("span");label.className="mini-cat";label.append(...categoryTag(entry.category));card.append(label,p);
     if (results) {
       const count = document.createElement("div");
       count.className = "vote-count";
@@ -324,9 +325,11 @@ function escapeHtml(value) {
   })[c]);
 }
 
-function categoryLabel(id){if(id==="*")return "☕ "+tr("Clásica");const c=categoryMeta.find(c=>c.id===id);return c?`${c.emoji} ${c.name}`:"";}
+function categoryLabel(id){if(id==="*")return tr("Clásica");const c=categoryMeta.find(c=>c.id===id);return c?c.name:"";}
+const categoryIcons={absurdo:"swirl",negro:"heart",fiesta:"party",picante:"chili",cotidiano:"coffee","*":"star"};
+function categoryTag(id){const name=categoryLabel(id);return name?[...(categoryIcons[id]?[window.mobile.icon(categoryIcons[id])]:[]),name]:[];}
 function selectedCategories(id){return [...$(id).querySelectorAll("input:checked")].map(c=>c.value);}
-function renderCategories(id,selected){$(id).replaceChildren(...categoryMeta.map(c=>{const label=document.createElement("label");label.className="category-tile";const input=document.createElement("input");input.type="checkbox";input.value=c.id;input.checked=selected.includes(c.id);const icon=document.createElement("span");icon.className="category-icon";icon.textContent=c.emoji;const name=document.createElement("span");name.textContent=c.name;label.append(input,icon,name);return label;}));}
+function renderCategories(id,selected){$(id).replaceChildren(...categoryMeta.map(c=>{const label=document.createElement("label");label.className="category-tile";const input=document.createElement("input");input.type="checkbox";input.value=c.id;input.checked=selected.includes(c.id);const icon=categoryIcons[c.id]?window.mobile.icon(categoryIcons[c.id],"category-icon"):"";const name=document.createElement("span");name.textContent=c.name;label.append(input,icon,name);return label;}));}
 renderCategories("create-categories",categoryMeta.map(c=>c.id));
 window.mobile.dressSelect($("custom-kind"),tr("Añadir carta personalizada"));
 window.mobile.dressSelect($("custom-category"),tr("Categoría"));

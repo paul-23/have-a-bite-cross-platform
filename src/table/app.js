@@ -3,7 +3,7 @@ import { node, figure } from './elements.js';
 import { dealScene, closePicker } from './deal.js';
 import { enableArtworkHover } from '../party/art-motion.js';
 import { tableCatalog, families, runes, spectrum, prismBonus } from './catalog.js';
-import { creatureColors, motitaShape, prismColors, prismShape, runeColors, runeShape, totemShape } from './figures.js';
+import { creatureColors, motitaShape, prismColors, prismShape, runeColors, runeStroke, totemShape } from './figures.js';
 
 enableArtworkHover();
 
@@ -86,9 +86,9 @@ function roster(s) {
   $('players').replaceChildren(...s.players.map(player => {
     const item = node('li', undefined, player.id === s.actor ? 'active' : undefined);
     const info = node('div');
-    info.append(node('strong', player.name + (player.id === s.me ? tr(' (tú)') : '')));
+    info.append(node('strong', player.id === s.me ? tr('Tú') : player.name));
     let detail = tr('En sala');
-    if (s.phase !== 'lobby') detail = player.score + ' pts' + (s.colors ? ' · ' + player.collected + '/7' : '');
+    if (s.phase !== 'lobby') detail = String(player.score) + (s.colors ? ' · ' + player.collected + '/7' : '');
     if (!player.online) detail = tr('Sin conexión');
     info.append(node('small', detail));
     item.append(mobile.avatar(player.profile || player), info);
@@ -107,101 +107,129 @@ function recapRows(s, rows, content) {
   const list = node('ul', undefined, 'table-recap');
   for (const row of rows) {
     const item = node('li', undefined, row.collision || row.bust || row.reason === 'repeat' ? 'table-collision' : undefined);
-    item.append(node('strong', name(s, row.id)), node('span', content(row)), node('b', '+' + row.points));
+    const player = s.players.find(entry => entry.id === row.id), detail = content(row), line = node('span');
+    line.append(...[detail].flat());
+    item.append(mobile.avatar(player?.profile || player || { name: '?' }), node('strong', name(s, row.id)), line, node('b', '+' + row.points));
     list.append(item);
   }
   return list;
 }
 
+// Una motita por familia: se encienden al salir y las tres juntas dan cinco puntos.
+function familyTrio(drawn) {
+  const found = new Set(drawn.map(value => value % families.length)), trio = node('div', undefined, 'mt-trio');
+  trio.classList.toggle('is-full', found.size === families.length);
+  families.forEach((label, i) => {
+    const face = node('span', undefined, found.has(i) ? 'is-on' : undefined);
+    face.append(figure(motitaShape(i)));
+    trio.append(face);
+  });
+  trio.append(node('b', '+5'));
+  trio.setAttribute('aria-hidden', 'true');
+  return trio;
+}
+
 function harvestScene(s) {
-  const panel = node('section', undefined, 'game-panel table-stage');
-  const collecting = s.phase === 'collect';
-  const recent = s.harvest.at(-1);
-  if (!collecting) {
-    panel.append(node('h2', tr('Recuento de motitas')), recapRows(s, s.harvest,
-      row => row.reason === 'repeat' ? tr('Número repetido') : row.drawn.length + tr(' cartas guardadas')));
-    return panel;
+  const stage = node('section', undefined, 'mt-stage');
+  if (s.phase !== 'collect') {
+    stage.append(node('h2', tr('Recuento de motitas')), recapRows(s, s.harvest, row => row.drawn.map((value, i) => {
+      const chip = node('i', String(value), row.reason === 'repeat' && i === row.drawn.length - 1 ? 'is-repeat' : undefined);
+      chip.style.setProperty('--card-tint', creatureColors[value % families.length]);
+      return chip;
+    })));
+    return stage;
   }
-  const yourTurn = s.actor === s.me;
-  panel.append(node('h2', yourTurn ? tr('Tu turno') : tr('Turno de ') + name(s, s.actor)));
-  const cards = node('div', undefined, 'table-card-row table-harvest');
-  if (s.drawn.length) {
-    s.drawn.forEach((value, i) => {
-      const family = value % families.length;
-      const card = smallCard(families[family], figure(motitaShape(family, creatureColors[family], value)), creatureColors[family], value,
-        i === s.drawn.length - 1 ? 'table-deal' : '');
-      cards.append(card);
-    });
-  } else {
-    const deck = node('div', tr('Mazo'), 'table-card table-back');
-    deck.prepend(figure(motitaShape(0)));
-    cards.append(deck);
-  }
-  panel.append(cards, node('p', s.drawn.length ? tr('En juego · ') + s.available + ' pts' : tr('Las cartas aparecerán al robar.'), 'table-note'));
-  if (recent) {
-    const repeated = recent.reason === 'repeat';
-    const note = repeated ? tr(' repitió el ') + recent.drawn.at(-1) + tr(' y perdió el turno.')
-      : tr(' guardó ') + recent.points + tr(' puntos.');
-    panel.append(node('p', name(s, recent.id) + note, repeated ? 'table-alert table-shake' : 'table-note'));
-  }
-  if (yourTurn) {
+  const yours = s.actor === s.me, recent = s.harvest.at(-1);
+  stage.classList.toggle('is-mine', yours);
+  stage.append(node('h2', yours ? tr('Tu turno') : tr('Turno de ') + name(s, s.actor)));
+  const field = node('div', undefined, 'mt-field'), places = s.drawn.length + 1;
+  field.dataset.size = places <= 3 ? 'big' : places === 4 ? 'four' : places <= 6 ? 'mid' : 'small';
+  s.drawn.forEach((value, i) => {
+    const family = value % families.length;
+    field.append(smallCard(families[family], figure(motitaShape(family, creatureColors[family], value)), creatureColors[family], value,
+      'mt-card' + (i === s.drawn.length - 1 ? ' table-deal' : '')));
+  });
+  // El mazo también se puede tocar para robar.
+  const deck = yours ? action(undefined, 'draw') : node('div');
+  deck.className = 'mt-deck';
+  if (yours) { deck.tabIndex = -1; deck.setAttribute('aria-hidden', 'true'); }
+  deck.append(figure(motitaShape(0)));
+  field.append(deck);
+  const tally = node('div', undefined, 'mt-tally'), count = node('p');
+  count.append(node('strong', String(s.available)), node('span', tr('puntos en juego')));
+  tally.append(count, familyTrio(s.drawn));
+  stage.append(field, tally);
+  if (yours) {
     const controls = node('div', undefined, 'table-actions');
     controls.append(action(tr('Robar carta'), 'draw', {}, true),
       action(s.drawn.length ? tr('Guardar ') + s.available + ' pts' : tr('Plantarse'), 'bank', {}, false, !s.drawn.length));
-    panel.append(controls);
+    stage.append(controls);
   }
-  return panel;
+  if (recent && !s.drawn.length) {
+    const repeated = recent.reason === 'repeat';
+    stage.append(node('p', name(s, recent.id) + (repeated ? tr(' repitió el ') + recent.drawn.at(-1) + tr(' y perdió el turno.')
+      : tr(' guardó ') + recent.points + tr(' puntos.')), repeated ? 'table-alert table-shake' : 'table-note'));
+  }
+  return stage;
 }
 
-function duelScene(s) {
-  const panel = node('section', undefined, 'game-panel table-stage table-arena');
-  const preview = s.phase === 'prepare';
-  const revealed = s.phase === 'duel';
-  const landed = s.dropped.includes(s.me);
-  const tie = s.duelWinners.length > 1;
-  let heading = preview ? tr('Carta boca abajo') : tr('Busca tu símbolo gemelo');
+function duelScene(s, before) {
+  const stage = node('section', undefined, 'tt-stage');
+  const preview = s.phase === 'prepare', revealed = s.phase === 'duel', landed = s.dropped.includes(s.me), tie = s.duelWinners.length > 1;
+  const turned = before?.phase !== s.phase || before?.round !== s.round;
+  stage.dataset.phase = s.phase;
+  let heading = preview ? landed ? tr('Tu carta está en la mesa') : tr('Baja tu carta') : tr('Busca tu símbolo gemelo');
   if (!preview && !revealed) {
     const values = Object.values(s.symbols);
     const twin = values.find((value, index) => values.indexOf(value) !== index);
     heading = tie ? tr('Empate en el tótem') : s.claimed ? name(s, s.claimed) + tr(' se lleva el duelo')
       : twin === undefined ? tr('No había pareja') : tr('El tótem quedó libre');
   }
-  panel.append(node('h2', heading));
-  const arena = node('div', undefined, 'table-duel');
-  const label = preview ? tr('Bajar mi carta') : tr('Pulsar el tótem');
-  const control = action(undefined, 'lock', { move: preview ? 'drop' : 'grab' }, false, preview ? landed : !revealed || s.pressed);
-  control.id = 'table-totem';
-  control.className = 'table-totem';
-  control.setAttribute('aria-keyshortcuts', 'Space');
-  control.setAttribute('aria-label', label);
-  const image = preview ? figure(runeShape(7)) : figure(totemShape);
-  control.append(image, node('strong', preview && landed ? tr('Tu carta está en la mesa') : label));
-  if (s.duelWinners.length) control.classList.add('table-claimed');
-  const cards = node('div', undefined, 'table-duel-cards');
-  for (const [seat, player] of s.players.entries()) {
-    const value = s.symbols?.[player.id];
-    const cell = node('div', undefined, 'table-seat');
-    const card = value === undefined
-      ? node('div', '✦', 'table-card table-back')
-      : smallCard(runes[value], figure(runeShape(value)), runeColors[(seat + s.round) % runeColors.length], undefined, revealed ? 'table-flip' : '');
-    if (preview) {
-      card.classList.toggle('table-awaiting-drop', !s.dropped.includes(player.id));
-      card.classList.toggle('table-deal', s.dropped.at(-1) === player.id);
+  const mine = player => player.id === s.me;
+  function seat(player, index) {
+    const value = s.symbols?.[player.id], own = mine(player), cell = node('div', undefined, 'tt-seat' + (own ? ' is-me' : ''));
+    const card = preview && own && !landed ? action(undefined, 'lock', { move: 'drop' }) : node('div');
+    card.className = 'tt-card';
+    if (value === undefined) {
+      card.classList.add('is-back');
+      card.append(figure(runeStroke(8)));
+      if (!s.dropped.includes(player.id)) card.classList.add(own ? 'is-held' : 'is-empty');
+      else if (s.dropped.at(-1) === player.id && before?.dropped?.length !== s.dropped.length) card.classList.add('table-deal');
+    } else {
+      card.style.setProperty('--tone', runeColors[(index + s.round) % runeColors.length]);
+      card.append(figure(runeStroke(value)), node('span', runes[value]));
+      if (turned && revealed) card.classList.add('table-flip');
+      if (s.duelWinners.includes(player.id)) card.classList.add('is-winner');
     }
-    if (player.id === s.me) card.classList.add('table-mine');
-    cell.append(card, node('span', player.name + (player.id === s.me ? tr(' (tú)') : '')));
-    cards.append(cell);
+    if (card.tagName === 'BUTTON') {
+      card.id = 'table-totem';
+      card.setAttribute('aria-label', tr('Bajar mi carta'));
+      card.setAttribute('aria-keyshortcuts', 'Space');
+    }
+    const who = node('p');
+    who.append(mobile.avatar(player.profile || player), node('strong', own ? tr('Tú') : player.name), node('b', String(player.score)));
+    who.classList.toggle('is-away', !player.online);
+    cell.append(card, who);
+    return cell;
   }
-  arena.append(control, cards);
-  panel.append(arena);
-  if (preview) panel.append(node('p', s.dropped.length + '/' + s.players.length + tr(' en la mesa · Revelación simultánea'), 'table-note'));
-  else if (revealed) {
-    const message = s.pressResult === false ? tr('Tu pulsación no tenía pareja · −1 punto')
-      : s.pressed ? tr('Pulsación registrada') : tr('En el teclado puedes usar Espacio.');
-    panel.append(node('p', message, s.pressResult === false ? 'table-alert' : 'table-note'));
-  } else if (tie) panel.append(node('p', tr('+2 puntos para cada finalista'), 'table-note'));
-  else if (s.claimed) panel.append(node('p', tr('+3 puntos'), 'table-note'));
-  return panel;
+  const rivals = node('div', undefined, 'tt-rivals'), seats = s.players.map(seat), me = s.players.findIndex(mine);
+  rivals.dataset.count = s.players.length - 1;
+  rivals.append(...seats.filter((_, i) => i !== me));
+  const totem = preview ? node('div') : action(undefined, 'lock', { move: 'grab' }, false, !revealed || s.pressed);
+  totem.className = 'tt-totem';
+  totem.append(figure(totemShape));
+  if (!preview) {
+    totem.id = 'table-totem';
+    totem.setAttribute('aria-label', tr('Pulsar el tótem'));
+    totem.setAttribute('aria-keyshortcuts', 'Space');
+  }
+  totem.classList.toggle('is-live', revealed && !s.pressed);
+  totem.classList.toggle('is-claimed', s.duelWinners.length > 0);
+  let note = s.dropped.length + '/' + s.players.length + tr(' en la mesa');
+  if (revealed) note = s.pressResult === false ? tr('Tu pulsación no tenía pareja · −1 punto') : s.pressed ? tr('Pulsación registrada') : tr('Si alguien tiene tu símbolo, toca el tótem');
+  else if (!preview) note = tie ? tr('+2 puntos para cada finalista') : s.claimed ? tr('+3 puntos') : tr('Sin puntos');
+  stage.append(node('h2', heading), rivals, totem, seats[me], node('p', note, s.pressResult === false ? 'table-alert' : 'table-note'));
+  return stage;
 }
 
 const prismPowers = {
@@ -216,7 +244,7 @@ const prismPowers = {
 };
 
 function spectrumScene(s) {
-  const panel = node('section', undefined, 'game-panel table-stage');
+  const panel = node('section', undefined, 'table-stage');
   const choosing = s.phase === 'choose';
   const committed = s.selection !== undefined;
   panel.append(node('h2', choosing ? tr('Tu mano para esta ronda') : tr('Revelación de colores')));
@@ -310,7 +338,7 @@ function spectrumScene(s) {
 }
 
 function scoreboard(s) {
-  const panel = node('section', undefined, 'game-panel table-stage');
+  const panel = node('section', undefined, 'table-stage');
   panel.append(node('h2', tr('Marcador final')));
   const list = node('ol', undefined, 'table-recap');
   const sorted = [...s.players].sort((a, b) => b.score - a.score);
@@ -320,7 +348,8 @@ function scoreboard(s) {
   panel.append(node('p', headline, 'table-note'));
   for (const player of sorted) {
     const row = node('li');
-    row.append(node('strong', player.name), node('b', player.score + ' pts'));
+    if (leaders.includes(player) && headline !== tr('Sin ganador')) row.className = 'is-leader';
+    row.append(mobile.avatar(player.profile || player), node('strong', player.name), node('b', player.score + ' pts'));
     list.append(row);
   }
   panel.append(list);
@@ -346,7 +375,8 @@ function render(s) {
   document.querySelector('[data-room-code]').textContent = s.code;
   $('room-intro').hidden = s.phase !== 'lobby';
   const playingDeal = s.mode === 'deal' && !s.matchClosed && ['deal', 'result'].includes(s.phase);
-  $('players').hidden = playingDeal;
+  const seated = playingDeal || gameId === 'totem-relampago' && ['prepare', 'duel', 'result'].includes(s.phase) && !s.matchClosed;
+  $('players').hidden = seated;
   if (!playingDeal) {
     closePicker();
     roster(s);
@@ -379,7 +409,7 @@ function render(s) {
     }
     return;
   }
-  const scene = playingDeal ? dealScene(s, send, previousState) : scenes[gameId](s);
+  const scene = playingDeal ? dealScene(s, send, previousState) : scenes[gameId](s, previousState);
   $('scene').replaceChildren(scene);
   if (previous === 'hit') $('scene').querySelector('[data-deal-move=hit]')?.focus({ preventScroll: true });
 }

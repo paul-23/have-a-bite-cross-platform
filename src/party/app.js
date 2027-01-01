@@ -1,10 +1,11 @@
+import { icon } from '../icons.js';
 import { createEscape } from '../bite-escape/board.js';
 import { createHangman } from '../ahorcado/board.js';
 import { createAlterEgo } from '../alter-ego/board.js';
 import { createDuermevela } from '../duermevela/board.js';
 import { createOrbit } from '../orbit/board.js';
 import { tr } from '../mobile-utils.js';
-import { cloneShowcase, enableArtworkHover } from './art-motion.js';
+import { enableArtworkHover } from './art-motion.js';
 import { codiciaPayout } from './codicia-score.js';
 import { newsScene } from './news-board.js';
 import { clueRounds, clueRoundsFor } from './clue-rounds.js';
@@ -17,7 +18,9 @@ const mobile = window.mobile;
 const socket = mobile.connect();
 const $ = id => document.getElementById(id);
 const artPath = '../party/cards.svg#';
-const topicArt = { Tierra: 'earth', Ciudad: 'city', Objetos: 'supply', Cultura: 'signal' };
+// El tema llega ya en el idioma de quien juega.
+const topicArt = { [tr('Tierra')]: 'globe', [tr('Objetos')]: 'key', [tr('Ciudad')]: 'city', [tr('Cultura')]: 'temple', [tr('Comida')]: 'apple',
+  [tr('Ocio')]: 'dice', [tr('Fantasía')]: 'wand', [tr('Deporte')]: 'ball', [tr('Tecnología')]: 'phone', [tr('Música')]: 'guitar' };
 let state, pending = false, session = mobile.savedRoom(), toastTimer;
 let sceneKey, hintsKey, responseKey, roundKey, draft = '';
 
@@ -140,10 +143,11 @@ function renderRoster(s) {
   $('players').replaceChildren(...s.players.map(player => {
     const item = node('li', undefined, player.id === (s.giver ?? s.turn) && s.phase !== 'finished' ? 'active' : '');
     const info = node('div');
-    info.append(node('strong', player.name + (player.id === s.me ? tr(' (tú)') : '')));
-    let detail = player.id === s.host ? tr('Anfitrión') : tr('En sala');
+    info.append(node('strong', player.id === s.me ? tr('Tú') : player.name));
+    let detail = s.phase !== 'lobby' && game === 'clue' ? player.id === s.giver ? tr('Da la pista') : '' : player.id === s.host ? tr('Anfitrión') : tr('En sala');
     if (game === 'codicia' && typeof player.score === 'number') {
-      detail = coins(player.score) + (s.phase === 'claim' && s.committed.includes(player.id) ? tr(' · Sellado') : '');
+      detail = String(player.score);
+      item.classList.toggle('is-sealed', s.phase === 'claim' && s.committed.includes(player.id));
     } else if (game === 'fake-news' && typeof player.score === 'number') {
       detail = player.score + (player.score === 1 ? tr(' punto') : tr(' puntos'));
       if (s.committed.includes(player.id)) detail += s.phase === 'write' ? tr(' · Respondió') : tr(' · Votó');
@@ -190,7 +194,7 @@ function reactClue(s, result) {
   };
   if (result && s.roundPoints) {
     $('scene').querySelector('.clue-card')?.classList.add('clue-card--found');
-    cheer({ emoji: '🔑', title: s.resolution, name: s.card[0], color: '#ffb999', second: '#ffe08a',
+    cheer({ picture: 'key', title: s.resolution, name: s.card[0], color: '#ffb999', second: '#ffe08a',
       detail: '+' + s.roundPoints + (s.roundPoints === 1 ? tr(' punto') : tr(' puntos')) });
   } else if (result) shake($('scene').querySelector('.clue-card'));
   else if (s.attempts > last.attempts) {
@@ -203,25 +207,27 @@ function clueBoard(s) {
   const mine = s.giver === s.me;
   const result = s.phase === 'result' || s.phase === 'finished';
   $('game-status').textContent = tr('Ronda ') + s.round + '/' + (s.rounds ?? 5) + ' · ' + s.points + '/' + s.goal + tr(' puntos');
-  showScene('clue:' + JSON.stringify([s.match, s.round, s.phase, s.card]), () => {
-    const board = node('div', undefined, 'clue-board');
-    const card = node('article', undefined, 'clue-card');
-    card.dataset.topic = s.topic;
-    card.append(art(topicArt[s.topic] || 'signal'), node('span', s.topic), node('h2', s.card?.[0] || tr('Clave oculta')));
-    if (s.card) {
-      const blocked = node('ul');
-      blocked.setAttribute('aria-label', tr('Palabras prohibidas'));
-      blocked.append(...s.card[2].map(word => node('li', word)));
-      card.append(node('p', tr('Palabras prohibidas'), 'clue-caption'), blocked);
-    }
-    const notes = node('div', undefined, 'game-panel clue-notes');
-    notes.append(node('h2', result ? s.resolution : mine ? tr('Te toca dar las pistas') : person(s, s.giver) + tr(' da las pistas')));
-    if (result) notes.append(node('p', '+' + s.roundPoints + tr(' puntos')));
-    else notes.append(node('p', mine
-      ? tr('Puedes darlas en voz alta o escribirlas aquí.')
-      : tr('Si oyes la pista en la mesa, ya puedes responder.')));
-    board.append(card, notes);
-    return board;
+  showScene('clue:' + JSON.stringify([s.match, s.round, s.phase, s.card, s.clues]), () => {
+    const board = node('div', undefined, 'clue-board'), card = node('article', undefined, 'clue-card'), side = node('aside', undefined, 'clue-side');
+    const word = s.card?.[0];
+    card.dataset.topic = topicArt[s.topic] ?? '';
+    const title = node('h2', word || '?');
+    if (!word) { title.className = 'is-hidden'; title.setAttribute('aria-label', tr('Clave oculta')); }
+    // La palabra más larga decide el tamaño: «Máquina del tiempo» cabe en dos líneas y «Ola» no se queda pequeña.
+    title.style.setProperty('--long', Math.max(4, ...(word || '????').split(' ').map(part => part.length)));
+    card.append(node('span', s.topic), icon(topicArt[s.topic] ?? 'bulb'), title);
+    const list = node('ul'), words = s.card ? s.card[2] : s.clues;
+    list.append(...words.map(item => node('li', item)));
+    side.classList.toggle('clue-side--banned', !!s.card);
+    side.append(node('h3', s.card ? tr('Palabras prohibidas') : tr('Pistas')), words.length ? list : node('p', tr('Escucha a la mesa. Las pistas escritas aparecerán aquí.')));
+    board.append(card, side);
+    const note = node('div', undefined, 'clue-note');
+    note.append(node('h2', result ? s.resolution : mine ? tr('Te toca dar las pistas') : person(s, s.giver) + tr(' da las pistas')));
+    if (result) note.append(node('strong', '+' + s.roundPoints + (s.roundPoints === 1 ? tr(' punto') : tr(' puntos'))));
+    else note.append(node('p', mine ? tr('Puedes darlas en voz alta o escribirlas aquí.') : tr('Si oyes la pista en la mesa, ya puedes responder.')));
+    const scene = document.createDocumentFragment();
+    scene.append(board, note);
+    return scene;
   });
   reactClue(s, result);
   if (result) return s.phase === 'result' ? nextButtons(s) : [];
@@ -237,6 +243,29 @@ function coins(amount) { return amount + (amount === 1 ? tr(' moneda') : tr(' mo
 
 function codiciaSelector(loot, quota) {
   const form = node('form', undefined, 'codicia-choice');
+  // Cada moneda del botín, para tocarla o arrastrar. El control de verdad es el deslizador, que sigue ahí para el teclado.
+  const pile = node('div', undefined, 'codicia-coins'), cols = [8, 9, 7, 10].reduce((best, n) => (loot % n || n) / n > (loot % best || best) / best ? n : best);
+  pile.setAttribute('aria-hidden', 'true');
+  pile.style.setProperty('--cols', cols);
+  const coinsOf = Array.from({ length: loot }, (_, i) => node('i', undefined, i >= quota * 2 ? 'is-danger' : i >= quota ? 'is-risk' : undefined));
+  pile.append(...coinsOf);
+  let held = null;
+  const pick = event => {
+    const box = pile.getBoundingClientRect(), first = coinsOf[0].getBoundingClientRect(), pitchY = coinsOf[cols]?.getBoundingClientRect().top - first.top || first.height;
+    const row = Math.max(0, Math.min(Math.ceil(loot / cols) - 1, Math.floor((event.clientY - box.top) / pitchY)));
+    const column = Math.max(0, Math.min(cols, Math.ceil((event.clientX - box.left) / (box.width / cols))));
+    return Math.min(loot, row * cols + column);
+  };
+  pile.onpointerdown = event => {
+    const value = pick(event);
+    held = event.pointerId;
+    try { pile.setPointerCapture(held); } catch { /* Sin captura solo se toca. */ }
+    // Tocar la última encendida la quita.
+    slider.value = String(value === slider.valueAsNumber ? value - 1 : value);
+    update();
+  };
+  pile.onpointermove = event => { if (event.pointerId === held) { slider.value = String(pick(event)); update(); } };
+  pile.onpointerup = pile.onpointercancel = () => { held = null; };
   const slider = node('input');
   slider.type = 'range';
   slider.min = '0';
@@ -258,6 +287,7 @@ function codiciaSelector(loot, quota) {
     const payout = codiciaPayout(value, quota, false);
     const bust = codiciaPayout(value, quota, true);
     amount.value = coins(value);
+    coinsOf.forEach((coin, i) => coin.classList.toggle('is-on', i < value));
     risk.dataset.risk = value <= quota ? 'safe' : value <= quota * 2 ? 'risk' : 'danger';
     risk.textContent = value <= quota ? tr('Dentro de la cuota segura · Sin penalización')
       : tr('Si hay botín, ') + signed(payout.net) + tr(' netas · Si la mesa se pasa, ') + signed(bust.net) + tr(' monedas');
@@ -273,7 +303,7 @@ function codiciaSelector(loot, quota) {
   const confirm = node('button', tr('Sellar mi elección'), 'primary');
   confirm.type = 'submit';
   confirm.dataset.card = '';
-  form.append(steps, slider, risk, confirm);
+  form.append(pile, steps, slider, risk, confirm);
   form.onsubmit = event => {
     event.preventDefault();
     send('lock', { value: slider.valueAsNumber });
@@ -285,7 +315,7 @@ function signed(value) { return value > 0 ? '+' + value : String(value).replace(
 
 function codiciaRecap(s) {
   const { bust, total, claims } = s.recap;
-  const box = node('section', undefined, 'game-panel codicia-result');
+  const box = node('section', undefined, 'codicia-result');
   box.classList.toggle('codicia-bust', bust);
   const heading = bust ? tr('Demasiada codicia') : total === 0 ? tr('Botín intacto') : tr('Botín repartido');
   box.append(node('h2', heading), node('p', coins(total) + tr(' pedidas de ') + s.loot + tr(' disponibles.')
@@ -294,8 +324,9 @@ function codiciaRecap(s) {
   const list = node('ul', undefined, 'codicia-tally');
   for (const claim of claims) {
     const row = node('li');
-    row.append(node('strong', claim.name + (claim.id === s.me ? tr(' (tú)') : '')),
-      node('span', tr('Pidió ') + claim.amount + (claim.penalty ? tr(' · Penalización −') + claim.penalty : '')),
+    const player = s.players.find(item => item.id === claim.id);
+    row.append(mobile.avatar(player?.profile || player || claim), node('strong', claim.name + (claim.id === s.me ? tr(' (tú)') : '')),
+      node('span', tr('Pidió ') + claim.amount + (claim.penalty ? ' · −' + claim.penalty : '')),
       node('b', signed(claim.net ?? claim.paid), (claim.net ?? claim.paid) < 0 ? 'codicia-loss' : undefined));
     list.append(row);
   }
@@ -304,7 +335,7 @@ function codiciaRecap(s) {
 }
 
 function codiciaStandings(s) {
-  const panel = node('section', undefined, 'game-panel codicia-standings');
+  const panel = node('section', undefined, 'codicia-standings');
   panel.append(node('h2', tr('Marcador final')));
   let headline = tr('El cofre ganó esta vez. Nadie terminó en positivo.');
   if (s.winners.length === 1) headline = person(s, s.winners[0]) + tr(' se lleva la victoria.');
@@ -314,7 +345,7 @@ function codiciaStandings(s) {
   for (const player of [...s.players].sort((a, b) => b.score - a.score)) {
     const row = node('li');
     if (s.winners.includes(player.id)) row.className = 'codicia-winner';
-    row.append(node('strong', player.name), node('b', coins(player.score)));
+    row.append(mobile.avatar(player.profile || player), node('strong', player.name), node('b', String(player.score)));
     list.append(row);
   }
   panel.append(list);
@@ -329,21 +360,23 @@ function codiciaBoard(s) {
     const board = node('div', undefined, 'codicia-board');
     const pot = node('section', undefined, 'codicia-pot');
     pot.classList.toggle('codicia-pot--bust', !!s.recap?.bust);
-    pot.append(cloneShowcase(), node('h2', tr('Botín de la ronda')), node('p', coins(s.loot)),
-      node('span', tr('Cuota segura · ') + coins(s.quota), 'codicia-quota'));
-    board.append(pot);
+    const total = node('p');
+    total.append(node('strong', String(s.loot)), node('span', tr('monedas de botín')));
+    pot.append(art('treasure'), total);
+    // Al acabar, lo primero es quién ha ganado.
+    if (s.phase === 'finished') board.append(codiciaStandings(s));
+    else board.append(pot);
     if (s.recap) board.append(codiciaRecap(s));
     else {
-      const panel = node('section', undefined, 'game-panel codicia-result');
+      const panel = node('section', undefined, 'codicia-result');
       if (s.selection === undefined) {
-        panel.append(node('h2', tr('¿Cuánto te llevas?')), node('p', tr('Solo tú ves tu elección hasta que toda la mesa confirme.')),
+        panel.append(node('h2', tr('¿Cuánto te llevas?')), node('p', tr('Hasta {n} no hay riesgo. Solo tú ves tu elección.').replace('{n}', s.quota)),
           codiciaSelector(s.loot, s.quota));
       } else {
-        panel.append(node('h2', tr('Elección sellada')), node('p', tr('Has pedido ') + coins(s.selection) + tr('. Esperando al resto de la mesa.')));
+        panel.append(node('h2', tr('Elección sellada')), node('div', String(s.selection), 'codicia-sealed'), node('p', tr('Has pedido ') + coins(s.selection) + tr('. Esperando al resto de la mesa.')));
       }
       board.append(panel);
     }
-    if (s.phase === 'finished') board.append(codiciaStandings(s));
     return board;
   });
   return s.phase === 'result' ? nextButtons(s) : [];
@@ -363,7 +396,8 @@ function newsBoard(s) {
 }
 
 function renderHints(s) {
-  const hints = s.matchClosed ? [] : s.clues ?? [];
+  // En Clave Cero, quien adivina las lee ya en su carta.
+  const hints = s.matchClosed || game === 'clue' && !s.card ? [] : s.clues ?? [];
   const key = JSON.stringify(hints);
   if (key === hintsKey) return;
   hintsKey = key;

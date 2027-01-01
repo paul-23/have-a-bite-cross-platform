@@ -62,7 +62,7 @@ body[data-screen=ahorcado] {
 .ah-people .is-winner { border-color: var(--gold); background: #ffd38326; }
 .ah-people :is(.is-out, .is-away) { opacity: .55; }
 .ah-pic { position: relative; display: grid; place-items: center; width: 42px; height: 42px; }
-.ah-pic svg { position: absolute; inset: 0; transform: rotate(-90deg); fill: none; stroke: #ffffff1c; stroke-width: 3.5; }
+.ah-pic > svg { position: absolute; inset: 0; transform: rotate(-90deg); fill: none; stroke: #ffffff1c; stroke-width: 3.5; }
 .ah-ring { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: var(--found, 0) 101; opacity: min(1, var(--found, 0)); transition: stroke-dasharray .5s cubic-bezier(.2,.8,.3,1); }
 .ah-pic .hab-avatar { width: 32px; height: 32px; font-size: .78rem; }
 .ah-mark { position: absolute; right: -9px; bottom: -4px; font-size: .95rem; line-height: 1; }

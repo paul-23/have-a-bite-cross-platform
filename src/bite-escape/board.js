@@ -1,3 +1,4 @@
+import { icon } from '../icons.js';
 import { tr } from '../mobile-utils.js';
 import { filled, make, region } from '../party/dom.js';
 import { keyIcon, lockIcon, medal, scenery } from './art.js';
@@ -61,8 +62,8 @@ export function createEscape({ socket, send, showScene, person, toast }) {
         item.dataset.value = value;
         return item;
       };
-      const stories = make('div', 'es-stories', ...escapeThemes.map(id => pick([scenery(id), make('span', 'es-story-name', make('i', '', themes[id].icon), make('strong', '', themes[id].name))], id, { theme: id }, 'es-story')),
-        pick([make('span', 'es-story-random', '🎲'), make('span', 'es-story-name', make('strong', '', tr('Sorpresa')))], 'random', { theme: 'random' }, 'es-story es-story--random'));
+      const stories = make('div', 'es-stories', ...escapeThemes.map(id => pick([scenery(id), make('span', 'es-story-name', make('i', '', icon(themes[id].icon)), make('strong', '', themes[id].name))], id, { theme: id }, 'es-story')),
+        pick([icon('dice', 'es-story-random'), make('span', 'es-story-name', make('strong', '', tr('Sorpresa')))], 'random', { theme: 'random' }, 'es-story es-story--random'));
       const steps = make('div', 'game-segments', ...Object.entries(levels).map(([id, [name]]) => pick(name, id, { level: id })));
       const note = make('p', 'game-setup-note'), time = make('span', 'game-setup-total');
       setup = { stories, steps, note, time };
@@ -122,19 +123,19 @@ export function createEscape({ socket, send, showScene, person, toast }) {
   function briefing(s) {
     const alone = s.players.length === 1;
     const steps = alone ? [
-      ['📜', tr('Todas las pistas son tuyas'), tr('Léelas con calma: juntas solo dejan una solución.')],
-      ['🔧', tr('Mueve el cierre'), tr('Toca las piezas hasta que todo cuadre con las pistas.')],
-      ['🔑', tr('Abre'), tr('Si fallas pierdes 20 segundos. Hay ayudas, pero cuestan tiempo.')]
+      ['scroll', tr('Todas las pistas son tuyas'), tr('Léelas con calma: juntas solo dejan una solución.')],
+      ['wrench', tr('Mueve el cierre'), tr('Toca las piezas hasta que todo cuadre con las pistas.')],
+      ['key', tr('Abre'), tr('Si fallas pierdes 20 segundos. Hay ayudas, pero cuestan tiempo.')]
     ] : [
-      ['🤫', tr('Cada pantalla tiene pistas distintas'), tr('Las tuyas solo las ves tú. Léelas en voz alta: nadie puede resolverlo por su cuenta.')],
-      ['🔧', tr('El cierre es de todos'), tr('Lo que mueve una persona lo ven las demás al momento. Poneos de acuerdo.')],
-      ['🔑', tr('Hacen falta dos llaves'), tr('Cuando lo tengáis, dos personas giran su llave. Si falla, perdéis 20 segundos.')]
+      ['whisper', tr('Cada pantalla tiene pistas distintas'), tr('Las tuyas solo las ves tú. Léelas en voz alta: nadie puede resolverlo por su cuenta.')],
+      ['wrench', tr('El cierre es de todos'), tr('Lo que mueve una persona lo ven las demás al momento. Poneos de acuerdo.')],
+      ['key', tr('Hacen falta dos llaves'), tr('Cuando lo tengáis, dos personas giran su llave. Si falla, perdéis 20 segundos.')]
     ];
     showScene('es:' + s.match + ':briefing', () => {
       stop();
       const ready = make('div', 'es-ready'), wait = make('p', 'es-auto');
       const node = frame(make('div', 'es-page', make('p', 'es-story-text', themes[s.theme].story),
-        make('ol', 'es-how', ...steps.map(([icon, title, detail]) => make('li', '', make('span', '', icon), make('div', '', make('strong', '', title), make('p', '', detail))))), ready, wait));
+        make('ol', 'es-how', ...steps.map(([picture, title, detail]) => make('li', '', make('span', '', icon(picture)), make('div', '', make('strong', '', title), make('p', '', detail))))), ready, wait));
       Object.assign(ui, { ready, wait });
       return node;
     });
@@ -145,7 +146,7 @@ export function createEscape({ socket, send, showScene, person, toast }) {
   // La solución, dibujada igual que el cierre.
   function answer({ type, answer: value, medal: real }, theme) {
     switch (type) {
-      case 'order': return make('div', 'es-answer', ...value.map(item => make('span', '', themes[theme].items[item][0])));
+      case 'order': return make('div', 'es-answer', ...value.map(item => make('span', '', icon(themes[theme].items[item][0]))));
       case 'code': return make('div', 'es-answer es-try', ...value.map(digit => make('b', '', String(digit))));
       case 'sums': return make('div', 'es-answer', ...value.map((digit, i) => make('span', 'es-pair', glyph(i), make('b', '', String(digit)))));
       case 'levers': return make('div', 'es-answer es-try', ...value.map((up, i) => make('span', 'es-pair', make('small', '', String(i + 1)), make('b', '', up ? '↑' : '↓'))));
@@ -163,9 +164,9 @@ export function createEscape({ socket, send, showScene, person, toast }) {
     showScene(['es', s.match, s.round, 'cleared'].join(':'), () => {
       stop();
       const ready = make('div', 'es-ready'), wait = make('p', 'es-auto');
-      const [icon, name] = rooms[s.next];
-      const node = frame(make('div', 'es-page es-page--center', make('p', 'es-win', '🔓 ' + text(tr('Superada en {time}'), { time: clock(s.splits.at(-1)) })),
-        answer(s.solution, s.theme), make('div', 'es-next', make('span', '', icon), make('div', '', make('small', '', tr('Siguiente sala')), make('strong', '', name), make('p', '', themes[s.theme].scenes[s.next]))), ready, wait));
+      const [picture, name] = rooms[s.next];
+      const node = frame(make('div', 'es-page es-page--center', make('p', 'es-win', icon('unlocked'), ' ' + text(tr('Superada en {time}'), { time: clock(s.splits.at(-1)) })),
+        answer(s.solution, s.theme), make('div', 'es-next', make('span', '', icon(picture)), make('div', '', make('small', '', tr('Siguiente sala')), make('strong', '', name), make('p', '', themes[s.theme].scenes[s.next]))), ready, wait));
       Object.assign(ui, { ready, wait });
       return node;
     });
@@ -243,7 +244,7 @@ export function createEscape({ socket, send, showScene, person, toast }) {
       if (type === 'floor') return [make('h3', '', alone ? tr('Lo que ves') : tr('Lo que solo ves tú')), make('p', 'es-legend', make('i', 'es-tile is-trap'), make('span', '', alone
         ? tr('Las baldosas rotas se iluminan por turnos. Recuérdalas y llega a la puerta.')
         : text(tr('Tienes {n} baldosas rotas en rojo. Avisa antes de que alguien las pise.'), { n: puzzle.traps.length })))];
-      if (type === 'ritual') return [make('h3', '', alone ? tr('Cómo se toca') : tr('Lo que solo ves tú')), make('p', 'es-legend', make('i', 'es-legend-bell', '🔔'), make('span', '', alone
+      if (type === 'ritual') return [make('h3', '', alone ? tr('Cómo se toca') : tr('Lo que solo ves tú')), make('p', 'es-legend', make('i', 'es-legend-bell', icon('bell')), make('span', '', alone
         ? tr('Escucha la melodía y repítela con las campanas. Puedes oírla las veces que quieras.')
         : tr('Arriba ves algunos pasos: di en voz alta qué campana toca. Cada «?» lo ve la persona que sale debajo.')))];
       return [make('h3', '', alone ? tr('Las pistas') : tr('Tus pistas'), !alone && make('small', '', tr('Solo las ves tú'))),
@@ -277,7 +278,7 @@ export function createEscape({ socket, send, showScene, person, toast }) {
   function paintHint(s) {
     region(ui.hint, [s.hintsLeft], () => {
       if (!s.hintsLeft) return make('p', 'es-waiting', tr('No quedan ayudas en esta sala.'));
-      const label = [make('span', '', '💡 ' + tr('Pedir una ayuda')), make('small', '', text(tr('−{s} s · quedan {n}'), { s: hintCost, n: s.hintsLeft }))];
+      const label = [make('span', '', icon('bulb'), ' ' + tr('Pedir una ayuda')), make('small', '', text(tr('−{s} s · quedan {n}'), { s: hintCost, n: s.hintsLeft }))];
       const ask = button(label, () => {
         // Cuesta tiempo a todo el equipo: hay que tocar dos veces.
         if (!asking) {
@@ -286,7 +287,7 @@ export function createEscape({ socket, send, showScene, person, toast }) {
           asking = setTimeout(() => {
             asking = null;
             ask.classList.remove('is-sure');
-            ask.firstChild.textContent = '💡 ' + tr('Pedir una ayuda');
+            ask.firstChild.replaceChildren(icon('bulb'), ' ' + tr('Pedir una ayuda'));
           }, 3000);
           return;
         }
@@ -305,7 +306,7 @@ export function createEscape({ socket, send, showScene, person, toast }) {
         : type === 'levers' ? text(tip.up ? tr('La palanca {n} va arriba.') : tr('La palanca {n} va abajo.'), { n: tip.lever + 1 })
         : type === 'medals' ? tip.rescued === undefined ? text(tr('Hemos tachado {n} falsos.'), { n: tip.removed }) : tr('Habíais tachado el auténtico: ya está de vuelta.')
         : type === 'floor' ? tr('Las próximas baldosas seguras brillan en verde.') : tr('Todo el mundo ve ahora más pasos de la melodía.');
-      return ['💡 ', known].flat();
+      return [icon('bulb'), ' ', known].flat();
     });
     ui.known.hidden = !tip;
   }

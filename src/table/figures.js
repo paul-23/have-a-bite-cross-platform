@@ -41,11 +41,14 @@ const glyphs = [
   'M32 85q-3-47 60-58-5 58-43 57Zm3 1 43-43M92 27l-5 57',
   'M97 60a37 37 0 1 1-74 0 37 37 0 1 1 74 0Zm-52 0h30m-15-15v30M100 29l8-10',
   'M24 43 44 59 59 30 77 60 96 43 87 85H33Zm18 30h37',
-  'M60 86 31 63q-18-17 3-28 15-7 26 9 11-16 26-9 21 11 3 28Zm0-42v45',
+  'M60 54a16 16 0 1 1 .1 0m-3 4a16 16 0 1 1-4-10m10 10a16 16 0 1 0 4-10M60 56q0 24 12 40',
   'M31 49 48 25h25l17 24-30 47Zm0 0h59M48 25l12 71 13-71',
   'M68 20 33 65h24l-5 35 36-49H64Z',
   'M29 90V57a31 31 0 0 1 62 0v33Zm13-12h36V57a18 18 0 0 0-36 0Zm18-21v34'
 ];
+
+// Solo el trazo, para las cartas: en grande y sin adornos se compara antes.
+export const runeStroke = value => `<path d="${glyphs[value]}" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`;
 
 export function runeShape(value) {
   return `<circle cx="60" cy="60" r="51" fill="currentColor" opacity=".08"/>

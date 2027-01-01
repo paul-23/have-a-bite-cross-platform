@@ -1,3 +1,4 @@
+import { icon } from '../icons.js';
 import { tr } from '../mobile-utils.js';
 import { filled, make, region } from '../party/dom.js';
 import { medal } from './art.js';
@@ -71,8 +72,8 @@ function shelf({ emit, theme, feedback }) {
     });
   }
   function build(item) {
-    const [emoji, name] = theme.items[item];
-    const node = tap('es-thing', [make('span', '', emoji), make('small', '', name)], () => {
+    const [picture, name] = theme.items[item];
+    const node = tap('es-thing', [make('span', '', icon(picture)), make('small', '', name)], () => {
       if (drag?.moved) return;
       if (held === null) held = item;
       else return swap(held, item);
@@ -124,7 +125,7 @@ function shelf({ emit, theme, feedback }) {
       node.setAttribute('aria-pressed', String(held === item));
       node.setAttribute('aria-label', theme.items[item][1] + '. ' + text(tr('Hueco {n}'), { n: i + 1 }));
       const tip = tips.find(entry => entry.slot === i);
-      region(slot.lastChild, tip ?? null, () => tip ? [String(i + 1), make('i', 'es-known', theme.items[tip.value][0])] : String(i + 1));
+      region(slot.lastChild, tip ?? null, () => tip ? [String(i + 1), make('i', 'es-known', icon(theme.items[tip.value][0]))] : String(i + 1));
       slot.classList.toggle('is-known', tip?.value === item);
     });
   }
@@ -238,7 +239,7 @@ function cabinet({ emit, feedback }) {
 /* Suelo trampa. */
 function ground({ emit, me, feedback, person }) {
   let puzzle, timer, group = 0;
-  const grid = make('div', 'es-floor'), pad = make('div', 'es-pad'), token = make('span', 'es-token', '👣');
+  const grid = make('div', 'es-floor'), pad = make('div', 'es-pad'), token = make('span', 'es-token', icon('feet'));
   const cells = [], keys = [];
   const go = dir => {
     if (!puzzle.movers[dir].includes(me())) return;
@@ -267,7 +268,8 @@ function ground({ emit, me, feedback, person }) {
       const trap = traps.find(item => item.cell === i), broken = board.broken.includes(i);
       cell.className = ['es-tile', i === board.start && 'is-start', i === board.exit && 'is-exit', broken && 'is-broken',
         !broken && trap && (!solo || trap.group === group) && 'is-trap', route.includes(i) && 'is-route'].filter(Boolean).join(' ');
-      cell.textContent = i === board.exit ? '🚪' : '';
+      if (i !== board.exit) cell.replaceChildren();
+      else if (!cell.firstChild) cell.append(icon('door'));
     }
     if (!token.isConnected) grid.append(token);
     token.style.setProperty('--x', String(board.token % board.cols));
@@ -318,14 +320,14 @@ function chimes({ emit, me, feedback, person }) {
     region(strip, [steps, board.played, solo, me()], () => steps.map(({ bell, by }, i) => {
       const done = i < board.played, seen = bell !== undefined && !(solo && !done && !puzzle.tips.some(tip => tip.steps.includes(i)));
       const item = make('li', [done && 'is-done', i === board.played && 'is-next', !seen && 'is-hidden'].filter(Boolean).join(' '),
-        make('small', '', String(i + 1)), make('i', '', done ? '✓' : seen ? '🔔' : '?'),
+        make('small', '', String(i + 1)), make('i', '', done ? '✓' : seen ? icon('bell') : '?'),
         make('span', '', seen ? bells[bell][0] : solo ? '' : person(by)));
       if (seen) item.style.setProperty('--bell', bells[bell][1]);
       return item;
     }));
     puzzle.bells.forEach((id, bell) => {
       const mine = id === me();
-      const node = nodes[bell] ??= box.appendChild(tap('es-bell', [make('span', 'es-bell-icon', '🔔'), make('b', '', bells[bell][0]), make('small', '')], () => {
+      const node = nodes[bell] ??= box.appendChild(tap('es-bell', [make('span', 'es-bell-icon', icon('bell')), make('b', '', bells[bell][0]), make('small', '')], () => {
         ring(bell);
         emit('play', { bell, step: puzzle.board.played });
       }));

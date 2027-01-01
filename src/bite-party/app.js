@@ -1,3 +1,4 @@
+import { icon } from '../icons.js';
 import { tr } from '../mobile-utils.js';
 import { cloneShowcase, enableArtworkHover } from '../party/art-motion.js';
 import { modes, modeGroups, roundCounts, truthCategories, truthLevels } from './catalog.js';
@@ -110,10 +111,11 @@ function selectedItem(label, text, properties) {
 }
 
 function modeIcon(mode) {
-  const icon = node('span', mode.icon, 'party-mode-icon');
-  icon.dataset.color = mode.color;
-  icon.setAttribute('aria-hidden', 'true');
-  return icon;
+  const box = node('span', undefined, 'party-mode-icon');
+  box.append(icon(mode.icon));
+  box.dataset.color = mode.color;
+  box.setAttribute('aria-hidden', 'true');
+  return box;
 }
 
 function modeTile(id, s) {
@@ -576,7 +578,7 @@ function playScene(s) {
   if (s.tone === 'spicy') label.append(node('span', tr('Picante'), 'party-badge'));
   if (s.hint) label.append(node('span', s.hint, 'party-badge'));
   if (s.truthType) label.append(node('span', s.truthType === 'truth' ? tr('Verdad') : tr('Reto'), 'party-badge'));
-  card.append(cloneShowcase(), label);
+  card.append(label);
   if (s.deadline) {
     const clock = node('div', undefined, 'party-clock');
     clock.id = 'party-clock';

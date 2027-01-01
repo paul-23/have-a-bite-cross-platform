@@ -1,4 +1,5 @@
 import { tr } from '../mobile-utils.js';
+import { icon } from '../icons.js';
 import { filled, make } from '../party/dom.js';
 import { medal, symbol } from './art.js';
 import { metals, shapes, symbols } from './themes.js';
@@ -16,7 +17,7 @@ export function glyph(index) {
 }
 
 function orderClue(clue, theme) {
-  const item = index => chip('es-chip--item', make('i', '', theme.items[index][0]), theme.items[index][1]);
+  const item = index => chip('es-chip--item', make('i', '', icon(theme.items[index][0])), theme.items[index][1]);
   const values = { a: item(clue.a), b: clue.b === undefined ? '' : item(clue.b), k: String((clue.k ?? 0) + (clue.t === 'gap' ? 0 : 1)) };
   const text = {
     pos: tr('{a} va en el hueco {k}.'),
@@ -68,7 +69,7 @@ function trait({ f, v }) {
     return chip('', dot, metals[v][0]);
   }
   if (f === 'shape') return chip('', medal({ shape: v, metal: 1, gems: 0 }), shapes[v]);
-  return f === 'gems' ? gemChip(v) : chip('', make('i', '', '🎀'), tr('cinta'));
+  return f === 'gems' ? gemChip(v) : chip('', make('i', '', icon('ribbon')), tr('cinta'));
 }
 function medalClue(clue) {
   switch (clue.t) {

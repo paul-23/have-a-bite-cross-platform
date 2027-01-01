@@ -138,20 +138,8 @@ button.party-mode[aria-pressed=true] {
   box-shadow: inset 0 0 0 3px #ffffff38, 0 13px 30px #06060c3f;
   animation: card-rise .32s cubic-bezier(.15,.83,.3,1) both;
 }
-.party-prompt::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: auto -51px -78px auto;
-  width: 235px;
-  aspect-ratio: 1;
-  border: 1px solid #2b204720;
-  border-radius: 50%;
-  box-shadow: 0 0 0 14px #2b204712, 0 0 0 29px #2b20470d, 0 0 0 44px #2b204709;
-  pointer-events: none;
-}
 .party-prompt-label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .85rem; font-weight: 820; }
-.party-prompt-label .party-mode-icon { width: 32px; height: 32px; font-size: 1.25rem; background: #ffffff65; border-radius: 9px; }
+.party-prompt-label .party-mode-icon { width: 54px; height: 54px; font-size: 1.95rem; background: #ffffff73; border-radius: 17px; }
 .party-prompt h2 {
   margin: clamp(13px, 3vw, 27px) 0 0;
   max-width: 24ch;
@@ -292,21 +280,6 @@ button.party-mode[aria-pressed=true] {
   .party-prompt, .party-chart li::before { animation: none; }
 }
 
-.party-prompt .showcase-art {
-  position: absolute;
-  z-index: -1;
-  right: -8px;
-  bottom: 1px;
-  width: clamp(112px, 38%, 220px);
-  opacity: .49;
-  pointer-events: none;
-  filter: drop-shadow(0 6px 7px #34283d4a);
-}
-.party-prompt h2, .party-prompt p { text-shadow: 0 0 9px var(--mode-paper); }
-@media (prefers-reduced-motion: no-preference) {
-  .party-prompt .showcase-main { animation: party-deal .54s cubic-bezier(.15,.83,.3,1) both; }
-  .party-prompt .showcase-right { animation: party-deal .62s cubic-bezier(.15,.83,.3,1) both; }
-}
 @keyframes party-deal { from { transform: translate(15px,12px) rotate(12deg); opacity: 0; } }
 .party-prompt h2.party-emoji { max-width: none; font-size: clamp(3rem, 12vw, 5.4rem); letter-spacing: .06em; line-height: 1.1; }
 .party-count { gap: 10px; }

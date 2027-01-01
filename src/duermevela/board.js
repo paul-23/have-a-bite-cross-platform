@@ -1,4 +1,5 @@
 import { tr } from '../mobile-utils.js';
+import { icon as modeIcon } from '../icons.js';
 import { filled, make, region } from '../party/dom.js';
 import { cards } from './cards.js';
 import { ideas } from './ideas.js';
@@ -10,8 +11,8 @@ const describe = id => cards[id]?.[language] ?? '';
 const source = id => id + '.webp?v=' + DREAM_DECK;
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const modeInfo = {
-  online: ['🌐', tr('Online'), tr('Cada uno desde su casa. La pista se escribe.')],
-  live: ['🛋️', tr('En persona'), tr('Todos juntos. La pista se dice en voz alta, se tararea o se hace con gestos.')]
+  online: ['globe', tr('Online'), tr('Cada uno desde su casa. La pista se escribe.')],
+  live: ['sofa', tr('En persona'), tr('Todos juntos. La pista se dice en voz alta, se tararea o se hace con gestos.')]
 };
 const moonIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3.2A9.3 9.3 0 1 0 21 15 8 8 0 0 1 15.5 3.2Z" fill="currentColor"/></svg>';
 const zoomIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>';
@@ -75,8 +76,8 @@ export function createDuermevela({ send, showScene, toast }) {
       return item;
     };
     const modes = make('div', 'dv-modes', ...dreamModes.map(id => {
-      const [emoji, title, note] = modeInfo[id];
-      return choice([make('span', 'dv-mode-icon', emoji), strong(title), make('small', '', note)], id, { mode: id }, 'dv-mode');
+      const [name, title, note] = modeInfo[id];
+      return choice([modeIcon(name, 'dv-mode-icon'), strong(title), make('small', '', note)], id, { mode: id }, 'dv-mode');
     }));
     const laps = make('div', 'game-segments', ...lapOptions.map(count => choice(String(count), String(count), { laps: count })));
     const total = make('span', 'dv-total');
@@ -290,7 +291,7 @@ export function createDuermevela({ send, showScene, toast }) {
     const hint = make('p', 'dv-idea');
     hint.setAttribute('role', 'status');
     let last = -1;
-    const inspire = button(['🎲 ', tr('Inspírame')], () => {
+    const inspire = button([modeIcon('dice'), ' ' + tr('Inspírame')], () => {
       last = (last + 1 + Math.floor(Math.random() * (ideas.length - 1))) % ideas.length;
       hint.textContent = ideas[last];
     }, 'dv-quiet');

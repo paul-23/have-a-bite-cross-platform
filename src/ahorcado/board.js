@@ -1,3 +1,4 @@
+import { icon } from '../icons.js';
 import { tr } from '../mobile-utils.js';
 import { cloneShowcase } from '../party/art-motion.js';
 import { cheer } from '../party/cheer.js';
@@ -6,8 +7,8 @@ import { burstAt, calm, fireworks, fly } from './fx.js';
 import { alphabet, idleLimit, keyFor, maxMisses, newLetters, randomModes } from './letters.js';
 
 const modeInfo = {
-  race: ['🏁', tr('Carrera'), tr('Cada uno en su pantalla con la misma palabra. Gana quien la descubra antes.')],
-  team: ['🤝', tr('Todos juntos'), tr('Un solo tablero: compartís las letras y los fallos.')]
+  race: ['race', tr('Carrera'), tr('Cada uno en su pantalla con la misma palabra. Gana quien la descubra antes.')],
+  team: ['pair', tr('Todos juntos'), tr('Un solo tablero: compartís las letras y los fallos.')]
 };
 const pointsText = count => count + (count === 1 ? tr(' punto') : tr(' puntos'));
 const say = (text, values) => filled(text, values).join('');
@@ -146,8 +147,8 @@ export function createHangman({ socket, send, enter, showScene, person, action, 
     const host = s.host === s.me;
     showScene('ah-lobby:' + host, () => {
       const modes = make('div', 'ah-modes', randomModes.map(id => {
-        const [emoji, title, note] = modeInfo[id];
-        const item = button([make('span', '', emoji), make('strong', '', title), make('small', '', note)], () => send('configure', { random: id }), 'ah-mode');
+        const [picture, title, note] = modeInfo[id];
+        const item = button([make('span', '', icon(picture)), make('strong', '', title), make('small', '', note)], () => send('configure', { random: id }), 'ah-mode');
         item.dataset.value = id;
         item.disabled = !host;
         return item;
@@ -184,7 +185,7 @@ export function createHangman({ socket, send, enter, showScene, person, action, 
     }
     if (s.canRandom) {
       const note = !s.versus ? tr('Con una palabra al azar, todos podéis jugar.') : s.me === s.giver ? tr('Empieza una carrera: los demás juegan cada uno en su pantalla y tú miras.') : tr('Empieza una carrera: cada uno juega en su pantalla.');
-      body.append(button(['🎲 ', tr('Elegir al azar')], () => send('choose', { random: true }), 'ah-random'), make('small', '', note));
+      body.append(button([icon('dice'), ' ' + tr('Elegir al azar')], () => send('choose', { random: true }), 'ah-random'), make('small', '', note));
     }
     return make('section', 'ah-choose game-panel', cloneShowcase(), body);
   }
@@ -210,7 +211,8 @@ export function createHangman({ socket, send, enter, showScene, person, action, 
       item.classList.toggle('is-out', racer?.misses === maxMisses);
       item.classList.toggle('is-winner', winner);
       item.classList.toggle('is-racing', !!racer);
-      item.children[0].lastElementChild.textContent = winner ? '🏆' : racer?.misses === maxMisses ? '🤖' : item.dataset.id === s.giver ? s.phase === 'choose' ? '✍️' : '👀' : '';
+      const badge = item.children[0].lastElementChild, sign = winner ? 'trophy' : racer?.misses === maxMisses ? 'robot' : item.dataset.id === s.giver ? s.phase === 'choose' ? 'pencil' : 'eye' : '';
+      if ((badge.dataset.sign ?? '') !== sign) { badge.dataset.sign = sign; badge.replaceChildren(...(sign ? [icon(sign)] : [])); }
       const text = (best > 0 && score === best ? '★ ' : '') + score;
       if (item.children[2].textContent !== text) item.children[2].textContent = text;
     }
@@ -263,7 +265,7 @@ export function createHangman({ socket, send, enter, showScene, person, action, 
     const champions = best > 0 ? ranking.filter(player => player.score === best) : [];
     const final = !champions.length ? tr('Fin de la partida') : champions.length > 1 ? tr('¡Empate en lo más alto!') : s.won ? tr('¡Has ganado la partida!') : say(tr('{name} gana la partida'), { name: champions[0].name });
     return [...lines, make('strong', '', final), make('ol', 'ah-podium', ranking.map((player, i) => {
-      const row = make('li', best > 0 && player.score === best ? 'is-best' : '', make('span', '', best > 0 && player.score === best ? '🏆' : String(ranking.findIndex(other => other.score === player.score) + 1)),
+      const row = make('li', best > 0 && player.score === best ? 'is-best' : '', make('span', '', best > 0 && player.score === best ? icon('trophy') : String(ranking.findIndex(other => other.score === player.score) + 1)),
         avatarOf(player.id), make('span', 'ah-name', player.name), make('b', '', pointsText(player.score)));
       row.style.setProperty('--i', i);
       return row;
@@ -356,7 +358,7 @@ export function createHangman({ socket, send, enter, showScene, person, action, 
     const good = s.solved || s.won || watching(s) && !!s.race.winner;
     if (good) later(landed + 420, () => fireworks(ui.stage ?? ui.root, s.phase === 'finished' && s.won ? 16 : 8));
     // Primero despega el robot; luego, el nombre de quien ha ganado la carrera.
-    if (s.race?.winner && s.phase !== 'finished' && s.race.racers.length > 1) later(landed + 1700, () => cheer({ emoji: '⚡', title: tr('Descubierta en ') + seconds(s.race.time), name: s.race.winner === s.me ? tr('¡Primer puesto!') : person(s, s.race.winner), detail: s.answer, color: '#73f3e1', second: '#ffd383' }));
+    if (s.race?.winner && s.phase !== 'finished' && s.race.racers.length > 1) later(landed + 1700, () => cheer({ picture: 'bolt', title: tr('Descubierta en ') + seconds(s.race.time), name: s.race.winner === s.me ? tr('¡Primer puesto!') : person(s, s.race.winner), detail: s.answer, color: '#73f3e1', second: '#ffd383' }));
   }
 
   function render(s) {

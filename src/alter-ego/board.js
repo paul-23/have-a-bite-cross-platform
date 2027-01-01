@@ -1,4 +1,5 @@
 import { tr } from '../mobile-utils.js';
+import { icon } from '../icons.js';
 import { cheer } from '../party/cheer.js';
 import { make, region } from '../party/dom.js';
 import { categories, categoryIds, maxHints, playModes, roundOptions } from './categories.js';
@@ -7,9 +8,10 @@ import { closeButton, openDialog, openWiki } from './wiki.js';
 const answerLabels = { yes: tr('Sí'), no: tr('No'), maybe: tr('A veces') };
 const answerMarks = { yes: '✓', no: '✕', maybe: '≈' };
 const modeInfo = {
-  online: ['🌐', tr('Online'), tr('Cada uno desde su casa. La app lleva los turnos y las preguntas.')],
-  live: ['🛋️', tr('En persona'), tr('Todos juntos. Habláis en voz alta y solo apuntáis quién acierta.')]
+  online: ['globe', tr('Online'), tr('Cada uno desde su casa. La app lleva los turnos y las preguntas.')],
+  live: ['sofa', tr('En persona'), tr('Todos juntos. Habláis en voz alta y solo apuntáis quién acierta.')]
 };
+const lastIcons = { solved: 'party', miss: 'boom', hintAsk: 'bulb', hint: 'bulb', refused: 'no', giveup: 'flag' };
 const presets = [
   [tr('Todo'), categoryIds],
   [tr('Personas reales'), categoryIds.filter(id => categories[id].real)],
@@ -28,8 +30,8 @@ function tint(item, cat) {
   return item;
 }
 function badge(cat) {
-  const { icon, short } = categories[cat];
-  return tint(make('span', 'ae-tag', make('span', '', icon), short), cat);
+  const { icon: picture, short } = categories[cat];
+  return tint(make('span', 'ae-tag', icon(picture), short), cat);
 }
 // Medallón del personaje: emoji sobre anillos del color de su categoría.
 function medallion(character, size = '') {
@@ -77,13 +79,13 @@ export function createAlterEgo({ send, showScene, person, toast }) {
       return item;
     };
     const modes = make('div', 'ae-modes', ...playModes.map(id => {
-      const [icon, title, text] = modeInfo[id];
-      return choice([make('span', 'ae-mode-icon', icon), make('strong', '', title), make('small', '', text)], id, () => ({ mode: id }), 'ae-mode');
+      const [picture, title, text] = modeInfo[id];
+      return choice([icon(picture, 'ae-mode-icon'), make('strong', '', title), make('small', '', text)], id, () => ({ mode: id }), 'ae-mode');
     }));
     const quick = make('div', 'game-segments', ...presets.map(([label, ids], i) => choice(label, String(i), () => ({ categories: ids }))));
     const grid = make('div', 'ae-cats', ...categoryIds.map(id => {
-      const { icon, label } = categories[id];
-      const item = tint(button([make('span', 'ae-cat-icon', icon), make('strong', '', label), make('small', '')], () => {
+      const { icon: picture, label } = categories[id];
+      const item = tint(button([icon(picture, 'ae-cat-icon'), make('strong', '', label), make('small', '')], () => {
         const on = state.settings.categories;
         const next = on.includes(id) ? on.filter(c => c !== id) : [...on, id];
         if (!next.length) return toast(tr('Elige al menos un tipo de personaje.'));
@@ -125,14 +127,14 @@ export function createAlterEgo({ send, showScene, person, toast }) {
         : tr('¡Cartas repartidas! Empieza ') + (isMe(actor) ? tr('tú') : person(state, actor)) + '.';
       case 'turn': return mine ? tr('Te toca a ti.') : tr('Le toca a ') + name + '.';
       case 'ask': return mine ? tr('Preguntas a la mesa.') : name + tr(' pregunta a la mesa.');
-      case 'solved': return '🎉 ' + (mine ? tr('¡Has acertado! Eras ') : name + tr(' ha acertado: ')) + last.text + ' (+' + last.points + ')';
-      case 'miss': return '💥 ' + (last.text ? (mine ? tr('Has dicho «') : name + tr(' ha dicho «')) + last.text + tr('» y no es.')
+      case 'solved': return (mine ? tr('¡Has acertado! Eras ') : name + tr(' ha acertado: ')) + last.text + ' (+' + last.points + ')';
+      case 'miss': return (last.text ? (mine ? tr('Has dicho «') : name + tr(' ha dicho «')) + last.text + tr('» y no es.')
         : mine ? tr('Has fallado.') : name + tr(' ha fallado.'));
-      case 'hintAsk': return '💡 ' + (mine ? tr('Has pedido una pista. La mesa decide.') : name + tr(' pide una pista.'));
-      case 'hint': return '💡 ' + (mine ? tr('¡La mesa te da la pista!') : tr('La mesa le da una pista a ') + name + '.');
-      case 'refused': return '🙅 ' + (mine ? tr('La mesa no te da la pista.') : tr('La mesa no le da la pista a ') + name + '.');
+      case 'hintAsk': return (mine ? tr('Has pedido una pista. La mesa decide.') : name + tr(' pide una pista.'));
+      case 'hint': return (mine ? tr('¡La mesa te da la pista!') : tr('La mesa le da una pista a ') + name + '.');
+      case 'refused': return (mine ? tr('La mesa no te da la pista.') : tr('La mesa no le da la pista a ') + name + '.');
       case 'pass': return mine ? tr('Pasas el turno.') : name + tr(' pasa el turno.');
-      case 'giveup': return '🏳️ ' + (mine ? tr('Te has rendido. Eras ') : name + tr(' se rinde. Era ')) + last.text + '.';
+      case 'giveup': return (mine ? tr('Te has rendido. Eras ') : name + tr(' se rinde. Era ')) + last.text + '.';
       case 'skip': return mine ? tr('Has perdido el turno.') : name + tr(' pierde el turno.');
       default: return '';
     }
@@ -168,7 +170,7 @@ export function createAlterEgo({ send, showScene, person, toast }) {
       if (secret) {
         return Array.from({ length: maxHints }, (_, i) => {
           const text = secret.hints[i];
-          return make('div', 'ae-hint' + (text ? ' is-open' : ''), make('b', '', text ? '💡' : '🔒'), make('span', '', text || tr('Pista ') + (i + 1)));
+          return make('div', 'ae-hint' + (text ? ' is-open' : ''), make('b', '', icon(text ? 'bulb' : 'lock')), make('span', '', text || tr('Pista ') + (i + 1)));
         });
       }
       const { done } = mine;
@@ -199,7 +201,7 @@ export function createAlterEgo({ send, showScene, person, toast }) {
         item.setAttribute('aria-pressed', String(vote.mine === yes));
         return item;
       };
-      return make('section', 'ae-panel ae-vote', make('div', 'ae-vote-head', make('span', 'ae-vote-icon', '💡'), make('div', '',
+      return make('section', 'ae-panel ae-vote', make('div', 'ae-vote-head', make('span', 'ae-vote-icon', icon('bulb')), make('div', '',
         make('h2', '', mine ? tr('La mesa está votando tu pista') : person(s, vote.by) + tr(' pide una pista')),
         make('p', 'ae-note', '✓ ' + vote.yes + ' · ✕ ' + vote.no + ' · ' + (vote.needed === 1 ? tr('Basta un sí') : tr('Hacen falta ') + vote.needed + tr(' votos a favor'))))),
       !mine && make('div', 'ae-answers ae-answers--two', option(true, '✓', tr('Dársela')), option(false, '✕', tr('Que se esfuerce'))),
@@ -246,7 +248,7 @@ export function createAlterEgo({ send, showScene, person, toast }) {
       return make('div', 'ae-chip ae-chip--' + value, make('b', '', answerMarks[value] + ' ' + answerLabels[value] + ' · ' + names.length), make('small', '', names.join(', ') || '—'));
     }));
   }
-  const quote = question => make('p', 'ae-question', question.text ? '«' + question.text + '»' : '🎙️ ' + tr('Pregunta en voz alta'));
+  const quote = question => make('p', 'ae-question', question.text ? '«' + question.text + '»' : [icon('mic'), ' ' + tr('Pregunta en voz alta')]);
 
   function paintQuestion(s) {
     const { question } = s;
@@ -298,7 +300,7 @@ export function createAlterEgo({ send, showScene, person, toast }) {
       if (!s.actor) return [turnHead(tr('¿A quién le toca?'), tr('Decididlo en la mesa y tocad su nombre.')),
         make('div', 'ae-people', ...left.map(id => {
           const player = s.players.find(p => p.id === id);
-          return button([mobile.avatar(player.profile || player), make('strong', '', isMe(id) ? tr('Me toca a mí') : player.name)], () => send('choose', { target: id }), 'ae-person');
+          return button([mobile.avatar(player.profile || player), make('strong', '', isMe(id) ? tr('Yo') : player.name)], () => send('choose', { target: id }), 'ae-person');
         }))];
       if (mine) return [turnHead(tr('¡Te toca!'), tr('Pregunta en voz alta lo que quieras. Cuando lo sepas, dilo: la mesa apunta si has acertado.')), guessForm(), change];
       const { character } = s.cards.find(card => card.id === s.actor);
@@ -324,9 +326,9 @@ export function createAlterEgo({ send, showScene, person, toast }) {
         make('ol', 'ae-scores', ...rows.map((player, index) => {
           const { character, done } = s.cards.find(item => item.id === player.id) || {};
           const lead = top > 0 && player.score === top;
-          const row = make('li', lead ? 'is-lead' : '', make('span', 'ae-place', lead ? '👑' : String(index + 1)),
+          const row = make('li', lead ? 'is-lead' : '', make('span', 'ae-place', lead ? icon('crown') : String(index + 1)),
             make('div', '', make('strong', '', isMe(player.id) ? player.name + tr(' (tú)') : player.name), make('small', '', character ? character.emoji + ' ' + character.name : '')),
-            make('span', 'ae-gain', done?.gaveUp ? '🏳️' : '+' + (done?.points || 0)), make('b', '', player.score + tr(' pts')));
+            make('span', 'ae-gain', done?.gaveUp ? icon('flag') : '+' + (done?.points || 0)), make('b', '', player.score + tr(' pts')));
           row.style.setProperty('--ae-i', String(index));
           return row;
         }))];
@@ -357,7 +359,7 @@ export function createAlterEgo({ send, showScene, person, toast }) {
       node.classList.toggle('is-out', !!done?.gaveUp);
       const score = s.players.find(p => p.id === id)?.score ?? 0;
       const status = done?.gaveUp ? tr('Se ha rendido') : done ? '✓ +' + done.points : id === s.actor ? tr('Su turno')
-        : card.hints ? '💡 ' + card.hints : over ? tr('Sin adivinar') : tr('Sin pistas');
+        : card.hints ? card.hints + (card.hints === 1 ? tr(' pista') : tr(' pistas')) : over ? tr('Sin adivinar') : tr('Sin pistas');
       region(node, [character.id, who(id), score, status], () => [
         make('span', 'ae-card-top', make('b', '', who(id)), make('small', '', score + tr(' pts'))), medallion(character),
         make('strong', 'ae-card-name', character.name), badge(character.cat), make('span', 'ae-card-status', status)]);
@@ -371,7 +373,7 @@ export function createAlterEgo({ send, showScene, person, toast }) {
     const fresh = key !== seen;
     const first = !seen;
     seen = key;
-    if (region(ui.banner, [text, key], () => make('span', '', text)) && !first) ui.banner.firstChild.classList.add('is-new');
+    if (region(ui.banner, [text, key], () => make('span', '', lastIcons[s.last?.type] && icon(lastIcons[s.last.type]), ' ' + text)) && !first) ui.banner.firstChild.classList.add('is-new');
     if (!fresh || first) return;
     const { last } = s;
     if (last.type === 'solved') {

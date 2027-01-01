@@ -1,8 +1,9 @@
 // Celebración a pantalla completa cuando alguien acierta. No captura toques: la partida sigue debajo.
+import { icon } from '../icons.js';
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 let current;
 
-export function cheer({ emoji, title, name, detail, color, second = '#8af0ff' }) {
+export function cheer({ emoji, picture, title, name, detail, color, second = '#8af0ff' }) {
   if (document.hidden) return;
   current?.remove();
   const layer = document.createElement('div');
@@ -16,8 +17,9 @@ export function cheer({ emoji, title, name, detail, color, second = '#8af0ff' })
     if (text) item.textContent = text;
     return item;
   };
-  const card = part('cheer-card');
-  card.append(part('cheer-medal', emoji), part('cheer-title', title), part('cheer-name', name), part('cheer-detail', detail));
+  const card = part('cheer-card'), medal = part('cheer-medal', emoji);
+  if (picture) medal.append(icon(picture));
+  card.append(medal, part('cheer-title', title), part('cheer-name', name), part('cheer-detail', detail));
   layer.append(part('cheer-rays'), card);
   document.body.append(layer);
   const still = reduced();

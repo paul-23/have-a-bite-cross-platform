@@ -540,3 +540,6 @@ body:not([data-screen=lobby]) button[aria-busy=true] { cursor: progress; opacity
  @keyframes hab-entering{from{opacity:0}}
  @keyframes hab-entering-bar{from{transform:translateX(0)}to{transform:translateX(150%)}}
 }
+
+/* Iconos propios: miden lo que el texto que acompañan. */
+body .hab-icon{flex:none;display:inline-block;width:1.3em;height:1.3em;vertical-align:-.3em;overflow:visible}

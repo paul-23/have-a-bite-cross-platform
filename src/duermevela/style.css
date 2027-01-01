@@ -42,7 +42,7 @@ body[data-screen=duermevela] {
 }
 .dv-mode strong { font-size: 1.05rem; }
 .dv-mode small { color: var(--muted); font-size: .8rem; font-weight: 560; line-height: 1.35; }
-.dv-mode-icon { font-size: 1.55rem; line-height: 1.1; }
+.dv-mode-icon { font-size: 1.9rem; line-height: 1.1; }
 .dv-mode[aria-pressed=true] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); }
 .dv-mode::after {
   content: '✓'; position: absolute; top: 11px; right: 11px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;

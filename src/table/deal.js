@@ -41,7 +41,8 @@ function cardFace(value) {
   const number = Number.isInteger(value);
   const label = power?.title ?? (value === 'eco' ? tr('Eco') : String(value));
   const card = node('span', undefined, 'deal-card');
-  card.style.setProperty('--tone', power?.color ?? (number ? prismColors[value % 7] : '#ffe399'));
+  const tone = power?.color ?? (number ? prismColors[value % 7] : '#ffe399');
+  card.style.setProperty('--tone', tone);
   card.setAttribute('aria-label', label);
   if (power) {
     card.classList.add('deal-wild');
@@ -49,7 +50,7 @@ function cardFace(value) {
   } else {
     const corner = node('small', label);
     corner.setAttribute('aria-hidden', 'true');
-    card.append(corner, figure(prismShape('currentColor')), node('strong', label), corner.cloneNode(true));
+    card.append(corner, figure(prismShape(tone)), node('strong', label), corner.cloneNode(true));
     if (!number) card.classList.add('modifier');
   }
   return card;
@@ -174,6 +175,7 @@ function spectrumProgress(row) {
 function playerRow(s, row, previous) {
   const player = s.players.find(item => item.id === row.id);
   const strip = node('section', undefined, 'deal-row');
+  strip.classList.toggle('is-me', row.id === s.me);
   strip.classList.toggle('is-turn', row.id === s.actor);
   strip.classList.toggle('is-out', row.out === 'repeat');
   const info = node('div', undefined, 'deal-info');
@@ -205,7 +207,7 @@ function playerRow(s, row, previous) {
 
 export function dealScene(s, send, previous) {
   refreshPicker(s);
-  const panel = node('section', undefined, 'game-panel table-stage deal-stage');
+  const panel = node('section', undefined, 'table-stage deal-stage');
   const mine = s.actor === s.me;
   const recap = s.phase === 'result';
   const playerName = id => s.players.find(player => player.id === id).name;
