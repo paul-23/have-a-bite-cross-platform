@@ -91,8 +91,9 @@ export function compose(words, space, { width, height, most, gap = 12, pauses = 
 
 export function greet({ mobile, client, tr }) {
   const card = document.getElementById('hello-card'), text = document.getElementById('hello-text'), art = card.querySelector('.hello-art');
+  const actions = document.querySelector('.hello-actions'), shines = [...actions.children];
   const season = client?.get('events', true) === false ? null : currentSeason(client)?.id;
-  let scene, line = '', turning = false;
+  let scene, line = '', turning = false, paper = '', tint = '';
 
   function pick() {
     const now = new Date(), moment = { hour: now.getHours(), day: now.getDay(), season };
@@ -143,9 +144,34 @@ export function greet({ mobile, client, tr }) {
       row.textContent = words.slice(from, to).join(' ');
       return i ? [' ', row] : [row];
     }));
+    reflect();
+  }
+  // Los botones de debajo son de cristal: el cartel que tienen encima se dobla en su canto, del revés y apretado. Cada uno enseña
+  // su trozo; el centro queda limpio para que se lea.
+  function reflect() {
+    actions.style.setProperty('--card', card.offsetHeight + 'px');
+    actions.style.setProperty('--tint', tint);
+    for (const button of shines) {
+      const old = button.querySelectorAll('.hello-mirror'), mirror = document.createElement('span'), copy = document.createElement('span'), letters = text.cloneNode(true);
+      mirror.className = 'hello-mirror';
+      mirror.setAttribute('aria-hidden', 'true');
+      copy.style.background = paper;
+      copy.style.color = card.style.color;
+      letters.removeAttribute('id');
+      copy.append(letters, art.cloneNode(true));
+      mirror.append(copy);
+      if (!old.length || still.matches) {
+        old.forEach(layer => layer.remove());
+        button.prepend(mirror);
+        continue;
+      }
+      old[old.length - 1].after(mirror);
+      mirror.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: 'ease' }).finished.then(() => old.forEach(layer => layer.remove())).catch(() => {});
+    }
   }
   function draw() {
-    const { paper, pen, drawing } = stage(scene);
+    const { pen, drawing, ...look } = stage(scene);
+    ({ paper, tint } = look);
     card.style.color = pen;
     art.innerHTML = drawing;
     fit();

@@ -76,16 +76,25 @@ body[data-screen=lobby] .hello-card { position: relative; isolation: isolate; di
   .hello-art .glow { animation: art-glow 1.1s ease-in-out infinite alternate; } @keyframes art-glow { from { opacity: 1; } to { opacity: .72; } }
   .hello-art .late { animation-delay: -1.3s; }
 }
-.hello-actions { display: flex; gap: 8px; margin: 14px 0 0; }
-:is(.lobby-code, .lobby-share) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 16px 0 13px; border: 0; border-radius: 99px; color: var(--ui-ink); font-size: .94rem; font-weight: 700; white-space: nowrap; }
-.lobby-code { background: var(--ui-strong); }
-.lobby-share { background: var(--ui-raise); }
-.hello-actions svg { width: 19px !important; height: 19px !important; }
-.lobby-code svg { stroke-width: 3.2 !important; }
+.hello-actions { --gap: 10px; --wide: calc((100cqw - var(--gap)) / 2); --squash: .25; --art: 46px; --glass: color-mix(in srgb, var(--tint, var(--ui-raise)) 9%, var(--ui-bg)); --shine: #fff; --rim: #ffffffd9; display: flex; gap: var(--gap); margin: 12px 0 0; container-type: inline-size; }
+:is(.lobby-code, .lobby-share) { position: relative; isolation: isolate; display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 7px; width: var(--wide); min-height: 58px; padding: 5px 10px 0; border: 0; border-radius: 29px; background: var(--glass); color: var(--ui-ink); font-size: clamp(.84rem, 3.85vw, 1rem); font-weight: 700; white-space: nowrap; box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--tint, #0000) 55%, #0000), 0 1px 3px #0000001f; }
+:is(.lobby-code, .lobby-share) > svg { width: 18px; height: 18px; }
+.lobby-code > svg { stroke-width: 3.2; }
+/* El canto: el cartel entero, dado la vuelta y apretado, colocado para que cada botón doble lo que tiene justo encima… */
+.hello-mirror { position: absolute; z-index: -1; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.hello-mirror > span { position: absolute; top: 0; left: 0; width: 100cqw; height: var(--card); transform: scaleY(calc(var(--squash) * -1)) translateY(-100%); transform-origin: 0 0; }
+.lobby-share .hello-mirror > span { left: calc((var(--wide) + var(--gap)) * -1); }
+/* …el cuerpo del cristal, que solo lo deja ver en el borde… */
+.hello-mirror::after { content: ''; position: absolute; inset: 14px 5px -14px; border-radius: 26px 26px 0 0; background: var(--glass); filter: blur(3px); }
+/* …y los brillos. */
+:is(.lobby-code, .lobby-share)::after { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; box-shadow: inset 0 1.5px 1px -.5px var(--rim), inset 0 -1.5px 1px -.5px var(--rim), inset 0 0 0 1px #ffffff38, inset 0 -8px 12px -8px color-mix(in srgb, var(--tint, #0000) 45%, #0000); }
+.hello-mirror * { animation: none !important; }
+.hello-mirror .hello-line { opacity: .7; }
+.hello-mirror .hello-art { top: auto; right: auto; bottom: 0; left: calc(var(--wide) * 2 + var(--gap) - var(--art) - 24px); width: var(--art) !important; height: var(--art) !important; transform: scaleY(calc(.55 / var(--squash))); transform-origin: 0 100%; }
 .lobby-share:disabled { opacity: .6; }
 .lobby-share-status { width: fit-content; margin: 18px auto 0; padding: 9px 16px; border-radius: 99px; background: var(--ui-raise); font-size: .92rem; font-weight: 600; }
-@media (max-width: 350px) { :is(.lobby-code, .lobby-share) { gap: 6px; padding: 0 12px 0 10px; font-size: .88rem; } }
-@media (min-width: 640px) { .hello { padding-top: 24px; } body[data-screen=lobby] .hello-card { height: 250px; } .hello-text { --gap: 26px; padding: 26px 30px 20px; } .hello-art { --edge: 26px; right: 30px; } .hello-actions { margin-top: 16px; } :is(.lobby-code, .lobby-share) { min-height: 46px; padding: 0 20px 0 17px; font-size: .98rem; } }
+@media (max-width: 360px) { .lobby-code > svg { display: none; } }
+@media (min-width: 640px) { .hello { padding-top: 24px; } body[data-screen=lobby] .hello-card { height: 250px; } .hello-text { --gap: 26px; padding: 26px 30px 20px; } .hello-art { --edge: 26px; right: 30px; } .hello-actions { --wide: 200px; --squash: .2; } :is(.lobby-code, .lobby-share) { gap: 9px; } :is(.lobby-code, .lobby-share) > svg { width: 20px; height: 20px; } }
 @media (min-width: 1100px) { body[data-screen=lobby] .hello-card { height: 280px; } .hello-text { --gap: 40px; padding: 32px 38px 25px; } .hello-art { --edge: 32px; right: 38px; } }
 @media (min-width: 860px) { .lobby-tools #profile-name { display: block; } .lobby-tools #open-profile:not(.is-guest) { padding-right: 16px; gap: 6px; } }
 
@@ -223,9 +232,8 @@ body[data-screen=lobby] main :is(.platform-recovery, .hab-season, .menu-head) > 
 @media (hover: hover) {
   .lobby-tools button:hover { background: #ffffff1f; }
   .lobby-tools .is-guest:hover { background: #e6ff8c; }
-  .lobby-code:hover { background: color-mix(in srgb, var(--ui-strong), var(--ui-ink) 9%); }
+  :is(.lobby-code, .lobby-share):not(:disabled):hover { --glass: color-mix(in srgb, var(--tint, var(--ui-raise)) 17%, var(--ui-bg)); }
   .hello-card:hover .hello-art svg { scale: 1.07; rotate: 4deg; }
-  .lobby-share:not(:disabled):hover { background: var(--ui-press); }
   .game-info:hover svg { background: #0009; }
   .back-play:hover { filter: brightness(1.12); }
   :is(.pick, .pick-play):not(:disabled):hover { background: color-mix(in srgb, var(--ui-go), var(--ui-bg) 16%); }
