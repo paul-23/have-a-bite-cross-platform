@@ -9,6 +9,7 @@ on:
       - config/admob/**
       - scripts/native.mjs
       - capacitor.config.json
+      - scripts/release/**
       - .github/workflows/android-check.yml
 
 permissions:
@@ -52,3 +53,21 @@ jobs:
           updater() { for dex in $(unzip -Z1 "$1" 'classes*.dex'); do unzip -p "$1" "$dex" | grep -aq 'Lcom/haveabite/games/AppUpdaterPlugin;' && return 0; done; return 1; }
           updater "$web"
           ! updater "$store"
+
+      - name: Dos APK con la misma contraseña llevan la misma firma
+        env:
+          ANDROID_APP_PASSWORD: solo-para-esta-comprobacion
+          ANDROID_KEY_FILE: ${{ runner.temp }}/prueba.json
+        run: |
+          node scripts/release/android-key.mjs create
+          sign() {
+            export HAB_ANDROID_KEYSTORE="$RUNNER_TEMP/$1.p12" HAB_ANDROID_KEY_ALIAS=haveabite HAB_VERSION_NAME=9.9 HAB_VERSION_CODE=$2
+            HAB_ANDROID_KEYSTORE_PASSWORD=$(node scripts/release/android-key.mjs open "$HAB_ANDROID_KEYSTORE")
+            export HAB_ANDROID_KEYSTORE_PASSWORD HAB_ANDROID_KEY_PASSWORD=$HAB_ANDROID_KEYSTORE_PASSWORD
+            (cd android && bash ./gradlew --no-daemon -q :app:assembleDebug) >&2
+            scripts/release/apk-fingerprint.sh android/app/build/outputs/apk/debug/app-debug.apk
+          }
+          first=$(sign uno 9090901) second=$(sign dos 9090902)
+          expected=$(keytool -list -v -keystore "$RUNNER_TEMP/uno.p12" -storepass "$(node scripts/release/android-key.mjs open "$RUNNER_TEMP/uno.p12")" | sed -n 's/.*SHA256: //p')
+          echo "$first"
+          [[ "$first" == "$second" && "$first" == "$expected" ]]

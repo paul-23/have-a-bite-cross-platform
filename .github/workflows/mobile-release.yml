@@ -45,19 +45,46 @@ jobs:
           RELEASE_TAG: ${{ inputs.tag }}
         run: scripts/release/plan.sh
 
-  android:
+  key:
+    name: Preparar la firma de Android
     needs: plan
     if: needs.plan.outputs.mode == 'create'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: master
+          sparse-checkout: |
+            config
+            scripts/release
+      - name: Crear la firma la primera vez y guardarla cifrada
+        env:
+          ANDROID_APP_PASSWORD: ${{ secrets.ANDROID_APP_PASSWORD }}
+        run: |
+          if [[ -z "$ANDROID_APP_PASSWORD" && ! -f config/android-key.json ]]; then
+            echo '::warning::Sin el secreto ANDROID_APP_PASSWORD habrá que desinstalar la app para instalar esta versión.'
+            exit 0
+          fi
+          node scripts/release/android-key.mjs create
+          # La guarda master antes de firmar nada: si se perdiera, la siguiente versión llevaría otra.
+          git add config/android-key.json
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m 'Guarda cifrada la firma estable de la app de Android'
+          git push origin HEAD:master
+
+  android:
+    needs: [plan, key]
+    if: ${{ !cancelled() && needs.plan.outputs.mode == 'create' && (needs.key.result == 'success' || needs.key.result == 'skipped') }}
     uses: ./.github/workflows/android-apk.yml
     with:
       version_name: ${{ needs.plan.outputs.name }}
       version_code: ${{ needs.plan.outputs.code }}
     secrets:
       ANDROID_GOOGLE_SERVICES_JSON: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON }}
-      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      ANDROID_APP_PASSWORD: ${{ secrets.ANDROID_APP_PASSWORD }}
 
   ios:
     needs: plan

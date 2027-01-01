@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createAppVersion, installedApp } from '../src/app-version.js';
 import { buildNumber, nextRelease } from '../scripts/release/app-release.mjs';
+import { seal, unseal } from '../scripts/release/android-key.mjs';
 
 const current = JSON.parse(await readFile(new URL('../config/app-release.json', import.meta.url), 'utf8'));
 const details = { size: 5, sha256: 'a'.repeat(64) };
@@ -87,4 +88,11 @@ test('la app aplica primero los cambios que llegan solos y luego ofrece la app n
   assert.equal(asked.length, 2);
   assert.equal(opened.length, 2);
   stop();
+});
+
+test('la firma de Android se guarda cifrada y solo se abre con su contraseña', () => {
+  const password = 'una contraseña bien larga', sealed = seal({ keystore: 'YQ==', password: 'x' }, password);
+  assert.deepEqual(unseal(sealed, password), { keystore: 'YQ==', password: 'x' });
+  assert.throws(() => unseal(sealed, password + '.'), /no es la contraseña/);
+  assert.throws(() => seal({}, 'corta'), /20 caracteres/);
 });
