@@ -92,3 +92,4 @@ body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
 .hand .white-card[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-3px}
 .hand .card-order{position:absolute;top:7px;right:7px;display:grid;place-items:center;min-width:24px;height:24px;padding:0 4px;border-radius:20px;background:#1f1c29;color:#fff;font-size:12px}
 @media (max-width:460px){.hdp-hand-actions .btn{flex:1 1 130px}}
+:is(.card-num,.mini-cat,.cat-badge) .hab-icon{margin-right:5px;font-size:1.25em}

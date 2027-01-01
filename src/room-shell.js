@@ -84,7 +84,7 @@ const drawings = {
   },
   frases() {
     const box = add('div', 'hab-phrases');
-    box.append(add('b', '', tr('Toma 2 tazas.')), add('b', '', tr('Piedra, papel o ________.')));
+    box.append(add('b', '', tr('Toma 2 tazas.')), add('b', '', tr('Piedra, papel o ________.').replace(/_+/, '____')));
     return box;
   }
 };

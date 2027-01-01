@@ -112,7 +112,7 @@ body[data-screen=stop] .hab-stage .hero-art { width: max-content; height: 104px;
 .hab-discs div:first-child { rotate: -9deg; margin-right: -7%; } .hab-discs div:last-child { rotate: 7deg; margin-top: 7%; background: linear-gradient(160deg, #fff6cf, #ffd76a); }
 .hab-discs .hab-icon { width: 29%; height: auto; }
 .hab-phrases { display: flex; justify-content: center; }
-.hab-phrases b { box-sizing: border-box; width: 47%; aspect-ratio: 5 / 6.4; padding: 9% 8%; border: 1.5px solid #17171f; border-radius: 14px; background: #fff; color: #17171f; font: 800 1rem/1.2 var(--ui-body); text-align: left; rotate: -7deg; box-shadow: 0 8px 18px #0003; }
+.hab-phrases b { box-sizing: border-box; overflow: hidden; overflow-wrap: anywhere; width: 47%; aspect-ratio: 5 / 6.4; padding: 9% 8%; border: 1.5px solid #17171f; border-radius: 14px; background: #fff; color: #17171f; font: 800 1rem/1.2 var(--ui-body); text-align: left; rotate: -7deg; box-shadow: 0 8px 18px #0003; }
 .hab-phrases b + b { margin: 5% 0 0 -6%; background: #17171f; color: #fff; rotate: 6deg; }
 .hab-seats-title { margin: 0; color: inherit; font: 900 clamp(1.08rem, 5.1vw, 1.5rem)/1.15 var(--ui-title); font-stretch: 94%; letter-spacing: 0; text-transform: none; text-wrap: balance; }
 .hab-seats-count { margin: 5px 0 12px; opacity: .8; font-size: .95rem; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -257,3 +257,4 @@ html[data-ended] body main { padding-bottom: calc(var(--hab-again, 96px) + 34px 
 @media (hover: hover) { .hab-again .hab-again-row button:hover:not(:disabled) { filter: brightness(1.05); } .hab-again .hab-again-room:hover { color: var(--ui-ink); } .hab-next .hab-next-game:hover { background: var(--ui-strong); } }
 .hab-again :is(button):focus-visible, .hab-next-game:focus-visible { outline: 3px solid var(--ui-ink); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .hab-again, .hab-again-faces > * { animation: none; } }
+body[data-screen=frases][data-room=waiting] #lobby > h2 + .muted { display: none; }
