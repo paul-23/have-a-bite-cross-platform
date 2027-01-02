@@ -58,7 +58,7 @@ export function parseDeepLink(value, origin, games) {
           return { game, code };
         }
       }
-      const match = url.pathname.match(/^\/invite-(frases|organos|simbolos|secuencia|hdp|virus|dobble|mind|stop|spark|clue|orbit|bite-chaos|codicia|bite-party|fake-news|motitas|totem-relampago|espectro-7|michi-club|pulso|ultima|guindilla|ahorcado|frentazo|alter-ego|duermevela|bite-escape)\.html$/);
+      const match = url.pathname.match(/^\/invite-(frases|organos|simbolos|secuencia|hdp|virus|dobble|mind|stop|spark|clue|orbit|bite-chaos|codicia|bite-party|fake-news|motitas|totem-relampago|espectro-7|michi-club|pulso|ultima|guindilla|madriguera|ahorcado|frentazo|alter-ego|duermevela|bite-escape)\.html$/);
       const requested = match?.[1] || (url.pathname === '/invite.html' ? url.searchParams.get('game') : null);
       const game = legacyIds[requested] ?? requested;
       const fields = url.searchParams.getAll('game');
@@ -103,6 +103,7 @@ const shareInfo=Object.freeze({
  'bite-escape':['🔐','Bite Escape',tr('¿Escapamos juntos?'),tr('Seis salas y pistas distintas en cada pantalla. Hay que hablar para salir.')],
  ultima:['◒','Última',tr('¿Quién se queda antes sin cartas?'),tr('Corta turnos, cambia el color y canta «¡Última!» a tiempo.')],
  guindilla:['🌶️','Guindilla',tr('¿Cuánto picante aguantas?'),tr('Una olla que no puede rebosar, cartas traicioneras y cinco vasos de leche.')],
+ madriguera:['🦊','Madriguera',tr('¿Clavarás tu apuesta?'),tr('Di cuántas bazas vas a ganar: ni una más, ni una menos.')],
  duermevela:['🌙','Duermevela',tr('¿Me entiendes con una sola pista?'),tr('Cartas de sueños imposibles, pistas ambiguas y una mesa dividida.')],
  'alter-ego':['🤔','Alter Ego',tr('¿Adivinas quién eres?'),tr('Todos ven tu personaje menos tú. Pregunta y descúbrelo antes que nadie.')],
  ahorcado:['🤖','El Ahorcado',tr('¿Adivinas la palabra secreta?'),tr('Seis fallos y el robot estará completo.')],

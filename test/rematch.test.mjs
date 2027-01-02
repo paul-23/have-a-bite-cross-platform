@@ -11,7 +11,7 @@ import { agreed, backEvent, castVote, nextGames, playAgain, rememberStart, seat,
 import { gameSeo } from '../src/seo.js';
 import { action } from './support/platform-fixture.mjs';
 
-const codeOf = id => 'ABCDEFGHJKLMNPQRSTUVWX'[gameIds.indexOf(id)] + 'AAA22';
+const codeOf = id => 'ABCDEFGHJKLMNPQRSTUVWXY'[gameIds.indexOf(id)] + 'AAA22';
 const startEvent = id => id === 'frases' ? 'startGame' : 'start';
 // Una partida recién acabada de cualquiera de los juegos, sin tener que jugarla entera.
 function ended(id, people = Math.max(2, gameSeo[id].min)) {
@@ -62,7 +62,7 @@ const settle = async check => {
   assert.fail('No ha llegado: ' + check);
 };
 
-test('La revancha empieza de verdad y con los mismos ajustes en los 22 juegos', { timeout: 30_000 }, async t => {
+test('La revancha empieza de verdad y con los mismos ajustes en todos los juegos', { timeout: 30_000 }, async t => {
   const finished = gameIds.map(id => [id, ended(id).room]);
   const { sit } = await table(t, finished);
   for (const [id, room] of finished) {

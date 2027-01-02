@@ -1,8 +1,8 @@
 === es
-# Sobre Have a Bite: qué es, cómo se hace y cómo se paga | Have a Bite es un proyecto independiente con 22 juegos de mesa online gratuitos en castellano, catalán e inglés. Te contamos cómo se hace y cómo se financia.
+# Sobre Have a Bite: qué es, cómo se hace y cómo se paga | Have a Bite es un proyecto independiente con 23 juegos de mesa online gratuitos en castellano, catalán e inglés. Te contamos cómo se hace y cómo se financia.
 Have a Bite es una mesa de juegos que cabe en un enlace. Alguien crea una sala, lo comparte y el resto entra desde el móvil o el ordenador. Sin instalar nada y sin obligar a nadie a registrarse.
 ## Qué encontrarás
-Son 22 juegos de cartas, palabras, reflejos, deducción y fiesta. Unos se juegan mejor a distancia, otros en la misma habitación con cada móvil haciendo de mano de cartas. Todos están en castellano, catalán e inglés, y cada persona ve la sala en su idioma.
+Son 23 juegos de cartas, palabras, reflejos, deducción y fiesta. Unos se juegan mejor a distancia, otros en la misma habitación con cada móvil haciendo de mano de cartas. Todos están en castellano, catalán e inglés, y cada persona ve la sala en su idioma.
 Cada juego tiene su [guía](guides), con las reglas completas, los casos dudosos y consejos para jugar mejor.
 ## Cómo elegimos y hacemos los juegos
 Partimos de mecánicas de toda la vida, de esas que se explican en un minuto: vaciar la mano, plantarse a tiempo, adivinar una palabra. A partir de ahí, los nombres, los dibujos, los textos y muchas de las reglas son propios.
@@ -17,10 +17,10 @@ Jugar es gratis y no se vende nada dentro de los juegos. El servidor se mantiene
 ## Quién está detrás
 Have a Bite es un proyecto independiente de Paul Alexandru Stanescu. No pertenece a ninguna editorial de juegos ni tiene relación con las marcas de otros juegos de mesa. Si encuentras un fallo, una traducción rara o una regla que no se entiende, [escríbenos](contact). Lo que cambiamos queda apuntado en [novedades](news).
 === ca
-# Sobre Have a Bite: què és, com es fa i com es paga | Have a Bite és un projecte independent amb 22 jocs de taula en línia gratuïts en castellà, català i anglès. T'expliquem com es fa i com es finança.
+# Sobre Have a Bite: què és, com es fa i com es paga | Have a Bite és un projecte independent amb 23 jocs de taula en línia gratuïts en castellà, català i anglès. T'expliquem com es fa i com es finança.
 Have a Bite és una taula de jocs que cap en un enllaç. Algú crea una sala, el comparteix i la resta hi entra des del mòbil o l'ordinador. Sense instal·lar res i sense obligar ningú a registrar-se.
 ## Què hi trobaràs
-Són 22 jocs de cartes, paraules, reflexos, deducció i festa. Uns es juguen millor a distància, altres a la mateixa habitació amb cada mòbil fent de mà de cartes. Tots són en castellà, català i anglès, i cada persona veu la sala en el seu idioma.
+Són 23 jocs de cartes, paraules, reflexos, deducció i festa. Uns es juguen millor a distància, altres a la mateixa habitació amb cada mòbil fent de mà de cartes. Tots són en castellà, català i anglès, i cada persona veu la sala en el seu idioma.
 Cada joc té la seva [guia](guides), amb les regles completes, els casos dubtosos i consells per jugar millor.
 ## Com triem i fem els jocs
 Partim de mecàniques de tota la vida, d'aquelles que s'expliquen en un minut: buidar la mà, plantar-se a temps, endevinar una paraula. A partir d'aquí, els noms, els dibuixos, els textos i moltes de les regles són propis.
@@ -38,7 +38,7 @@ Have a Bite és un projecte independent de Paul Alexandru Stanescu. No pertany a
 # About Have a Bite: what it is, how it's made and who pays | Have a Bite is an independent project with 22 free online tabletop games in Spanish, Catalan and English. Here's how it's made and how it's funded.
 Have a Bite is a games table that fits in a link. Someone creates a room, shares it, and everyone else joins from a phone or computer. Nothing to install, and nobody has to sign up.
 ## What you'll find
-There are 22 games of cards, words, reflexes, deduction and party fun. Some are best played remotely, others in the same room with each phone acting as a hand of cards. All of them are available in Spanish, Catalan and English, and each person sees the room in their own language.
+There are 23 games of cards, words, reflexes, deduction and party fun. Some are best played remotely, others in the same room with each phone acting as a hand of cards. All of them are available in Spanish, Catalan and English, and each person sees the room in their own language.
 Every game has a [guide](guides) with the full rules, the tricky cases and tips for playing better.
 ## How we choose and make the games
 We start from mechanics that have been around forever, the kind you can explain in a minute: empty your hand, stop in time, guess a word. From there, the names, drawings, text and many of the rules are our own.

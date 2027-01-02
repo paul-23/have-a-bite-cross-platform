@@ -1,11 +1,13 @@
 import { definition as ultima } from '../ultima/catalog.js';
 import { definition as guindilla } from '../guindilla/catalog.js';
+import { definition as madriguera } from '../madriguera/catalog.js';
 import { definition as spark } from '../spark/catalog.js';
 import { tableCatalog } from '../table/catalog.js';
 
 export const partyCatalog = {
   ultima,
   guindilla,
+  madriguera,
   ...tableCatalog,
   spark,
   clue: {

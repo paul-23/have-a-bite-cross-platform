@@ -76,7 +76,7 @@ await writeFile(at('www','config.js'),config+(process.env.HAB_ADS_TEST==='1'?'\n
 await cp(at('src','sw.js'),at('www','sw.js'));
 const partyDir = at('www', 'party');
 await mkdir(partyDir);
-const standalonePartyApps = ['ultima', 'guindilla', 'spark', 'bite-party', 'bite-chaos', 'michi-club'];
+const standalonePartyApps = ['ultima', 'guindilla', 'madriguera', 'spark', 'bite-party', 'bite-chaos', 'michi-club'];
 // Juegos de la aplicación común con su propia hoja de estilo.
 const styled = ['ahorcado', 'bite-escape', 'alter-ego', 'duermevela', 'orbit'];
 await Promise.all(['style.css','art.css','cards.svg'].map(file => cp(at('src','party',file), at('www','party',file))));

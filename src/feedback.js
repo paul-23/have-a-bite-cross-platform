@@ -14,6 +14,12 @@ const tunes = {
   'pot-bread': ['triangle', [[220, 0, .07, 130], [523, .05, .13]], .042],
   'pot-clear': ['sine', [[523, 0, .1], [784, .06, .17]], .036],
   'pot-bomb': ['triangle', [[190, 0, .3, 46], [94, .03, .42, 34], [900, 0, .07, 160]], .075],
+  // Madriguera: la carta en la mesa, la baza recogida, la presa y la apuesta clavada o fallada.
+  'den-play': ['triangle', [[360, 0, .055, 190], [720, .02, .04, 380]], .042],
+  'den-take': ['triangle', [[294, 0, .09, 440], [587, .08, .15]], .044],
+  'den-hunt': ['triangle', [[220, 0, .08, 95], [440, .07, .08, 660], [880, .15, .2]], .056],
+  'den-hit': ['sine', [[523, 0, .12], [659, .08, .13], [784, .16, .15], [1047, .25, .28]], .042],
+  'den-miss': ['triangle', [[392, 0, .14, 330], [262, .13, .24, 185]], .042],
   // Anticuerpos: el golpe del virus, la rotura, la burbuja que estalla o se cierra, la cura, los robos, los cambios, el estornudo y la cinta.
   'germ-place': ['sine', [[260, 0, .09, 520], [660, .07, .13]], .046],
   'germ-hit': ['triangle', [[420, 0, .1, 120], [150, .05, .16, 70]], .06],
@@ -50,6 +56,7 @@ for (const [i,hz] of [392,440,523,587,659,784].entries()) {
 const tactile = {
   'last-call': 'success', 'last-caught': 'warning',
   'ah-hit': 'light', 'ah-miss': 'medium',
+  'den-play': 'light', 'den-take': 'medium', 'den-hunt': 'warning', 'den-hit': 'success', 'den-miss': 'medium',
   'pot-drop': 'light', 'pot-hot': 'medium', 'pot-sip': 'warning', 'pot-bread': 'light', 'pot-clear': 'light', 'pot-bomb': 'warning',
   bite: 'medium', deal: 'light', result: 'medium', unlock: 'success', select: 'light', win: 'success', attack: 'warning', 'test-haptics': 'medium',
   'michi-mark': 'mark', 'michi-erase': 'mark', 'michi-release': 'light', 'michi-found': 'medium',
@@ -60,7 +67,7 @@ const vibrations = { light: 20, mark: 36, stroke: 28, medium: [26, 35, 32], succ
 const voting = phase => ['vote', 'review', 'star'].includes(phase);
 const deal = (game, state) => {
   if (!state.match || ['lobby','finished','lost','won'].includes(state.phase)) return null;
-  if (['motitas','totem-relampago','espectro-7','clue','orbit','fake-news','bite-party','duermevela','guindilla'].includes(game)) return state.match + ':' + state.round;
+  if (['motitas','totem-relampago','espectro-7','clue','orbit','fake-news','bite-party','duermevela','guindilla','madriguera'].includes(game)) return state.match + ':' + state.round;
   if (game === 'spark' || game === 'ultima') return state.match;
   if (game === 'frases' && state.phase === 'submit') return state.match + ':' + state.round;
   if (game === 'secuencia' && state.level > 0) return state.match + ':' + state.level;

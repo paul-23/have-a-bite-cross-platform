@@ -23,7 +23,7 @@ const published = '2026-12-29';
 const files = { about: 'sobre', contact: 'contacto', terms: 'condiciones', news: 'novedades', privacy: 'privacidad' };
 // Las guías se ordenan por lo que apetece jugar, no por el abecedario.
 const groups = [
-  [['Cartas para ir a por los demás', 'Cartes per anar a pels altres', 'Card games with some bite'], ['ultima', 'guindilla', 'organos', 'spark']],
+  [['Cartas para ir a por los demás', 'Cartes per anar a pels altres', 'Card games with some bite'], ['ultima', 'guindilla', 'madriguera', 'organos', 'spark']],
   [['Arriesgar o plantarse', 'Arriscar o plantar-se', 'Push your luck'], ['espectro-7', 'motitas', 'codicia']],
   [['Palabras y pistas', 'Paraules i pistes', 'Words and clues'], ['stop', 'ahorcado', 'clue', 'orbit', 'duermevela']],
   [['Reflejos', 'Reflexos', 'Reflexes'], ['simbolos', 'totem-relampago', 'bite-chaos']],
@@ -35,13 +35,13 @@ const words = {
     players: 'Personas', kind: 'Tipo', price: 'Precio', free: 'Gratis, sin descargas', range: (a, b) => a === b ? String(a) : `De ${a} a ${b}`, adult: 'Solo mayores de 18 años',
     faq: 'Preguntas frecuentes', more: 'Otras guías', all: 'Todas las guías', read: 'Para organizar la partida', shot: title => `Una partida de ${title}`, playName: title => `Jugar a ${title}`, language: 'Idioma',
     ads: 'Anuncios', preferences: 'Preferencias de anuncios', skip: 'Ir al contenido', tips: title => `Consejos para ${title}`,
-    hub: ['Guías de juegos: reglas, trucos y dudas', 'Guías de los 22 juegos de Have a Bite: reglas completas, puntuación, casos dudosos y consejos para jugar mejor, además de ideas para organizar la partida.',
+    hub: ['Guías de juegos: reglas, trucos y dudas', 'Guías de los 23 juegos de Have a Bite: reglas completas, puntuación, casos dudosos y consejos para jugar mejor, además de ideas para organizar la partida.',
       'Las reglas completas de cada juego, lo que pasa en los casos raros y unos cuantos consejos para la siguiente partida. Si solo quieres empezar, abre el juego: se explica en un minuto.'] },
   ca: { play: 'Jugar', guides: 'Guies', news: 'Novetats', about: 'Sobre Have a Bite', contact: 'Contacte', terms: "Condicions d'ús", privacy: 'Privacitat i galetes',
     players: 'Persones', kind: 'Tipus', price: 'Preu', free: 'Gratis, sense descàrregues', range: (a, b) => a === b ? String(a) : `${a === 1 ? "D'" : 'De '}${a} a ${b}`, adult: 'Només majors de 18 anys',
     faq: 'Preguntes freqüents', more: 'Altres guies', all: 'Totes les guies', read: 'Per organitzar la partida', shot: title => `Una partida de ${title}`, playName: title => `Jugar a ${title}`, language: 'Idioma',
     ads: 'Anuncis', preferences: "Preferències d'anuncis", skip: 'Ves al contingut', tips: title => `Consells per a ${title}`,
-    hub: ['Guies de jocs: regles, trucs i dubtes', "Guies dels 22 jocs de Have a Bite: regles completes, puntuació, casos dubtosos i consells per jugar millor, a més d'idees per organitzar la partida.",
+    hub: ['Guies de jocs: regles, trucs i dubtes', "Guies dels 23 jocs de Have a Bite: regles completes, puntuació, casos dubtosos i consells per jugar millor, a més d'idees per organitzar la partida.",
       'Les regles completes de cada joc, el que passa en els casos estranys i uns quants consells per a la partida següent. Si només vols començar, obre el joc: s\'explica en un minut.'] },
   en: { play: 'Play', guides: 'Guides', news: "What's new", about: 'About Have a Bite', contact: 'Contact', terms: 'Terms of use', privacy: 'Privacy and cookies',
     players: 'Players', kind: 'Type', price: 'Price', free: 'Free, nothing to download', range: (a, b) => a === b ? String(a) : `${a} to ${b}`, adult: 'Adults only (18+)',

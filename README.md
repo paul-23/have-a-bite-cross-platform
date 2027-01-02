@@ -3,7 +3,7 @@
   <p><strong>TU GRUPO. TUS REGLAS. TU MESA.</strong></p>
   <p>Veintidós juegos, con 37 minijuegos repartidos entre Bite Party y Bite Chaos. Una mesa virtual para jugar otra ronda.</p>
   <p><a href="https://haveabiteplay.com/"><img src="docs/readme/play.svg" width="260" alt="Jugar ahora" /></a></p>
-  <p><a><img src="https://img.shields.io/badge/22_juegos_y_37_minijuegos-181818?style=flat-square" alt="22 juegos y 37 minijuegos" /></a> <a><img src="https://img.shields.io/badge/Multijugador-online-BAFF39?style=flat-square" alt="Multijugador online" /></a> <a><img src="https://img.shields.io/badge/Web_%C2%B7_Android_%C2%B7_iOS-181818?style=flat-square" alt="Multiplataforma" /></a></p>
+  <p><a><img src="https://img.shields.io/badge/23_juegos_y_37_minijuegos-181818?style=flat-square" alt="23 juegos y 37 minijuegos" /></a> <a><img src="https://img.shields.io/badge/Multijugador-online-BAFF39?style=flat-square" alt="Multijugador online" /></a> <a><img src="https://img.shields.io/badge/Web_%C2%B7_Android_%C2%B7_iOS-181818?style=flat-square" alt="Multiplataforma" /></a></p>
 </div>
 
 ---
@@ -60,6 +60,9 @@ No importa si sois de cartas, reflejos, palabras o estrategia: elegid vuestra pr
 <tr>
 <td width="50%" valign="top"><a href="https://haveabiteplay.com/duermevela/"><img src="docs/readme/duermevela.svg" width="480" alt="Duermevela — 3–8 jugadores · 84 cartas ilustradas originales: elige una, da una pista ambigua y descubre quién te entiende. Online o en persona." /></a></td>
 <td width="50%" valign="top"><a href="https://haveabiteplay.com/guindilla/"><img src="docs/readme/guindilla.svg" width="480" alt="Guindilla — 2–8 jugadores · Echa picante a la olla sin pasar de 21, lanza bombas y no te quedes sin leche." /></a></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="https://haveabiteplay.com/madriguera/"><img src="docs/readme/madriguera.svg" width="480" alt="Madriguera — 2–8 jugadores · Di cuántas bazas vas a ganar y clávalo entre zorros, erizos y víboras." /></a></td>
 </tr>
 </table>
 

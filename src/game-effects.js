@@ -6,7 +6,7 @@ const palettes = {
   frases:['#ffffff','#cbb1ff','?'], organos:['#86f391','#ff869c','✚'], simbolos:['#ffaf58','#db95ff','●'],
   secuencia:['#ffb661','#abb6ff','✦'], stop:['#ffcf52','#e8a4ff','A'], spark:['#8bf5e2','#f6ad64','ϟ'],
   orbit:['#af92ff','#f4e3ff','◎'], clue:['#fc9e7c','#ffd5c1','!'], codicia:['#ffb044','#fff1a0','●'],
-  ultima:['#71ffdf','#ffbb50','✦'], guindilla:['#ffb52e','#ff4b45','❋'], motitas:['#ffb5ce','#cbf6ba','✿'], 'totem-relampago':['#6ae4b7','#d1acff','ϟ'],
+  ultima:['#71ffdf','#ffbb50','✦'], guindilla:['#ffb52e','#ff4b45','❋'], madriguera:['#ffa24f','#9fe08a','☾'], motitas:['#ffb5ce','#cbf6ba','✿'], 'totem-relampago':['#6ae4b7','#d1acff','ϟ'],
   'espectro-7':['#e6a3ff','#98f6c2','7'], 'fake-news':['#ff9569','#f4e3bd','?'],
   'bite-party':['#e3ff63','#ffb3cf','★'], 'bite-chaos':['#fa93c8','#5adfff','✹'],
   'michi-club':['#ffbb8b','#e2a8ff','♥'], ahorcado:['#59f2e7','#f7a94b','A'], 'alter-ego':['#ff86de','#8af0ff','?'], duermevela:['#ffdc8c','#b7a4ff','☾'],

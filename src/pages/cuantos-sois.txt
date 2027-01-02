@@ -7,7 +7,7 @@ La mitad de las noches de juegos se tuercen antes de empezar, eligiendo. Un jueg
 Con dos, busca juegos en los que cada decisión se note. [organos] se convierte en un duelo táctico, [orbit] mide si pensáis igual y [secuencia] tiene doce niveles por delante. Para algo rápido, [ultima] a dos es más estratégico de lo que parece: las cartas de castigo te devuelven el turno.
 Evita los de votar. Con dos personas no hay nada que votar.
 ## De tres a cinco
-Es el tamaño ideal y casi todo funciona. [duermevela] empieza a brillar con cuatro o cinco, porque ya no es evidente de quién es cada carta. [spark] y [guindilla] mejoran con cada persona que se suma. [fake-news] y [codicia] necesitan al menos tres.
+Es el tamaño ideal y casi todo funciona. [duermevela] empieza a brillar con cuatro o cinco, porque ya no es evidente de quién es cada carta. [spark], [madriguera] y [guindilla] mejoran con cada persona que se suma. [fake-news] y [codicia] necesitan al menos tres.
 ## De seis a ocho
 Aquí mandan los juegos sin turnos. En [simbolos], [totem-relampago], [bite-chaos] y [stop] juega todo el mundo a la vez, así que da igual ser cuatro que ocho. Un juego por turnos con ocho personas significa esperar siete turnos: resérvalo para grupos con paciencia.
 ## Más de ocho
@@ -28,7 +28,7 @@ La meitat de les nits de jocs es torcen abans de començar, triant. Un joc boní
 Amb dues, busca jocs en què cada decisió es noti. [organos] es converteix en un duel tàctic, [orbit] mesura si penseu igual i [secuencia] té dotze nivells per davant. Per a alguna cosa ràpida, [ultima] a dos és més estratègic del que sembla: les cartes de càstig et tornen el torn.
 Evita els de votar. Amb dues persones no hi ha res a votar.
 ## De tres a cinc
-És la mida ideal i gairebé tot funciona. [duermevela] comença a brillar amb quatre o cinc, perquè ja no és evident de qui és cada carta. [spark] i [guindilla] milloren amb cada persona que s'hi suma. [fake-news] i [codicia] en necessiten almenys tres.
+És la mida ideal i gairebé tot funciona. [duermevela] comença a brillar amb quatre o cinc, perquè ja no és evident de qui és cada carta. [spark], [madriguera] i [guindilla] milloren amb cada persona que s'hi suma. [fake-news] i [codicia] en necessiten almenys tres.
 ## De sis a vuit
 Aquí manen els jocs sense torns. A [simbolos], [totem-relampago], [bite-chaos] i [stop] juga tothom alhora, així que tant és ser quatre que vuit. Un joc per torns amb vuit persones vol dir esperar set torns: reserva'l per a grups amb paciència.
 ## Més de vuit
@@ -49,7 +49,7 @@ Half of all game nights go wrong before they start, at the choosing stage. A bri
 With two, look for games where every decision matters. [organos] turns into a tactical duel, [orbit] measures whether you think alike and [secuencia] has twelve levels ahead of you. For something quick, two-player [ultima] is more strategic than it looks, since penalty cards hand the turn back to you.
 Avoid the voting games. With two people there's nothing to vote on.
 ## Three to five
-This is the sweet spot, and almost everything works. [duermevela] starts to shine with four or five, when it's no longer obvious whose card is whose. [spark] and [guindilla] get better with each extra person. [fake-news] and [codicia] need at least three.
+This is the sweet spot, and almost everything works. [duermevela] starts to shine with four or five, when it's no longer obvious whose card is whose. [spark], [madriguera] and [guindilla] get better with each extra person. [fake-news] and [codicia] need at least three.
 ## Six to eight
 Games without turns rule here. In [simbolos], [totem-relampago], [bite-chaos] and [stop] everybody plays at once, so eight is as lively as four. A turn-based game with eight people means waiting for seven turns: keep it for patient groups.
 ## More than eight

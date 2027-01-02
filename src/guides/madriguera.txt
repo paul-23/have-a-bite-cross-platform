@@ -1,0 +1,114 @@
+=== es
+# Cómo jugar a Madriguera: reglas, animales y consejos | Guía de Madriguera, el juego de bazas en el que dices cuántas vas a ganar y tienes que clavarlo: palos, animales, puntuación y trucos para apostar.
+En Madriguera no gana quien se lleva más bazas, sino quien acierta cuántas se va a llevar. Antes de cada ronda miras tus cartas y dices un número. Después hay que cumplirlo, y los demás harán lo posible para que no te salga.
+## Lo básico
+En la primera ronda tienes una carta; en la segunda, dos; y así hasta la última. Con las cartas en la mano, todos elegís en secreto cuántas bazas creéis que vais a ganar. Las apuestas se enseñan a la vez y empieza el juego.
+Una baza es una vuelta a la mesa: cada persona echa una carta y la mejor se las lleva todas. Quien la gana empieza la siguiente. Si tienes cartas del palo con el que se ha empezado, tienes que echar una de ese palo.
+## Qué gana a qué
+| Carta | Gana a
+| Setas, bellotas y helechos | Las más bajas de su palo, si es el palo con el que se ha empezado
+| Lunas | Los otros tres palos y las lunas más bajas
+| Víbora | Todos los números y el zorro
+| Erizo | Todos los números y la víbora
+| Zorro | Todos los números y el erizo
+| Niebla | A nada
+| Zarigüeya | Lo que elijas al echarla: como un erizo o como la niebla
+Si en la misma baza salen zorro, erizo y víbora, gana la víbora. Entre dos animales iguales manda el primero. Y si todo el mundo echa niebla, la baza es para quien empezó.
+## Puntos
+| Resultado | Puntos
+| Clavas una apuesta de una o más | 2 por baza
+| Dices cero y lo cumples | 1 por cada carta de la ronda
+| Fallas | −1 por cada baza de diferencia
+| Dices cero y te llevas alguna | −1 por cada carta de la ronda
+| Cada animal cazado | +2, solo si clavas la apuesta
+| Cada trece que te llevas | +1, o +2 si es de luna, solo si clavas la apuesta
+## Consejos
+- Suma las apuestas de la mesa. Si se han pedido más bazas de las que hay, todo el mundo peleará por ellas. Si se han pedido menos, alguien se comerá las que sobran.
+- Decir cero en las últimas rondas da muchos puntos, pero necesitas niebla o números bajos para salir de los apuros.
+- Cuando ya tengas las justas, suelta tus cartas altas en bazas que otra persona ya esté ganando con un animal.
+- Guarda la víbora para cuando haya salido un zorro: le quitas la baza y te llevas la presa.
+- La zarigüeya vale por dos cartas. Aguántala hasta saber si te falta una baza o te sobra.
+## Cuando jugáis dos
+Con dos personas casi todas las cartas se quedan fuera del reparto, así que es más difícil saber qué tiene la otra. Las lunas y los animales pesan más.
+## Preguntas frecuentes
+? ¿Puedo echar un animal aunque tenga cartas del palo? | Sí. Los animales, la niebla y la zarigüeya se pueden jugar siempre.
+? ¿Qué pasa si la baza empieza con un animal? | Que no hay palo que seguir: cada persona echa lo que quiera.
+? ¿Y si empieza con niebla? | El palo lo fija el primer número que salga después.
+? ¿Se puede cambiar la apuesta? | Sí, hasta que haya elegido la última persona.
+? ¿Cuánta gente cabe? | De dos a ocho personas. Con siete u ocho no hay cartas para tanto y las últimas rondas se quedan en nueve u ocho por cabeza.
+=== ca
+# Com es juga a Madriguera: regles, animals i consells | Guia de Madriguera, el joc de bases en què dius quantes en guanyaràs i ho has de clavar: colls, animals, puntuació i trucs per apostar.
+A Madriguera no guanya qui s'endú més bases, sinó qui encerta quantes se n'endurà. Abans de cada ronda mires les teves cartes i dius un número. Després l'has de complir, i els altres faran el possible perquè no et surti.
+## El bàsic
+A la primera ronda tens una carta; a la segona, dues; i així fins a l'última. Amb les cartes a la mà, tots trieu en secret quantes bases creieu que guanyareu. Les apostes s'ensenyen alhora i comença el joc.
+Una basa és una volta a la taula: cada persona tira una carta i la millor se les endú totes. Qui la guanya comença la següent. Si tens cartes del coll amb què s'ha començat, n'has de tirar una d'aquell coll.
+## Què guanya a què
+| Carta | Guanya a
+| Bolets, glans i falgueres | Les més baixes del seu coll, si és el coll amb què s'ha començat
+| Llunes | Els altres tres colls i les llunes més baixes
+| Escurçó | Tots els números i la guineu
+| Eriçó | Tots els números i l'escurçó
+| Guineu | Tots els números i l'eriçó
+| Boira | A res
+| Sariga | El que triïs en tirar-la: com un eriçó o com la boira
+Si a la mateixa basa surten guineu, eriçó i escurçó, guanya l'escurçó. Entre dos animals iguals mana el primer. I si tothom tira boira, la basa és per a qui ha començat.
+## Punts
+| Resultat | Punts
+| Claves una aposta d'una o més | 2 per basa
+| Dius zero i ho compleixes | 1 per cada carta de la ronda
+| Falles | −1 per cada basa de diferència
+| Dius zero i te n'endús alguna | −1 per cada carta de la ronda
+| Cada animal caçat | +2, només si claves l'aposta
+| Cada tretze que t'endús | +1, o +2 si és de lluna, només si claves l'aposta
+## Consells
+- Suma les apostes de la taula. Si s'han demanat més bases de les que hi ha, tothom s'hi barallarà. Si se n'han demanat menys, algú es menjarà les que sobren.
+- Dir zero a les últimes rondes dona molts punts, però necessites boira o números baixos per sortir dels mals passos.
+- Quan ja tinguis les justes, deixa anar les cartes altes en bases que una altra persona ja estigui guanyant amb un animal.
+- Guarda l'escurçó per a quan hagi sortit una guineu: li prens la basa i t'endús la presa.
+- La sariga val per dues cartes. Aguanta-la fins a saber si et falta una basa o te'n sobra.
+## Quan jugueu dos
+Amb dues persones gairebé totes les cartes queden fora del repartiment, de manera que és més difícil saber què té l'altra. Les llunes i els animals pesen més.
+## Preguntes freqüents
+? Puc tirar un animal encara que tingui cartes del coll? | Sí. Els animals, la boira i la sariga es poden jugar sempre.
+? Què passa si la basa comença amb un animal? | Que no hi ha coll per seguir: cada persona tira el que vulgui.
+? I si comença amb boira? | El coll el fixa el primer número que surti després.
+? Es pot canviar l'aposta? | Sí, fins que hagi triat l'última persona.
+? Quanta gent hi cap? | De dues a vuit persones. Amb set o vuit no hi ha cartes per a tant i les últimes rondes es queden en nou o vuit per cap.
+=== en
+# How to play Madriguera: rules, animals and tips | A guide to Madriguera, the trick-taking game where you call how many you'll win and have to hit it exactly: suits, animals, scoring and bidding tips.
+Madriguera isn't about winning the most tricks. It's about knowing how many you're going to win. Before each round you look at your cards and name a number. Then you have to make it happen while everyone else tries to ruin it.
+## The basics
+You hold one card in the first round, two in the second, and so on until the last. With your cards in hand, everyone secretly picks how many tricks they expect to win. All the bids are shown at once and play begins.
+A trick is one lap of the table: each person plays a card and the best one takes them all. The winner leads the next trick. If you hold the suit that was led, you have to play a card of that suit.
+## What beats what
+| Card | Beats
+| Mushrooms, acorns and ferns | Lower cards of the same suit, if that suit was led
+| Moons | The other three suits and lower moons
+| Viper | Every number and the fox
+| Hedgehog | Every number and the viper
+| Fox | Every number and the hedgehog
+| Fog | Nothing
+| Opossum | Whatever you choose as you play it: a hedgehog or fog
+If a fox, a hedgehog and a viper all land in the same trick, the viper wins. Between two of the same animal, the first one counts. And if everybody plays fog, the trick goes to whoever led.
+## Scoring
+| Result | Points
+| You hit a bid of one or more | 2 per trick
+| You bid zero and win none | 1 for every card in the round
+| You miss | −1 for every trick you're off by
+| You bid zero and win any | −1 for every card in the round
+| Each animal you hunt | +2, only if you hit your bid
+| Each thirteen you take | +1, or +2 if it's a moon, only if you hit your bid
+## Tips
+- Add up the table's bids. If more tricks were bid than exist, everyone will fight for them. If fewer were, somebody gets stuck with the spares.
+- Bidding zero in the late rounds is worth a lot, but you need fog or low numbers to get out of trouble.
+- Once you have all you need, dump your high cards on tricks someone else is already winning with an animal.
+- Keep the viper until a fox shows up: you steal the trick and bag the prey.
+- The opossum is two cards in one. Hold it until you know whether you're one trick short or one over.
+## With two players
+With two of you, most of the deck stays out of the deal, so it's harder to guess what the other person holds. Moons and animals matter more.
+## Common questions
+? Can I play an animal when I could follow suit? | Yes. Animals, fog and the opossum can always be played.
+? What if an animal leads the trick? | There's no suit to follow, so everyone plays whatever they like.
+? And if fog leads? | The first number played after it sets the suit.
+? Can I change my bid? | Yes, until the last person has chosen.
+? How many people can play? | Two to eight. With seven or eight the deck can't stretch that far, so the last rounds stop at nine or eight cards each.

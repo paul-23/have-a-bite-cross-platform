@@ -5,6 +5,7 @@ export const summaries = {
   simbolos: 'Encuentra el símbolo repetido antes que nadie.',
   secuencia: 'Jugad las cartas de menor a mayor sin hablar.',
   guindilla: 'Echa picante a la olla sin que rebose y no te quedes sin leche.',
+  madriguera: 'Apuesta cuántas bazas vas a ganar y clávalo: ni una más, ni una menos.',
   ultima: 'Quédate sin cartas y canta «¡Última!» antes de que te pillen.',
   motitas: 'Junta motitas y guárdalas antes de que se repita un número.',
   'totem-relampago': 'Si tu símbolo tiene un gemelo, corre a por el tótem.',

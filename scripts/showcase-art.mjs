@@ -1,5 +1,6 @@
 import { face as lastFace } from '../src/ultima/art.js';
 import { face as potFace } from '../src/guindilla/art.js';
+import { face as denFace } from '../src/madriguera/art.js';
 import { face as sparkFace } from '../src/spark/art.js';
 import { vault } from './escape-art.mjs';
 import { foreheads } from './alter-ego-art.mjs';
@@ -199,6 +200,13 @@ function hotPot() {
     + piece('spark', spark(51, 46, 1.3, '#ffd796') + spark(290, 35, 1, '#ffb3a0') + spark(307, 55, .6, '#fff'));
 }
 
+function foxDen() {
+  const held = (name, x, y, angle, card, title) => piece(name, place(x, y, angle, '<g transform="scale(.95) translate(-60 -84)">'
+    + '<rect y="7" width="120" height="168" rx="15" fill="#06201c" opacity=".45"/>' + denFace(card, title) + '</g>'));
+  return held('left', 99, 132, -19, { suit: 'luna', rank: 13 }) + held('right', 261, 132, 19, { kind: 'vibora' }, 'Víbora') + held('main', 180, 109, -4, { kind: 'zorro' }, 'Zorro')
+    + piece('spark', spark(51, 46, 1.3, '#ffd796') + spark(290, 35, 1, '#a8e6a0') + spark(307, 55, .6, '#fff'));
+}
+
 function sparkCrew() {
   const held = (name, x, y, angle, kind) => piece(name, place(x, y, angle, '<g transform="scale(.95) translate(-60 -84)">'
     + '<rect y="7" width="120" height="168" rx="14" fill="#06101f" opacity=".45"/>' + sparkFace(kind) + '</g>'));
@@ -211,6 +219,8 @@ export const showcases = {
     lines: ['Vacía tu mano antes que nadie.', 'Canta «¡Última!» o te harán robar.'] },
   guindilla: { draw: hotPot, ink: '#ffc04d', light: '#b32c44', shade: '#4a1230',
     lines: ['Echa picante sin que rebose.', 'Cinco vasos de leche y una bomba.'] },
+  madriguera: { draw: foxDen, ink: '#ffb066', light: '#2f7359', shade: '#10302d',
+    lines: ['Di cuántas bazas vas a ganar.', 'Ni una más, ni una menos.'] },
   spark: { draw: sparkCrew, ink: '#7ff5e2', light: '#2f7486', shade: '#13233a',
     lines: ['Roba sin sacar una sobrecarga.', 'Frena, roba y quédate a bordo.'] },
   'alter-ego': { draw: foreheads, ink: '#ff86de', light: '#8b3fa0', shade: '#2b1640',
