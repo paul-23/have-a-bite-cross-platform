@@ -28,6 +28,7 @@ def mat(col=None,rough=.25,coat=.6,sss=0,trans=0,metal=0,emit=0,name='m',bump=0,
     else:
         a=n.new('ShaderNodeVertexColor'); a.layer_name='Col'; l.new(a.outputs[0],i['Base Color'])
     i['Roughness'].default_value=rough; i['Coat Weight'].default_value=coat; i['Coat Roughness'].default_value=.06; i['Metallic'].default_value=metal; i['Transmission Weight'].default_value=trans; i['Specular IOR Level'].default_value=spec
+    if emit: i['Emission Color'].default_value=lin(col); i['Emission Strength'].default_value=.35*emit
     if sss: i['Subsurface Weight'].default_value=sss; i['Subsurface Scale'].default_value=.06
     if bump:
         t=n.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value=bscale; b=n.new('ShaderNodeBump'); b.inputs['Strength'].default_value=bump; b.inputs['Distance'].default_value=.02; l.new(t.outputs[0],b.inputs['Height']); l.new(b.outputs[0],i['Normal'])
@@ -75,7 +76,35 @@ d=lambda th,a:np.abs((th-math.radians(a)+math.pi)%T-math.pi)*180/math.pi
 def bump(th,a,w,p=1): return np.clip(1-d(th,a)/w,0,1)**p
 soft=lambda c:mat(c,rough=.34,coat=.35,sss=.12)
 S={}
-S['mint']=lambda:puff(lambda th:.955+.045*np.abs(np.sin(6*th))**.7,grad('#4dffc3','#00b597'))
+def bitten(objects,crumb,holes):
+    """Corta cada objeto con la dentadura; la pared del corte enseña la miga."""
+    cut=[]
+    for a,r,q in holes:
+        bpy.ops.mesh.primitive_cylinder_add(vertices=72,radius=q,depth=1,location=(r*math.sin(math.radians(a)),r*math.cos(math.radians(a)),0)); o=bpy.context.object; o.data.materials.append(crumb); o.hide_render=True; cut.append(o)
+    for o in objects:
+        for c in cut: b=o.modifiers.new('b','BOOLEAN'); b.operation='DIFFERENCE'; b.solver='EXACT'; b.object=c; b.material_mode='TRANSFER'
+def pizza():
+    """Primer bocado: una pizza con el triángulo de Have a Bite de ingrediente y un mordisco."""
+    wob=lambda th:.5*np.sin(5*th+1)+.3*np.sin(11*th+2)+.2*np.sin(23*th)
+    def crust(th,ph): k=1+.07*wob(th); return .070+.056*k*np.cos(ph),.02+.078*k*np.sin(ph)
+    def baked(th,ph):
+        t=np.clip(.45+.55*np.sin(ph)*.6+.30*wob(th*3+ph)+.18*np.sin(31*th+4*np.sin(ph*2)),0,1)[...,None]; a,b,c=[np.array(lin(h)[:3]) for h in('#ffd58a','#f0a040','#b8621c')]
+        u=np.clip(np.cos(ph)*.9+.15*np.sin(17*th),0,1)[...,None]; x=a*t+b*(1-t); return x*(1-.55*u)+c*.55*u
+    O=[ring(mat(rough=.55,coat=.12,sss=.15,bump=.25,bscale=26),crust,baked,nu=720,nv=40)]
+    flat=lambda inn,out,h,z=0:lambda th,ph:((inn+(out(th)-inn)/2+(out(th)-inn)/2*np.sign(np.cos(ph))*np.abs(np.cos(ph))**.6)-.88,z+h*np.sign(np.sin(ph))*np.abs(np.sin(ph))**.7)
+    O.append(ring(mat('#d8321c',rough=.3,coat=.7),flat(IN,lambda th:.918+0*th,.062),nu=720,nv=40))
+    O.append(ring(mat('#ffc53a',rough=.24,coat=.8,sss=.25),flat(IN-.004,lambda th:.893+.016*np.sin(13*th+.6)+.010*np.sin(29*th),.082),nu=900,nv=40))
+    salami,edge,pepper=mat('#e23a2a',rough=.3,coat=.7),mat('#a81d18',rough=.35,coat=.6),mat('#b9ef35',rough=.2,coat=1,sss=.1)
+    for a in (0,26,62,98,134,170,206,242,278,314,338)[1:]:
+        q=math.radians(a)
+        for r,h,m in((.056,.012,edge),(.046,.018,salami)):
+            bpy.ops.mesh.primitive_cylinder_add(vertices=64,radius=r,depth=h*2,location=(.828*math.sin(q),.828*math.cos(q),.084)); o=bpy.context.object; o.data.materials.append(m); b=o.modifiers.new('v','BEVEL'); b.width=.008; b.segments=3; bpy.ops.object.shade_smooth(); O.append(o)
+    for i,a in enumerate((80,116,152,188,224,260,296,326,8)):
+        q=math.radians(a); o=extr([(0,.046),(.044,-.030),(-.044,-.030)],.006,.009,pepper); o.location=(.832*math.sin(q),.832*math.cos(q),.092); o.rotation_euler=(0,0,i*2.1)
+        bpy.context.view_layer.objects.active=o; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.ops.object.convert(target='MESH'); O.append(bpy.context.object)
+    bitten(O,mat('#fff0c8',rough=.8,coat=0,sss=.3,bump=.8,bscale=45),[(28,1.0,.135),(42.5,.99,.155),(57.5,1.0,.135)])
+    for a,r,q in((31,1.0,.019),(41,1.045,.015),(52,.985,.014)): ball(math.radians(a),r,q,mat('#e9a24a',rough=.7,coat=0),0)
+S['mint']=pizza
 S['sun']=lambda:puff(lambda th:.915+.13*(1-np.abs(((th*14/T)%1)*2-1))**1.1,grad('#ffe23a','#ff8a1a'),h=.12)
 def beads():
     cs=[np.array(lin(c)[:3]) for c in ['#ff2f55','#ff8a1c','#ffd21f','#2fce74','#1fb0ff','#4f5dff','#9f45ff','#ff4fb8']]*2; n=16
@@ -141,6 +170,33 @@ def nova():
     for a,r,s in((95,.89,.05),(118,.86,.026),(185,.9,.04),(262,.86,.028),(285,.9,.055),(318,.87,.03),(345,.9,.04),(205,.86,.022)):
         o=extr(star(s,5,.55),.004,.012,m); a=math.radians(a); o.location=(r*math.sin(a),r*math.cos(a),.125); o.rotation_euler=(0,0,a*2)
 S['nova']=nova
+def robot():
+    """Servicio técnico: el robot de El Ahorcado, con antena, orejas de tornillo y luces."""
+    n=8; seam=lambda th:1-np.abs((th*n/T)%1-.5)*2
+    white,teal=grad('#f6f9ff','#b4c4ea'),grad('#62f2df','#169fb4')
+    def col(th,ph):
+        c=np.where((np.floor(th*n/T+.5)%2==0)[...,None],teal(th,ph),white(th,ph)); c[np.cos(ph)<-.70]=lin('#2c3763')[:3]; c[seam(th)>.965]=lin('#33406e')[:3]; return c
+    def sh(th,ph): k=1-.10*smooth(.94,1,seam(th)); q,s_=np.cos(ph),np.sin(ph); return -.115+.1125+.1125*np.sign(q)*np.abs(q)**.6,.12*k*np.sign(s_)*np.abs(s_)**.75
+    ring(mat(rough=.22,coat=.8),sh,col,nu=2400,nv=96)
+    navy,coral,sunny,steel=mat('#2c3763',rough=.3,coat=.6),mat('#ff6a4d',rough=.22,coat=.9),mat('#ffd02e',rough=.1,coat=1,emit=1),mat('#8fa3cf',rough=.25,coat=.8)
+    def disc(a,r,rad_,h,z,m,sides=64,bev=.012):
+        q=math.radians(a); bpy.ops.mesh.primitive_cylinder_add(vertices=sides,radius=rad_,depth=h,location=(r*math.sin(q),r*math.cos(q),z),rotation=(0,0,-q)); o=bpy.context.object; o.data.materials.append(m); b=o.modifiers.new('v','BEVEL'); b.width=bev; b.segments=4; b.limit_method='ANGLE'
+        if sides>20: bpy.ops.object.shade_smooth()
+        return o
+    for a in(90,-90):                                             # orejas de tornillo
+        disc(a,.915,.118,.10,.10,coral); disc(a,.915,.066,.05,.16,mat('#ffe3d6',rough=.25,coat=.8),sides=6)
+    for i in range(n):                                            # remaches
+        if i not in(0,2,4,6):
+            for d_ in(-15,15): disc(i*45+d_,.89,.024,.03,.12,steel,bev=.008)
+    o=extr([(-.25,-.045),(.25,-.045),(.25,.045),(-.25,.045)],.01,.022,navy); o.location=(0,-.882,.115)   # panel de luces
+    for x,c in((-.18,'#ff5470'),(-.06,'#ffd02e'),(.06,'#4be38a'),(.18,'#39c8ff')):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=32,ring_count=18,radius=.036,location=(x,-.882,.15)); q=bpy.context.object; bpy.ops.object.shade_smooth(); q.data.materials.append(mat(c,rough=.08,coat=1))
+    c=bpy.data.curves.new('a','CURVE'); c.dimensions='3D'; sp=c.splines.new('NURBS')                        # antena
+    P=[(.37,.84),(.41,.985),(.62,.945),(.50,1.075),(.66,1.04),(.69,1.10)]; sp.points.add(len(P)-1)
+    for p,(x,y) in zip(sp.points,P): p.co=(x,y,.10,1)
+    sp.use_endpoint_u=True; sp.order_u=3; c.bevel_depth=.027; c.bevel_resolution=6; c.materials.append(steel); bpy.context.scene.collection.objects.link(bpy.data.objects.new('a',c))
+    disc(23.5,.925,.088,.09,.10,coral); bpy.ops.mesh.primitive_uv_sphere_add(segments=48,ring_count=28,radius=.092,location=(.70,1.095,.10)); q=bpy.context.object; bpy.ops.object.shade_smooth(); q.data.materials.append(sunny)
+S['robot']=robot
 S['winter']=lambda:ring(mat(rough=.14,coat=1,sss=.12),tube(.12),stripes(13,1,[('#ee1f3a',.36),('#fff8ef',.56),('#12a35c',.70),('#fff8ef',1.01)]))
 def pump():
     def sh(th,ph): k=1-.2*(1-np.abs(np.sin(8*th)))**2.2; w=.5*(.115+.12*k); return -.115+w+w*np.cos(ph),.125*k*np.sin(ph)

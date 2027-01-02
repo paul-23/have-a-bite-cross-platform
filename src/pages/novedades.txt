@@ -3,7 +3,8 @@
 Aquí apuntamos lo que cambia: juegos nuevos, reglas que ajustamos y arreglos que se notan al jugar.
 ## 2 de enero de 2027
 - Juego nuevo: [madriguera]. Di cuántas bazas vas a ganar y clávalo entre zorros, erizos y víboras.
-- Marcos nuevos en 3D para la foto de perfil: una corona, un gato con orejas, un flotador… Ahora rodean la foto en vez de taparla.
+- Marcos nuevos en 3D para la foto de perfil: una pizza mordida, una corona, un gato con orejas… Ahora rodean la foto en vez de taparla.
+- [ahorcado] tiene marco propio: gana una vez y llévate un robot con antena. Y el del gato también se consigue jugando a [michi-club] en solitario.
 ## 1 de enero de 2027
 - Las salas de espera enseñan el juego y quién falta, con un solo botón principal: invitar o empezar.
 - [motitas], [totem-relampago], [espectro-7], [clue] y [codicia] tienen mesa nueva, con las cartas mucho más grandes. Se juega igual que siempre.
@@ -55,7 +56,8 @@ Aquí apuntamos lo que cambia: juegos nuevos, reglas que ajustamos y arreglos qu
 Aquí apuntem el que canvia: jocs nous, regles que ajustem i arranjaments que es noten en jugar.
 ## 2 de gener de 2027
 - Joc nou: [madriguera]. Digues quantes bases guanyaràs i clava-ho entre guineus, eriçons i escurçons.
-- Marcs nous en 3D per a la foto de perfil: una corona, un gat amb orelles, un flotador… Ara envolten la foto en comptes de tapar-la.
+- Marcs nous en 3D per a la foto de perfil: una pizza mossegada, una corona, un gat amb orelles… Ara envolten la foto en comptes de tapar-la.
+- [ahorcado] té marc propi: guanya un cop i emporta't un robot amb antena. I el del gat també s'aconsegueix jugant a [michi-club] en solitari.
 ## 1 de gener de 2027
 - Les sales d’espera ensenyen el joc i qui falta, amb un sol botó principal: convidar o començar.
 - [motitas], [totem-relampago], [espectro-7], [clue] i [codicia] tenen taula nova, amb les cartes molt més grans. Es juga igual que sempre.
@@ -107,7 +109,8 @@ Aquí apuntem el que canvia: jocs nous, regles que ajustem i arranjaments que es
 This is where we note what changes: new games, rules we adjust and fixes you'll notice while playing.
 ## 2 January 2027
 - New game: [madriguera]. Say how many tricks you'll win and hit it exactly, among foxes, hedgehogs and vipers.
-- New 3D frames for your profile photo: a crown, a cat with ears, a pool float… They now go around the photo instead of covering it.
+- New 3D frames for your profile photo: a bitten pizza, a crown, a cat with ears… They now go around the photo instead of covering it.
+- [ahorcado] has its own frame: win once and take home a robot with an antenna. You can also earn the cat one by playing [michi-club] solo.
 ## 1 January 2027
 - Waiting rooms show the game and who is missing, with a single main button: invite or start.
 - [motitas], [totem-relampago], [espectro-7], [clue] and [codicia] have a new table with much bigger cards. They play the same as ever.

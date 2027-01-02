@@ -634,6 +634,23 @@ test('Michi Club guarda intentos privados y clasifica niveles y diarios sin acep
   const ranks = (await action(ana, 'ranking')).rows;
   assert.deepEqual(ranks.map(r => [r.name, r.level, r.attempts, r.daily]),
     [['Pau', 2, 3, 1], ['Ana', 1, 1, 0]]);
+  // «El sofá es mío» cuenta cada partida en solitario terminada, con premio o sin él.
+  const { milestones } = await import('../src/rewards.js');
+  const sofa = async who => milestones((await f.api('/profile', 'GET', undefined, who.token)).stats).find(m => m.id === 'cat').value;
+  assert.deepEqual([await sofa(a), await sofa(b)], [4, 2]);
+});
+
+test('El marco del gato suma victorias y solitario, y el robot llega al ganar en El Ahorcado', async () => {
+  const { milestones } = await import('../src/rewards.js');
+  const cat = row => milestones([{ game: 'michi-club', wins: 0, losses: 0, closed: 0, ...row }]).find(m => m.id === 'cat');
+  assert.equal(cat({ played: 10 }).earned, true);
+  assert.equal(cat({ played: 9 }).earned, false);
+  assert.equal(cat({ played: 10, wins: 10 }).earned, true);
+  assert.equal(cat({ played: 14, wins: 4, losses: 4 }).earned, true);
+  // Perder contra otras personas o dejar la partida a medias no suma.
+  assert.equal(cat({ played: 30, losses: 20, closed: 10 }).value, 0);
+  const gear = milestones([{ game: 'ahorcado', played: 1, wins: 1, losses: 0, closed: 0 }]).find(m => m.id === 'gear');
+  assert.deepEqual([gear.frame, gear.earned], ['robot', true]);
 });
 
 test('Los avisos automáticos esperan a que no quede ninguna ventana visible, pero las solicitudes se conservan', async t => {
