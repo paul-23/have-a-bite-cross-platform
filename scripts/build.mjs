@@ -55,7 +55,12 @@ await cp(at('src','fonts'),at('www','fonts'),{recursive:true});
 await Promise.all(['privacidad.html', 'legal.css'].map(file => cp(at('src', 'legal', file), at('www', file))));
 await cp(at('src', 'ads.css'), at('www', 'ads.css'));
 await buildAppIcons(at('src'), at('www'));
-await writeFile(at('www','mobile.css'),(await Promise.all(['mobile.css','frames.css'].map(file=>readFile(at('src',file),'utf8')))).join('\n'));
+const frames=(await readdir(at('src','frames'))).filter(file=>file.endsWith('.webp')).sort();
+await cp(at('src','frames'),at('www','frames'),{recursive:true});
+await writeFile(at('www','mobile.css'),[await readFile(at('src','mobile.css'),'utf8'),...await Promise.all(frames.map(async file=>{
+  const id=file.slice(0,-5),version=createHash('sha256').update(await readFile(at('src','frames',file))).digest('hex').slice(0,16);
+  return `.hab-avatar[data-rim=${id}]::after,.style-swatches [data-rim=${id}]::before{background-image:url(frames/${file}?v=${version})}`;
+}))].join('\n'));
 await cp(at('src','rooms.css'),at('www','rooms.css'));
 await cp(at('src','look.js'),at('www','look.js'));
 // El panel de administración se abre dentro del lobby, en la web y en las apps.

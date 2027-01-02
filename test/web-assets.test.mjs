@@ -47,3 +47,13 @@ test('El lobby y los juegos anuncian la versión de la API sin cachear sus docum
     assert.doesNotMatch(html,/(?:src|href)="[./a-z0-9_-]+\.(?:js|css)"/i);
   }
 });
+
+test('Cada marco que se puede ganar tiene su dibujo, enlazado en la hoja común',async()=>{
+  const { milestones, gifts } = await import('../src/rewards.js');
+  const ids=[...milestones().map(m=>m.frame).filter(Boolean),...Object.values(gifts).map(g=>g.style)];
+  const css=await readFile(new URL('../www/mobile.css',import.meta.url),'utf8');
+  for(const id of ids) {
+    assert.ok(existsSync(new URL(`../www/frames/${id}.webp`,import.meta.url)),id);
+    assert.match(css,new RegExp(`\\.hab-avatar\\[data-rim=${id}\\]::after[^}]*url\\(frames/${id}\\.webp\\?v=[a-f0-9]{16}\\)`),id);
+  }
+});
