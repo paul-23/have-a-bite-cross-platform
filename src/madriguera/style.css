@@ -7,15 +7,15 @@ body[data-screen=madriguera] {
 
 /* Quién juega: cara, nombre, lo ganado sobre lo apostado y puntos */
 #players.mg-seats {
-  display:flex; flex-wrap:nowrap; justify-content:safe center; gap:2px; margin:2px 0 8px; padding:7px 2px 4px; overflow:auto hidden; scrollbar-width:none;
+  display:flex; flex-wrap:nowrap; justify-content:safe center; gap:1px; margin:2px 0 8px; padding:7px 4px 4px; overflow:auto hidden; scrollbar-width:none;
 }
 #players.mg-seats::-webkit-scrollbar { display:none }
 #players.mg-seats li {
-  flex:1 1 0; display:grid; grid-template-columns:minmax(0,1fr); justify-items:center; align-content:start; gap:4px; min-width:40px; max-width:96px; padding:0 1px;
+  flex:1 1 0; display:grid; grid-template-columns:minmax(0,1fr); justify-items:center; align-content:start; gap:4px; min-width:39px; max-width:96px; padding:0 1px;
   border:0; background:none; box-shadow:none; text-align:center; transition:opacity .3s;
 }
 .mg-face { display:grid; border-radius:50%; transition:box-shadow .2s }
-#players .mg-face .hab-avatar { width:min(44px,9.6vw); height:auto; aspect-ratio:1 }
+#players .mg-face .hab-avatar { width:min(44px,9.6vw); height:auto; aspect-ratio:1; margin:0 }
 #players .active .mg-face { box-shadow:0 0 0 2.5px var(--hab-bar),0 0 0 5px var(--accent) }
 #players.mg-seats strong { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.82rem; line-height:1.25 }
 #players .active strong { color:var(--accent) }

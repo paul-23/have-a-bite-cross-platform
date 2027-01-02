@@ -109,11 +109,11 @@ export function wardrobe(account, stats, hero, mobile, element) {
     return [v,tr(label),swatch];
   }));
   group('frame',tr('Marco'), [['none',tr('Sin marco'), element('span','∅')], ...milestones(stats).filter(m => m.frame).map(m => {
-    const sample = element('span', m.earned ? '✓' : '·');
+    const sample = element('span');
     sample.dataset.rim = m.frame;
     return [m.frame, m.earned ? tr(m.title) : tr('Para desbloquear') + ' · ' + tr(m.goal), sample, !m.earned];
   }), ...earned.map(gift => {
-    const sample = element('span','✓');
+    const sample = element('span');
     sample.dataset.rim = gift.style;
     return [gift.style, tr(gift.name), sample];
   })]);

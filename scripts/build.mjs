@@ -55,7 +55,7 @@ await cp(at('src','fonts'),at('www','fonts'),{recursive:true});
 await Promise.all(['privacidad.html', 'legal.css'].map(file => cp(at('src', 'legal', file), at('www', file))));
 await cp(at('src', 'ads.css'), at('www', 'ads.css'));
 await buildAppIcons(at('src'), at('www'));
-await cp(at('src','mobile.css'),at('www','mobile.css'));
+await writeFile(at('www','mobile.css'),(await Promise.all(['mobile.css','frames.css'].map(file=>readFile(at('src',file),'utf8')))).join('\n'));
 await cp(at('src','rooms.css'),at('www','rooms.css'));
 await cp(at('src','look.js'),at('www','look.js'));
 // El panel de administración se abre dentro del lobby, en la web y en las apps.

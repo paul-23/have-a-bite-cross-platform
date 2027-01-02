@@ -412,18 +412,13 @@ body:has(> .hab-game-frame[src*="/michi-club/"]) .hab-host-edge { width: 8px; }
 
 
 .hab-avatar .hab-pet {width:88%;height:88%}
-[data-rim=mint] {--rim:#69f5d2}
-[data-rim=sun] {--rim:#ffb266}
-[data-rim=prism] {--rim:#ef9eff;--edge:#83cdff}
-[data-rim=vault] {--rim:#73ffe6;--edge:#f4bd46}
-[data-rim=cat] {--rim:#ff9eae;--edge:#ffeace}
-[data-rim=crown] {--rim:#ffdb60;--edge:#ff9354}
-[data-rim=nova] {--rim:#a496ff;--edge:#93faff}
-/* El marco va por dentro del círculo y en proporción: con marco o sin él, todas las fotos ocupan exactamente lo mismo. */
-.hab-avatar[data-rim]::after,.style-swatches span[data-rim]::before {
-  content:'';position:absolute;inset:0;z-index:2;border-radius:50%;pointer-events:none;
-  background:radial-gradient(closest-side,transparent 81%,var(--edge,color-mix(in srgb,var(--rim),#fff 55%)) 82.5% 89%,var(--rim) 90.5%);
-}
+/* El marco rodea la foto, no la tapa: con él, lo de dentro se hace un poco más pequeño y el conjunto ocupa lo mismo.
+   Los dibujos están en frames.css, que se añade al final de esta hoja. */
+.hab-avatar[data-rim] {background:var(--ring)}
+.hab-avatar[data-rim]::before {content:'';position:absolute;inset:10%;z-index:-1;border-radius:50%;background:var(--avatar-surface,#353a74)}
+.hab-avatar[data-rim] img {inset:10%;width:80%;height:80%;border-radius:50%}
+.hab-avatar[data-rim] svg {width:44%;height:44%}
+.hab-avatar[data-rim] .hab-pet {width:70%;height:70%}
 .hab-medal {
   display:inline-grid;place-items:center;flex:none;width:38px;height:40px;
   clip-path:polygon(50% 0,95% 23%,95% 77%,50% 100%,5% 77%,5% 23%);
@@ -469,17 +464,6 @@ body:has(> .hab-game-frame[src*="/michi-club/"]) .hab-host-edge { width: 8px; }
    14%,88% {opacity:1;transform:none}
    100% {opacity:0;transform:translateY(-22px) scale(.94)}
  }
-}
-
-[data-rim=winter] {--rim:#66f4ae;--edge:#fc5062}
-[data-rim=halloween] {--rim:#ffb255;--edge:#a966ff}
-[data-rim=summer] {--rim:#ffda61;--edge:#53f6ef}
-[data-rim=love] {--rim:#ff7ba6;--edge:#ffd3de}
-[data-rim=bloom] {--rim:#a5e86b;--edge:#ff9dd6}
-[data-rim=party] {--rim:#ffc84f;--edge:#b47bff}
-.hab-avatar[data-rim=winter]::after,.style-swatches span[data-rim=winter]::before {
-  background:repeating-conic-gradient(#fc4457 0 22.5deg,#fff6ea 22.5deg 30deg,#1fb877 30deg 52.5deg,#fff6ea 52.5deg 60deg);
-  -webkit-mask:radial-gradient(closest-side,transparent 81%,#000 82.5%);mask:radial-gradient(closest-side,transparent 81%,#000 82.5%);
 }
 
 /* En las fichas, donde el nombre va pegado, todas llevan el mismo aire alrededor. */

@@ -150,6 +150,7 @@ body[data-screen=orbit] {
 .ob-pin circle { fill: #fff; }
 .ob-face { position: absolute; z-index: 1; display: grid; justify-items: center; width: 0; height: 0; place-content: center; animation: ob-land .5s var(--bounce) calc(1.7s + var(--i) * 260ms) both; }
 .ob-face .hab-avatar.hab-avatar { outline: 0; width: clamp(27px, 7.4vw, 34px); height: clamp(27px, 7.4vw, 34px); font-size: .72rem; box-shadow: 0 0 0 2.5px #fff, 0 5px 12px #000a; }
+.ob-face .hab-avatar.hab-avatar[data-rim] { width: clamp(32px, calc(7.4vw + 5px), 39px); height: clamp(32px, calc(7.4vw + 5px), 39px); box-shadow: 0 5px 12px #000a; }
 .ob-face b { position: relative; z-index: 1; margin-top: -9px; padding: 1px 6px; border-radius: 99px; background: #5a5378; color: #fff; font-size: .7rem; line-height: 1.35; }
 .ob-face[data-points='4'] b { background: var(--p4); color: #2b1838; }
 .ob-face[data-points='3'] b { background: var(--p3); color: #2b1838; }

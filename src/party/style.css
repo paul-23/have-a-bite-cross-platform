@@ -427,14 +427,14 @@ body[data-screen=fake-news] {
 
 /* Con la partida en marcha, quien juega va en una fila arriba: cara, nombre y marcador, sin cajas. */
 body:is([data-screen=motitas], [data-screen=espectro-7], [data-screen=clue], [data-screen=codicia], [data-screen=totem-relampago]):not([data-room=waiting]) #players:not([hidden]) {
-  display: flex; flex-wrap: nowrap; justify-content: safe center; gap: 2px; margin: 0 0 10px; padding: 7px 2px 4px; overflow: auto hidden; scrollbar-width: none;
+  display: flex; flex-wrap: nowrap; justify-content: safe center; gap: 1px; margin: 0 0 10px; padding: 7px 4px 4px; overflow: auto hidden; scrollbar-width: none;
 }
 body:is([data-screen=motitas], [data-screen=espectro-7], [data-screen=clue], [data-screen=codicia], [data-screen=totem-relampago]):not([data-room=waiting]) #players li {
   flex: 1 1 0; display: grid; justify-items: center; align-content: start; gap: 6px; grid-template-columns: minmax(0, 1fr); max-width: 96px; min-width: 39px; padding: 0 1px; border: 0; background: none; box-shadow: none; text-align: center;
 }
 body:is([data-screen=motitas], [data-screen=espectro-7], [data-screen=clue], [data-screen=codicia], [data-screen=totem-relampago]):not([data-room=waiting]) #players li > div { display: grid; width: 100%; min-width: 0; }
 body:is([data-screen=motitas], [data-screen=espectro-7], [data-screen=clue], [data-screen=codicia], [data-screen=totem-relampago]):not([data-room=waiting]) #players :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .84rem; line-height: 1.3; }
-body:is([data-screen=motitas], [data-screen=espectro-7], [data-screen=clue], [data-screen=codicia], [data-screen=totem-relampago]):not([data-room=waiting]) #players .hab-avatar { width: min(46px, 9.6vw); height: auto; aspect-ratio: 1; transition: box-shadow .2s; }
+body:is([data-screen=motitas], [data-screen=espectro-7], [data-screen=clue], [data-screen=codicia], [data-screen=totem-relampago]):not([data-room=waiting]) #players .hab-avatar { width: min(46px, 9.6vw); height: auto; aspect-ratio: 1; margin: 0; transition: box-shadow .2s; }
 body:is([data-screen=motitas], [data-screen=espectro-7], [data-screen=clue], [data-screen=codicia], [data-screen=totem-relampago]):not([data-room=waiting]) #players .active .hab-avatar { box-shadow: 0 0 0 2.5px var(--hab-bar, #15121f), 0 0 0 5px var(--accent); }
 body:is([data-screen=motitas], [data-screen=espectro-7], [data-screen=clue], [data-screen=codicia], [data-screen=totem-relampago]):not([data-room=waiting]) #players .active strong { color: var(--accent); }
 body:is([data-screen=motitas], [data-screen=espectro-7], [data-screen=clue], [data-screen=codicia], [data-screen=totem-relampago]):not([data-room=waiting]) #game-status { margin: 0 0 12px; text-align: center; }
