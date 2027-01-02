@@ -39,8 +39,8 @@ body[data-screen=madriguera] {
 .mg-mat { position:relative; isolation:isolate; display:grid; place-items:center; min-height:232px; padding:32px 10px 12px; border-radius:25px 25px 0 0; transition:box-shadow .2s }
 .mg-mat[hidden],.mg-line[hidden],.mg-hand[hidden],.mg-score[hidden],.mg-bid[hidden],.mg-choice[hidden],.mg-goal[hidden] { display:none }
 .mg-mat.receiving { box-shadow:inset 0 0 0 3px var(--accent) }
-.mg-ring { --slot:min(21.5vw,13.5vh,112px); --gap:10px; display:flex; flex-wrap:wrap; justify-content:center; gap:10px var(--gap); width:100%; max-width:calc(var(--columns,4)*(var(--slot) + var(--gap))) }
-.mg-ring.is-double { --slot:min(18.5vw,10.6vh,96px); row-gap:8px }
+.mg-ring { --slot:min(21.5vw,13.5vh,112px); --gap:10px; display:flex; flex-wrap:nowrap; justify-content:center; gap:10px var(--gap); width:100%; max-width:calc(var(--columns,4)*(var(--slot) + var(--gap))) }
+.mg-ring.is-double { --slot:min(18.5vw,10.6vh,96px); flex-wrap:wrap; row-gap:8px; max-width:calc(var(--columns,4)*(var(--slot) + var(--gap))) }
 .mg-ring.is-idle { visibility:hidden }
 .mg-slot { display:grid; gap:5px; flex:0 1 var(--slot); min-width:0; max-width:var(--slot); text-align:center }
 .mg-slot > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#bcd6cd; font-size:.8rem; font-weight:650; line-height:1.25 }
@@ -162,7 +162,8 @@ body[data-screen=madriguera] {
 }
 @media (max-width:600px) { .mg-table { margin:0 -6px; border-radius:22px } .mg-mat { border-radius:21px 21px 0 0 } #game-status { margin:2px 0 4px } }
 /* Donde cabe, toda la mesa va en una fila. */
-@media (min-width:700px) { .mg-ring,.mg-ring.is-double { --slot:min(14vh,96px); max-width:none } }
+@media (min-width:700px) { .mg-ring,.mg-ring.is-double { --slot:min(14vh,96px) } .mg-ring { max-width:none } }
+@media (min-width:1000px) { .mg-ring.is-double { max-width:none; flex-wrap:nowrap } }
 @media (min-width:900px) and (min-height:840px) { .mg-ring { --slot:min(14vh,122px) } .mg-hand { --full:124; gap:10px } }
 @media (max-height:720px) {
   .mg-mat { min-height:184px; padding:28px 8px 6px } .mg-ring { --slot:min(19vw,12vh) } .mg-ring.is-double { --slot:min(15vw,8.8vh); row-gap:5px } .mg-ring.is-double .mg-slot { gap:2px }
@@ -174,7 +175,7 @@ body[data-screen=madriguera] {
 @media (max-height:500px) and (min-width:560px) {
   .mg-table:not(.scoring) { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); grid-template-rows:auto auto 1fr }
   .mg-table:not(.scoring) > .mg-mat { grid-row:1 / 4 }
-  .mg-ring { --slot:min(10vw,27vh) } .mg-ring.is-double { --slot:min(9vw,20vh) }
+  .mg-ring { --slot:min(10vw,27vh) } .mg-ring.is-double { --slot:min(9vw,20vh); flex-wrap:wrap; max-width:calc(var(--columns,4)*(var(--slot) + var(--gap))) }
   .mg-guide { grid-column:1 / -1 } .mg-hand { align-content:start }
   .mg-table .mg-card { touch-action:manipulation }
 }
